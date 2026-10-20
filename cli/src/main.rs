@@ -1,0 +1,927 @@
+//! `aoex prvd` — THE PROVIDERS OF THE FLEET (ao-ao/docs/md/provider-concept.md,
+//! ruled 2026-10-19).
+//!
+//! A provider is everything the fleet does with one outside system (SAP,
+//! Veeam, Slurm …), declared in manifest parts that live beside the code in
+//! the families that hold it. `aoex prvd` joins the parts: `list` the
+//! provider × extension-point matrix, `show` one provider, `check` the
+//! parts, `connections` (list · types · show · check — never a secret),
+//! `points` the extension points the families host, `catalogue` the fleet
+//! catalogue a checkout generates.
+//!
+//! Where it reads: `--fleet <dir>` a checkout (`ao-*/specs/providers/`),
+//! else the installation `$AO_HOME` (`<family>/specs/providers/`, the
+//! drop-ins `<family>/providers/<p>/` and `prvd/providers/<p>/`).
+//!
+//! D17 — both command forms: `aoex prvd <family> <verb> …` and
+//! `aoex <family> prvd <verb> …` (the dispatcher rewrites the second into
+//! the first) are the same command; `--package <family>` is the third
+//! spelling. The first word after `prvd` is a family id or a verb, so no
+//! family is named like a verb (`check` refuses one).
+//!
+//! Output: text for a person, JSON for an agent — `--output json`,
+//! `AO_OUTPUT=json` or `AO_MODE=agent`. Exit codes: 0 done, 1 failed (a
+//! check with errors), 2 usage, 3 no such provider, family or connection.
+
+mod spec;
+
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
+use prvd_conn::{ConnError, ConnType, Resolver};
+use prvd_manifest::{Catalogue, Level, Located};
+use serde_json::{json, Value};
+
+mod embedded {
+    include!(concat!(env!("OUT_DIR"), "/connections.rs"));
+}
+
+/// The providers of the fleet: manifests, connections, extension points.
+///
+/// A family hosts extension points; a provider (one outside system) fills
+/// them with contributions declared in manifest parts beside the code.
+/// `aoex prvd help` explains it in full.
+#[derive(Parser)]
+#[command(name = "aoex-prvd", bin_name = "aoex prvd", version, disable_help_subcommand = true)]
+struct Cli {
+    /// text (a person) or json (an agent); default text, or json when
+    /// AO_MODE=agent.
+    #[arg(long, global = true, env = "AO_OUTPUT", value_enum)]
+    output: Option<Output>,
+    /// Read a checkout of the fleet: the directory holding the ao-*
+    /// repositories (their specs/providers/*.yaml and
+    /// specs/extension-points.yaml). Not given: the installation.
+    #[arg(long, global = true, value_name = "DIR")]
+    fleet: Option<PathBuf>,
+    /// The installation to read ($AO_HOME): every family's
+    /// specs/providers/, the drop-ins <family>/providers/ and
+    /// prvd/providers/, the connections under config/.
+    #[arg(long, global = true, env = "AO_HOME", value_name = "DIR")]
+    home: Option<PathBuf>,
+    /// Only this family: the parts it holds and the providers of the points
+    /// it hosts; its own connections are found first. `aoex prvd <family>
+    /// …` and `aoex <family> prvd …` set it.
+    #[arg(long, global = true, visible_alias = "package", value_name = "FAMILY")]
+    family: Option<String>,
+    #[command(subcommand)]
+    command: Top,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
+enum Output {
+    Text,
+    Json,
+}
+
+#[derive(Subcommand)]
+enum Top {
+    /// Explain providers: with no topic the whole of it; with a topic
+    /// (forms, manifest, points, connections, secrets, protocol, scope,
+    /// versions) that part in full.
+    Help { topic: Option<String> },
+    /// The provider × extension-point matrix: one row per contribution —
+    /// provider, point, name, load, state, version, family, scope.
+    List {
+        /// Only this point (`wfen.runner`), or a family's points (`snap.*`).
+        #[arg(long, value_name = "POINT")]
+        point: Option<String>,
+        /// Only contributions in this state: live | partial | planned | stub.
+        #[arg(long, value_name = "STATE")]
+        state: Option<String>,
+    },
+    /// One provider joined from its parts: what it is, its scope, the
+    /// connection types and connections, every contribution with its
+    /// family and version, its certification.
+    Show {
+        /// The provider id (`sap`, `slurm`, `veeam`).
+        provider: String,
+    },
+    /// Check the parts: the schema, each part's rules, the joined rules
+    /// (one title, certified parts share one version, points that exist,
+    /// contracts that match, a selection key claimed once, connection
+    /// types that exist, no family named like a prvd verb). Exit 1 on an
+    /// error.
+    Check {
+        /// Only this provider's findings.
+        provider: Option<String>,
+        /// A warning fails the check too.
+        #[arg(long)]
+        strict: bool,
+    },
+    /// The connections of the installation — list, types, show, check.
+    /// Never prints a secret. No sub-verb: list.
+    Connections {
+        #[command(subcommand)]
+        cmd: Option<ConnCmd>,
+    },
+    /// The extension points the families host: id, contract, external
+    /// adapter, what it is.
+    Points,
+    /// The fleet catalogue: every family's parts and points joined, as YAML
+    /// (`--fleet` required). `--out` writes it; `--check` compares it with
+    /// `--out` and fails when it is stale — regenerate it, never edit it.
+    Catalogue {
+        /// The file to write (or, with --check, to compare).
+        #[arg(long, value_name = "FILE")]
+        out: Option<PathBuf>,
+        /// Compare with --out instead of writing; exit 1 when it differs.
+        #[arg(long)]
+        check: bool,
+    },
+    /// Write the man pages (`aoex-prvd.1`, `aoex-prvd-<verb>.1`).
+    #[command(hide = true)]
+    GenMan {
+        #[arg(long, default_value = "cli/man")]
+        out: PathBuf,
+    },
+    /// Write the CLI surface spec (`specs/run/cli/cli.yaml`).
+    #[command(hide = true, name = "gen-specs-cli")]
+    GenSpecsCli {
+        #[arg(long, default_value = "specs/run/cli/cli.yaml")]
+        out: PathBuf,
+    },
+}
+
+#[derive(Subcommand)]
+enum ConnCmd {
+    /// The connections: type, name, scope (local · shared · legacy), file.
+    List {
+        /// Only connections of this type.
+        #[arg(long = "type", value_name = "TYPE")]
+        ty: Option<String>,
+    },
+    /// The connection types: id, title, secret fields, variants.
+    Types,
+    /// One connection: its fields and how each secret is referenced (a
+    /// file, a variable, a store) — never the secret.
+    Show {
+        /// `<type>/<name>` (`sap/PRD`).
+        connection: String,
+    },
+    /// Check one connection: it reads, nothing is inline, every secret
+    /// reference can be read now (the file private, the variable set).
+    /// The value is dropped unseen.
+    Check {
+        /// `<type>/<name>` (`sap/PRD`).
+        connection: String,
+    },
+}
+
+/// A failure and its exit code.
+struct Fail {
+    code: u8,
+    error: &'static str,
+    message: String,
+}
+
+impl From<String> for Fail {
+    fn from(message: String) -> Self {
+        Fail { code: 1, error: "failed", message }
+    }
+}
+
+fn usage(m: impl Into<String>) -> Fail {
+    Fail { code: 2, error: "usage", message: m.into() }
+}
+
+fn not_found(m: impl Into<String>) -> Fail {
+    Fail { code: 3, error: "not-found", message: m.into() }
+}
+
+/// The verbs as clap knows them (the hidden generators included).
+fn verbs() -> Vec<String> {
+    Cli::command().get_subcommands().map(|s| s.get_name().to_string()).collect()
+}
+
+/// D17: `aoex-prvd <family> <verb> …` → `aoex-prvd --family <family> <verb> …`
+/// (a family alone means `list`). The first word that is no option (nor an
+/// option's value) is a verb or a family.
+fn rewrite(argv: Vec<String>) -> Vec<String> {
+    const WITH_VALUE: &[&str] = &["--output", "--fleet", "--home", "--family", "--package"];
+    let known = verbs();
+    let mut i = 0;
+    while i < argv.len() {
+        let a = &argv[i];
+        if a == "--" {
+            return argv;
+        }
+        if WITH_VALUE.contains(&a.as_str()) {
+            i += 2;
+            continue;
+        }
+        if a.starts_with('-') {
+            i += 1;
+            continue;
+        }
+        if known.iter().any(|v| v == a) {
+            return argv;
+        }
+        let fam = a.strip_prefix("ao-").unwrap_or(a).to_string();
+        let mut out: Vec<String> = argv[..i].to_vec();
+        out.push("--family".into());
+        out.push(fam);
+        let rest = &argv[i + 1..];
+        if !rest.iter().any(|r| !r.starts_with('-') && known.iter().any(|v| v == r)) && !rest.iter().any(|r| r == "--help" || r == "-h") {
+            out.push("list".into());
+        }
+        out.extend(rest.iter().cloned());
+        return out;
+    }
+    argv
+}
+
+fn main() -> ExitCode {
+    let argv: Vec<String> = std::env::args().collect();
+    let mut args = vec![argv.first().cloned().unwrap_or_else(|| "aoex-prvd".into())];
+    args.extend(rewrite(argv.into_iter().skip(1).collect()));
+    let cli = Cli::parse_from(args);
+    let json = match cli.output {
+        Some(o) => o == Output::Json,
+        None => std::env::var("AO_MODE").is_ok_and(|m| m.eq_ignore_ascii_case("agent")),
+    };
+    match run(&cli, json) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(f) => {
+            if json {
+                eprintln!("{}", json!({ "error": f.error, "message": f.message }));
+            } else {
+                eprintln!("aoex prvd: {}", f.message);
+            }
+            ExitCode::from(f.code)
+        }
+    }
+}
+
+fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
+    match &cli.command {
+        Top::Help { topic } => help(topic.as_deref()),
+        Top::GenMan { out } => gen_man(out),
+        Top::GenSpecsCli { out } => {
+            let y = spec::yaml(&Cli::command(), "prvd", "aoex-prvd")?;
+            if let Some(d) = out.parent().filter(|d| !d.as_os_str().is_empty()) {
+                std::fs::create_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;
+            }
+            std::fs::write(out, y).map_err(|e| format!("write {}: {e}", out.display()))?;
+            eprintln!("wrote {}", out.display());
+            Ok(())
+        }
+        Top::List { point, state } => list(cli, point.as_deref(), state.as_deref(), json),
+        Top::Show { provider } => show(cli, provider, json),
+        Top::Check { provider, strict } => check(cli, provider.as_deref(), *strict, json),
+        Top::Points => points(cli, json),
+        Top::Catalogue { out, check } => catalogue(cli, out.as_deref(), *check),
+        Top::Connections { cmd } => match cmd {
+            None => conn_list(cli, None, json),
+            Some(ConnCmd::List { ty }) => conn_list(cli, ty.as_deref(), json),
+            Some(ConnCmd::Types) => conn_types(cli, json),
+            Some(ConnCmd::Show { connection }) => conn_show(cli, connection, false, json),
+            Some(ConnCmd::Check { connection }) => conn_show(cli, connection, true, json),
+        },
+    }
+}
+
+fn emit(v: &Value) -> Result<(), Fail> {
+    println!("{}", serde_json::to_string_pretty(v).map_err(|e| e.to_string())?);
+    Ok(())
+}
+
+// ── reading ────────────────────────────────────────────────────────────
+
+/// The catalogue the options name: a checkout (`--fleet`) or the
+/// installation (`--home` / `AO_HOME`).
+fn load(cli: &Cli) -> Result<(Catalogue, PathBuf), Fail> {
+    let (cat, base) = if let Some(f) = &cli.fleet {
+        if !f.is_dir() {
+            return Err(usage(format!("--fleet {}: not a directory", f.display())));
+        }
+        (prvd_manifest::fleet(f), f.clone())
+    } else if let Some(h) = cli.home.as_ref().filter(|h| !h.as_os_str().is_empty()) {
+        if !h.is_dir() {
+            return Err(usage(format!("AO_HOME {}: not a directory", h.display())));
+        }
+        (prvd_manifest::installed(h), h.clone())
+    } else {
+        return Err(usage("nothing to read: name a checkout with --fleet <dir>, or the installation with --home / AO_HOME"));
+    };
+    if let Some(fam) = &cli.family {
+        if !cat.families.contains(fam) {
+            return Err(not_found(format!(
+                "no family `{fam}` in {} (families: {})",
+                base.display(),
+                cat.families.iter().cloned().collect::<Vec<_>>().join(", ")
+            )));
+        }
+    }
+    Ok((cat, base))
+}
+
+/// Every connection type known: ao-prvd's own (embedded), then the
+/// installation's `prvd/specs/connections/`, then a checkout's
+/// `ao-prvd/specs/connections/` — a later file wins.
+fn types(cli: &Cli) -> Result<std::collections::BTreeMap<String, ConnType>, Fail> {
+    let mut m = std::collections::BTreeMap::new();
+    for (stem, text) in embedded::EMBEDDED {
+        let t = ConnType::parse(text, &format!("(built in) {stem}.yaml")).map_err(|e| e.to_string())?;
+        m.insert(t.ty.clone(), t);
+    }
+    let mut dirs = Vec::new();
+    if let Some(h) = cli.home.as_ref().filter(|h| !h.as_os_str().is_empty()) {
+        dirs.push(h.join("prvd").join("specs").join("connections"));
+    }
+    if let Some(f) = &cli.fleet {
+        dirs.push(f.join("ao-prvd").join("specs").join("connections"));
+    }
+    for d in dirs.into_iter().filter(|d| d.is_dir()) {
+        m.extend(ConnType::load_dir(&d).map_err(|e| e.to_string())?);
+    }
+    Ok(m)
+}
+
+fn rel(p: &Path, base: &Path) -> String {
+    p.strip_prefix(base).unwrap_or(p).display().to_string()
+}
+
+/// Does this part or contribution belong to the family filter?
+fn in_family(cli: &Cli, l: &Located, point: &str) -> bool {
+    match &cli.family {
+        None => true,
+        Some(f) => &l.family == f || point.split('.').next() == Some(f.as_str()),
+    }
+}
+
+// ── list / show / check / points ───────────────────────────────────────
+
+fn point_matches(filter: Option<&str>, point: &str) -> bool {
+    let id = point.split('@').next().unwrap_or(point);
+    match filter {
+        None => true,
+        Some(f) => match f.strip_suffix('*') {
+            Some(prefix) => id.starts_with(prefix),
+            None => id == f.split('@').next().unwrap_or(f),
+        },
+    }
+}
+
+fn list(cli: &Cli, point: Option<&str>, state: Option<&str>, json: bool) -> Result<(), Fail> {
+    let (cat, base) = load(cli)?;
+    let mut rows = Vec::new();
+    for (id, p) in cat.providers() {
+        let scope = p.scope().as_str();
+        for l in &p.parts {
+            for c in &l.part.contributes {
+                let st = l.part.state_of(c).as_str();
+                if !in_family(cli, l, &c.point) || !point_matches(point, &c.point) || state.is_some_and(|s| s != st) {
+                    continue;
+                }
+                rows.push(json!({
+                    "provider": id, "point": c.point, "name": c.name, "load": c.load.as_str(), "state": st,
+                    "version": l.part.version, "family": l.family, "scope": scope, "file": rel(&l.path, &base),
+                }));
+            }
+        }
+    }
+    if json {
+        return emit(&Value::Array(rows));
+    }
+    let cols = ["provider", "point", "name", "load", "state", "version", "family", "scope"];
+    print!("{}", table(&cols, &rows));
+    println!("{} contribution(s)", rows.len());
+    Ok(())
+}
+
+/// A plain table: one line per row, the columns as wide as their widest
+/// value (rows are short — ids, never prose).
+fn table(cols: &[&str], rows: &[Value]) -> String {
+    let cell = |r: &Value, c: &str| match &r[c] {
+        Value::String(s) => s.clone(),
+        Value::Null => String::new(),
+        v => v.to_string(),
+    };
+    let w: Vec<usize> = cols.iter().map(|c| rows.iter().map(|r| cell(r, c).chars().count()).max().unwrap_or(0).max(c.len())).collect();
+    let mut s = String::new();
+    let line = |vals: Vec<String>| {
+        let mut l = String::new();
+        for (i, v) in vals.iter().enumerate() {
+            if i + 1 == vals.len() {
+                l.push_str(v);
+            } else {
+                l.push_str(&format!("{v:<width$}  ", width = w[i]));
+            }
+        }
+        l.trim_end().to_string() + "\n"
+    };
+    s.push_str(&line(cols.iter().map(|c| c.to_uppercase()).collect()));
+    for r in rows {
+        s.push_str(&line(cols.iter().map(|c| cell(r, c)).collect()));
+    }
+    s
+}
+
+fn show(cli: &Cli, id: &str, json: bool) -> Result<(), Fail> {
+    let (cat, base) = load(cli)?;
+    let provs = cat.providers();
+    let p = provs.get(id).ok_or_else(|| not_found(format!("no provider `{id}` — `aoex prvd list` shows them")))?;
+    // the connections of its types, when there is an installation
+    let mut conns = Vec::new();
+    if let Some(h) = cli.home.as_ref().filter(|h| !h.as_os_str().is_empty() && cli.fleet.is_none()) {
+        let all = types(cli)?;
+        let mut r = Resolver::new(h, cli.family.as_deref());
+        if let Some(d) = std::env::var_os("AO_CONNECTIONS_DIR").filter(|d| !d.is_empty()) {
+            r.shared = PathBuf::from(d);
+        }
+        let ts: Vec<&ConnType> = p.connections().iter().filter_map(|t| all.get(t)).collect();
+        for (t, n, s, _) in r.list(&ts) {
+            conns.push(json!({ "type": t, "name": n, "scope": s.as_str() }));
+        }
+    }
+    let mut contributions = Vec::new();
+    let mut certs = Vec::new();
+    for l in &p.parts {
+        for c in &l.part.contributes {
+            if !in_family(cli, l, &c.point) {
+                continue;
+            }
+            contributions.push(json!({
+                "point": c.point, "name": c.name, "load": c.load.as_str(), "state": l.part.state_of(c).as_str(),
+                "version": l.part.version, "family": l.family, "crate": c.krate, "exec": c.exec,
+                "operations": c.operations, "edition": c.edition, "note": c.note, "file": rel(&l.path, &base),
+            }));
+        }
+        for c in &l.part.certification {
+            certs.push(json!({ "family": l.family, "by": c.by, "scenario": c.scenario, "catalogue": c.catalogue, "version": c.version, "status": c.status, "valid_until": c.valid_until }));
+        }
+    }
+    let licences: BTreeSet<&str> = p.parts.iter().map(|l| l.part.licence.as_str()).collect();
+    let v = json!({
+        "provider": id, "title": p.title(), "vendor": p.vendor(), "what": p.what(),
+        "scope": p.scope().as_str(), "shareable": p.shareable(), "families": p.families(), "hosts": p.hosts(),
+        "licence": licences, "connection_types": p.connections(), "connections": conns,
+        "contributions": contributions, "certification": certs,
+    });
+    if json {
+        return emit(&v);
+    }
+    println!(
+        "{id} — {} ({})",
+        p.title().unwrap_or_else(|| "(no title)".into()),
+        p.vendor().unwrap_or_else(|| "no vendor".into())
+    );
+    if let Some(w) = p.what() {
+        println!("  {w}");
+    }
+    println!(
+        "  scope {}{} · licence {} · parts in {}",
+        p.scope().as_str(),
+        if p.shareable() { "" } else { " (not shareable)" },
+        licences.into_iter().collect::<Vec<_>>().join(", "),
+        p.families().into_iter().collect::<Vec<_>>().join(", ")
+    );
+    if !p.connections().is_empty() {
+        let names: Vec<String> = conns.iter().map(|c| format!("{}/{} ({})", c["type"].as_str().unwrap_or(""), c["name"].as_str().unwrap_or(""), c["scope"].as_str().unwrap_or(""))).collect();
+        println!(
+            "  connection types {}{}",
+            p.connections().into_iter().collect::<Vec<_>>().join(", "),
+            if names.is_empty() { String::new() } else { format!(" · connections {}", names.join(", ")) }
+        );
+    }
+    println!();
+    print!("{}", table(&["point", "name", "load", "state", "version", "family"], &contributions));
+    for c in &certs {
+        println!(
+            "  certification: {} — {} {} ({})",
+            c["by"].as_str().unwrap_or(""),
+            c["catalogue"].as_str().or(c["scenario"].as_str()).unwrap_or(""),
+            c["version"].as_str().unwrap_or(""),
+            c["status"].as_str().unwrap_or("")
+        );
+    }
+    Ok(())
+}
+
+fn check(cli: &Cli, provider: Option<&str>, strict: bool, json: bool) -> Result<(), Fail> {
+    let (cat, _) = load(cli)?;
+    let types = types(cli)?;
+    let known: BTreeSet<String> = types.keys().cloned().collect();
+    let mut findings = cat.check(Some(&known));
+    if let Some(p) = provider {
+        let provs = cat.providers();
+        let pv = provs.get(p).ok_or_else(|| not_found(format!("no provider `{p}`")))?;
+        let files: BTreeSet<String> = pv.parts.iter().map(|l| l.path.display().to_string()).collect();
+        let at = format!("provider {p}");
+        findings.retain(|f| f.at == at || files.contains(&f.at));
+    }
+    if let Some(fam) = &cli.family {
+        let files: BTreeSet<String> = cat.parts.iter().filter(|l| &l.family == fam).map(|l| l.path.display().to_string()).collect();
+        let hosts: BTreeSet<String> = cat.hosts.iter().filter(|h| &h.family == fam).map(|h| h.path.display().to_string()).collect();
+        let provs: BTreeSet<String> = cat.parts.iter().filter(|l| &l.family == fam).map(|l| format!("provider {}", l.part.provider)).collect();
+        findings.retain(|f| files.contains(&f.at) || hosts.contains(&f.at) || provs.contains(&f.at));
+    }
+    let errors = findings.iter().filter(|f| f.level == Level::Error).count();
+    let warnings = findings.len() - errors;
+    let n_parts = cat.parts.iter().filter(|l| provider.is_none_or(|p| l.part.provider == p) && cli.family.as_ref().is_none_or(|f| &l.family == f)).count();
+    if json {
+        emit(&json!({ "parts": n_parts, "errors": errors, "warnings": warnings, "findings": findings }))?;
+    } else {
+        for f in &findings {
+            println!("{f}");
+        }
+        println!("checked {n_parts} part(s), {} connection type(s): {errors} error(s), {warnings} warning(s)", known.len());
+    }
+    if errors > 0 || (strict && warnings > 0) {
+        return Err(Fail { code: 1, error: "check-failed", message: format!("{errors} error(s), {warnings} warning(s)") });
+    }
+    Ok(())
+}
+
+fn points(cli: &Cli, json: bool) -> Result<(), Fail> {
+    let (cat, base) = load(cli)?;
+    let mut rows = Vec::new();
+    for h in &cat.hosts {
+        if cli.family.as_ref().is_some_and(|f| f != &h.family) {
+            continue;
+        }
+        for p in &h.host.points {
+            let filled = cat.parts.iter().flat_map(|l| l.part.contributes.iter()).filter(|c| c.point.split('@').next() == Some(p.id.as_str())).count();
+            rows.push(json!({
+                "point": p.id, "contract": p.contract, "external": p.external, "contributions": filled,
+                "family": h.family, "what": p.what, "selection": p.selection, "rust": p.rust, "file": rel(&h.path, &base),
+            }));
+        }
+    }
+    if json {
+        return emit(&Value::Array(rows));
+    }
+    print!("{}", table(&["point", "contract", "external", "contributions", "what"], &rows));
+    println!("{} point(s)", rows.len());
+    Ok(())
+}
+
+const CATALOGUE_HEAD: &str = "\
+# THE FLEET'S PROVIDER CATALOGUE — GENERATED by `aoex prvd catalogue
+# --fleet <dir> --out specs/catalogs/providers.yaml` from every family's
+# specs/providers/*.yaml and specs/extension-points.yaml. Never edit it:
+# regenerate it; `--check` fails when it is stale. Docs and gates read it;
+# at run time `aoex prvd` joins the INSTALLED parts instead.
+";
+
+fn catalogue(cli: &Cli, out: Option<&Path>, check: bool) -> Result<(), Fail> {
+    let Some(root) = &cli.fleet else {
+        return Err(usage("catalogue reads a checkout: --fleet <dir> (the directory holding the ao-* repositories)"));
+    };
+    let (cat, _) = load(cli)?;
+    let errors: Vec<String> = cat.findings.iter().filter(|f| f.level == Level::Error).map(|f| f.to_string()).collect();
+    if !errors.is_empty() {
+        return Err(Fail::from(format!("the parts do not read — `aoex prvd check --fleet {}` first:\n{}", root.display(), errors.join("\n"))));
+    }
+    let v = cat.to_value(Some(root));
+    let text = format!("{CATALOGUE_HEAD}{}", serde_yaml::to_string(&v).map_err(|e| e.to_string())?);
+    match (out, check) {
+        (None, true) => Err(usage("--check compares with a file: --out <file>")),
+        (None, false) => {
+            print!("{text}");
+            Ok(())
+        }
+        (Some(o), true) => {
+            let have = std::fs::read_to_string(o).unwrap_or_default();
+            if have == text {
+                eprintln!("{} is current", o.display());
+                Ok(())
+            } else {
+                Err(Fail { code: 1, error: "stale", message: format!("{} is stale — regenerate it: aoex prvd catalogue --fleet {} --out {}", o.display(), root.display(), o.display()) })
+            }
+        }
+        (Some(o), false) => {
+            if let Some(d) = o.parent().filter(|d| !d.as_os_str().is_empty()) {
+                std::fs::create_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;
+            }
+            std::fs::write(o, text).map_err(|e| format!("write {}: {e}", o.display()))?;
+            eprintln!("wrote {} ({} provider(s), {} part(s))", o.display(), cat.providers().len(), cat.parts.len());
+            Ok(())
+        }
+    }
+}
+
+// ── connections ─────────────────────────────────────────────────────────
+
+fn resolver(cli: &Cli) -> Result<Resolver, Fail> {
+    let Some(h) = cli.home.as_ref().filter(|h| !h.as_os_str().is_empty()) else {
+        return Err(usage("connections live in an installation: --home / AO_HOME"));
+    };
+    let mut r = Resolver::new(h, cli.family.as_deref());
+    if let Some(d) = std::env::var_os("AO_CONNECTIONS_DIR").filter(|d| !d.is_empty()) {
+        r.shared = PathBuf::from(d);
+    }
+    Ok(r)
+}
+
+fn conn_list(cli: &Cli, ty: Option<&str>, json: bool) -> Result<(), Fail> {
+    let r = resolver(cli)?;
+    let all = types(cli)?;
+    let ts: Vec<&ConnType> = match ty {
+        Some(t) => vec![all.get(t).ok_or_else(|| not_found(format!("no connection type `{t}` — `aoex prvd connections types` lists them")))?],
+        None => all.values().collect(),
+    };
+    let rows: Vec<Value> = r
+        .list(&ts)
+        .into_iter()
+        .map(|(t, n, s, p)| json!({ "type": t, "name": n, "scope": s.as_str(), "file": p.display().to_string() }))
+        .collect();
+    if json {
+        return emit(&Value::Array(rows));
+    }
+    print!("{}", table(&["type", "name", "scope", "file"], &rows));
+    println!("{} connection(s)", rows.len());
+    Ok(())
+}
+
+fn conn_types(cli: &Cli, json: bool) -> Result<(), Fail> {
+    let all = types(cli)?;
+    let rows: Vec<Value> = all
+        .values()
+        .map(|t| {
+            let mut secrets: Vec<String> = t.secrets.clone();
+            for (_, v) in t.variants() {
+                if let Ok(v) = v {
+                    secrets.extend(v.secrets);
+                }
+            }
+            secrets.sort();
+            secrets.dedup();
+            json!({
+                "type": t.ty, "title": t.title, "secrets": secrets.join(" "),
+                "variants": t.variants().into_iter().map(|(n, _)| n).collect::<Vec<_>>().join(" "),
+                "legacy_dirs": t.legacy_dirs,
+            })
+        })
+        .collect();
+    if json {
+        return emit(&Value::Array(rows));
+    }
+    print!("{}", table(&["type", "variants", "secrets", "title"], &rows));
+    println!("{} type(s)", rows.len());
+    Ok(())
+}
+
+fn conn_show(cli: &Cli, which: &str, probe: bool, json: bool) -> Result<(), Fail> {
+    let Some((t, n)) = which.split_once('/') else {
+        return Err(usage(format!("`{which}` is not <type>/<name> (sap/PRD)")));
+    };
+    let r = resolver(cli)?;
+    let all = types(cli)?;
+    let ty = all.get(t).ok_or_else(|| not_found(format!("no connection type `{t}`")))?;
+    let c = r.resolve(ty, n).map_err(|e| match e {
+        ConnError::NotFound { .. } => not_found(e.to_string()),
+        other => Fail::from(other.to_string()),
+    })?;
+    let mut secrets = Vec::new();
+    let mut bad = 0;
+    for (field, rf) in &c.secrets {
+        let state = if probe {
+            match rf.probe() {
+                Ok(()) => "ok".to_string(),
+                Err(e) => {
+                    bad += 1;
+                    e.to_string()
+                }
+            }
+        } else {
+            String::new()
+        };
+        secrets.push(json!({ "field": field, "form": rf.form(), "target": rf.target(), "check": if probe { Some(state) } else { None } }));
+    }
+    let fields: serde_json::Map<String, Value> = c.fields.iter().map(|(k, v)| (k.clone(), serde_json::to_value(v).unwrap_or(Value::Null))).collect();
+    let v = json!({
+        "type": c.ty, "name": c.name, "scope": c.scope.as_str(), "file": c.path.display().to_string(),
+        "variant": c.variant, "fields": fields, "secrets": secrets, "ok": bad == 0,
+    });
+    if json {
+        emit(&v)?;
+    } else {
+        println!("{}/{} — {} ({})", c.ty, c.name, c.path.display(), c.scope.as_str());
+        if let Some(var) = &c.variant {
+            println!("  variant {var}");
+        }
+        for (k, val) in &fields {
+            println!("  {k}: {}", match val {
+                Value::String(s) => s.clone(),
+                other => other.to_string(),
+            });
+        }
+        for s in &secrets {
+            let chk = s["check"].as_str().map(|c| format!(" — {c}")).unwrap_or_default();
+            println!("  secret {} by {} {}{chk}", s["field"].as_str().unwrap_or(""), s["form"].as_str().unwrap_or(""), s["target"].as_str().unwrap_or(""));
+        }
+        if probe {
+            println!("{}", if bad == 0 { "ok — every secret reference can be read".to_string() } else { format!("{bad} secret reference(s) cannot be read") });
+        }
+    }
+    if bad > 0 {
+        return Err(Fail { code: 1, error: "check-failed", message: format!("{which}: {bad} secret reference(s) cannot be read") });
+    }
+    Ok(())
+}
+
+// ── help, man ───────────────────────────────────────────────────────────
+
+const TOPICS: &[(&str, &str)] = &[
+    ("forms", "\
+BOTH COMMAND FORMS (D17)
+  aoex prvd <family> <verb> …     the family's providers
+  aoex <family> prvd <verb> …     the same command (the aoex dispatcher rewrites it)
+  aoex prvd --package <family> …  the third spelling
+  aoex prvd <verb> …              no family: fleet-wide
+The first word after `prvd` is a family id or a verb, so no family is ever
+named like a verb (help list show check connections points catalogue share
+unshare install uninstall describe invoke status cancel logs): `check`
+refuses one.
+"),
+    ("manifest", "\
+THE MANIFEST PART — specs/providers/<provider>.yaml, in the family that holds the code
+  provider      the product slug, lowercase kebab (netapp-ontap, sap) = the file's name
+  title vendor what   display; one part of a provider carries them
+  version       the provider's own semver (never a crate version)
+  state         live · partial · planned · stub
+  licence       MIT · Proprietary
+  systems       ao-onto ids (ontos-prot-veeam)
+  aliases       the id it has in each family's selection key (disc: prot/veeam)
+  connections   connection type ids (ao-prvd/specs/connections/<type>.yaml)
+  requires      protocol: [1] · points: {wfen.runner: 1} · families: {wfen: \">=1.0.71\"}
+  certification [{by, scenario, catalogue, version, status, valid_until, certificate}]
+  install       scope: local | shared (default: shared when parts sit in several
+                families, else local) · shareable: false forbids sharing
+  contributes   [{point, name, load: builtin + crate | external + exec, protocol,
+                operations, params, edition, state, note, service}]
+"),
+    ("points", "\
+EXTENSION POINTS — specs/extension-points.yaml in the HOSTING family
+  family: wfen
+  points:
+    - {id: wfen.runner, contract: 1, what: …, rust: …, protocol: {operations: […]},
+       selection: \"card field `runner:`\", external: false}
+A contribution names its point as <family>.<point>, optionally @<contract>
+(wfen.runner@1); the contract is an integer in data, never a v2 in code.
+`external: true` = the host has an External<Point> adapter that runs a
+program speaking the provider protocol.
+"),
+    ("connections", "\
+CONNECTIONS
+  a type      ao-prvd/specs/connections/<type>.yaml: fields, secrets, variants, legacy_dirs
+  local       $AO_HOME/config/<family>/connections/<type>/<name>.yaml (found first)
+  shared      $AO_HOME/config/connections/<type>/<name>.yaml (AO_CONNECTIONS_DIR overrides)
+  legacy      the type's legacy_dirs ($AO_HOME/config/sap/<name>.yaml …)
+The name: --connection > the step's connection: > AO_CONNECTION_<TYPE> > default.
+  aoex prvd connections [list] [--type T] · types · show T/N · check T/N
+`show` and `check` never print a secret: a secret is shown as its form
+and target (a file, a variable, a store reference).
+"),
+    ("secrets", "\
+SECRETS — ONLY BY REFERENCE
+  <field>_file: /appl/ao/secrets/sap/PRD.password   mode 0600 or stricter; looser is refused
+  <field>_env:  AO_SAP_PRD_PASSWORD                 the engine's or service's environment
+  <field>_ref:  vault-kv:addr=…;path=…;field=…      a secret store (keyfile: now; vault planned)
+  <field>: …    inline — REFUSED, naming the field
+A step's env that carries a secret is refused by name. A child process gets
+a secret in its own variable or a SecretDir file (0700/0600, removed after
+the run) — never on argv.
+"),
+    ("protocol", "\
+THE PROVIDER PROTOCOL (an external contribution: a program)
+  one process per call · request: ONE JSON object on stdin
+  events: JSON Lines on stdout — log · progress · output · result (last)
+  verbs: describe · check · invoke · status · cancel · logs · list
+  exit: 0 ok/warn · 1 failed · 2 usage/refused · 3 no such object/unsupported
+        · 124 timed out · 130 cancelled
+  cancel: SIGTERM, the provider aborts the remote work and exits 130 within
+          the grace; then SIGKILL
+  line mode (protocol: line): exit code + X_JOB= / X_STATUS= / X_OUTCOME= lines
+A request never carries a secret — only a connection reference.
+"),
+    ("scope", "\
+INSTALL SCOPE (D16)
+  local   $AO_HOME/<family>/providers/<provider>/   that family only
+  shared  $AO_HOME/prvd/providers/<provider>/       every family whose point it fills
+A family looks in its own providers/ first, then the shared tree.
+`shareable: false` in a manifest forbids sharing it.
+"),
+    ("versions", "\
+VERSIONS
+  cohort tag   vX.Y.Z — every repo; Cargo pins use only cohort tags
+  crates       frozen at 1.0.0
+  provider     the manifest's `version`, semver, bumped by hand; a certified
+               provider's parts share one version
+  protocol     one integer; describe lists what a program speaks, the host
+               picks the highest common one
+  contract     one integer per extension point (wfen.runner@1)
+"),
+];
+
+fn help(topic: Option<&str>) -> Result<(), Fail> {
+    match topic {
+        None => {
+            println!("\
+aoex prvd — the providers of the fleet
+
+A family HOSTS extension points (wfen.runner, snap.snapshot …). A PROVIDER is
+everything the fleet does with one outside system (SAP, Slurm, Veeam …),
+declared in manifest parts beside the code in the families that hold it. A
+CONNECTION is a named instance of a connection type; its secrets are only
+referenced. An EXTERNAL contribution is a program speaking the provider
+protocol.
+
+  aoex prvd list [--point P] [--state S]   the provider × point matrix
+  aoex prvd show <provider>                one provider, joined from its parts
+  aoex prvd check [<provider>] [--strict]  the parts, each and joined
+  aoex prvd connections [list|types|show|check]
+  aoex prvd points                         the points the families host
+  aoex prvd catalogue --fleet <dir> [--out F] [--check]
+
+Reads --fleet <dir> (a checkout), else --home / AO_HOME (the installation).
+Topics: aoex prvd help <topic>");
+            for (t, body) in TOPICS {
+                println!("  {t:<12} {}", body.lines().next().unwrap_or("").to_lowercase());
+            }
+            Ok(())
+        }
+        Some(t) => match TOPICS.iter().find(|(n, _)| *n == t) {
+            Some((_, body)) => {
+                print!("{body}");
+                Ok(())
+            }
+            None => Err(usage(format!("no help topic `{t}` — {}", TOPICS.iter().map(|(n, _)| *n).collect::<Vec<_>>().join(", ")))),
+        },
+    }
+}
+
+fn gen_man(out: &Path) -> Result<(), Fail> {
+    std::fs::create_dir_all(out).map_err(|e| format!("{}: {e}", out.display()))?;
+    fn render(cmd: &clap::Command, name: &str, out: &Path, n: &mut usize) -> Result<(), String> {
+        let mut buf = Vec::new();
+        clap_mangen::Man::new(cmd.clone().name(name.to_string())).render(&mut buf).map_err(|e| e.to_string())?;
+        std::fs::write(out.join(format!("{name}.1")), buf).map_err(|e| e.to_string())?;
+        *n += 1;
+        for sub in cmd.get_subcommands().filter(|s| !s.is_hide_set()) {
+            render(sub, &format!("{name}-{}", sub.get_name()), out, n)?;
+        }
+        Ok(())
+    }
+    let mut n = 0;
+    render(&Cli::command(), "aoex-prvd", out, &mut n)?;
+    eprintln!("wrote {n} man page(s) to {}", out.display());
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_clap_tree_is_consistent() {
+        Cli::command().debug_assert();
+    }
+
+    #[test]
+    fn every_verb_is_a_prvd_verb_and_no_family_can_take_one() {
+        for v in verbs() {
+            if v == "gen-man" || v == "gen-specs-cli" {
+                continue;
+            }
+            assert!(prvd_manifest::PRVD_VERBS.contains(&v.as_str()), "verb {v} is missing from PRVD_VERBS (the family gate)");
+        }
+    }
+
+    fn s(v: &[&str]) -> Vec<String> {
+        v.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn both_forms_are_one_command() {
+        assert_eq!(rewrite(s(&["wfen", "list"])), s(&["--family", "wfen", "list"]));
+        assert_eq!(rewrite(s(&["ao-wfen", "show", "slurm"])), s(&["--family", "wfen", "show", "slurm"]));
+        assert_eq!(rewrite(s(&["wfen"])), s(&["--family", "wfen", "list"]));
+        assert_eq!(rewrite(s(&["--output", "json", "wfen", "points"])), s(&["--output", "json", "--family", "wfen", "points"]));
+        assert_eq!(rewrite(s(&["list", "--point", "wfen.runner"])), s(&["list", "--point", "wfen.runner"]));
+        assert_eq!(rewrite(s(&["--package", "wfen", "list"])), s(&["--package", "wfen", "list"]));
+        assert_eq!(rewrite(s(&["wfen", "--help"])), s(&["--family", "wfen", "--help"]));
+        let c = Cli::try_parse_from(["aoex-prvd", "--package", "snap", "points"]).unwrap();
+        assert_eq!(c.family.as_deref(), Some("snap"));
+    }
+
+    #[test]
+    fn point_filters() {
+        assert!(point_matches(Some("wfen.runner"), "wfen.runner@1"));
+        assert!(point_matches(Some("wfen.*"), "wfen.foreign-product"));
+        assert!(!point_matches(Some("wfen.runner"), "wfen.runners"));
+        assert!(point_matches(None, "x.y"));
+    }
+
+    #[test]
+    fn the_built_in_connection_types_parse() {
+        assert!(!embedded::EMBEDDED.is_empty());
+        for (stem, text) in embedded::EMBEDDED {
+            let t = ConnType::parse(text, stem).unwrap();
+            assert_eq!(&t.ty, stem);
+        }
+    }
+}

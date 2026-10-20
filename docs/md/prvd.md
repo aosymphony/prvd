@@ -1,0 +1,194 @@
+---
+kind: reference
+---
+
+# Providers
+
+## Manifest parts, extension points, connections and the provider protocol — what ao-prvd defines and checks
+
+*Consumers: family maintainers declaring a provider part, operators keeping connections, authors of an external provider*
+
+**aomation GmbH — October 2026**
+
+*Reference — published 2026-10-20 (wave 1)*
+
+*Companion documents: [README](../../README.md) · ao-ao [provider-concept](../../../ao-ao/docs/md/provider-concept.md) (the design and its rulings D1–D17)*
+
+## 1. The idea in one paragraph
+
+A **family** hosts **extension points** — slots with a versioned contract:
+`wfen.runner@1` runs one workflow step on an outside system,
+`snap.snapshot@1` takes a snapshot. A **provider** is everything the fleet
+does with one outside system (SAP, Slurm, Veeam, NetApp ONTAP). It is
+declared in **manifest parts**: one `specs/providers/<provider>.yaml` in
+each family that holds code for it, beside that code. ao-prvd joins the
+parts by provider id; nothing moves out of the families (user-ruled
+2026-10-19: "leave the providers where they are"). A **connection** is a
+named instance of a **connection type**; its secrets are only referenced.
+An **external** contribution is a program speaking the **provider
+protocol**.
+
+## 2. The manifest part
+
+`specs/providers/<provider>.yaml`, in the family that holds the code; the
+file is named after the provider.
+
+| field | required | meaning |
+|---|---|---|
+| `provider` | yes | the product slug, lowercase kebab (`netapp-ontap`, `sap`) — never family-prefixed |
+| `title`, `vendor`, `what` | of the provider | display; one part of a provider carries them (`check` refuses a provider none of whose parts does) |
+| `version` | yes | the provider's own semver for this part — never a crate version (crates stay at 1.0.0) |
+| `state` | yes | `live` · `partial` · `planned` · `stub` |
+| `licence` | yes | `MIT` · `Proprietary` |
+| `systems` | | ao-onto ids the provider covers (`ontos-wl-slurm`) |
+| `aliases` | | the id it has in each family's selection key (`disc: prot/veeam`, `migr-registry: net_backup`) |
+| `connections` | | connection type ids (defined in ao-prvd, §4) |
+| `requires` | | `protocol: [1]` (required of an external contribution), `points: {wfen.runner: 1}`, `families: {wfen: ">=1.0.71"}` |
+| `certification` | | `[{by, scenario, catalogue, version, status, valid_until, certificate}]`, status `planned` · `in-test` · `certified` · `expired` |
+| `install` | | `scope: local | shared` and `shareable: false` (§6) |
+| `contributes` | yes | one entry per contribution, below |
+| `docs`, `gui` | | repo-relative docs; form specs |
+
+One contribution:
+
+| field | meaning |
+|---|---|
+| `point` | `<family>.<point>`, optionally `@<contract>` |
+| `name` | the selection key value in the host family (`runner: slurm` → `slurm`); a sub-selected runner names both (`db/postgresql` = `runner: db` + `DB_TYPE: postgresql`) |
+| `load` | `builtin` with `crate:`, or `external` with `exec: {program, args}` |
+| `protocol` | external only: a protocol version, or `line` (§5) |
+| `operations`, `params` | what it offers; params are fleet vocabulary names |
+| `edition` | `tiny` · `enterprise` |
+| `state`, `note` | its own state (default: the part's), why |
+| `service` | `pacm.provisioner` only: `{runs, provides, endpoint}` |
+
+An unknown key is an error, naming it. A typo never passes as a new field.
+
+## 3. Extension points
+
+`specs/extension-points.yaml` in the hosting family:
+
+```yaml
+family: wfen
+points:
+  - id: wfen.runner
+    contract: 1
+    what: runs one workflow step on an outside system
+    rust: wfen_lib_kernel_api::engine::TaskRunner
+    protocol: {operations: [invoke, status, cancel, logs]}
+    selection: "the step's `runner:`"
+    external: false          # true once the host has an External<Point> adapter
+```
+
+The contract is an integer in data; no `v2` name goes into code. Only
+system-facing points are declared (D11); mechanisms — archivers, walkers,
+worklist planes — stay code.
+
+## 4. Connections and secrets
+
+A connection type, `ao-prvd/specs/connections/<type>.yaml`, holds the
+fields, the secret fields, variants (`sap`: `rfc`, `cloud`), the keys
+refused inline beyond the secrets, and legacy directories. Wave 1 ships:
+`sap`, `veeam`, `ssh`, `kubernetes`, `servicenow`, `informatica`,
+`stonebranch-uac`, `hcl-workload-automation`, `anow`, `automic`, `redwood`.
+
+Where a connection `<type>/<name>` is found, first match wins:
+
+1. family-local — `$AO_HOME/config/<family>/connections/<type>/<name>.yaml`
+2. shared — `$AO_HOME/config/connections/<type>/<name>.yaml` (`AO_CONNECTIONS_DIR`, the setting `prvd.connections.dir`, overrides the directory)
+3. the type's `legacy_dirs` — `$AO_HOME/config/sap/<name>.yaml` …
+
+The name: the `--connection` flag, else the step's `connection:` (or the
+family's legacy key), else `AO_CONNECTION_<TYPE>`, else `default`.
+
+**A secret is only ever referenced:**
+
+| form | rule |
+|---|---|
+| `password_file: /appl/ao/secrets/sap/PRD.password` | mode 0600 or stricter; a looser file is refused (`chmod 600`) |
+| `password_env: AO_SAP_PRD_PASSWORD` | the engine's or service's environment, never a card step's |
+| `password_ref: keyfile:/path` · `vault-kv:addr=…;path=…;field=…` | a secret store; `keyfile:` resolves now, vault is planned |
+| `password: …` | **refused**, naming the field |
+
+A key that looks like a secret (`password`, `token`, `api_key`,
+`client_secret`, `*_password` …) is refused inline even when the type does
+not list it; a plain field that merely ends in `_file` (`known_hosts_file`)
+stays a field. A `Secret` zeroizes on drop and prints as `Secret(***)`. A
+child process gets a secret in its own variable or a `SecretDir` file
+(0700 / 0600, removed after the run) — never on argv. `aoex prvd
+connections show` and `check` print a secret's form and target, never its
+value.
+
+## 5. The provider protocol
+
+One process per call. The request is one JSON object on stdin; the events
+are JSON Lines on stdout; stderr carries free diagnostics.
+
+```json
+{"protocol":1,"verb":"invoke","point":"wfen.runner","operation":"sap-xbp-job",
+ "params":{"sap-xbp-job":"ZJOB"},"connection":{"type":"sap","name":"PRD"},
+ "run":{"id":"r1","deadline_secs":3600},"attach":true}
+```
+
+| event | |
+|---|---|
+| `{"event":"log","stream":"out","line":"…"}` | a line of output |
+| `{"event":"progress","pct":40,"msg":"…"}` | progress |
+| `{"event":"output","key":"SAP_JOB","value":"…"}` | a named output |
+| `{"event":"result","outcome":"ok","exit":0,"handle":"…","outputs":{},"error":{"id":"…","message":"…"}}` | the last event |
+
+Verbs: `describe`, `check`, `invoke`, `status`, `cancel`, `logs`, `list`.
+Exit codes: 0 ok or warn · 1 failed · 2 usage or refused · 3 no such
+object or unsupported · 124 timed out · 130 cancelled. A request never
+carries a secret — a param named like one is refused before it is sent.
+Past its deadline the host sends SIGTERM; the provider aborts the remote
+work and exits 130 within the grace; then SIGKILL. A stdout line that is no
+event fails the call (strict framing). **Line mode** (`protocol: line`):
+the exit code plus `X_JOB=` / `X_STATUS=` / `X_OUTCOME=` lines, so a plain
+script can be a provider. `prvd-protocol` has both sides: `call` for the
+host, `serve` for the provider.
+
+## 6. Install scope (D16)
+
+| scope | installed in | visible to |
+|---|---|---|
+| local | `$AO_HOME/<family>/providers/<provider>/` | that family |
+| shared | `$AO_HOME/prvd/providers/<provider>/` | every family whose point it fills |
+
+The default is derived: shared when the provider has parts in several
+families or fills points of several, else local; `install.scope` in a
+part overrides it; `shareable: false` forbids sharing (and a shared scope
+with it is an error). A family looks in its own `providers/` first. A
+part shipped with a family's specs needs no install at all.
+
+## 7. The command
+
+| | |
+|---|---|
+| `aoex prvd list [--point P] [--state S]` | one row per contribution: provider, point, name, load, state, version, family, scope; `--point snap.*` takes a family's points |
+| `aoex prvd show <provider>` | the provider joined from its parts, its connections, its certification |
+| `aoex prvd check [<provider>] [--strict]` | each part's rules and the joined ones — one title, certified parts share one version, points that exist, contracts that match, a selection key claimed by one provider, connection types that exist, no family named like a prvd verb; exit 1 on an error (`--strict`: on a warning too) |
+| `aoex prvd connections [list] [--type T]` · `types` · `show T/N` · `check T/N` | the connections; `check` reads every secret reference now and drops the value unseen |
+| `aoex prvd points` | the points the families host, with how many contributions fill each |
+| `aoex prvd catalogue --fleet <dir> [--out F] [--check]` | the fleet catalogue, `specs/catalogs/providers.yaml` — generated, never edited; `--check` fails when it is stale |
+| `aoex prvd help [<topic>]` | forms, manifest, points, connections, secrets, protocol, scope, versions |
+
+`aoex prvd <family> <verb>` and `aoex <family> prvd <verb>` are one command
+(D17): the dispatcher rewrites the second form, `--package <family>` is the
+third. With a family, `list` shows the parts it holds and the providers of
+the points it hosts, and connections are found in its local directory
+first.
+
+## 8. Wave 1 — what exists
+
+| | |
+|---|---|
+| ao-prvd | the three crates, `aoex-prvd`, eleven connection types, the catalogue |
+| ao-aoex | the D17 rewrite and the verb gate |
+| ao-wfen | `specs/extension-points.yaml`; 25 parts for the built-in runners and the foreign products (stub where the shipped binary cannot reach the runner); D14 — an unknown runner refused (WFEN4004E) |
+| ao-sapi | the sap provider's main part (version 1.0.0, certification planned) |
+
+Planned: `share`, `unshare`, `install`, `connections add`, the external
+`describe` handshake in `check`, the gate `check-provider-versions`, wfen's
+`ExternalRunner` with `aoex-sapi prvd`, the other families' parts (waves
+2–5).

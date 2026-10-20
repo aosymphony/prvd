@@ -1,0 +1,28 @@
+# A connection TYPE (ao-ao/docs/md/provider-concept.md §2.4): the shape of
+# how to reach the system, defined once here. Instances live at
+# $AO_HOME/config/connections/<type>/<name>.yaml (shared) or
+# $AO_HOME/config/<family>/connections/<type>/<name>.yaml (local, first).
+# A secret is only referenced: <field>_file (0600) · <field>_env · <field>_ref.
+# Generalises the ao-sapi destination file with the same field names, so
+# existing destinations keep working (legacy_dirs are read after).
+type: sap
+title: SAP system (destination)
+variants:
+  rfc:
+    fields:
+      transport: {values: [nwrfc, pyrfc, mock], default: nwrfc}
+      rfc: {kind: map, help: "the SDK's connection parameters by the SDK's names (ashost/sysnr/client/user/lang | mshost+sysid+group | dest)"}
+      xmi.audit_level: {kind: int, default: 1}
+      xmi.company: {default: AOMATION}
+    secrets: [password]
+    forbidden_inline: [rfc.passwd, rfc.password, rfc.x509cert, rfc.mysapsso2]
+  cloud:
+    fields:
+      cloud.url: {kind: url}
+      cloud.user: {}
+      cloud.job_user: {}
+      cloud.auth: {values: [basic, oauth]}
+    secrets: [password, cloud.client_secret]
+check: {point: sapi.cli, operation: logon}
+legacy_dirs: ["$AO_SAP_CONFIG_DIR", "$AO_HOME/config/sap"]
+from: ao-sapi/lib/rfc/src/destination.rs:150

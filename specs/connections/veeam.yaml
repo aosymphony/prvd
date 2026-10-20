@@ -1,0 +1,14 @@
+# A connection TYPE (ao-ao/docs/md/provider-concept.md §2.4): the shape of
+# how to reach the system, defined once here. Instances live at
+# $AO_HOME/config/connections/<type>/<name>.yaml (shared) or
+# $AO_HOME/config/<family>/connections/<type>/<name>.yaml (local, first).
+# A secret is only referenced: <field>_file (0600) · <field>_env · <field>_ref.
+type: veeam
+title: Veeam Backup & Replication REST API
+fields:
+  base_url: {kind: url, help: "https://vbr:9419"}
+  username: {}
+  request_timeout_secs: {kind: int, default: 60}
+  insecure_skip_tls_verify: {kind: bool, default: false}
+secrets: [password, token]
+from: ao-snap/lib/systems/prot/core/src/config.rs:41

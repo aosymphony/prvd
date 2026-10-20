@@ -1,0 +1,15 @@
+# A connection TYPE (ao-ao/docs/md/provider-concept.md §2.4): the shape of
+# how to reach the system, defined once here. Instances live at
+# $AO_HOME/config/connections/<type>/<name>.yaml (shared) or
+# $AO_HOME/config/<family>/connections/<type>/<name>.yaml (local, first).
+# A secret is only referenced: <field>_file (0600) · <field>_env · <field>_ref.
+type: kubernetes
+title: A Kubernetes cluster (through kubectl)
+fields:
+  kubeconfig: {help: "the kubeconfig file (KUBECONFIG); empty = in-cluster service account or ~/.kube/config"}
+  context: {}
+  namespace: {default: default}
+  service_account: {}
+  image: {help: "the default image of a step's Job"}
+secrets: [token]
+from: ao-wfen/lib/config/src/lib.rs (K8sCfg)

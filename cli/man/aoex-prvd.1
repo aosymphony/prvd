@@ -1,0 +1,70 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd 1  "aoex-prvd 1.0.0" 
+.SH NAME
+aoex\-prvd \- The providers of the fleet: manifests, connections, extension points
+.SH SYNOPSIS
+\fBaoex prvd\fR [\fB\-\-output\fR] [\fB\-\-fleet\fR] [\fB\-\-home\fR] [\fB\-\-family\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fB\-V\fR|\fB\-\-version\fR] <\fIsubcommands\fR>
+.SH DESCRIPTION
+The providers of the fleet: manifests, connections, extension points.
+.PP
+A family hosts extension points; a provider (one outside system) fills them with contributions declared in manifest parts beside the code. `aoex prvd help` explains it in full.
+.SH OPTIONS
+.TP
+\fB\-\-output\fR \fI<OUTPUT>\fR
+text (a person) or json (an agent); default text, or json when AO_MODE=agent
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
+.RS
+May also be specified with the \fBAO_OUTPUT\fR environment variable. 
+.RE
+.TP
+\fB\-\-fleet\fR \fI<DIR>\fR
+Read a checkout of the fleet: the directory holding the ao\-* repositories (their specs/providers/*.yaml and specs/extension\-points.yaml). Not given: the installation
+.TP
+\fB\-\-home\fR \fI<DIR>\fR
+The installation to read ($AO_HOME): every family\*(Aqs specs/providers/, the drop\-ins <family>/providers/ and prvd/providers/, the connections under config/
+.RS
+May also be specified with the \fBAO_HOME\fR environment variable. 
+.RE
+.TP
+\fB\-\-family\fR \fI<FAMILY>\fR
+Only this family: the parts it holds and the providers of the points it hosts; its own connections are found first. `aoex prvd <family> …` and `aoex <family> prvd …` set it
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+\fB\-V\fR, \fB\-\-version\fR
+Print version
+.SH SUBCOMMANDS
+.TP
+aoex\-prvd\-help(1)
+Explain providers: with no topic the whole of it; with a topic (forms, manifest, points, connections, secrets, protocol, scope, versions) that part in full
+.TP
+aoex\-prvd\-list(1)
+The provider × extension\-point matrix: one row per contribution — provider, point, name, load, state, version, family, scope
+.TP
+aoex\-prvd\-show(1)
+One provider joined from its parts: what it is, its scope, the connection types and connections, every contribution with its family and version, its certification
+.TP
+aoex\-prvd\-check(1)
+Check the parts: the schema, each part\*(Aqs rules, the joined rules (one title, certified parts share one version, points that exist, contracts that match, a selection key claimed once, connection types that exist, no family named like a prvd verb). Exit 1 on an error
+.TP
+aoex\-prvd\-connections(1)
+The connections of the installation — list, types, show, check. Never prints a secret. No sub\-verb: list
+.TP
+aoex\-prvd\-points(1)
+The extension points the families host: id, contract, external adapter, what it is
+.TP
+aoex\-prvd\-catalogue(1)
+The fleet catalogue: every family\*(Aqs parts and points joined, as YAML (`\-\-fleet` required). `\-\-out` writes it; `\-\-check` compares it with `\-\-out` and fails when it is stale — regenerate it, never edit it
+.SH VERSION
+v1.0.0

@@ -1,0 +1,30 @@
+# THE SETTINGS CATALOGUE of the family prvd — the fleet's one format for a
+# family's settings (ao-cfgs; see ao-fgui/specs/configs/settings.yaml for
+# the format in full). Connections are NOT settings — they are named
+# objects with secrets, under $AO_HOME/config/connections — only where they
+# are found is one.
+#
+# Planned beside it (provider-concept §2.4), not read yet and so not listed:
+# prvd.secrets.dir, prvd.external.cancel-grace-secs, prvd.external.allow.
+family: prvd
+sections:
+  - id: connections
+    title: connections
+    help: Where the shared connections of the estate are found.
+settings:
+  - key: prvd.connections.dir
+    section: connections
+    scope: estate
+    store: ao-env
+    env: AO_CONNECTIONS_DIR
+    label: shared connections directory
+    type: path
+    default: ""
+    help: >-
+      The directory of the SHARED connections — <dir>/<type>/<name>.yaml.
+      Empty: $AO_HOME/config/connections. A family's own connections
+      ($AO_HOME/config/<family>/connections/) are found first, a connection
+      type's legacy directories ($AO_HOME/config/sap …) after.
+    examples:
+      - { value: /appl/ao/config/connections, gives: "the default, spelled out" }
+    applies: [next-command]

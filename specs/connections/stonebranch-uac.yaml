@@ -1,0 +1,17 @@
+# A connection TYPE (ao-ao/docs/md/provider-concept.md §2.4): the shape of
+# how to reach the system, defined once here. Instances live at
+# $AO_HOME/config/connections/<type>/<name>.yaml (shared) or
+# $AO_HOME/config/<family>/connections/<type>/<name>.yaml (local, first).
+# A secret is only referenced: <field>_file (0600) · <field>_env · <field>_ref.
+type: stonebranch-uac
+title: Stonebranch Universal Controller (REST)
+fields:
+  base_url: {kind: url, help: "the product's REST root (https; plain http only on loopback)"}
+  auth: {values: [basic, bearer, none]}
+  user: {}
+  cacert: {help: "a CA bundle to trust beside the system store"}
+  poll_interval_secs: {kind: int, default: 10}
+  timeout_secs: {kind: int, default: 86400}
+  options: {kind: map, help: "product-specific settings (automic client, iwa jobstream, anow domain, redwood queue, path overrides)"}
+secrets: [password, token]
+from: ao-wfen/lib/config/src/lib.rs:402 (ForeignCfg)

@@ -1,0 +1,19 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-check 1  "aoex-prvd-check " 
+.SH NAME
+aoex\-prvd\-check \- Check the parts: the schema, each part\*(Aqs rules, the joined rules (one title, certified parts share one version, points that exist, contracts that match, a selection key claimed once, connection types that exist, no family named like a prvd verb). Exit 1 on an error
+.SH SYNOPSIS
+\fBaoex\-prvd\-check\fR [\fB\-\-strict\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fIPROVIDER\fR] 
+.SH DESCRIPTION
+Check the parts: the schema, each part\*(Aqs rules, the joined rules (one title, certified parts share one version, points that exist, contracts that match, a selection key claimed once, connection types that exist, no family named like a prvd verb). Exit 1 on an error
+.SH OPTIONS
+.TP
+\fB\-\-strict\fR
+A warning fails the check too
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
+.TP
+[\fIPROVIDER\fR]
+Only this provider\*(Aqs findings

@@ -1,0 +1,29 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-connections 1  "aoex-prvd-connections " 
+.SH NAME
+aoex\-prvd\-connections \- The connections of the installation — list, types, show, check. Never prints a secret. No sub\-verb: list
+.SH SYNOPSIS
+\fBaoex\-prvd\-connections\fR [\fB\-h\fR|\fB\-\-help\fR] [\fIsubcommands\fR]
+.SH DESCRIPTION
+The connections of the installation — list, types, show, check. Never prints a secret. No sub\-verb: list
+.SH OPTIONS
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
+.SH SUBCOMMANDS
+.TP
+aoex\-prvd\-connections\-list(1)
+The connections: type, name, scope (local · shared · legacy), file
+.TP
+aoex\-prvd\-connections\-types(1)
+The connection types: id, title, secret fields, variants
+.TP
+aoex\-prvd\-connections\-show(1)
+One connection: its fields and how each secret is referenced (a file, a variable, a store) — never the secret
+.TP
+aoex\-prvd\-connections\-check(1)
+Check one connection: it reads, nothing is inline, every secret reference can be read now (the file private, the variable set). The value is dropped unseen
+.TP
+aoex\-prvd\-connections\-help(1)
+Print this message or the help of the given subcommand(s)

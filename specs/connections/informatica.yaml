@@ -1,0 +1,14 @@
+# A connection TYPE (ao-ao/docs/md/provider-concept.md §2.4): the shape of
+# how to reach the system, defined once here. Instances live at
+# $AO_HOME/config/connections/<type>/<name>.yaml (shared) or
+# $AO_HOME/config/<family>/connections/<type>/<name>.yaml (local, first).
+# A secret is only referenced: <field>_file (0600) · <field>_env · <field>_ref.
+type: informatica
+title: Informatica (IICS or PowerCenter)
+fields:
+  base_url: {kind: url}
+  platform: {values: [iics, pc], default: iics}
+  auth_method: {}
+  user: {}
+secrets: [password]
+from: ao-wfen/lib/config/src/lib.rs (InformaticaCfg)

@@ -1,0 +1,16 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-connections-check 1  "aoex-prvd-connections-check " 
+.SH NAME
+aoex\-prvd\-connections\-check \- Check one connection: it reads, nothing is inline, every secret reference can be read now (the file private, the variable set). The value is dropped unseen
+.SH SYNOPSIS
+\fBaoex\-prvd\-connections\-check\fR [\fB\-h\fR|\fB\-\-help\fR] <\fICONNECTION\fR> 
+.SH DESCRIPTION
+Check one connection: it reads, nothing is inline, every secret reference can be read now (the file private, the variable set). The value is dropped unseen
+.SH OPTIONS
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
+.TP
+<\fICONNECTION\fR>
+`<type>/<name>` (`sap/PRD`)

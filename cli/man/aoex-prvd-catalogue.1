@@ -1,0 +1,19 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-catalogue 1  "aoex-prvd-catalogue " 
+.SH NAME
+aoex\-prvd\-catalogue \- The fleet catalogue: every family\*(Aqs parts and points joined, as YAML (`\-\-fleet` required). `\-\-out` writes it; `\-\-check` compares it with `\-\-out` and fails when it is stale — regenerate it, never edit it
+.SH SYNOPSIS
+\fBaoex\-prvd\-catalogue\fR [\fB\-\-out\fR] [\fB\-\-check\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+The fleet catalogue: every family\*(Aqs parts and points joined, as YAML (`\-\-fleet` required). `\-\-out` writes it; `\-\-check` compares it with `\-\-out` and fails when it is stale — regenerate it, never edit it
+.SH OPTIONS
+.TP
+\fB\-\-out\fR \fI<FILE>\fR
+The file to write (or, with \-\-check, to compare)
+.TP
+\fB\-\-check\fR
+Compare with \-\-out instead of writing; exit 1 when it differs
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help

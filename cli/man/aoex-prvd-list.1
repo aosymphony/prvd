@@ -1,0 +1,19 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-list 1  "aoex-prvd-list " 
+.SH NAME
+aoex\-prvd\-list \- The provider × extension\-point matrix: one row per contribution — provider, point, name, load, state, version, family, scope
+.SH SYNOPSIS
+\fBaoex\-prvd\-list\fR [\fB\-\-point\fR] [\fB\-\-state\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+The provider × extension\-point matrix: one row per contribution — provider, point, name, load, state, version, family, scope
+.SH OPTIONS
+.TP
+\fB\-\-point\fR \fI<POINT>\fR
+Only this point (`wfen.runner`), or a family\*(Aqs points (`snap.*`)
+.TP
+\fB\-\-state\fR \fI<STATE>\fR
+Only contributions in this state: live | partial | planned | stub
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
