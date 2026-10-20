@@ -1,0 +1,186 @@
+use super::*;
+use std::path::Path;
+
+const SAP: &str = r#"
+type: sap
+title: SAP system (destination)
+variants:
+  rfc:
+    fields:
+      transport: {values: [nwrfc, pyrfc, mock], default: nwrfc}
+      rfc: {kind: map}
+      xmi.audit_level: {kind: int, default: 1}
+    secrets: [password]
+    forbidden_inline: [rfc.passwd, rfc.password, rfc.x509cert, rfc.mysapsso2]
+  cloud:
+    fields: {cloud.url: {kind: url}, cloud.user: {}, cloud.auth: {values: [basic, oauth]}}
+    secrets: [password, cloud.client_secret]
+legacy_dirs: ["$AO_HOME/config/sap"]
+"#;
+
+fn sap() -> ConnType {
+    ConnType::parse(SAP, "sap.yaml").unwrap()
+}
+
+fn write(p: &Path, text: &str, mode: u32) {
+    std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+    std::fs::write(p, text).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(p, std::fs::Permissions::from_mode(mode)).unwrap();
+    }
+}
+
+#[test]
+fn secret_like_names() {
+    for s in ["password", "rfc.passwd", "SAP_PASSWORD", "api_key", "cloud.client_secret", "GITHUB_TOKEN", "hmac_secret", "x509cert"] {
+        assert!(is_secret_like(s), "{s}");
+    }
+    for s in ["password_file", "password_env", "token_ref", "SAP_PASSWORD_FILE", "user", "known_hosts_file", "tokens_per_minute", "base_url"] {
+        assert!(!is_secret_like(s), "{s}");
+    }
+    assert!(refuse_secret_env(["SAP_DESTINATION", "SAP_JOB"]).is_ok());
+    let e = refuse_secret_env(["SAP_JOB", "SAP_PASSWORD"]).unwrap_err();
+    assert!(e.to_string().contains("`SAP_PASSWORD` is a secret written inline"), "{e}");
+}
+
+#[test]
+fn an_inline_secret_is_refused_by_name() {
+    let t = sap();
+    let p = Path::new("/x/PRD.yaml");
+    for (text, field) in [
+        ("rfc: {ashost: h, sysnr: '00', passwd: hunter2}\n", "rfc.passwd"),
+        ("transport: nwrfc\npassword: hunter2\n", "password"),
+        ("cloud: {url: https://x, client_secret: s}\n", "cloud.client_secret"),
+        ("transport: mock\nmy_token: t\n", "my_token"),
+    ] {
+        match t.instance("PRD", p, ConnScope::Shared, text) {
+            Err(ConnError::Inline { field: f, .. }) => assert_eq!(f, field),
+            other => panic!("{text}: {other:?}"),
+        }
+    }
+    let e = t.instance("PRD", p, ConnScope::Shared, "password: x\n").unwrap_err().to_string();
+    assert!(e.contains("password_file") && e.contains("password_env") && e.contains("password_ref"), "{e}");
+}
+
+#[test]
+fn references_variants_and_values() {
+    let t = sap();
+    let p = Path::new("/etc/conn/PRD.yaml");
+    let c = t
+        .instance("PRD", p, ConnScope::Shared, "transport: pyrfc\nrfc: {ashost: h, sysnr: '00'}\npassword_file: secrets/PRD.password\nknown_hosts_file: /k\n")
+        .unwrap();
+    assert_eq!(c.variant.as_deref(), Some("rfc"));
+    assert_eq!(c.secrets["password"], SecretRef::File("/etc/conn/secrets/PRD.password".into()));
+    assert_eq!(c.str_field("rfc.ashost"), Some("h"));
+    assert_eq!(c.str_field("known_hosts_file"), Some("/k"), "a plain field ending in _file stays a field");
+    let c = t.instance("C", p, ConnScope::Shared, "cloud: {url: https://x, user: u, client_secret_env: CS}\npassword_env: PW\n").unwrap();
+    assert_eq!(c.variant.as_deref(), Some("cloud"));
+    assert_eq!(c.secrets["cloud.client_secret"], SecretRef::Env("CS".into()));
+    let c = t.instance("C", p, ConnScope::Shared, "variant: cloud\n").unwrap();
+    assert_eq!(c.variant.as_deref(), Some("cloud"));
+    assert!(t.instance("C", p, ConnScope::Shared, "variant: odata\n").unwrap_err().to_string().contains("not one of"));
+    assert!(t.instance("C", p, ConnScope::Shared, "transport: carrier-pigeon\n").unwrap_err().to_string().contains("one of nwrfc"));
+    assert!(t.instance("C", p, ConnScope::Shared, "xmi: {audit_level: high}\n").unwrap_err().to_string().contains("an int"));
+    assert!(t.instance("C", p, ConnScope::Shared, "password_file: a\npassword_env: B\n").unwrap_err().to_string().contains("referenced twice"));
+    assert!(t.instance("C", p, ConnScope::Shared, "password_env: 'not a var'\n").is_err());
+    assert!(t.instance("C", p, ConnScope::Shared, "password_ref: 'magic:x'\n").is_err());
+}
+
+#[test]
+fn a_secret_file_must_be_private() {
+    let d = tempfile::tempdir().unwrap();
+    let f = d.path().join("pw");
+    write(&f, "s3cret\n", 0o600);
+    let s = SecretRef::File(f.clone()).read().unwrap();
+    assert_eq!(s.expose(), "s3cret");
+    assert_eq!(format!("{s:?}"), "Secret(***)");
+    write(&f, "s3cret\n", 0o640);
+    match SecretRef::File(f.clone()).read() {
+        Err(ConnError::Loose { mode, .. }) => assert_eq!(mode, 0o640),
+        other => panic!("{other:?}"),
+    }
+    let e = SecretRef::File(f).probe().unwrap_err().to_string();
+    assert!(e.contains("chmod 600") && !e.contains("s3cret"), "{e}");
+}
+
+#[test]
+fn env_and_store_references() {
+    std::env::set_var("PRVD_TEST_PW", "from-env");
+    assert_eq!(SecretRef::Env("PRVD_TEST_PW".into()).read().unwrap().expose(), "from-env");
+    assert_eq!(SecretRef::Env("PRVD_TEST_UNSET_X".into()).read().unwrap_err(), ConnError::MissingEnv { var: "PRVD_TEST_UNSET_X".into() });
+    let e = SecretRef::Ref("vault-kv:addr=https://v;path=a;field=b".into()).read().unwrap_err();
+    assert!(matches!(e, ConnError::Unsupported(_)), "{e:?}");
+    let d = tempfile::tempdir().unwrap();
+    let f = d.path().join("k");
+    write(&f, "key", 0o600);
+    assert_eq!(SecretRef::Ref(format!("keyfile:{}", f.display())).read().unwrap().expose(), "key");
+}
+
+#[test]
+fn local_first_then_shared_then_legacy() {
+    let d = tempfile::tempdir().unwrap();
+    let h = d.path();
+    let r = Resolver::new(h, Some("wfen"));
+    let t = sap();
+    write(&h.join("config/sap/OLD.yaml"), "transport: mock\n", 0o644);
+    write(&h.join("config/connections/sap/PRD.yaml"), "transport: nwrfc\n", 0o644);
+    write(&h.join("config/wfen/connections/sap/PRD.yaml"), "transport: mock\n", 0o644);
+    let c = r.resolve(&t, "PRD").unwrap();
+    assert_eq!((c.scope, c.str_field("transport")), (ConnScope::Local, Some("mock")));
+    let shared = Resolver::new(h, None).resolve(&t, "PRD").unwrap();
+    assert_eq!(shared.scope, ConnScope::Shared);
+    std::env::remove_var("AO_HOME");
+    let c = r.resolve(&t, "OLD").unwrap();
+    assert_eq!(c.scope, ConnScope::Legacy);
+    match r.resolve(&t, "NONE") {
+        Err(ConnError::NotFound { searched, .. }) => assert_eq!(searched.len(), 3),
+        other => panic!("{other:?}"),
+    }
+    assert!(matches!(r.resolve(&t, "../x"), Err(ConnError::Invalid(_))));
+    let l = r.list(&[&t]);
+    let names: Vec<_> = l.iter().map(|(_, n, s, _)| (n.as_str(), s.as_str())).collect();
+    assert_eq!(names, vec![("PRD", "local"), ("OLD", "legacy")]);
+}
+
+#[test]
+fn the_name_by_precedence() {
+    std::env::remove_var("AO_CONNECTION_NETAPP_ONTAP");
+    assert_eq!(select_name(None, None, "netapp-ontap"), "default");
+    std::env::set_var("AO_CONNECTION_NETAPP_ONTAP", "env");
+    assert_eq!(select_name(None, None, "netapp-ontap"), "env");
+    assert_eq!(select_name(None, Some("step"), "netapp-ontap"), "step");
+    assert_eq!(select_name(Some("flag"), Some("step"), "netapp-ontap"), "flag");
+    assert_eq!(select_name(Some(" "), None, "netapp-ontap"), "env");
+    std::env::remove_var("AO_CONNECTION_NETAPP_ONTAP");
+}
+
+#[test]
+fn a_type_is_checked() {
+    assert!(ConnType::parse("type: X_y\ntitle: t\n", "a").is_err());
+    let e = ConnType::parse("type: x\ntitle: t\nfields: {password: {}}\n", "a").unwrap_err().to_string();
+    assert!(e.contains("looks like a secret"), "{e}");
+    let e = ConnType::parse("type: x\ntitle: t\nsecrets: [password_file]\n", "a").unwrap_err().to_string();
+    assert!(e.contains("reference suffix"), "{e}");
+}
+
+#[test]
+fn the_secret_dir_is_private_and_goes() {
+    let d = tempfile::tempdir().unwrap();
+    let path;
+    {
+        let s = SecretDir::new_in(d.path(), "db pg").unwrap();
+        path = s.path().to_path_buf();
+        let f = s.write("pw", b"x").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o700);
+            assert_eq!(std::fs::metadata(&f).unwrap().permissions().mode() & 0o777, 0o600);
+        }
+        assert!(s.write("pw", b"y").is_err(), "never an existing file");
+        assert!(s.write("../x", b"y").is_err());
+    }
+    assert!(!path.exists());
+}

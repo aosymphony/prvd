@@ -1,0 +1,213 @@
+use super::*;
+use std::path::Path;
+
+const SAP: &str = r#"
+provider: sap
+title: SAP S/4HANA
+vendor: SAP SE
+what: BC-XBP over RFC
+version: 1.0.0
+state: partial
+licence: Proprietary
+connections: [sap]
+requires: {protocol: [1], points: {wfen.runner: 1}}
+certification:
+  - {by: SAP ICC, version: 1.0.0, status: planned}
+contributes:
+  - point: wfen.runner
+    name: sap
+    load: external
+    exec: {program: aoex-sapi, args: [prvd]}
+    operations: [sap-xbp-job]
+    params: [sap-destination]
+    edition: enterprise
+  - point: sapi.cli
+    name: aoex-sapi
+    load: builtin
+    crate: aoex-sapi
+install: {scope: shared}
+"#;
+
+fn errors(f: &[Finding]) -> Vec<String> {
+    f.iter().filter(|f| f.level == Level::Error).map(|f| f.message.clone()).collect()
+}
+
+#[test]
+fn a_good_part_parses_and_validates() {
+    let (p, f) = Part::load(SAP, "sap.yaml", Some("sap"));
+    assert!(errors(&f).is_empty(), "{f:?}");
+    let p = p.unwrap();
+    assert_eq!(p.contributes.len(), 2);
+    assert_eq!(p.contributes[0].load, Load::External);
+    assert_eq!(p.contributes[1].krate.as_deref(), Some("aoex-sapi"));
+    assert_eq!(p.install.scope, Some(Scope::Shared));
+    assert!(p.install.shareable());
+}
+
+#[test]
+fn the_file_name_is_the_provider_id() {
+    let (_, f) = Part::load(SAP, "x.yaml", Some("veeam"));
+    assert!(errors(&f).iter().any(|m| m.contains("named `veeam.yaml`")), "{f:?}");
+}
+
+#[test]
+fn unknown_and_missing_keys_are_named() {
+    let t = "provider: x\nversion: 1.0.0\nstate: live\nlicence: MIT\ncontributes:\n  - {point: a.b, name: n, load: builtin, crate: c, colour: red}\nflavour: 1\n";
+    let (_, f) = Part::load(t, "x.yaml", None);
+    let e = errors(&f);
+    assert!(e.iter().any(|m| m.contains("unknown key `flavour`")), "{e:?}");
+    assert!(e.iter().any(|m| m.contains("contributes[0]: unknown key `colour`")), "{e:?}");
+    let (_, f) = Part::load("provider: x\ncontributes: []\n", "x.yaml", None);
+    let e = errors(&f);
+    for k in ["version", "state", "licence"] {
+        assert!(e.iter().any(|m| m.contains(&format!("`{k}` is required"))), "{k}: {e:?}");
+    }
+}
+
+#[test]
+fn a_bad_enum_value_is_a_finding_not_a_panic() {
+    let t = SAP.replace("state: partial", "state: shiny");
+    let (p, f) = Part::load(&t, "sap.yaml", None);
+    assert!(p.is_none());
+    assert!(errors(&f).iter().any(|m| m.contains("shiny")), "{f:?}");
+}
+
+#[test]
+fn the_rules_of_one_part() {
+    let mut p = Part::parse(SAP, "t").unwrap();
+    p.provider = "SAP_ERP".into();
+    p.version = "v1.0".into();
+    p.contributes[0].exec = None;
+    p.contributes[1].krate = None;
+    p.contributes.push(p.contributes[1].clone());
+    p.install.shareable = Some(false);
+    p.certification[0].status = "maybe".into();
+    p.requires.protocol.clear();
+    let e = errors(&p.validate("t", None));
+    for want in [
+        "not a lowercase kebab id",
+        "not a semantic version",
+        "needs `exec:",
+        "needs `crate:`",
+        "declared twice",
+        "shareable: false",
+        "status `maybe`",
+        "requires.protocol",
+    ] {
+        assert!(e.iter().any(|m| m.contains(want)), "{want}: {e:?}");
+    }
+}
+
+#[test]
+fn points_and_semver() {
+    let r = PointRef::parse("wfen.runner@1").unwrap();
+    assert_eq!((r.family.as_str(), r.point.as_str(), r.contract), ("wfen", "runner", Some(1)));
+    assert_eq!(r.id(), "wfen.runner");
+    assert_eq!(r.to_string(), "wfen.runner@1");
+    assert!(PointRef::parse("wfen.foreign-product").is_ok());
+    for bad in ["wfen", "wfen.runner@0", "wfen.runner@x", "Wfen.runner", "wfen..x"] {
+        assert!(PointRef::parse(bad).is_err(), "{bad}");
+    }
+    for good in ["1.0.0", "0.10.2", "1.0.0-rc.1", "1.0.0+b5", "2.0.0-a+b"] {
+        assert!(is_semver(good), "{good}");
+    }
+    for bad in ["1.0", "v1.0.0", "01.0.0", "1.0.0-", "1.0.0+", "1.x.0"] {
+        assert!(!is_semver(bad), "{bad}");
+    }
+    assert!(is_kebab("netapp-ontap") && !is_kebab("netapp_ontap") && !is_kebab("-x") && !is_kebab("x-"));
+}
+
+fn write(p: &Path, text: &str) {
+    std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+    std::fs::write(p, text).unwrap();
+}
+
+const WFEN_POINTS: &str = "family: wfen\npoints:\n  - {id: wfen.runner, contract: 1, what: runs one step, external: false}\n";
+
+#[test]
+fn the_fleet_is_joined_by_provider_id() {
+    let d = tempfile::tempdir().unwrap();
+    let r = d.path();
+    write(&r.join("ao-wfen/specs/extension-points.yaml"), WFEN_POINTS);
+    write(&r.join("ao-wfen/Cargo.toml"), "");
+    write(
+        &r.join("ao-wfen/specs/providers/slurm.yaml"),
+        "provider: slurm\ntitle: Slurm\nvendor: SchedMD\nwhat: HPC\nversion: 1.0.0\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: slurm, load: builtin, crate: wfen-lib-runner-slurm}\n",
+    );
+    write(&r.join("ao-sapi/Cargo.toml"), "");
+    write(&r.join("ao-sapi/specs/providers/sap.yaml"), SAP);
+    let cat = fleet(r);
+    assert_eq!(cat.parts.len(), 2);
+    let provs = cat.providers();
+    assert_eq!(provs["slurm"].scope(), Scope::Local);
+    assert_eq!(provs["sap"].scope(), Scope::Shared);
+    assert_eq!(provs["sap"].hosts().into_iter().collect::<Vec<_>>(), vec!["sapi", "wfen"]);
+    let types: std::collections::BTreeSet<String> = ["sap".to_string()].into();
+    let f = cat.check(Some(&types));
+    assert!(errors(&f).is_empty(), "{f:?}");
+    // the external contribution on a host without an adapter is a warning
+    assert!(f.iter().any(|x| x.level == Level::Warning && x.message.contains("no external adapter")), "{f:?}");
+    // sapi hosts no points file here: not checked, said so
+    assert!(f.iter().any(|x| x.message.contains("family sapi declares no extension points")), "{f:?}");
+    let v = cat.to_value(Some(r));
+    assert_eq!(v["providers"]["sap"]["parts"][0]["file"], "ao-sapi/specs/providers/sap.yaml");
+    assert_eq!(v["points"]["wfen"]["points"][0]["id"], "wfen.runner");
+}
+
+#[test]
+fn the_joined_rules() {
+    let d = tempfile::tempdir().unwrap();
+    let r = d.path();
+    write(&r.join("ao-wfen/specs/extension-points.yaml"), WFEN_POINTS);
+    // an unknown point of a hosting family, a contract mismatch, a claim twice
+    write(
+        &r.join("ao-wfen/specs/providers/a.yaml"),
+        "provider: a\nversion: 1.0.0\nstate: live\nlicence: MIT\nconnections: [nope]\ncontributes:\n  - {point: wfen.runer, name: a, load: builtin, crate: c}\n  - {point: wfen.runner@2, name: x, load: builtin, crate: c}\n",
+    );
+    write(
+        &r.join("ao-snap/specs/providers/b.yaml"),
+        "provider: b\ntitle: B\nvendor: V\nwhat: w\nversion: 1.0.0\nstate: live\nlicence: MIT\ncertification: [{by: X, version: 1.0.0, status: certified}]\ncontributes:\n  - {point: wfen.runner, name: x, load: builtin, crate: c}\n",
+    );
+    write(
+        &r.join("ao-wfen/specs/providers/b.yaml"),
+        "provider: b\nversion: 1.1.0\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: y, load: builtin, crate: c}\n",
+    );
+    // a family named like a prvd verb
+    std::fs::create_dir_all(r.join("ao-list/specs")).unwrap();
+    let cat = fleet(r);
+    let e = errors(&cat.check(Some(&Default::default())));
+    for want in [
+        "no part carries title",
+        "connection type `nope` is not defined",
+        "wfen.runer is not an extension point of wfen",
+        "needs contract 2",
+        "claimed by providers",
+        "share one version",
+        "equals a prvd verb",
+    ] {
+        assert!(e.iter().any(|m| m.contains(want)), "{want}: {e:?}");
+    }
+}
+
+#[test]
+fn an_installation_reads_shipped_parts_and_drop_ins() {
+    let d = tempfile::tempdir().unwrap();
+    let h = d.path();
+    write(&h.join("wfen/specs/extension-points.yaml"), WFEN_POINTS);
+    write(
+        &h.join("wfen/specs/providers/slurm.yaml"),
+        "provider: slurm\ntitle: Slurm\nvendor: SchedMD\nwhat: HPC\nversion: 1.0.0\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: slurm, load: builtin, crate: c}\n",
+    );
+    write(
+        &h.join("wfen/providers/acme/provider.yaml"),
+        "provider: acme\ntitle: Acme\nvendor: Acme\nwhat: a scheduler\nversion: 0.1.0\nstate: live\nlicence: Proprietary\nrequires: {protocol: [1]}\ncontributes:\n  - {point: wfen.runner, name: acme, load: external, exec: {program: bin/acme}}\n",
+    );
+    write(&h.join("prvd/providers/sap/provider.yaml"), SAP);
+    std::fs::create_dir_all(h.join("config")).unwrap();
+    let cat = installed(h);
+    let p = cat.providers();
+    assert_eq!(p["acme"].parts[0].source, Source::Local);
+    assert_eq!(p["sap"].parts[0].source, Source::Shared);
+    assert_eq!(p["slurm"].parts[0].source, Source::Family);
+    assert!(!cat.families.contains("config"));
+}

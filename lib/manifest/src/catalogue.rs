@@ -1,0 +1,361 @@
+//! Finding the parts and joining them (provider-concept §2.5, §2.8).
+//!
+//! `fleet(root)` reads a checkout: `ao-*/specs/providers/*.yaml` and
+//! `ao-*/specs/extension-points.yaml`. `installed(home)` reads an
+//! installation: `$AO_HOME/<family>/specs/providers/*.yaml` (shipped with
+//! the family), `$AO_HOME/<family>/providers/<p>/provider.yaml` (a local
+//! drop-in, D16) and `$AO_HOME/prvd/providers/<p>/provider.yaml` (shared).
+//! The [`Catalogue`] joins the parts by provider id.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+
+use serde_json::{json, Value};
+
+use crate::{is_kebab, Finding, HostFile, Load, Part, Scope, PRVD_VERBS};
+
+/// Where a part was found.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Source {
+    /// shipped with its family's specs (`<family>/specs/providers/`)
+    Family,
+    /// a family-local drop-in (`$AO_HOME/<family>/providers/<p>/`)
+    Local,
+    /// a shared drop-in (`$AO_HOME/prvd/providers/<p>/`)
+    Shared,
+}
+
+impl Source {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Source::Family => "family",
+            Source::Local => "local",
+            Source::Shared => "shared",
+        }
+    }
+}
+
+/// One part and where it was found.
+#[derive(Debug, Clone)]
+pub struct Located {
+    /// the family whose tree holds the part (`prvd` for a shared drop-in)
+    pub family: String,
+    pub path: PathBuf,
+    pub source: Source,
+    pub part: Part,
+}
+
+/// One family's extension-points file and where it was found.
+#[derive(Debug, Clone)]
+pub struct LocatedPoints {
+    pub family: String,
+    pub path: PathBuf,
+    pub host: HostFile,
+}
+
+/// The joined view: every part found, every host file, and the findings
+/// of reading them.
+#[derive(Debug, Clone, Default)]
+pub struct Catalogue {
+    pub parts: Vec<Located>,
+    pub hosts: Vec<LocatedPoints>,
+    /// the families seen (whether or not they hold providers)
+    pub families: BTreeSet<String>,
+    /// findings of reading and validating each file on its own
+    pub findings: Vec<Finding>,
+}
+
+/// One provider: the parts with its id.
+#[derive(Debug, Clone)]
+pub struct Provider<'a> {
+    pub id: String,
+    pub parts: Vec<&'a Located>,
+}
+
+impl Provider<'_> {
+    fn first(&self, f: impl Fn(&Part) -> Option<&String>) -> Option<String> {
+        self.parts.iter().find_map(|l| f(&l.part).cloned())
+    }
+    pub fn title(&self) -> Option<String> {
+        self.first(|p| p.title.as_ref())
+    }
+    pub fn vendor(&self) -> Option<String> {
+        self.first(|p| p.vendor.as_ref())
+    }
+    pub fn what(&self) -> Option<String> {
+        self.first(|p| p.what.as_ref())
+    }
+    /// The families that hold a part.
+    pub fn families(&self) -> BTreeSet<String> {
+        self.parts.iter().map(|l| l.family.clone()).collect()
+    }
+    /// The families whose points it fills.
+    pub fn hosts(&self) -> BTreeSet<String> {
+        self.parts
+            .iter()
+            .flat_map(|l| l.part.contributes.iter())
+            .filter_map(|c| c.point_ref().ok().map(|r| r.family))
+            .collect()
+    }
+    /// D16: the install scope — the one a part declares, else shared when
+    /// the provider has parts in several families or fills points of
+    /// several, else local.
+    pub fn scope(&self) -> Scope {
+        if let Some(s) = self.parts.iter().find_map(|l| l.part.install.scope) {
+            return s;
+        }
+        if self.parts.iter().any(|l| l.source == Source::Shared) {
+            return Scope::Shared;
+        }
+        let mut fams = self.families();
+        fams.extend(self.hosts());
+        if fams.len() > 1 {
+            Scope::Shared
+        } else {
+            Scope::Local
+        }
+    }
+    pub fn shareable(&self) -> bool {
+        self.parts.iter().all(|l| l.part.install.shareable())
+    }
+    pub fn certified(&self) -> bool {
+        self.parts.iter().any(|l| !l.part.certification.is_empty())
+    }
+    /// The connection types the parts use.
+    pub fn connections(&self) -> BTreeSet<String> {
+        self.parts.iter().flat_map(|l| l.part.connections.iter().cloned()).collect()
+    }
+}
+
+/// Read a checkout of the fleet: every `ao-*` directory under `root`.
+pub fn fleet(root: &Path) -> Catalogue {
+    let mut cat = Catalogue::default();
+    for dir in sorted_dirs(root) {
+        let Some(name) = dir.file_name().and_then(|n| n.to_str()) else { continue };
+        let Some(family) = name.strip_prefix("ao-") else { continue };
+        if !is_kebab(family) || !dir.join("Cargo.toml").is_file() && !dir.join("specs").is_dir() {
+            continue;
+        }
+        cat.families.insert(family.to_string());
+        cat.read_family(family, &dir);
+    }
+    cat
+}
+
+/// Read an installation: the family subtrees under `home` ($AO_HOME).
+pub fn installed(home: &Path) -> Catalogue {
+    let mut cat = Catalogue::default();
+    for dir in sorted_dirs(home) {
+        let Some(family) = dir.file_name().and_then(|n| n.to_str()).map(str::to_string) else { continue };
+        if !is_kebab(&family) || !dir.join("specs").is_dir() && !dir.join("providers").is_dir() {
+            continue;
+        }
+        cat.families.insert(family.clone());
+        cat.read_family(&family, &dir);
+        // drop-ins: the family's own (local), and prvd's (shared)
+        let source = if family == "prvd" { Source::Shared } else { Source::Local };
+        for p in sorted_dirs(&dir.join("providers")) {
+            let file = p.join("provider.yaml");
+            if file.is_file() {
+                let stem = p.file_name().and_then(|n| n.to_str()).map(str::to_string);
+                cat.read_part(&family, &file, stem.as_deref(), source);
+            }
+        }
+    }
+    cat
+}
+
+fn sorted_dirs(d: &Path) -> Vec<PathBuf> {
+    let mut v: Vec<PathBuf> = std::fs::read_dir(d)
+        .map(|r| r.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.is_dir()).collect())
+        .unwrap_or_default();
+    v.sort();
+    v
+}
+
+impl Catalogue {
+    fn read_family(&mut self, family: &str, dir: &Path) {
+        let ep = dir.join("specs").join("extension-points.yaml");
+        if ep.is_file() {
+            self.read_host(family, &ep);
+        }
+        let pd = dir.join("specs").join("providers");
+        let mut files: Vec<PathBuf> = std::fs::read_dir(&pd)
+            .map(|r| r.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.is_file() && p.extension().is_some_and(|x| x == "yaml")).collect())
+            .unwrap_or_default();
+        files.sort();
+        for f in files {
+            let stem = f.file_stem().and_then(|s| s.to_str()).map(str::to_string);
+            self.read_part(family, &f, stem.as_deref(), Source::Family);
+        }
+    }
+
+    /// Read one part file into the catalogue (findings recorded).
+    pub fn read_part(&mut self, family: &str, file: &Path, stem: Option<&str>, source: Source) {
+        let at = file.display().to_string();
+        let text = match std::fs::read_to_string(file) {
+            Ok(t) => t,
+            Err(e) => {
+                self.findings.push(Finding::error(&at, format!("unreadable: {e}")));
+                return;
+            }
+        };
+        let (part, f) = Part::load(&text, &at, stem);
+        self.findings.extend(f);
+        if let Some(part) = part {
+            self.parts.push(Located { family: family.to_string(), path: file.to_path_buf(), source, part });
+        }
+    }
+
+    /// Read one extension-points file into the catalogue.
+    pub fn read_host(&mut self, family: &str, file: &Path) {
+        let at = file.display().to_string();
+        match std::fs::read_to_string(file).map_err(|e| Finding::error(&at, format!("unreadable: {e}"))).and_then(|t| HostFile::parse(&t, &at)) {
+            Ok(h) => {
+                self.findings.extend(h.validate(&at, Some(family)));
+                self.hosts.push(LocatedPoints { family: family.to_string(), path: file.to_path_buf(), host: h });
+            }
+            Err(f) => self.findings.push(f),
+        }
+    }
+
+    /// The providers, by id.
+    pub fn providers(&self) -> BTreeMap<String, Provider<'_>> {
+        let mut m: BTreeMap<String, Provider<'_>> = BTreeMap::new();
+        for l in &self.parts {
+            m.entry(l.part.provider.clone())
+                .or_insert_with(|| Provider { id: l.part.provider.clone(), parts: Vec::new() })
+                .parts
+                .push(l);
+        }
+        m
+    }
+
+    /// The hosted points, by id: (family, point).
+    pub fn points(&self) -> BTreeMap<String, (&str, &crate::PointDef)> {
+        let mut m = BTreeMap::new();
+        for h in &self.hosts {
+            for p in &h.host.points {
+                m.insert(p.id.clone(), (h.family.as_str(), p));
+            }
+        }
+        m
+    }
+
+    /// Every finding: each file's own, and the joined rules. `types` = the
+    /// known connection type ids (None = not checked).
+    pub fn check(&self, types: Option<&BTreeSet<String>>) -> Vec<Finding> {
+        let mut f = self.findings.clone();
+        // D17: a family id never equals a prvd verb
+        for fam in &self.families {
+            if PRVD_VERBS.contains(&fam.as_str()) {
+                f.push(Finding::error(format!("family {fam}"), format!("the family id `{fam}` equals a prvd verb — `aoex prvd {fam} …` could not tell them apart")));
+            }
+        }
+        let points = self.points();
+        let hosting: BTreeSet<&str> = self.hosts.iter().map(|h| h.family.as_str()).collect();
+        let mut claimed: BTreeMap<(String, String), String> = BTreeMap::new();
+        for (id, p) in self.providers() {
+            let at = format!("provider {id}");
+            if p.title().is_none() || p.vendor().is_none() || p.what().is_none() {
+                f.push(Finding::error(&at, "no part carries title, vendor and what — one part of a provider names it"));
+            }
+            if p.certified() {
+                let versions: BTreeSet<&str> = p.parts.iter().map(|l| l.part.version.as_str()).collect();
+                if versions.len() > 1 {
+                    f.push(Finding::error(&at, format!("a certified provider's parts share one version; found {}", versions.into_iter().collect::<Vec<_>>().join(", "))));
+                }
+            }
+            let scopes: BTreeSet<&str> = p.parts.iter().filter_map(|l| l.part.install.scope.map(Scope::as_str)).collect();
+            if scopes.len() > 1 {
+                f.push(Finding::error(&at, "its parts declare different install scopes"));
+            }
+            if !p.shareable() && p.scope() == Scope::Shared {
+                f.push(Finding::error(&at, "shareable: false, but it has parts in several families (derived scope shared) — declare install.scope: local"));
+            }
+            if let Some(types) = types {
+                for c in p.connections() {
+                    if !types.contains(&c) {
+                        f.push(Finding::error(&at, format!("connection type `{c}` is not defined (ao-prvd/specs/connections/{c}.yaml)")));
+                    }
+                }
+            }
+            for l in &p.parts {
+                let at_p = l.path.display().to_string();
+                for (pt, n) in &l.part.requires.points {
+                    if let Some((_, def)) = points.get(pt) {
+                        if def.contract != *n {
+                            f.push(Finding::error(&at_p, format!("requires {pt} contract {n}; its host has contract {}", def.contract)));
+                        }
+                    }
+                }
+                for c in &l.part.contributes {
+                    let Ok(r) = c.point_ref() else { continue };
+                    let pid = r.id();
+                    if let Some(prev) = claimed.insert((pid.clone(), c.name.clone()), id.clone()) {
+                        if prev != id {
+                            f.push(Finding::error(&at_p, format!("{pid} `{}` is claimed by providers {prev} and {id}", c.name)));
+                        }
+                    }
+                    match points.get(&pid) {
+                        Some((_, def)) => {
+                            if let Some(n) = r.contract {
+                                if n != def.contract {
+                                    f.push(Finding::error(&at_p, format!("{} needs contract {n}; {pid} has contract {}", c.name, def.contract)));
+                                }
+                            }
+                            if c.load == Load::External && !def.external {
+                                f.push(Finding::warning(&at_p, format!("{pid} `{}` is external, but the host has no external adapter yet — it cannot run until it has", c.name)));
+                            }
+                        }
+                        None if hosting.contains(r.family.as_str()) => {
+                            f.push(Finding::error(&at_p, format!("{pid} is not an extension point of {} (its specs/extension-points.yaml)", r.family)));
+                        }
+                        None => {
+                            f.push(Finding::warning(&at_p, format!("{pid}: family {} declares no extension points here — not checked", r.family)));
+                        }
+                    }
+                }
+            }
+        }
+        f.sort_by(|a, b| (a.level, &a.at, &a.message).cmp(&(b.level, &b.at, &b.message)));
+        f.dedup();
+        f
+    }
+
+    /// The catalogue as data (the generated `specs/catalogs/providers.yaml`
+    /// and `--output json`). Paths are relative to `base` when under it.
+    pub fn to_value(&self, base: Option<&Path>) -> Value {
+        let rel = |p: &Path| base.and_then(|b| p.strip_prefix(b).ok()).unwrap_or(p).display().to_string();
+        let mut providers = serde_json::Map::new();
+        for (id, p) in self.providers() {
+            let parts: Vec<Value> = p
+                .parts
+                .iter()
+                .map(|l| {
+                    let mut v = serde_json::to_value(&l.part).unwrap_or(Value::Null);
+                    if let Some(m) = v.as_object_mut() {
+                        for k in ["provider", "title", "vendor", "what"] {
+                            m.remove(k);
+                        }
+                    }
+                    json!({ "family": l.family, "file": rel(&l.path), "source": l.source.as_str(), "part": v })
+                })
+                .collect();
+            providers.insert(
+                id.clone(),
+                json!({
+                    "title": p.title(), "vendor": p.vendor(), "what": p.what(),
+                    "scope": p.scope().as_str(), "shareable": p.shareable(),
+                    "families": p.families(), "hosts": p.hosts(), "connections": p.connections(),
+                    "parts": parts,
+                }),
+            );
+        }
+        let mut points = serde_json::Map::new();
+        for h in &self.hosts {
+            points.insert(h.family.clone(), json!({ "file": rel(&h.path), "points": h.host.points }));
+        }
+        json!({ "providers": providers, "points": points })
+    }
+}

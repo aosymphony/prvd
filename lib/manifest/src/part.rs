@@ -1,0 +1,444 @@
+//! One manifest part: `specs/providers/<provider>.yaml` in the family that
+//! holds the code (provider-concept §2.3).
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+use crate::{is_kebab, is_semver, Finding, PointRef};
+
+/// A manifest part — one family's contributions for one provider.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Part {
+    /// the provider id: lowercase kebab, the PRODUCT (`netapp-ontap`, `sap`)
+    pub provider: String,
+    /// display — required of the joined provider (one part carries them)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vendor: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub what: Option<String>,
+    /// the provider's own semver for this part — never a crate version
+    pub version: String,
+    pub state: State,
+    pub licence: Licence,
+    /// ao-onto ids this provider covers
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub systems: Vec<String>,
+    /// the spelling map: the id this provider has in each family's key
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub aliases: BTreeMap<String, String>,
+    /// connection type ids it uses (defined in ao-prvd/specs/connections)
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub connections: Vec<String>,
+    #[serde(skip_serializing_if = "Requires::is_empty")]
+    pub requires: Requires,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub certification: Vec<Certification>,
+    pub contributes: Vec<Contribution>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub docs: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gui: Option<serde_yaml::Value>,
+    /// D16: where it installs by default and whether a family may share it
+    #[serde(skip_serializing_if = "Install::is_default")]
+    pub install: Install,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum State {
+    Live,
+    Partial,
+    #[default]
+    Planned,
+    Stub,
+}
+
+impl State {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            State::Live => "live",
+            State::Partial => "partial",
+            State::Planned => "planned",
+            State::Stub => "stub",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Licence {
+    #[serde(rename = "MIT")]
+    Mit,
+    #[default]
+    Proprietary,
+}
+
+impl Licence {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Licence::Mit => "MIT",
+            Licence::Proprietary => "Proprietary",
+        }
+    }
+}
+
+/// D16: `local` = the family's subtree, that family only; `shared` = the
+/// prvd subtree, every family with a point the provider fills.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Scope {
+    Local,
+    Shared,
+}
+
+impl Scope {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Scope::Local => "local",
+            Scope::Shared => "shared",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Install {
+    /// not set = derived: shared when the provider has parts in several
+    /// families, local when in one
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scope: Option<Scope>,
+    /// `false` forbids `aoex prvd share` (a provider certified for one
+    /// family only); not set = true
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shareable: Option<bool>,
+}
+
+impl Install {
+    fn is_default(&self) -> bool {
+        *self == Install::default()
+    }
+    pub fn shareable(&self) -> bool {
+        self.shareable.unwrap_or(true)
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Requires {
+    /// provider protocol versions the part speaks (external contributions)
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub protocol: Vec<u32>,
+    /// per extension point, the contract version it needs (`wfen.runner: 1`)
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub points: BTreeMap<String, u32>,
+    /// optionally a family's cohort (`wfen: ">=1.0.71"`)
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub families: BTreeMap<String, String>,
+}
+
+impl Requires {
+    fn is_empty(&self) -> bool {
+        *self == Requires::default()
+    }
+}
+
+/// The certificate statuses.
+pub const CERT_STATUSES: &[&str] = &["planned", "in-test", "certified", "expired"];
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Certification {
+    pub by: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scenario: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub catalogue: Option<String>,
+    /// the provider version the certificate names
+    pub version: String,
+    pub status: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub valid_until: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub certificate: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Load {
+    /// linked into the family's binary
+    #[default]
+    Builtin,
+    /// a program speaking the provider protocol
+    External,
+}
+
+impl Load {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Load::Builtin => "builtin",
+            Load::External => "external",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Edition {
+    Tiny,
+    Enterprise,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Exec {
+    pub program: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub args: Vec<String>,
+}
+
+/// One implementation of one extension point for the provider.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Contribution {
+    /// `<family>.<point>`, optionally `@<contract>`
+    pub point: String,
+    /// the selection key value in the host family (`runner: sap` → `sap`)
+    pub name: String,
+    pub load: Load,
+    /// builtin: the crate that implements it
+    #[serde(rename = "crate", skip_serializing_if = "Option::is_none")]
+    pub krate: Option<String>,
+    /// external: the program and its leading arguments
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub exec: Option<Exec>,
+    /// external: a protocol version, or `line` (exit code + marker lines)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub protocol: Option<serde_yaml::Value>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub operations: Vec<String>,
+    /// names from the fleet vocabulary ao-ao/specs/params/params.yaml
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub params: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub edition: Option<Edition>,
+    /// not set = the part's state
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub state: Option<State>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+    /// only for `pacm.provisioner`: {runs, provides, endpoint}
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub service: Option<serde_yaml::Value>,
+}
+
+impl Contribution {
+    pub fn point_ref(&self) -> Result<PointRef, String> {
+        PointRef::parse(&self.point)
+    }
+}
+
+const PART_KEYS: &[&str] = &[
+    "provider", "title", "vendor", "what", "version", "state", "licence", "systems", "aliases", "connections",
+    "requires", "certification", "contributes", "docs", "gui", "install",
+];
+const CONTRIBUTION_KEYS: &[&str] = &[
+    "point", "name", "load", "crate", "exec", "protocol", "operations", "params", "edition", "state", "note",
+    "service",
+];
+const REQUIRED_PART_KEYS: &[&str] = &["provider", "version", "state", "licence", "contributes"];
+
+impl Part {
+    /// Parse a part. `at` names it in the messages (its file).
+    pub fn parse(text: &str, at: &str) -> Result<Part, Finding> {
+        serde_yaml::from_str(text).map_err(|e| Finding::error(at, format!("not a provider part: {e}")))
+    }
+
+    /// Parse and validate a part; `stem` is the file's stem (the provider
+    /// id it must carry). Returns the part (when it parses) and every
+    /// finding.
+    pub fn load(text: &str, at: &str, stem: Option<&str>) -> (Option<Part>, Vec<Finding>) {
+        let mut out = Vec::new();
+        let raw: serde_yaml::Value = match serde_yaml::from_str(text) {
+            Ok(v) => v,
+            Err(e) => return (None, vec![Finding::error(at, format!("not YAML: {e}"))]),
+        };
+        out.extend(unknown_keys(&raw, at));
+        let part = match Part::parse(text, at) {
+            Ok(p) => p,
+            Err(f) => {
+                out.push(f);
+                return (None, out);
+            }
+        };
+        out.extend(part.validate(at, stem));
+        (Some(part), out)
+    }
+
+    /// The rules one part must keep on its own (the joined rules are the
+    /// catalogue's).
+    pub fn validate(&self, at: &str, stem: Option<&str>) -> Vec<Finding> {
+        let mut f = Vec::new();
+        let mut err = |m: String| f.push(Finding::error(at, m));
+        if !is_kebab(&self.provider) {
+            err(format!("provider `{}` is not a lowercase kebab id (the product slug: netapp-ontap, sap)", self.provider));
+        }
+        if let Some(stem) = stem {
+            if stem != self.provider {
+                err(format!("the file is named `{stem}.yaml` but declares provider `{}` — a part is specs/providers/<provider>.yaml", self.provider));
+            }
+        }
+        if !is_semver(&self.version) {
+            err(format!("version `{}` is not a semantic version (MAJOR.MINOR.PATCH) — the provider's own version, never a crate's", self.version));
+        }
+        if self.contributes.is_empty() {
+            err("contributes is empty — a part declares at least one contribution".into());
+        }
+        for s in &self.systems {
+            if !s.starts_with("ontos-") {
+                err(format!("system `{s}` is not an ao-onto id (ontos-<cat>-<vendor>)"));
+            }
+        }
+        for c in &self.connections {
+            if !is_kebab(c) {
+                err(format!("connection type `{c}` is not a lowercase kebab id"));
+            }
+        }
+        for (k, v) in &self.aliases {
+            if !is_kebab(k) {
+                err(format!("alias key `{k}` is not a family id (or <family>-<key>)"));
+            }
+            if v.trim().is_empty() {
+                err(format!("alias `{k}` is empty"));
+            }
+        }
+        for (p, n) in &self.requires.points {
+            match PointRef::parse(p) {
+                Ok(r) if r.contract.is_some() => err(format!("requires.points key `{p}` carries @{}: the contract is the value", r.contract.unwrap_or(0))),
+                Ok(_) => {}
+                Err(e) => err(format!("requires.points: {e}")),
+            }
+            if *n == 0 {
+                err(format!("requires.points `{p}`: a contract version starts at 1"));
+            }
+        }
+        if self.requires.protocol.contains(&0) {
+            err("requires.protocol: a protocol version starts at 1".into());
+        }
+        for c in &self.certification {
+            if c.by.trim().is_empty() {
+                err("certification: `by` (who certifies) is required".into());
+            }
+            if !is_semver(&c.version) {
+                err(format!("certification by {}: version `{}` is not a semantic version", c.by, c.version));
+            }
+            if !crate::CERT_STATUSES.contains(&c.status.as_str()) {
+                err(format!("certification by {}: status `{}` is not one of {}", c.by, c.status, crate::CERT_STATUSES.join(" · ")));
+            }
+        }
+        if self.install.scope == Some(Scope::Shared) && self.install.shareable == Some(false) {
+            err("install: scope shared with shareable: false — a provider that may not be shared cannot install shared".into());
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        let mut external = false;
+        for (i, c) in self.contributes.iter().enumerate() {
+            let at_c = format!("contributes[{i}] ({} {})", c.point, c.name);
+            match c.point_ref() {
+                Ok(_) => {}
+                Err(e) => err(format!("{at_c}: {e}")),
+            }
+            if c.name.trim().is_empty() {
+                err(format!("{at_c}: name (the selection key value in the host family) is required"));
+            }
+            if !seen.insert((c.point.split('@').next().unwrap_or("").to_string(), c.name.clone())) {
+                err(format!("{at_c}: declared twice"));
+            }
+            match c.load {
+                Load::Builtin => {
+                    if c.krate.as_deref().is_none_or(|k| k.trim().is_empty()) {
+                        err(format!("{at_c}: load builtin needs `crate:` (the crate that implements it)"));
+                    }
+                    if c.exec.is_some() {
+                        err(format!("{at_c}: load builtin carries `exec:` — only an external contribution is a program"));
+                    }
+                }
+                Load::External => {
+                    external = true;
+                    if c.exec.as_ref().is_none_or(|e| e.program.trim().is_empty()) {
+                        err(format!("{at_c}: load external needs `exec: {{program, args}}`"));
+                    }
+                }
+            }
+            if let Some(p) = &c.protocol {
+                let ok = match p {
+                    serde_yaml::Value::Number(n) => n.as_u64().is_some_and(|n| n >= 1),
+                    serde_yaml::Value::String(s) => s == "line",
+                    _ => false,
+                };
+                if !ok {
+                    err(format!("{at_c}: protocol is a version (1, 2 …) or `line`"));
+                }
+                if c.load == Load::Builtin {
+                    err(format!("{at_c}: protocol is for an external contribution"));
+                }
+            }
+            for p in &c.params {
+                if !is_kebab(p) {
+                    err(format!("{at_c}: param `{p}` is not a fleet vocabulary name (lowercase kebab)"));
+                }
+            }
+            for o in &c.operations {
+                if o.trim().is_empty() || o.contains(char::is_whitespace) {
+                    err(format!("{at_c}: operation `{o}` is not one word"));
+                }
+            }
+            if c.service.is_some() && !c.point.starts_with("pacm.provisioner") {
+                err(format!("{at_c}: `service:` is only for pacm.provisioner"));
+            }
+        }
+        if external && self.requires.protocol.is_empty() {
+            err("an external contribution needs `requires.protocol` (the protocol versions it speaks)".into());
+        }
+        f
+    }
+
+    /// The state of one contribution: its own, else the part's.
+    pub fn state_of(&self, c: &Contribution) -> State {
+        c.state.unwrap_or(self.state)
+    }
+}
+
+fn unknown_keys(raw: &serde_yaml::Value, at: &str) -> Vec<Finding> {
+    let mut f = Vec::new();
+    let Some(m) = raw.as_mapping() else {
+        return vec![Finding::error(at, "a provider part is a mapping")];
+    };
+    for k in m.keys().filter_map(|k| k.as_str()) {
+        if !PART_KEYS.contains(&k) {
+            f.push(Finding::error(at, format!("unknown key `{k}` (known: {})", PART_KEYS.join(", "))));
+        }
+    }
+    for k in REQUIRED_PART_KEYS {
+        if !m.contains_key(*k) {
+            f.push(Finding::error(at, format!("`{k}` is required")));
+        }
+    }
+    if let Some(cs) = m.get("contributes").and_then(|c| c.as_sequence()) {
+        for (i, c) in cs.iter().enumerate() {
+            let Some(cm) = c.as_mapping() else { continue };
+            for k in cm.keys().filter_map(|k| k.as_str()) {
+                if !CONTRIBUTION_KEYS.contains(&k) {
+                    f.push(Finding::error(at, format!("contributes[{i}]: unknown key `{k}` (known: {})", CONTRIBUTION_KEYS.join(", "))));
+                }
+            }
+            for k in ["point", "name", "load"] {
+                if !cm.contains_key(k) {
+                    f.push(Finding::error(at, format!("contributes[{i}]: `{k}` is required")));
+                }
+            }
+        }
+    }
+    f
+}
