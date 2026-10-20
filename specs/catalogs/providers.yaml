@@ -49,6 +49,21 @@ points:
       rust: wfen_lib_obsv::ObsvExporter
       selection: the exporter's constructor
       what: exports the engine's run telemetry to an outside monitoring system
+  wlen:
+    file: ao-wlen/specs/extension-points.yaml
+    points:
+    - contract: 1
+      external: false
+      id: wlen.backend
+      protocol:
+        operations:
+        - submit
+        - status
+        - cancel
+        - probe
+      rust: wlen_lib_backends::BackendKind
+      selection: a partition's `backend` in the cluster config; a step's `runner:` handed over by wfen picks the first partition placing on it (`aoex-wlen run --runner`); a runner wlen has no backend for is refused by name
+      what: places a job's tasks on an outside system and follows them to their end (this cluster's nodes, hosts reached by ssh, a Slurm cluster, an HTCondor pool)
 providers:
   anow:
     connections:
@@ -318,37 +333,39 @@ providers:
   htcondor:
     connections: []
     families:
-    - wfen
+    - wlen
     hosts:
-    - wfen
+    - wlen
     parts:
-    - family: wfen
-      file: ao-wfen/specs/providers/htcondor.yaml
+    - family: wlen
+      file: ao-wlen/specs/providers/htcondor.yaml
       part:
         aliases:
           wfen: htcondor
+          wlen: htcondor
         contributes:
-        - crate: wfen-lib-runner-htcondor
+        - crate: wlen-lib-backends
           edition: enterprise
           load: builtin
           name: htcondor
-          note: 'linked into aoex-wfen only with the cli feature htcondor (all-runners); the default build (specs/deploy/host/repo.conf) leaves it out, and there `runner: htcondor` is refused (D14)'
+          note: 'a partition with backend = "htcondor" ([partitions.htcondor]: universe, pool, schedd, requirements, output_dir, poll_secs, extra_lines); the description on condor_submit''s stdin (getenv, never an environment line), condor_q / condor_history, condor_rm, condor_status; in every enterprise build of aoex-wlen'
           operations:
           - submit
           - status
           - cancel
-          point: wfen.runner
+          - probe
+          point: wlen.backend@1
         licence: Proprietary
         state: live
         systems:
         - ontos-wl-htcondor
-        version: 1.0.0
+        version: 1.1.0
       source: family
     scope: local
     shareable: true
     title: HTCondor
     vendor: Center for High Throughput Computing, University of Wisconsin–Madison
-    what: a high-throughput computing pool — a step submitted with condor_submit and followed to its end
+    what: a high-throughput computing pool — a job's task submitted with condor_submit and followed to its end
   ibm-db2:
     connections: []
     families:
@@ -488,8 +505,10 @@ providers:
     connections: []
     families:
     - wfen
+    - wlen
     hosts:
     - wfen
+    - wlen
     parts:
     - family: wfen
       file: ao-wfen/specs/providers/linux.yaml
@@ -509,7 +528,27 @@ providers:
         state: live
         version: 1.0.0
       source: family
-    scope: local
+    - family: wlen
+      file: ao-wlen/specs/providers/linux.yaml
+      part:
+        aliases:
+          wlen: local
+        contributes:
+        - crate: wlen-lib-core
+          edition: tiny
+          load: builtin
+          name: local
+          note: 'the default backend: a task is a process on the cluster''s own nodes (its scope or container); `shell` and `wlen` are its other names for a runner handed over by wfen'
+          operations:
+          - submit
+          - status
+          - cancel
+          point: wlen.backend@1
+        licence: MIT
+        state: live
+        version: 1.0.0
+      source: family
+    scope: shared
     shareable: true
     title: Linux (the local POSIX shell)
     vendor: the Linux and GNU projects
@@ -613,37 +652,41 @@ providers:
     connections:
     - ssh
     families:
-    - wfen
+    - wlen
     hosts:
-    - wfen
+    - wlen
     parts:
-    - family: wfen
-      file: ao-wfen/specs/providers/openssh.yaml
+    - family: wlen
+      file: ao-wlen/specs/providers/openssh.yaml
       part:
         aliases:
           wfen: ssh
+          wlen: ssh
         connections:
         - ssh
         contributes:
-        - crate: wfen-lib-runner-ssh
+        - crate: wlen-lib-backends
           edition: enterprise
           load: builtin
           name: ssh
-          note: 'linked into aoex-wfen only with the cli feature ssh (all-runners); the default build (specs/deploy/host/repo.conf) leaves it out, and there `runner: ssh` is refused (D14)'
+          note: 'a partition with backend = "ssh" and hosts = [...] ([partitions.ssh]: user, port, identity, certificate, known_hosts, strict_host_key_checking, batch_mode, connect_timeout_secs, extra_args — paths only, no password option); the remote command ends with the session; in every enterprise build of aoex-wlen'
           operations:
-          - run
-          point: wfen.runner
+          - submit
+          - status
+          - cancel
+          - probe
+          point: wlen.backend@1
         licence: Proprietary
         state: live
         systems:
         - ontos-fs-lnx-srv-ssh
-        version: 1.0.0
+        version: 1.1.0
       source: family
     scope: local
     shareable: true
     title: OpenSSH
     vendor: the OpenBSD project
-    what: a remote host reached by ssh — a step's command run there
+    what: remote hosts reached by ssh — a job's task run on one of a partition's hosts
   oracle-database:
     connections: []
     families:
@@ -822,47 +865,39 @@ providers:
   slurm:
     connections: []
     families:
-    - wfen
+    - wlen
     hosts:
-    - wfen
+    - wlen
     parts:
-    - family: wfen
-      file: ao-wfen/specs/providers/slurm.yaml
+    - family: wlen
+      file: ao-wlen/specs/providers/slurm.yaml
       part:
         aliases:
           wfen: slurm
+          wlen: slurm
         contributes:
-        - crate: wfen-lib-runner-slurm
+        - crate: wlen-lib-backends
           edition: enterprise
           load: builtin
           name: slurm
-          note: 'linked into aoex-wfen only with the cli feature slurm (all-runners); the default build (specs/deploy/host/repo.conf) leaves it out, and there `runner: slurm` is refused (D14)'
+          note: 'a partition with backend = "slurm" ([partitions.slurm]: partition, account, qos, cluster, time, output_dir, poll_secs, extra_args); sbatch --parsable --wrap, squeue then sacct, scancel, sinfo; in every enterprise build of aoex-wlen'
           operations:
           - submit
           - status
           - cancel
-          point: wfen.runner
-        - crate: wfen-lib-runner-slurm-operator
-          edition: enterprise
-          load: builtin
-          name: slurm-operator
-          note: non-blocking submission with trigger polling; registered under no name — not selectable
-          operations:
-          - submit
-          - status
-          point: wfen.runner
-          state: stub
+          - probe
+          point: wlen.backend@1
         licence: Proprietary
         state: live
         systems:
         - ontos-wl-slurm
-        version: 1.0.0
+        version: 1.1.0
       source: family
     scope: local
     shareable: true
     title: Slurm Workload Manager
     vendor: SchedMD
-    what: an HPC cluster's batch scheduler — a step submitted with sbatch and followed to its end
+    what: an HPC cluster's batch scheduler — a job's task submitted with sbatch and followed to its end
   stonebranch-uac:
     connections:
     - stonebranch-uac
