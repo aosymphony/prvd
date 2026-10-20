@@ -1,0 +1,16 @@
+[package]
+name = "prvd-conn"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+readme.workspace = true
+description = "prvd — connection types and connections: where a connection lives (shared or family-local), secrets only by reference (<field>_file 0600 · <field>_env · <field>_ref), Secret, SecretDir"
+publish = false
+
+[dependencies]
+serde.workspace = true
+serde_yaml.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

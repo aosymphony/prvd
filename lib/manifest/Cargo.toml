@@ -1,0 +1,16 @@
+[package]
+name = "prvd-manifest"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+readme.workspace = true
+description = "prvd — the provider manifest: a family's specs/providers/<provider>.yaml parts and specs/extension-points.yaml, parsed, validated and joined into the catalogue"
+publish = false
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

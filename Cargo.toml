@@ -1,0 +1,28 @@
+# Workspace for the prvd family: PROVIDERS — the fleet-wide extension
+# framework (user-ruled 2026-10-19: "ok ao-prvd; how to avoid one big repo;
+# leave the providers where they are"). The manifest schema of a family's
+# provider parts, the shared connection types and secret references, the
+# out-of-process provider protocol, the fleet catalogue and `aoex prvd`.
+# ao-prvd depends on NO family (crates.io only): families depend on its
+# leaf crates, never the other way round — no tag-pin cycles.
+[workspace]
+resolver = "2"
+members = ["lib/manifest", "lib/conn", "lib/protocol", "cli"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+license = "Proprietary"
+readme = "README.md"
+
+[workspace.dependencies]
+prvd-manifest = { path = "lib/manifest" }
+prvd-conn = { path = "lib/conn" }
+prvd-protocol = { path = "lib/protocol" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+zeroize = "1"
+clap = { version = "4", features = ["derive", "env", "string"] }
+clap_mangen = "0.2"
+tempfile = "3"

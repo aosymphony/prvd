@@ -1,0 +1,3 @@
+target/
+# the build dir may be a symlink to another disk (the target/ rule matches directories only)
+target

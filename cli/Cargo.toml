@@ -1,0 +1,27 @@
+[package]
+name = "aoex-prvd"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+readme.workspace = true
+description = "aoex prvd — the providers of the fleet: help, list, show, check, connections, points, catalogue"
+publish = false
+
+build = "build.rs"
+
+[[bin]]
+name = "aoex-prvd"
+path = "src/main.rs"
+
+[dependencies]
+prvd-manifest.workspace = true
+prvd-conn.workspace = true
+prvd-protocol.workspace = true
+clap.workspace = true
+clap_mangen.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

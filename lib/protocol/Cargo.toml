@@ -1,0 +1,18 @@
+[package]
+name = "prvd-protocol"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+readme.workspace = true
+description = "prvd — the out-of-process provider protocol: one JSON request on stdin, JSON Lines events on stdout, the exit codes; the host's call and the provider's serve helper"
+publish = false
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+tempfile.workspace = true
