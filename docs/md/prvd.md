@@ -90,7 +90,9 @@ A connection type, `ao-prvd/specs/connections/<type>.yaml`, holds the
 fields, the secret fields, variants (`sap`: `rfc`, `cloud`), the keys
 refused inline beyond the secrets, and legacy directories. Wave 1 ships:
 `sap`, `veeam`, `ssh`, `kubernetes`, `servicenow`, `informatica`,
-`stonebranch-uac`, `hcl-workload-automation`, `anow`, `automic`, `redwood`.
+`stonebranch-uac`, `hcl-workload-automation`, `anow`, `automic`, `redwood`;
+added 2026-10-21: `keycloak` (a realm: the login client, the Admin REST
+API's service-account client, the claims — read by ao-user).
 
 Where a connection `<type>/<name>` is found, first match wins:
 
@@ -183,10 +185,11 @@ first.
 
 | | |
 |---|---|
-| ao-prvd | the three crates, `aoex-prvd`, eleven connection types, the catalogue |
+| ao-prvd | the three crates, `aoex-prvd`, twelve connection types (keycloak added 2026-10-21), the catalogue |
 | ao-aoex | the D17 rewrite and the verb gate |
 | ao-wfen | `specs/extension-points.yaml`; 25 parts for the built-in runners and the foreign products (stub where the shipped binary cannot reach the runner); D14 — an unknown runner refused (WFEN4004E) |
 | ao-sapi | the sap provider's main part (version 1.0.0, certification planned) |
+| ao-user | `specs/extension-points.yaml` (`user.identity`, `user.directory`, `user.token`); the keycloak part (2026-10-21) |
 
 Planned: `share`, `unshare`, `install`, `connections add`, the external
 `describe` handshake in `check`, the gate `check-provider-versions`, wfen's

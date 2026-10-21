@@ -4,6 +4,42 @@
 # regenerate it; `--check` fails when it is stale. Docs and gates read it;
 # at run time `aoex prvd` joins the INSTALLED parts instead.
 points:
+  user:
+    file: ao-user/specs/extension-points.yaml
+    points:
+    - contract: 1
+      external: false
+      id: user.identity
+      protocol:
+        operations:
+        - login
+        - logout
+        - check
+      rust: user_lib::identity::RedirectProvider
+      selection: a provider's `kind` in $AO_HOME/config/identity.yaml (ldap · oidc · keycloak); a login names the provider (`aoex user login --provider <name>`, the GUI's provider button)
+      what: proves an account at login — a name and a password (a directory bind) or a browser redirect (OpenID Connect code flow with PKCE) — and hands back the account, the provider's stable subject, its groups and roles, and the provider session; back-channel and front-channel logout
+    - contract: 1
+      external: false
+      id: user.directory
+      protocol:
+        operations:
+        - users
+        - groups
+        - lookup
+        - sync
+      rust: user_lib::identity::DirectoryProvider
+      selection: 'the identity file''s provider by name: `aoex user sync --provider <name>`, `aoex user identity directory --provider <name>`'
+      what: reads an outside directory's accounts, groups and roles with the provider's own service account (no password is read or stored), and keeps the estate's external accounts in step with it — enrol, refresh groups, disable, enable
+    - contract: 1
+      external: false
+      id: user.token
+      protocol:
+        operations:
+        - validate
+        - introspect
+      rust: user_lib::Auth::bearer_at
+      selection: 'the token''s issuer: a provider of the identity file with `bearer: true` (`Auth::session_or_bearer`); `aoex user identity validate --provider <name>` names one'
+      what: accepts an outside provider's access token as a bearer credential — its signature against the provider's published keys, issuer, expiry, audience, or the provider's introspection — and maps it to an account and its roles
   wfen:
     file: ao-wfen/specs/extension-points.yaml
     points:
@@ -433,6 +469,62 @@ providers:
     title: Informatica (IICS · PowerCenter)
     vendor: Informatica
     what: an ETL platform — an IICS task or a PowerCenter workflow started over REST and followed
+  keycloak:
+    connections:
+    - keycloak
+    families:
+    - user
+    hosts:
+    - user
+    parts:
+    - family: user
+      file: ao-user/specs/providers/keycloak.yaml
+      part:
+        aliases:
+          user: keycloak
+        connections:
+        - keycloak
+        contributes:
+        - crate: user-lib
+          load: builtin
+          name: keycloak
+          note: 'identity.yaml `kind: keycloak`, connection keycloak/<name>: the realm''s discovery, authorization code + PKCE, realm roles (realm_access.roles), client roles (resource_access.<client>.roles) and groups from the ID and the access token, the provider session (sid) kept with the AO session — back-channel logout ends it, front-channel logout address on `aoex user logout`, silent re-login (prompt=none) instead of a stored refresh token'
+          operations:
+          - login
+          - logout
+          - check
+          point: user.identity@1
+        - crate: user-lib
+          load: builtin
+          name: keycloak
+          note: 'the Admin REST API through a service account (client credentials; realm-management view-users, query-groups, view-clients): `aoex user sync --provider <name> [--dry-run]` enrols (sync.enrol: mapped · all · none), refreshes groups, disables an account disabled or gone at the realm and ends its sessions; `aoex user identity directory` lists the groups and roles with the AO roles they map to'
+          operations:
+          - users
+          - groups
+          - lookup
+          - sync
+          point: user.directory@1
+        - crate: user-lib
+          load: builtin
+          name: keycloak
+          note: '`bearer: true`: a realm access token (typ Bearer) checked against the realm''s keys (cached 5 min, refetched on an unknown kid) — issuer, expiry, audience or azp — and optionally introspected (`introspect: true`); `Auth::session_or_bearer` for daemons, `aoex user identity validate --provider <name>` (token on stdin) for an administrator'
+          operations:
+          - validate
+          - introspect
+          point: user.token@1
+        docs:
+        - docs/md/external-identity.md
+        licence: Proprietary
+        state: live
+        systems:
+        - ontos-idp-keycloak
+        version: 1.0.0
+      source: family
+    scope: local
+    shareable: true
+    title: Keycloak
+    vendor: the Keycloak project (CNCF)
+    what: an identity and access management server — realms of accounts, groups and roles, OpenID Connect logins, an Admin REST API
   kubernetes:
     connections:
     - kubernetes

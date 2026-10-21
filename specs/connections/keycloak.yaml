@@ -1,0 +1,35 @@
+# A connection TYPE (ao-ao/docs/md/provider-concept.md §2.4): the shape of
+# how to reach the system, defined once here. Instances live at
+# $AO_HOME/config/connections/<type>/<name>.yaml (shared) or
+# $AO_HOME/config/<family>/connections/<type>/<name>.yaml (local, first).
+# A secret is only referenced: <field>_file (0600) · <field>_env · <field>_ref.
+#
+# Keycloak (2026-10-21, user-asked: "add keycloak as a provider for identity
+# and access management"): one realm — the login client (OpenID Connect code
+# flow + PKCE; confidential with a secret, or public), the service-account
+# client of the Admin REST API (directory and sync), and the claims the
+# realm's tokens carry. Which Keycloak group or role grants which AO role is
+# NOT here: it is the roles file's `groups:` table (ao-user), the fleet's one
+# place for it. ao-user reads the instance (lib/src/keycloak.rs) by the same
+# rules as prvd-conn.
+type: keycloak
+title: A Keycloak realm (OpenID Connect login, Admin REST API)
+fields:
+  base_url: {kind: url, help: "the server, without /realms/<realm>: https://sso.example.com (Keycloak 17+; an older server with the /auth context: https://host/auth); http only on the loopback"}
+  realm: {help: "the realm the accounts are in"}
+  client_id: {help: "the login client: standard flow, PKCE S256, its redirect URIs registered (the GUI's callback, http://127.0.0.1:8975/* for the command line)"}
+  public_client: {kind: bool, default: false, help: "true: a public client — no secret, PKCE alone protects the code; unset: public when no client_secret is referenced"}
+  token_auth: {values: [basic, post], default: basic, help: "how a client secret is presented at the token endpoint (client_secret_basic · client_secret_post)"}
+  scopes: {kind: list, default: [openid, profile], help: "must include openid"}
+  audience: {help: "the aud a bearer access token must carry (an Audience mapper on the calling client); unset: its azp must be client_id"}
+  admin_client_id: {help: "the service-account client of the Admin REST API (default: client_id); its service account needs realm-management view-users, query-groups and view-clients"}
+  admin_realm: {help: "the realm that client is in (default: realm)"}
+  ca_file: {help: "a PEM bundle of a private CA, beside the system trust store"}
+  user_claim: {default: preferred_username, help: "the claim that is the AO account name (preferred_username · email · sub)"}
+  groups_claim: {default: groups, help: "the Group Membership mapper's claim (full group path on); empty: no groups"}
+  realm_roles: {kind: bool, default: true, help: "read the realm roles (realm_access.roles; Keycloak's default realm roles are left out)"}
+  client_roles: {kind: list, help: "the clients whose roles are read (resource_access.<client>.roles); default: client_id"}
+  timeout_secs: {kind: int, default: 10}
+secrets: [client_secret, admin_client_secret]
+check: {point: user.identity, operation: check}
+from: ao-user/lib/src/keycloak.rs (KeycloakSettings)
