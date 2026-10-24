@@ -1,0 +1,32 @@
+# A connection TYPE (ao-ao/docs/md/provider-concept.md §2.4): the shape of
+# how to reach the system, defined once here. Instances live at
+# $AO_HOME/config/connections/<type>/<name>.yaml (shared) or
+# $AO_HOME/config/<family>/connections/<type>/<name>.yaml (local, first).
+# A secret is only referenced: <field>_file (0600) · <field>_env · <field>_ref.
+#
+# Okta (2026-10-22, user-ruled: "offer login/logout through keycloak or
+# through the realm form or through other providers; please offer
+# alternatives to keycloak"): an OpenID Connect preset — the login client
+# (authorization code + PKCE; confidential with a secret, or public) and the
+# claims the product's tokens carry. Which group or role grants which AO
+# role is NOT here: it is the roles file's `groups:` table (ao-user). ao-user
+# reads the instance (lib/src/presets.rs) by the same rules as prvd-conn.
+type: okta
+title: An Okta organisation (OpenID Connect login)
+fields:
+  domain: {help: "the organisation's host name (corp.okta.com, a custom domain)"}
+  authorization_server: {default: default, help: "the authorization server's id (default · aus…); empty: the org authorization server"}
+  client_id: {help: "the login client (application) id; its redirect URIs registered: the GUI's callback https://<host>:<port>/api/v1/auth/sso/callback, http://127.0.0.1:8975/callback for the command line"}
+  public_client: {kind: bool, default: false, help: "true: a public client — no secret, PKCE alone protects the code"}
+  token_auth: {values: [basic, post], default: basic, help: "how a client secret is presented at the token endpoint (client_secret_basic · client_secret_post)"}
+  scopes: {kind: list, default: [openid, profile, email], help: "must include openid"}
+  user_claim: {default: preferred_username, help: "the claim that is the AO account name"}
+  groups_claim: {default: "groups", help: "a Groups claim added on the authorization server; empty: none"}
+  issuer: {kind: url, help: "replaces the derived issuer (a custom domain, a sovereign cloud, a test server on the loopback); https, http only on the loopback"}
+  ca_file: {help: "a PEM bundle of a private CA, beside the system trust store"}
+  timeout_secs: {kind: int, default: 10}
+  backchannel: {kind: bool, default: false, help: "accept the provider's OpenID Connect back-channel logout tokens (at the GUI daemon's /api/v1/auth/sso/backchannel)"}
+  logout_url: {kind: url, help: "the front-channel logout address when the discovery names no end-session endpoint ({client_id}, {return} filled in)"}
+secrets: [client_secret]
+check: {point: user.identity, operation: check}
+from: ao-user/lib/src/presets.rs (PresetSettings, Preset::Okta)

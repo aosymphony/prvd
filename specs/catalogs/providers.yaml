@@ -16,7 +16,7 @@ points:
         - logout
         - check
       rust: user_lib::identity::RedirectProvider
-      selection: a provider's `kind` in $AO_HOME/config/identity.yaml (ldap · oidc · keycloak); a login names the provider (`aoex user login --provider <name>`, the GUI's provider button)
+      selection: 'a provider''s `kind` in $AO_HOME/config/identity.yaml (ldap · oidc · keycloak · entra · okta · authentik · zitadel · auth0 · google · gitlab; `enabled: false` = off); a login names the provider (`aoex user login --provider <name>`, the GUI''s provider button), the identity file''s `login:` part says which a login window offers'
       what: proves an account at login — a name and a password (a directory bind) or a browser redirect (OpenID Connect code flow with PKCE) — and hands back the account, the provider's stable subject, its groups and roles, and the provider session; back-channel and front-channel logout
     - contract: 1
       external: false
@@ -169,6 +169,80 @@ providers:
     title: Anthropic Claude
     vendor: Anthropic
     what: an AI provider — the Messages API for classification, summarising, code
+  auth0:
+    connections:
+    - auth0
+    families:
+    - user
+    hosts:
+    - user
+    parts:
+    - family: user
+      file: ao-user/specs/providers/auth0.yaml
+      part:
+        aliases:
+          user: auth0
+        connections:
+        - auth0
+        contributes:
+        - crate: user-lib
+          load: builtin
+          name: auth0
+          note: 'identity.yaml `kind: auth0`, connection auth0/<name>: https://<domain>/, authorization code + PKCE, the account from a verified email, groups from an Action''s namespaced claim (`groups_claim`); front-channel logout (end-session, else /v2/logout) and back-channel logout'
+          operations:
+          - login
+          - logout
+          - check
+          point: user.identity@1
+        docs:
+        - docs/md/external-identity.md
+        licence: Proprietary
+        state: live
+        systems:
+        - ontos-idp-auth0
+        version: 1.0.0
+      source: family
+    scope: local
+    shareable: true
+    title: Auth0
+    vendor: Okta, Inc. (Auth0)
+    what: an identity cloud — tenants of applications and users, Actions adding claims, OpenID Connect logins
+  authentik:
+    connections:
+    - authentik
+    families:
+    - user
+    hosts:
+    - user
+    parts:
+    - family: user
+      file: ao-user/specs/providers/authentik.yaml
+      part:
+        aliases:
+          user: authentik
+        connections:
+        - authentik
+        contributes:
+        - crate: user-lib
+          load: builtin
+          name: authentik
+          note: 'identity.yaml `kind: authentik`, connection authentik/<name>: <base_url>/application/o/<slug>/, authorization code + PKCE, preferred_username, groups; front-channel logout by the end-session address; back-channel logout with `backchannel: true` where the server sends it'
+          operations:
+          - login
+          - logout
+          - check
+          point: user.identity@1
+        docs:
+        - docs/md/external-identity.md
+        licence: Proprietary
+        state: live
+        version: 1.0.0
+      source: family
+    scope: local
+    shareable: true
+    title: Authentik
+    vendor: Authentik Security
+    what: an open-source identity provider — applications with OAuth2/OpenID providers, groups
   automic:
     connections:
     - automic
@@ -297,6 +371,44 @@ providers:
     title: CrewAI
     vendor: CrewAI
     what: an agent framework — a crew run with crewai run
+  entra:
+    connections:
+    - entra
+    families:
+    - user
+    hosts:
+    - user
+    parts:
+    - family: user
+      file: ao-user/specs/providers/entra.yaml
+      part:
+        aliases:
+          user: entra
+        connections:
+        - entra
+        contributes:
+        - crate: user-lib
+          load: builtin
+          name: entra
+          note: 'identity.yaml `kind: entra`, connection entra/<name>: the tenant''s v2.0 issuer (tenant = the GUID; `authority` for another cloud), authorization code + PKCE, the account from preferred_username (the UPN), groups (object ids) or app roles (`groups_claim: roles`), `tid` must be the tenant; front-channel logout by the end-session address; Entra sends no back-channel logout'
+          operations:
+          - login
+          - logout
+          - check
+          point: user.identity@1
+        docs:
+        - docs/md/external-identity.md
+        licence: Proprietary
+        state: live
+        systems:
+        - ontos-idp-microsoft-entra-id
+        version: 1.0.0
+      source: family
+    scope: local
+    shareable: true
+    title: Microsoft Entra ID
+    vendor: Microsoft
+    what: Microsoft's cloud directory — tenants of accounts, groups and app roles, OpenID Connect logins
   gcp-cloud-run:
     connections: []
     families:
@@ -327,6 +439,78 @@ providers:
     title: Google Cloud Run
     vendor: Google
     what: a serverless service invoked with the gcloud CLI
+  gitlab:
+    connections:
+    - gitlab
+    families:
+    - user
+    hosts:
+    - user
+    parts:
+    - family: user
+      file: ao-user/specs/providers/gitlab.yaml
+      part:
+        aliases:
+          user: gitlab
+        connections:
+        - gitlab
+        contributes:
+        - crate: user-lib
+          load: builtin
+          name: gitlab
+          note: 'identity.yaml `kind: gitlab`, connection gitlab/<name>: <base_url> (default https://gitlab.com), authorization code + PKCE, the account from nickname, groups_direct; no provider logout'
+          operations:
+          - login
+          - logout
+          - check
+          point: user.identity@1
+        docs:
+        - docs/md/external-identity.md
+        licence: Proprietary
+        state: live
+        version: 1.0.0
+      source: family
+    scope: local
+    shareable: true
+    title: GitLab
+    vendor: GitLab Inc.
+    what: GitLab.com or a self-managed GitLab as an OpenID Connect provider — users and their groups
+  google:
+    connections:
+    - google
+    families:
+    - user
+    hosts:
+    - user
+    parts:
+    - family: user
+      file: ao-user/specs/providers/google.yaml
+      part:
+        aliases:
+          user: google
+        connections:
+        - google
+        contributes:
+        - crate: user-lib
+          load: builtin
+          name: google
+          note: 'identity.yaml `kind: google`, connection google/<name>: https://accounts.google.com, authorization code + PKCE, the account from a verified email, `hosted_domain` keeps one Workspace domain (the hd hint and claim); no groups (default_roles), no provider logout'
+          operations:
+          - login
+          - logout
+          - check
+          point: user.identity@1
+        docs:
+        - docs/md/external-identity.md
+        licence: Proprietary
+        state: live
+        version: 1.0.0
+      source: family
+    scope: local
+    shareable: true
+    title: Google
+    vendor: Google LLC
+    what: Google accounts and Workspace domains — OpenID Connect logins
   hcl-workload-automation:
     connections:
     - hcl-workload-automation
@@ -710,6 +894,44 @@ providers:
     title: MySQL
     vendor: Oracle
     what: a MySQL database — a procedure or script run with mysql, the password in MYSQL_PWD
+  okta:
+    connections:
+    - okta
+    families:
+    - user
+    hosts:
+    - user
+    parts:
+    - family: user
+      file: ao-user/specs/providers/okta.yaml
+      part:
+        aliases:
+          user: okta
+        connections:
+        - okta
+        contributes:
+        - crate: user-lib
+          load: builtin
+          name: okta
+          note: 'identity.yaml `kind: okta`, connection okta/<name>: https://<domain>/oauth2/<authorization_server> (default `default`; empty = the org server), authorization code + PKCE, preferred_username, a Groups claim (`groups`); front-channel logout by the end-session address'
+          operations:
+          - login
+          - logout
+          - check
+          point: user.identity@1
+        docs:
+        - docs/md/external-identity.md
+        licence: Proprietary
+        state: live
+        systems:
+        - ontos-idp-okta
+        version: 1.0.0
+      source: family
+    scope: local
+    shareable: true
+    title: Okta
+    vendor: Okta, Inc.
+    what: an identity cloud — organisations of accounts and groups, authorization servers, OpenID Connect logins
   openai:
     connections: []
     families:
@@ -1028,3 +1250,39 @@ providers:
     title: Stonebranch Universal Automation Center
     vendor: Stonebranch
     what: an external workload-automation product — a task launched over the Universal Controller REST API and followed
+  zitadel:
+    connections:
+    - zitadel
+    families:
+    - user
+    hosts:
+    - user
+    parts:
+    - family: user
+      file: ao-user/specs/providers/zitadel.yaml
+      part:
+        aliases:
+          user: zitadel
+        connections:
+        - zitadel
+        contributes:
+        - crate: user-lib
+          load: builtin
+          name: zitadel
+          note: 'identity.yaml `kind: zitadel`, connection zitadel/<name>: https://<domain>, authorization code + PKCE, preferred_username, the project''s roles (urn:zitadel:iam:org:project:roles — the role names); front-channel and back-channel logout'
+          operations:
+          - login
+          - logout
+          - check
+          point: user.identity@1
+        docs:
+        - docs/md/external-identity.md
+        licence: Proprietary
+        state: live
+        version: 1.0.0
+      source: family
+    scope: local
+    shareable: true
+    title: Zitadel
+    vendor: ZITADEL
+    what: an open-source identity platform — organisations, projects with roles, OpenID Connect logins
