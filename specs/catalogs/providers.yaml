@@ -4,6 +4,15 @@
 # regenerate it; `--check` fails when it is stale. Docs and gates read it;
 # at run time `aoex prvd` joins the INSTALLED parts instead.
 points:
+  sapi:
+    file: ao-sapi/specs/extension-points.yaml
+    points:
+    - contract: 1
+      external: false
+      id: sapi.cli
+      rust: aoex-sapi (the clap tree of cli/src/main.rs)
+      selection: '`aoex sapi <verb>`'
+      what: the SAP interface family's own command surface — logon, BC-XBP jobs, value help, variants, criteria profiles, interception, events, application jobs, BW chains, the conformance catalogue
   user:
     file: ao-user/specs/extension-points.yaml
     points:
@@ -1109,10 +1118,65 @@ providers:
     connections:
     - sap
     families:
+    - sapi
     - wfen
     hosts:
+    - emit
+    - sapi
     - wfen
     parts:
+    - family: sapi
+      file: ao-sapi/specs/providers/sap.yaml
+      part:
+        certification:
+        - by: SAP ICC
+          catalogue: BC-XBP 7.2
+          scenario: S/4 HANA BC-XBP
+          status: planned
+          version: 1.0.0
+        connections:
+        - sap
+        contributes:
+        - crate: aoex-sapi
+          load: builtin
+          name: aoex-sapi
+          operations:
+          - logon
+          - job
+          - event
+          - appjob
+          - chain
+          - report
+          - variant
+          - device
+          - archive
+          - criteria
+          - intercept
+          - features
+          - audit
+          - conformance
+          - step
+          point: sapi.cli
+          state: partial
+        - crate: sapi-lib-calm
+          load: builtin
+          name: sap-cloud-alm
+          note: Cloud ALM job & automation monitoring — README Next; the crate does not exist yet
+          point: emit.emitter
+          state: planned
+        docs:
+        - docs/md/sapi.md
+        - docs/md/sap-certification.md
+        - docs/md/sap-certification-howto.md
+        install:
+          scope: shared
+        licence: Proprietary
+        requires:
+          points:
+            wfen.runner: 1
+        state: partial
+        version: 1.0.0
+      source: family
     - family: wfen
       file: ao-wfen/specs/providers/sap.yaml
       part:
@@ -1125,16 +1189,17 @@ providers:
           edition: enterprise
           load: builtin
           name: sap
-          note: 'the native RFC backend of this checkout is a stub (provider-concept §1.1); not reachable from the installed aoex-wfen: no feature of ao-wfen/cli passes wfen-lib-runtime/sap through, so the runner is not registered and `runner: sap` is refused (D14)'
+          note: 'every enterprise build: the step runs `aoex-sapi step --sap-step <step> --sap-xmi-product ao-wfen -- <command>` (AO_SAPI_BIN, else on PATH) as a local step through wlen; proven against ao-sapi''s in-memory SAP system, not yet against an SAP test system (partial)'
           operations:
           - sap-xbp-job
-          - sap-bapi
+          - sap-appjob
+          - sap-bw-chain
           point: wfen.runner
         licence: Proprietary
-        state: stub
+        state: partial
         version: 1.0.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
     title: SAP S/4HANA · ECC · BW · S/4HANA Cloud
     vendor: SAP SE
