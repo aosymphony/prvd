@@ -229,7 +229,7 @@ pub struct Contribution {
     pub state: Option<State>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
-    /// only for `pacm.provisioner`: {runs, provides, endpoint}
+    /// only for `pkmg.provisioner`: {runs, provides, endpoint}
     #[serde(skip_serializing_if = "Option::is_none")]
     pub service: Option<serde_yaml::Value>,
 }
@@ -394,8 +394,8 @@ impl Part {
                     err(format!("{at_c}: operation `{o}` is not one word"));
                 }
             }
-            if c.service.is_some() && !c.point.starts_with("pacm.provisioner") {
-                err(format!("{at_c}: `service:` is only for pacm.provisioner"));
+            if c.service.is_some() && !c.point.starts_with("pkmg.provisioner") {
+                err(format!("{at_c}: `service:` is only for pkmg.provisioner"));
             }
         }
         if external && self.requires.protocol.is_empty() {

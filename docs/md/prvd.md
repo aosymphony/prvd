@@ -60,7 +60,7 @@ One contribution:
 | `operations`, `params` | what it offers; params are fleet vocabulary names |
 | `edition` | `tiny` · `enterprise` |
 | `state`, `note` | its own state (default: the part's), why |
-| `service` | `pacm.provisioner` only: `{runs, provides, endpoint}` |
+| `service` | `pkmg.provisioner` only: `{runs, provides, endpoint}` |
 
 An unknown key is an error, naming it. A typo never passes as a new field.
 

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Build one .docx per markdown source in md/ into docx/, with the same
-# pipeline and layout as ao-pacm/docs/patent: pandoc with the .orig
+# pipeline and layout as ao-pkmg/docs/patent: pandoc with the .orig
 # layout reference (Arial/A4/CONFIDENTIAL banner), orphan-media strip,
 # cover transplant (add-cover.py, retitled per document), house-styled
 # tables (fix-tables.py), and Word front matter (add-frontmatter.py:
 # TOC, tables-of, update-fields-on-open).
 #
-# Layout template: docx/ao-docs.orig.docx (a copy of the ao-pacm
+# Layout template: docx/ao-docs.orig.docx (a copy of the ao-pkmg
 # diligence .orig — the cover text is rewritten per document below).
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -161,7 +161,7 @@ PY
     "{{DATE}}=$(LC_ALL=C date +'%B %Y')" \
     "{{DOCID}}=AO · DOCS · $slug"
   # THE PAGE HEADER IS THE DOCUMENT'S OWN (2026-09-17). The layout
-  # template is a copy of the ao-pacm patent diligence, and the cover was
+  # template is a copy of the ao-pkmg patent diligence, and the cover was
   # rewritten per document while the header was not — so every document in
   # the fleet carried "AO-INPK — Patent Diligence · Confidential" on every
   # page, naming the wrong document and stamping a confidentiality claim
