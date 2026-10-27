@@ -7,13 +7,9 @@
 # Planned beside it (provider-concept §2.4), not read yet and so not listed:
 # prvd.secrets.dir, prvd.external.cancel-grace-secs, prvd.external.allow.
 family: prvd
-sections:
-  - id: connections
-    title: connections
-    help: Where the shared connections of the estate are found.
 settings:
   - key: prvd.connections.dir
-    section: connections
+    group: connections
     scope: estate
     store: ao-env
     env: AO_CONNECTIONS_DIR
