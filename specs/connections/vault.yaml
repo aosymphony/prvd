@@ -1,0 +1,25 @@
+# A connection TYPE (ao-ao/docs/md/provider-concept.md §2.4): the shape of
+# how to reach the system, defined once here. Instances live at
+# $AO_HOME/config/connections/<type>/<name>.yaml (shared) or
+# $AO_HOME/config/<family>/connections/<type>/<name>.yaml (local, first).
+# A secret is only referenced: <field>_file (0600) · <field>_env · <field>_ref.
+#
+# HashiCorp Vault (2026-10-28, user-asked: "add external certificate
+# management provider"): the server, the PKI secrets engine's mount and role
+# ao-user's planned vault-pki provider signs the accounts' CSRs with, and how
+# AO authenticates (a token, or AppRole). PLANNED like the provider: no
+# adapter reads an instance yet.
+type: vault
+title: HashiCorp Vault (PKI secrets engine, HTTP API)
+fields:
+  address: {kind: url, help: "the server: https://vault.example.com:8200; http only on the loopback"}
+  namespace: {help: "the Vault Enterprise namespace (X-Vault-Namespace); unset: the root namespace"}
+  pki_mount: {default: pki, help: "the mount path of the PKI secrets engine"}
+  role: {help: "the PKI role that signs (pki/sign/<role>): allowed names, TTL, key usage"}
+  auth: {values: [token, approle], default: token, help: "token: the token secret; approle: role_id + the secret_id secret, logged in at auth/<approle_mount>/login"}
+  approle_mount: {default: approle, help: "the AppRole auth mount (auth: approle)"}
+  role_id: {help: "the AppRole role id (auth: approle)"}
+  ca_file: {help: "a PEM bundle of a private CA, beside the system trust store"}
+  timeout_secs: {kind: int, default: 10}
+secrets: [token, secret_id]
+from: ao-user/specs/providers/vault-pki.yaml (planned; no adapter yet)
