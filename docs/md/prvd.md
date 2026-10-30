@@ -114,7 +114,7 @@ family's legacy key), else `AO_CONNECTION_<TYPE>`, else `default`.
 |---|---|
 | `password_file: /appl/ao/secrets/sap/PRD.password` | mode 0600 or stricter; a looser file is refused (`chmod 600`) |
 | `password_env: AO_SAP_PRD_PASSWORD` | the engine's or service's environment, never a card step's |
-| `password_ref: keyfile:/path` · `vault-kv:addr=…;path=…;field=…` | a secret store; `keyfile:` resolves now, vault is planned |
+| `password_ref: keyfile:/path` · `vault-kv:addr=…;path=…;field=…` | a secret store; `keyfile:` resolves now, `vault-kv:` is planned (the one-word `vault:` reference below reads KV v2 now) |
 | `password: …` | **refused**, naming the field |
 
 A key that looks like a secret (`password`, `token`, `api_key`,
@@ -125,6 +125,25 @@ child process gets a secret in its own variable or a `SecretDir` file
 (0700 / 0600, removed after the run) — never on argv. `aoex prvd
 connections show` and `check` print a secret's form and target, never its
 value.
+
+**One word, outside a connection file** (gap D5, 2026-10-30): an object that
+is no connection — wfen's credential objects, ao-disc's probe credentials —
+references its secret as one word:
+
+| reference | read from |
+|---|---|
+| `env:NAME` | a variable of the engine's or service's environment |
+| `file:/path` | a file of mode 0600 or stricter (looser: refused) |
+| `vault:<connection>/<path>#<field>` | one field of the latest version of a HashiCorp Vault **KV v2** secret, `GET /v1/<kv_mount>/data/<path>`, through the `vault` connection `<connection>` (`$AO_HOME/config/connections/vault/<connection>.yaml`: `address`, `namespace`, `kv_mount` default `secret`, `auth: token` with `token_env`/`token_file`, or `auth: approle` with `role_id` and `secret_id_*`); plain http only on the loopback; `ca_file` not read yet |
+
+`prvd-conn` parses it (`Reference`) and, with the feature `vault`, reads a
+KV v2 field (`vault::kv_read`, `vault::check`). `aoex prvd secret check
+<ref>` says whether it can be read now (the value dropped unseen); `aoex
+prvd secret read <ref>` writes the value into a pipe — never onto a
+terminal — for a host that hands it to its step by environment or a
+private file (wfen does: no family links prvd). `aoex prvd connections
+check vault/<name>` also logs on (`auth/token/lookup-self`). An error names
+the HTTP status and Vault's own message, never the token.
 
 ## 5. The provider protocol
 
@@ -175,7 +194,8 @@ part shipped with a family's specs needs no install at all.
 | `aoex prvd list [--point P] [--state S]` | one row per contribution: provider, point, name, load, state, version, family, scope; `--point snap.*` takes a family's points |
 | `aoex prvd show <provider>` | the provider joined from its parts, its connections, its certification |
 | `aoex prvd check [<provider>] [--strict]` | each part's rules and the joined ones — one title, certified parts share one version, points that exist, contracts that match, a selection key claimed by one provider, connection types that exist, no family named like a prvd verb; exit 1 on an error (`--strict`: on a warning too) |
-| `aoex prvd connections [list] [--type T]` · `types` · `show T/N` · `check T/N` | the connections; `check` reads every secret reference now and drops the value unseen |
+| `aoex prvd connections [list] [--type T]` · `types` · `show T/N` · `check T/N` | the connections; `check` reads every secret reference now and drops the value unseen (a `vault` connection: it also logs on) |
+| `aoex prvd secret check <ref>` · `secret read <ref>` | a one-word secret reference (`env:` · `file:` · `vault:`): can it be read now (the value dropped unseen) · the value into a pipe, never a terminal |
 | `aoex prvd points` | the points the families host, with how many contributions fill each |
 | `aoex prvd catalogue --fleet <dir> [--out F] [--check]` | the fleet catalogue, `specs/catalogs/providers.yaml` — generated, never edited; `--check` fails when it is stale |
 | `aoex prvd help [<topic>]` | forms, manifest, points, connections, secrets, protocol, scope, versions |

@@ -21,9 +21,14 @@
 //! gets a secret in its own environment variable or in a [`SecretDir`]
 //! file — never on argv.
 
+mod reference;
 mod secret;
 mod types;
+/// HashiCorp Vault KV v2 (feature `vault`): the `vault:` references read.
+#[cfg(feature = "vault")]
+pub mod vault;
 
+pub use reference::{KvRef, Reference};
 pub use secret::{read_secret_file, Secret, SecretDir, SecretRef};
 pub use types::{ConnType, FieldDef, Variant};
 

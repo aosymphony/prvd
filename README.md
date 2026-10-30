@@ -19,7 +19,7 @@ the providers where they are"; the design is
 | crate | what it is |
 |---|---|
 | `prvd-manifest` | a part (`specs/providers/<p>.yaml`) and a host file (`specs/extension-points.yaml`): parse, validate, find them in a checkout (`fleet`) or an installation (`installed`), join them by provider id (`Catalogue`) and check the joined rules |
-| `prvd-conn` | connection types (`specs/connections/<type>.yaml`) and connections: where one lives (family-local first, then shared, then the type's legacy directories), secrets only by reference (`<field>_file` 0600 · `<field>_env` · `<field>_ref`; inline refused by name), `Secret` (zeroized, never printed), `SecretDir` |
+| `prvd-conn` | connection types (`specs/connections/<type>.yaml`) and connections: where one lives (family-local first, then shared, then the type's legacy directories), secrets only by reference (`<field>_file` 0600 · `<field>_env` · `<field>_ref`; inline refused by name), `Secret` (zeroized, never printed), `SecretDir`; one-word references `env:` · `file:` · `vault:<connection>/<path>#<field>` (`Reference`) and, with the feature `vault`, HashiCorp Vault KV v2 reads (`vault::kv_read`) |
 | `prvd-protocol` | the provider protocol: one JSON request on stdin, JSON Lines events on stdout, exit codes 0 · 1 · 2 · 3 · 124 · 130; `call` (the host's side, with deadline, SIGTERM and grace) and `serve` (the provider's side) |
 | `aoex-prvd` | the command |
 
@@ -35,6 +35,7 @@ aoex prvd list [--point P] [--state S]     the provider × extension-point matri
 aoex prvd show <provider>                  one provider joined from its parts
 aoex prvd check [<provider>] [--strict]    the parts, each and joined; exit 1 on an error
 aoex prvd connections [list|types|show T/N|check T/N]   never prints a secret
+aoex prvd secret check|read <ref>          env:N · file:/p · vault:<conn>/<path>#<field>; read only into a pipe
 aoex prvd points                           the extension points the families host
 aoex prvd catalogue --fleet <dir> [--out F] [--check]   the fleet catalogue
 aoex prvd help [forms|manifest|points|connections|secrets|protocol|scope|versions]

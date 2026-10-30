@@ -17,12 +17,13 @@ readme = "README.md"
 
 [workspace.dependencies]
 prvd-manifest = { path = "lib/manifest" }
-prvd-conn = { path = "lib/conn" }
+prvd-conn = { path = "lib/conn", features = ["vault"] }
 prvd-protocol = { path = "lib/protocol" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 serde_yaml = "0.9"
 zeroize = "1"
+ureq = { version = "2", features = ["json"] }
 clap = { version = "4", features = ["derive", "env", "string"] }
 clap_mangen = "0.2"
 tempfile = "3"

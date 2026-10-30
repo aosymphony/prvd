@@ -116,6 +116,14 @@ enum Top {
         #[command(subcommand)]
         cmd: Option<ConnCmd>,
     },
+    /// One secret reference — `env:NAME`, `file:/path` (0600) or
+    /// `vault:<connection>/<path>#<field>` (a HashiCorp Vault KV v2 field,
+    /// through the `vault` connection named): check that it can be read
+    /// now, or read it into a pipe (a host engine resolving a credential).
+    Secret {
+        #[command(subcommand)]
+        cmd: SecretCmd,
+    },
     /// The extension points the families host: id, contract, external
     /// adapter, what it is.
     Points,
@@ -166,6 +174,23 @@ enum ConnCmd {
     Check {
         /// `<type>/<name>` (`sap/PRD`).
         connection: String,
+    },
+}
+
+#[derive(Subcommand)]
+enum SecretCmd {
+    /// Can it be read now? The value is read and dropped unseen; `ok` or
+    /// why not (the variable unset, the file loose, the Vault answer).
+    Check {
+        /// env:NAME · file:/path · vault:<connection>/<path>#<field>
+        reference: String,
+    },
+    /// Write the secret to stdout — no newline, never onto a terminal:
+    /// for a host that reads it through a pipe and hands it to its step
+    /// by environment or a private file.
+    Read {
+        /// env:NAME · file:/path · vault:<connection>/<path>#<field>
+        reference: String,
     },
 }
 
@@ -278,6 +303,10 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
             Some(ConnCmd::Types) => conn_types(cli, json),
             Some(ConnCmd::Show { connection }) => conn_show(cli, connection, false, json),
             Some(ConnCmd::Check { connection }) => conn_show(cli, connection, true, json),
+        },
+        Top::Secret { cmd } => match cmd {
+            SecretCmd::Check { reference } => secret_check(cli, reference, json),
+            SecretCmd::Read { reference } => secret_read(cli, reference),
         },
     }
 }
@@ -616,6 +645,49 @@ fn resolver(cli: &Cli) -> Result<Resolver, Fail> {
     Ok(r)
 }
 
+// ── secret references ───────────────────────────────────────────────────
+
+/// Read what a reference points at (env · file · vault KV v2).
+fn read_reference(cli: &Cli, r: &prvd_conn::Reference) -> Result<prvd_conn::Secret, Fail> {
+    use prvd_conn::{Reference, SecretRef};
+    let fail = |e: ConnError| match e {
+        ConnError::NotFound { .. } => not_found(e.to_string()),
+        other => Fail::from(other.to_string()),
+    };
+    match r {
+        Reference::Env(v) => SecretRef::Env(v.clone()).read().map_err(fail),
+        Reference::File(p) => prvd_conn::read_secret_file(p).map_err(fail),
+        Reference::Vault(k) => {
+            let all = types(cli)?;
+            let ty = all.get("vault").ok_or_else(|| not_found("no connection type `vault`"))?;
+            let c = resolver(cli)?.resolve(ty, &k.connection).map_err(fail)?;
+            prvd_conn::vault::kv_read(&c, &k.path, &k.field).map_err(fail)
+        }
+    }
+}
+
+fn secret_check(cli: &Cli, reference: &str, json: bool) -> Result<(), Fail> {
+    let r = prvd_conn::Reference::parse(reference).map_err(|e| usage(e.to_string()))?;
+    let res = read_reference(cli, &r).map(drop);
+    if json {
+        emit(&json!({ "reference": r.target(), "scheme": r.scheme(), "ok": res.is_ok(), "error": res.as_ref().err().map(|f| f.message.clone()) }))?;
+    } else if res.is_ok() {
+        println!("{} — ok, it can be read", r.target());
+    }
+    res
+}
+
+fn secret_read(cli: &Cli, reference: &str) -> Result<(), Fail> {
+    use std::io::{IsTerminal, Write};
+    let r = prvd_conn::Reference::parse(reference).map_err(|e| usage(e.to_string()))?;
+    if std::io::stdout().is_terminal() {
+        return Err(usage("a secret is read into a pipe, never onto a terminal — `secret check` says whether it can be read"));
+    }
+    let s = read_reference(cli, &r)?;
+    let mut out = std::io::stdout().lock();
+    out.write_all(s.expose().as_bytes()).and_then(|_| out.flush()).map_err(|e| Fail::from(format!("stdout: {e}")))
+}
+
 fn conn_list(cli: &Cli, ty: Option<&str>, json: bool) -> Result<(), Fail> {
     let r = resolver(cli)?;
     let all = types(cli)?;
@@ -690,6 +762,17 @@ fn conn_show(cli: &Cli, which: &str, probe: bool, json: bool) -> Result<(), Fail
             String::new()
         };
         secrets.push(json!({ "field": field, "form": rf.form(), "target": rf.target(), "check": if probe { Some(state) } else { None } }));
+    }
+    // a vault connection: the server answers and the token is accepted
+    if probe && c.ty == "vault" {
+        let state = match prvd_conn::vault::check(&c) {
+            Ok(()) => "ok".to_string(),
+            Err(e) => {
+                bad += 1;
+                e.to_string()
+            }
+        };
+        secrets.push(json!({ "field": "(server)", "form": "login", "target": c.str_field("address").unwrap_or(""), "check": Some(state) }));
     }
     let fields: serde_json::Map<String, Value> = c.fields.iter().map(|(k, v)| (k.clone(), serde_json::to_value(v).unwrap_or(Value::Null))).collect();
     let v = json!({
@@ -785,6 +868,14 @@ SECRETS — ONLY BY REFERENCE
 A step's env that carries a secret is refused by name. A child process gets
 a secret in its own variable or a SecretDir file (0700/0600, removed after
 the run) — never on argv.
+ONE WORD, outside a connection file (wfen's credential objects, ao-disc's
+probe credentials):
+  env:NAME · file:/path (0600) · vault:<connection>/<path>#<field>
+  vault: — one field of a HashiCorp Vault KV v2 secret's latest version,
+  through the `vault` connection named (address, namespace, kv_mount, auth
+  token | approle; plain http on the loopback only)
+  aoex prvd secret check <ref>   it can be read now (the value dropped unseen)
+  aoex prvd secret read <ref>    the value into a pipe — never a terminal
 "),
     ("protocol", "\
 THE PROVIDER PROTOCOL (an external contribution: a program)

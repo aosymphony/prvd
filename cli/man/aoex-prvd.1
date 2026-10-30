@@ -61,6 +61,9 @@ Check the parts: the schema, each part\*(Aqs rules, the joined rules (one title,
 aoex\-prvd\-connections(1)
 The connections of the installation — list, types, show, check. Never prints a secret. No sub\-verb: list
 .TP
+aoex\-prvd\-secret(1)
+One secret reference — `env:NAME`, `file:/path` (0600) or `vault:<connection>/<path>#<field>` (a HashiCorp Vault KV v2 field, through the `vault` connection named): check that it can be read now, or read it into a pipe (a host engine resolving a credential)
+.TP
 aoex\-prvd\-points(1)
 The extension points the families host: id, contract, external adapter, what it is
 .TP
