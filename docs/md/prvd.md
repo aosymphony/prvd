@@ -10,7 +10,7 @@ kind: reference
 
 **aomation GmbH — October 2026**
 
-*Reference — published 2026-10-20 (wave 1)*
+*Reference (wave 1)*
 
 *Companion documents: [README](../../README.md) · ao-ao [provider-concept](../../../ao-ao/docs/md/provider-concept.md) (the design and its rulings D1–D17)*
 
@@ -22,8 +22,8 @@ A **family** hosts **extension points** — slots with a versioned contract:
 does with one outside system (SAP, Slurm, Veeam, NetApp ONTAP). It is
 declared in **manifest parts**: one `specs/providers/<provider>.yaml` in
 each family that holds code for it, beside that code. ao-prvd joins the
-parts by provider id; nothing moves out of the families (user-ruled
-2026-10-19: "leave the providers where they are"). A **connection** is a
+parts by provider id; nothing moves out of the families — the providers
+stay where they are. A **connection** is a
 named instance of a **connection type**; its secrets are only referenced.
 An **external** contribution is a program speaking the **provider
 protocol**.
@@ -91,10 +91,9 @@ fields, the secret fields, variants (`sap`: `rfc`, `cloud`), the keys
 refused inline beyond the secrets, and legacy directories. Wave 1 ships:
 `sap`, `veeam`, `ssh`, `kubernetes`, `servicenow`, `informatica`,
 `stonebranch-uac`, `hcl-workload-automation`, `anow`, `automic`, `redwood`;
-added 2026-10-21: `keycloak` (a realm: the login client, the Admin REST
-API's service-account client, the claims — read by ao-user); added
-2026-10-24 (user-ruled 2026-10-22: "please offer alternatives to
-keycloak"): the OpenID Connect presets `entra`, `okta`, `authentik`,
+`keycloak` (a realm: the login client, the Admin REST API's
+service-account client, the claims — read by ao-user); and, as the
+alternatives to keycloak, the OpenID Connect presets `entra`, `okta`, `authentik`,
 `zitadel`, `auth0`, `google`, `gitlab` (the login client, the product's
 address — tenant, domain, base URL, application — and its claims; read by
 ao-user, lib/src/presets.rs).
@@ -126,7 +125,7 @@ child process gets a secret in its own variable or a `SecretDir` file
 connections show` and `check` print a secret's form and target, never its
 value.
 
-**One word, outside a connection file** (gap D5, 2026-10-30): an object that
+**One word, outside a connection file** (gap D5): an object that
 is no connection — wfen's credential objects, ao-disc's probe credentials —
 references its secret as one word:
 
@@ -210,11 +209,11 @@ first.
 
 | | |
 |---|---|
-| ao-prvd | the three crates, `aoex-prvd`, nineteen connection types (keycloak added 2026-10-21; the seven OpenID Connect presets 2026-10-24), the catalogue |
+| ao-prvd | the three crates, `aoex-prvd`, nineteen connection types (keycloak and the seven OpenID Connect presets among them), the catalogue |
 | ao-aoex | the D17 rewrite and the verb gate |
 | ao-wfen | `specs/extension-points.yaml`; 25 parts for the built-in runners and the foreign products (stub where the shipped binary cannot reach the runner); D14 — an unknown runner refused (WFEN4004E) |
 | ao-sapi | the sap provider's main part (version 1.0.0, certification planned) |
-| ao-user | `specs/extension-points.yaml` (`user.identity`, `user.directory`, `user.token`); the keycloak part (2026-10-21); the entra, okta, authentik, zitadel, auth0, google and gitlab parts (2026-10-24) |
+| ao-user | `specs/extension-points.yaml` (`user.identity`, `user.directory`, `user.token`); the keycloak part; the entra, okta, authentik, zitadel, auth0, google and gitlab parts |
 
 Planned: `share`, `unshare`, `install`, `connections add`, the external
 `describe` handshake in `check`, the gate `check-provider-versions`, wfen's

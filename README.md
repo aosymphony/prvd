@@ -8,9 +8,8 @@ parts*: one `specs/providers/<provider>.yaml` in each family that holds code
 for it. ao-prvd is the framework that joins them: the manifest schema, the
 shared connection types and secret references, the out-of-process provider
 protocol, the fleet catalogue and `aoex prvd`. The providers stay where they
-are. (User-ruled 2026-10-19: "ok ao-prvd; how to avoid one big repo; leave
-the providers where they are"; the design is
-[ao-ao/docs/md/provider-concept.md](../ao-ao/docs/md/provider-concept.md).)
+are, so the framework never becomes one big repo; the design is
+[ao-ao/docs/md/provider-concept.md](../ao-ao/docs/md/provider-concept.md).
 
 > **substrate · shared** · surfaces: **CLI** (`aoex-prvd`) + **libraries** (`prvd-manifest`, `prvd-conn`, `prvd-protocol`)
 
@@ -75,7 +74,7 @@ Regenerate after a change: `aoex-prvd gen-specs-cli`, `aoex-prvd gen-man`,
 
 ## Status
 
-Wave 1 of the provider concept (2026-10-20): the three crates, the command,
+Wave 1 of the provider concept: the three crates, the command,
 the connection types of wave 1, the catalogue generator; wfen's parts for its
 built-in runners (`ao-wfen/specs/providers/`), the SAP provider's main part
 (ao-sapi). Built outside the fleet directory — it moves in with its GitHub
