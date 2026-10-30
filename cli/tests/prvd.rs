@@ -186,3 +186,56 @@ fn help_is_a_subcommand() {
     assert_eq!(run(&["help", "nope"]).status.code(), Some(2));
     assert_eq!(run(&["list"]).status.code(), Some(2), "nothing to read");
 }
+
+#[test]
+fn secret_references_check_and_read() {
+    let d = tempfile::tempdir().unwrap();
+    let h = d.path();
+    let pw = h.join("secrets/db");
+    write(&pw, "file-secret-1\n", 0o600);
+    let loose = h.join("secrets/loose");
+    write(&loose, "x\n", 0o644);
+    let home = h.to_str().unwrap();
+    let file_ref = format!("file:{}", pw.display());
+    // read goes to a pipe: the value, no newline
+    let o = run(&["--home", home, "secret", "read", &file_ref]);
+    assert!(o.status.success(), "{}", err(&o));
+    assert_eq!(out(&o), "file-secret-1");
+    // check never prints the value
+    let o = run(&["--home", home, "secret", "check", &file_ref]);
+    assert!(o.status.success() && out(&o).contains("ok") && !out(&o).contains("file-secret-1"), "{}", out(&o));
+    let o = run(&["--home", home, "secret", "check", &format!("file:{}", loose.display())]);
+    assert!(!o.status.success() && err(&o).contains("chmod 600"), "{}", err(&o));
+    let o = Command::new(BIN).args(["secret", "read", "env:WP3_T_SECRET"]).env("WP3_T_SECRET", "env-secret-2").env_remove("AO_HOME").output().unwrap();
+    assert_eq!(out(&o), "env-secret-2");
+    let o = run(&["secret", "check", "env:WP3_T_UNSET_XYZ"]);
+    assert!(!o.status.success() && err(&o).contains("WP3_T_UNSET_XYZ is not set"), "{}", err(&o));
+    let o = run(&["secret", "check", "password123"]);
+    assert_eq!(o.status.code(), Some(2), "{}", err(&o));
+    // a vault reference without a connection: not found, nothing printed
+    let o = run(&["--home", home, "secret", "check", "vault:nope/app#pw"]);
+    assert_eq!(o.status.code(), Some(3), "{}", err(&o));
+}
+
+/// Against a live Vault (KV v2) when AO_TEST_VAULT_ADDR and
+/// AO_TEST_VAULT_TOKEN are given — the WP3 proof runs it against a dev
+/// server in podman, which holds `secret/app/db` with `password`.
+#[test]
+fn vault_kv_v2_live_when_given() {
+    let (Ok(addr), Ok(token)) = (std::env::var("AO_TEST_VAULT_ADDR"), std::env::var("AO_TEST_VAULT_TOKEN")) else {
+        eprintln!("skipped: AO_TEST_VAULT_ADDR / AO_TEST_VAULT_TOKEN not set");
+        return;
+    };
+    let d = tempfile::tempdir().unwrap();
+    let h = d.path();
+    write(&h.join("config/connections/vault/dev.yaml"), &format!("address: {addr}\nkv_mount: secret\nauth: token\ntoken_env: WP3_T_VAULT_TOKEN\n"), 0o644);
+    let call = |args: &[&str], tok: &str| Command::new(BIN).args(args).env("AO_HOME", h).env("WP3_T_VAULT_TOKEN", tok).env_remove("AO_CONNECTIONS_DIR").output().unwrap();
+    let o = call(&["secret", "read", "vault:dev/app/db#password"], &token);
+    assert!(o.status.success(), "{}", err(&o));
+    assert!(!out(&o).is_empty());
+    let value = out(&o);
+    let o = call(&["connections", "check", "vault/dev"], &token);
+    assert!(o.status.success() && !out(&o).contains(&value) && !out(&o).contains(&token), "{}", out(&o));
+    let o = call(&["secret", "check", "vault:dev/app/db#password"], "wrong-token");
+    assert!(!o.status.success() && err(&o).contains("http 403") && !err(&o).contains("wrong-token"), "{}", err(&o));
+}

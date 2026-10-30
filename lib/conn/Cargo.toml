@@ -11,6 +11,12 @@ publish = false
 serde.workspace = true
 serde_yaml.workspace = true
 zeroize.workspace = true
+# HashiCorp Vault KV v2 (gap D5, 2026-10-30): only with the `vault` feature
+ureq = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+
+[features]
+vault = ["dep:ureq", "dep:serde_json"]
 
 [dev-dependencies]
 tempfile.workspace = true

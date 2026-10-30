@@ -28,7 +28,7 @@ pub use points::{HostFile, PointDef, PointRef};
 /// [`Catalogue::check`] and ao-aoex's dispatcher test refuse it).
 pub const PRVD_VERBS: &[&str] = &[
     "help", "list", "show", "check", "connections", "points", "catalogue", "share", "unshare", "install",
-    "uninstall", "describe", "invoke", "status", "cancel", "logs",
+    "uninstall", "describe", "invoke", "status", "cancel", "logs", "secret",
 ];
 
 /// One finding of a check: an error fails it, a warning is reported.

@@ -102,6 +102,23 @@ commands:
         value: STATE
   points:
     about: 'The extension points the families host: id, contract, external adapter, what it is'
+  secret:
+    about: 'One secret reference — `env:NAME`, `file:/path` (0600) or `vault:<connection>/<path>#<field>` (a HashiCorp Vault KV v2 field, through the `vault` connection named): check that it can be read now, or read it into a pipe (a host engine resolving a credential)'
+    commands:
+      check:
+        about: Can it be read now? The value is read and dropped unseen; `ok` or why not (the variable unset, the file loose, the Vault answer)
+        positionals:
+        - name: reference
+          help: env:NAME · file:/path · vault:<connection>/<path>#<field>
+          type: string
+          required: true
+      read:
+        about: 'Write the secret to stdout — no newline, never onto a terminal: for a host that reads it through a pipe and hands it to its step by environment or a private file'
+        positionals:
+        - name: reference
+          help: env:NAME · file:/path · vault:<connection>/<path>#<field>
+          type: string
+          required: true
   show:
     about: 'One provider joined from its parts: what it is, its scope, the connection types and connections, every contribution with its family and version, its certification'
     positionals:
