@@ -89,14 +89,11 @@ worklist planes — stay code.
 A connection type, `ao-prvd/specs/connections/<type>.yaml`, holds the
 fields, the secret fields, variants (`sap`: `rfc`, `cloud`), the keys
 refused inline beyond the secrets, and legacy directories. Wave 1 ships:
-`sap`, `veeam`, `ssh`, `kubernetes`, `servicenow`, `informatica`,
-`stonebranch-uac`, `hcl-workload-automation`, `anow`, `automic`, `redwood`;
-`keycloak` (a realm: the login client, the Admin REST API's
-service-account client, the claims — read by ao-user); and, as the
-alternatives to keycloak, the OpenID Connect presets `entra`, `okta`, `authentik`,
-`zitadel`, `auth0`, `google`, `gitlab` (the login client, the product's
-address — tenant, domain, base URL, application — and its claims; read by
-ao-user, lib/src/presets.rs).
+
+- `sap`, `veeam`, `ssh`, `kubernetes`, `servicenow`, `informatica`;
+- `stonebranch-uac`, `hcl-workload-automation`, `anow`, `automic`, `redwood`;
+- `keycloak` — a realm: the login client, the Admin REST API's service-account client, the claims; read by ao-user;
+- the OpenID Connect presets `entra`, `okta`, `authentik`, `zitadel`, `auth0`, `google`, `gitlab`, the alternatives to keycloak — the login client, the product's address (tenant, domain, base URL, application) and its claims; read by ao-user, lib/src/presets.rs.
 
 Where a connection `<type>/<name>` is found, first match wins:
 
@@ -116,14 +113,11 @@ family's legacy key), else `AO_CONNECTION_<TYPE>`, else `default`.
 | `password_ref: keyfile:/path` · `vault-kv:addr=…;path=…;field=…` | a secret store; `keyfile:` resolves now, `vault-kv:` is planned (the one-word `vault:` reference below reads KV v2 now) |
 | `password: …` | **refused**, naming the field |
 
-A key that looks like a secret (`password`, `token`, `api_key`,
-`client_secret`, `*_password` …) is refused inline even when the type does
-not list it; a plain field that merely ends in `_file` (`known_hosts_file`)
-stays a field. A `Secret` zeroizes on drop and prints as `Secret(***)`. A
-child process gets a secret in its own variable or a `SecretDir` file
-(0700 / 0600, removed after the run) — never on argv. `aoex prvd
-connections show` and `check` print a secret's form and target, never its
-value.
+- A key that looks like a secret (`password`, `token`, `api_key`, `client_secret`, `*_password` …) is refused inline even when the type does not list it.
+- A plain field that merely ends in `_file` (`known_hosts_file`) stays a field.
+- A `Secret` zeroizes on drop and prints as `Secret(***)`.
+- A child process gets a secret in its own variable or a `SecretDir` file (0700 / 0600, removed after the run) — never on argv.
+- `aoex prvd connections show` and `check` print a secret's form and target, never its value.
 
 **One word, outside a connection file** (gap D5): an object that
 is no connection — wfen's credential objects, ao-disc's probe credentials —
@@ -135,14 +129,11 @@ references its secret as one word:
 | `file:/path` | a file of mode 0600 or stricter (looser: refused) |
 | `vault:<connection>/<path>#<field>` | one field of the latest version of a HashiCorp Vault **KV v2** secret, `GET /v1/<kv_mount>/data/<path>`, through the `vault` connection `<connection>` (`$AO_HOME/config/connections/vault/<connection>.yaml`: `address`, `namespace`, `kv_mount` default `secret`, `auth: token` with `token_env`/`token_file`, or `auth: approle` with `role_id` and `secret_id_*`); plain http only on the loopback; `ca_file` not read yet |
 
-`prvd-conn` parses it (`Reference`) and, with the feature `vault`, reads a
-KV v2 field (`vault::kv_read`, `vault::check`). `aoex prvd secret check
-<ref>` says whether it can be read now (the value dropped unseen); `aoex
-prvd secret read <ref>` writes the value into a pipe — never onto a
-terminal — for a host that hands it to its step by environment or a
-private file (wfen does: no family links prvd). `aoex prvd connections
-check vault/<name>` also logs on (`auth/token/lookup-self`). An error names
-the HTTP status and Vault's own message, never the token.
+- `prvd-conn` parses it (`Reference`) and, with the feature `vault`, reads a KV v2 field (`vault::kv_read`, `vault::check`).
+- `aoex prvd secret check <ref>` says whether it can be read now (the value dropped unseen).
+- `aoex prvd secret read <ref>` writes the value into a pipe — never onto a terminal — for a host that hands it to its step by environment or a private file (wfen does: no family links prvd).
+- `aoex prvd connections check vault/<name>` also logs on (`auth/token/lookup-self`).
+- An error names the HTTP status and Vault's own message, never the token.
 
 ## 5. The provider protocol
 
@@ -162,16 +153,13 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 | `{"event":"output","key":"SAP_JOB","value":"…"}` | a named output |
 | `{"event":"result","outcome":"ok","exit":0,"handle":"…","outputs":{},"error":{"id":"…","message":"…"}}` | the last event |
 
-Verbs: `describe`, `check`, `invoke`, `status`, `cancel`, `logs`, `list`.
-Exit codes: 0 ok or warn · 1 failed · 2 usage or refused · 3 no such
-object or unsupported · 124 timed out · 130 cancelled. A request never
-carries a secret — a param named like one is refused before it is sent.
-Past its deadline the host sends SIGTERM; the provider aborts the remote
-work and exits 130 within the grace; then SIGKILL. A stdout line that is no
-event fails the call (strict framing). **Line mode** (`protocol: line`):
-the exit code plus `X_JOB=` / `X_STATUS=` / `X_OUTCOME=` lines, so a plain
-script can be a provider. `prvd-protocol` has both sides: `call` for the
-host, `serve` for the provider.
+- Verbs: `describe`, `check`, `invoke`, `status`, `cancel`, `logs`, `list`.
+- Exit codes: 0 ok or warn · 1 failed · 2 usage or refused · 3 no such object or unsupported · 124 timed out · 130 cancelled.
+- A request never carries a secret — a param named like one is refused before it is sent.
+- Past its deadline the host sends SIGTERM; the provider aborts the remote work and exits 130 within the grace; then SIGKILL.
+- A stdout line that is no event fails the call (strict framing).
+- **Line mode** (`protocol: line`): the exit code plus `X_JOB=` / `X_STATUS=` / `X_OUTCOME=` lines, so a plain script can be a provider.
+- `prvd-protocol` has both sides: `call` for the host, `serve` for the provider.
 
 ## 6. Install scope (D16)
 
@@ -180,11 +168,11 @@ host, `serve` for the provider.
 | local | `$AO_HOME/<family>/providers/<provider>/` | that family |
 | shared | `$AO_HOME/prvd/providers/<provider>/` | every family whose point it fills |
 
-The default is derived: shared when the provider has parts in several
-families or fills points of several, else local; `install.scope` in a
-part overrides it; `shareable: false` forbids sharing (and a shared scope
-with it is an error). A family looks in its own `providers/` first. A
-part shipped with a family's specs needs no install at all.
+- The default is derived: shared when the provider has parts in several families or fills points of several, else local.
+- `install.scope` in a part overrides it.
+- `shareable: false` forbids sharing (and a shared scope with it is an error).
+- A family looks in its own `providers/` first.
+- A part shipped with a family's specs needs no install at all.
 
 ## 7. The command
 
@@ -199,11 +187,11 @@ part shipped with a family's specs needs no install at all.
 | `aoex prvd catalogue --fleet <dir> [--out F] [--check]` | the fleet catalogue, `specs/catalogs/providers.yaml` — generated, never edited; `--check` fails when it is stale |
 | `aoex prvd help [<topic>]` | forms, manifest, points, connections, secrets, protocol, scope, versions |
 
-`aoex prvd <family> <verb>` and `aoex <family> prvd <verb>` are one command
-(D17): the dispatcher rewrites the second form, `--package <family>` is the
-third. With a family, `list` shows the parts it holds and the providers of
-the points it hosts, and connections are found in its local directory
-first.
+Both command forms (D17):
+
+- `aoex prvd <family> <verb>` and `aoex <family> prvd <verb>` are one command; the dispatcher rewrites the second form.
+- `--package <family>` is the third form.
+- With a family, `list` shows the parts it holds and the providers of the points it hosts, and connections are found in its local directory first.
 
 ## 8. Wave 1 — what exists
 
@@ -215,7 +203,11 @@ first.
 | ao-sapi | the sap provider's main part (version 1.0.0, certification planned) |
 | ao-user | `specs/extension-points.yaml` (`user.identity`, `user.directory`, `user.token`); the keycloak part; the entra, okta, authentik, zitadel, auth0, google and gitlab parts |
 
-Planned: `share`, `unshare`, `install`, `connections add`, the external
-`describe` handshake in `check`, the gate `check-provider-versions`, wfen's
-`ExternalRunner` with `aoex-sapi prvd`, the other families' parts (waves
-2–5).
+Planned:
+
+- `share`, `unshare`, `install`;
+- `connections add`;
+- the external `describe` handshake in `check`;
+- the gate `check-provider-versions`;
+- wfen's `ExternalRunner` with `aoex-sapi prvd`;
+- the other families' parts (waves 2–5).

@@ -1,15 +1,13 @@
 # ao-prvd — providers
 
 **One outside system, everything the fleet does with it, declared beside
-the code that does it.** A family *hosts* extension points (`wfen.runner`,
-`snap.snapshot`, `emit.emitter` …). A *provider* — SAP, Slurm, Veeam,
-NetApp ONTAP — fills them with *contributions*, declared in *manifest
-parts*: one `specs/providers/<provider>.yaml` in each family that holds code
-for it. ao-prvd is the framework that joins them: the manifest schema, the
-shared connection types and secret references, the out-of-process provider
-protocol, the fleet catalogue and `aoex prvd`. The providers stay where they
-are, so the framework never becomes one big repo; the design is
-[ao-ao/docs/md/provider-concept.md](../ao-ao/docs/md/provider-concept.md).
+the code that does it.**
+
+- A family *hosts* extension points (`wfen.runner`, `snap.snapshot`, `emit.emitter` …).
+- A *provider* — SAP, Slurm, Veeam, NetApp ONTAP — fills them with *contributions*, declared in *manifest parts*: one `specs/providers/<provider>.yaml` in each family that holds code for it.
+- ao-prvd is the framework that joins them: the manifest schema, the shared connection types and secret references, the out-of-process provider protocol, the fleet catalogue and `aoex prvd`.
+- The providers stay where they are, so the framework never becomes one big repo.
+- The design is [ao-ao/docs/md/provider-concept.md](../ao-ao/docs/md/provider-concept.md).
 
 > **substrate · shared** · surfaces: **CLI** (`aoex-prvd`) + **libraries** (`prvd-manifest`, `prvd-conn`, `prvd-protocol`)
 
@@ -22,10 +20,12 @@ are, so the framework never becomes one big repo; the design is
 | `prvd-protocol` | the provider protocol: one JSON request on stdin, JSON Lines events on stdout, exit codes 0 · 1 · 2 · 3 · 124 · 130; `call` (the host's side, with deadline, SIGTERM and grace) and `serve` (the provider's side) |
 | `aoex-prvd` | the command |
 
-**Dependency direction.** ao-prvd depends on no family — crates.io only.
-Families depend on its leaf crates, as on ao-base; the contracts stay with
-their hosts (`TaskRunner` in wfen, `SnapshotProvider` in fndn). No tag-pin
-cycle can form.
+**Dependency direction.**
+
+- ao-prvd depends on no family — crates.io only.
+- Families depend on its leaf crates, as on ao-base.
+- The contracts stay with their hosts (`TaskRunner` in wfen, `SnapshotProvider` in fndn).
+- No tag-pin cycle can form.
 
 ## The command
 
@@ -40,15 +40,16 @@ aoex prvd catalogue --fleet <dir> [--out F] [--check]   the fleet catalogue
 aoex prvd help [forms|manifest|points|connections|secrets|protocol|scope|versions]
 ```
 
-It reads `--fleet <dir>` (a checkout: `ao-*/specs/providers/`), else the
-installation `$AO_HOME` (`<family>/specs/providers/`, the drop-ins
-`<family>/providers/<p>/` and `prvd/providers/<p>/`).
+What it reads:
 
-**Both command forms (D17):** `aoex prvd <family> list` and
-`aoex <family> prvd list` are one command — the `aoex` dispatcher rewrites
-the second into the first; `--package <family>` is the third spelling. The
-first word after `prvd` is a family id or a verb, so no family may be named
-like a verb: `check` and the dispatcher refuse one.
+- `--fleet <dir>`: a checkout (`ao-*/specs/providers/`);
+- else the installation `$AO_HOME`: `<family>/specs/providers/`, the drop-ins `<family>/providers/<p>/` and `prvd/providers/<p>/`.
+
+**Both command forms (D17):**
+
+- `aoex prvd <family> list` and `aoex <family> prvd list` are one command; the `aoex` dispatcher rewrites the second into the first.
+- `--package <family>` is the third spelling.
+- The first word after `prvd` is a family id or a verb, so no family may be named like a verb: `check` and the dispatcher refuse one.
 
 Exit codes: 0 done · 1 failed (a check with errors, a secret that cannot be
 read) · 2 usage · 3 no such provider, family or connection.
@@ -69,18 +70,31 @@ ao-prvd/
 └── docs/md/prvd.md                 the reference
 ```
 
-Regenerate after a change: `aoex-prvd gen-specs-cli`, `aoex-prvd gen-man`,
-`aoex-prvd catalogue --fleet <fleet> --out specs/catalogs/providers.yaml`.
+Regenerate after a change:
+
+- `aoex-prvd gen-specs-cli`
+- `aoex-prvd gen-man`
+- `aoex-prvd catalogue --fleet <fleet> --out specs/catalogs/providers.yaml`
 
 ## Status
 
-Wave 1 of the provider concept: the three crates, the command,
-the connection types of wave 1, the catalogue generator; wfen's parts for its
-built-in runners (`ao-wfen/specs/providers/`), the SAP provider's main part
-(ao-sapi). Built outside the fleet directory — it moves in with its GitHub
-repository. Planned: `share` / `unshare` / `install`, `connections add`, the
-external `describe` handshake in `check`, the version gate
-`check-provider-versions`, wfen's `ExternalRunner` and `aoex-sapi prvd`.
+Wave 1 of the provider concept is built:
+
+- the three crates and the command;
+- the connection types of wave 1;
+- the catalogue generator;
+- wfen's parts for its built-in runners (`ao-wfen/specs/providers/`);
+- the SAP provider's main part (ao-sapi).
+
+It is built outside the fleet directory and moves in with its GitHub repository.
+
+Planned:
+
+- `share` / `unshare` / `install`;
+- `connections add`;
+- the external `describe` handshake in `check`;
+- the version gate `check-provider-versions`;
+- wfen's `ExternalRunner` and `aoex-sapi prvd`.
 
 ## Docs
 
