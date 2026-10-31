@@ -45,6 +45,8 @@ commands:
     parameters:
       check:
         help: Compare with --out instead of writing; exit 1 when it differs
+      exits:
+        help: 'The EXIT-POINT catalogue instead (`specs/catalogs/exits.yaml`): every family''s activities and its declared `specs/exits/*.yaml` points, checked (ids of activities the surface has, veto only before the action, context fields in the parameter vocabulary)'
       out:
         help: The file to write (or, with --check, to compare)
         type: path
@@ -101,7 +103,10 @@ commands:
         type: string
         value: STATE
   points:
-    about: 'The extension points the families host: id, contract, external adapter, what it is'
+    about: 'The extension points the families host: id, contract, external adapter, what it is. `--exits`: the EXIT POINTS of the families'' activities instead (before · after · failed of every activity, and the declared stage points; user-exits.md §4.1)'
+    parameters:
+      exits:
+        help: The exit points instead of the extension points
   secret:
     about: 'One secret reference — `env:NAME`, `file:/path` (0600) or `vault:<connection>/<path>#<field>` (a HashiCorp Vault KV v2 field, through the `vault` connection named): check that it can be read now, or read it into a pipe (a host engine resolving a credential)'
     commands:

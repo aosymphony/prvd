@@ -1,0 +1,484 @@
+//! THE EXIT POINTS (ao-ao/docs/md/user-exits.md §4.1, the basic model).
+//!
+//! An exit point is a named moment of an activity, at which a user
+//! attaches another activity (the attachments are cfgs records,
+//! cfgs-lib `exits`). Two classes:
+//!
+//! - ACTIVITY POINTS exist for every activity of a family without being
+//!   declared: `<family>.<activity>.before | after | failed` (the words of
+//!   a subcommand join with dots: `prot.restore.drill.before`). The
+//!   activities are the command paths of the family's surface spec
+//!   (`specs/run/cli/cli.yaml`), the router's own words left out.
+//! - STAGE POINTS are declared moments inside a compound activity
+//!   (`pkmg.pack.after-seal`).
+//!
+//! A family declares (or documents) its points in `specs/exits/*.yaml`:
+//! a declared activity point adds documentation, its context fields and
+//! `veto: true`; an undeclared one is documented by nothing and never
+//! vetoes. [`fleet`] reads every family of a checkout, and
+//! [`ExitsCatalogue::to_value`] is the generated fleet catalogue
+//! `ao-prvd/specs/catalogs/exits.yaml` (`aoex prvd catalogue --exits`).
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+
+use crate::{is_kebab, Finding};
+
+/// The moments every activity has.
+pub const MOMENTS: &[&str] = &["before", "after", "failed"];
+
+/// The words of a surface that are the router's or a generator's, never
+/// an activity of the family (`aoex <family> policy …` is the router's).
+pub const NOT_ACTIVITIES: &[&str] = &[
+    "help", "policy", "command", "run", "exits", "serve", "gen-man", "gen-specs-cli", "completion", "completions", "version",
+];
+
+/// The fields every point's context carries besides the activity's own
+/// parameters (user-exits §4.6): never a parameter name of their own.
+pub const RUN_FIELDS: &[&str] = &["outcome", "code", "policy", "command", "card", "run-id", "account"];
+
+/// A family's `specs/exits/<file>.yaml`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct ExitFile {
+    pub family: String,
+    pub points: Vec<ExitPoint>,
+}
+
+/// One context field of a point: what the attached activity receives as
+/// `AO_EXIT_<FIELD>`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Field {
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub help: String,
+}
+
+/// One exit point.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct ExitPoint {
+    /// `<family>.<activity>[.<sub>].<moment>`
+    pub id: String,
+    /// when it fires, for a person
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub fires: String,
+    /// the context fields, named in the fleet's parameter vocabulary
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub context: BTreeMap<String, Field>,
+    /// a synchronous attachment that exits non-zero blocks the activity
+    pub veto: bool,
+    /// attaching needs four eyes (recorded now; enforced with WP5)
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub destructive: bool,
+    /// the modes an attachment may choose: sync (async is not built yet)
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub modes: Vec<String>,
+    /// declared in a family file (false: derived from the surface)
+    #[serde(skip)]
+    pub declared: bool,
+}
+
+/// The parts of a point id.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PointId {
+    pub family: String,
+    /// the command path (`restore`, `restore drill`)
+    pub activity: Vec<String>,
+    /// before · after · failed · a stage name
+    pub moment: String,
+}
+
+impl PointId {
+    /// `prot.restore.drill.before` → prot, [restore, drill], before.
+    pub fn parse(id: &str) -> Result<PointId, String> {
+        let words: Vec<&str> = id.split('.').collect();
+        if words.len() < 3 {
+            return Err(format!("exit point `{id}` is not <family>.<activity>.<moment> (prot.restore.before)"));
+        }
+        if let Some(w) = words.iter().find(|w| !is_kebab(w)) {
+            return Err(format!("exit point `{id}`: `{w}` is not a lowercase kebab word"));
+        }
+        Ok(PointId {
+            family: words[0].to_string(),
+            activity: words[1..words.len() - 1].iter().map(|w| w.to_string()).collect(),
+            moment: words[words.len() - 1].to_string(),
+        })
+    }
+
+    pub fn id(&self) -> String {
+        format!("{}.{}.{}", self.family, self.activity.join("."), self.moment)
+    }
+
+    /// An activity point (before · after · failed), not a stage point.
+    pub fn is_activity_point(&self) -> bool {
+        MOMENTS.contains(&self.moment.as_str())
+    }
+
+    /// May a point at this moment veto? Only one that comes before the
+    /// action takes effect: `before`, or a stage whose name says so
+    /// (`before-…`, `pre-…`). An `after` or `failed` point never vetoes.
+    pub fn may_veto(&self) -> bool {
+        self.moment == "before" || self.moment.starts_with("before-") || self.moment.starts_with("pre-")
+    }
+}
+
+/// The point id of an activity's moment.
+pub fn activity_point(family: &str, activity: &[String], moment: &str) -> String {
+    format!("{family}.{}.{moment}", activity.join("."))
+}
+
+/// A glob over point ids (`*` any run of characters, `?` one).
+pub fn glob(pattern: &str, s: &str) -> bool {
+    fn m(p: &[char], s: &[char]) -> bool {
+        match (p.first(), s.first()) {
+            (None, None) => true,
+            (Some('*'), _) => m(&p[1..], s) || (!s.is_empty() && m(p, &s[1..])),
+            (Some('?'), Some(_)) => m(&p[1..], &s[1..]),
+            (Some(a), Some(b)) if a == b => m(&p[1..], &s[1..]),
+            _ => false,
+        }
+    }
+    let p: Vec<char> = pattern.chars().collect();
+    let s: Vec<char> = s.chars().collect();
+    m(&p, &s)
+}
+
+impl ExitFile {
+    pub fn parse(text: &str, at: &str) -> Result<ExitFile, Finding> {
+        serde_yaml::from_str(text).map_err(|e| Finding::error(at, format!("not an exits file: {e}")))
+    }
+}
+
+/// One family's points: its activities (from the surface spec) and its
+/// declared points.
+#[derive(Debug, Clone, Default)]
+pub struct FamilyExits {
+    pub family: String,
+    /// the command paths, sorted
+    pub activities: Vec<Vec<String>>,
+    /// the declared points, by id
+    pub declared: BTreeMap<String, ExitPoint>,
+    /// the files read
+    pub files: Vec<PathBuf>,
+}
+
+impl FamilyExits {
+    /// Every point of the family: the activity points of every activity
+    /// (declared ones carry their declaration) and the stage points.
+    pub fn points(&self) -> Vec<ExitPoint> {
+        let mut out: BTreeMap<String, ExitPoint> = BTreeMap::new();
+        for a in &self.activities {
+            for m in MOMENTS {
+                let id = activity_point(&self.family, a, m);
+                out.insert(id.clone(), ExitPoint { id, modes: vec!["sync".into()], ..Default::default() });
+            }
+        }
+        for (id, p) in &self.declared {
+            out.insert(id.clone(), p.clone());
+        }
+        out.into_values().collect()
+    }
+
+    /// One point by id (activity or stage), if the family has it.
+    pub fn point(&self, id: &str) -> Option<ExitPoint> {
+        if let Some(p) = self.declared.get(id) {
+            return Some(p.clone());
+        }
+        let pid = PointId::parse(id).ok()?;
+        (pid.family == self.family && pid.is_activity_point() && self.activities.contains(&pid.activity))
+            .then(|| ExitPoint { id: id.to_string(), modes: vec!["sync".into()], ..Default::default() })
+    }
+
+    /// The activity a call names: the longest command path that `words`
+    /// (the call's leading words) starts with.
+    pub fn activity_of(&self, words: &[String]) -> Option<Vec<String>> {
+        self.activities.iter().filter(|a| words.starts_with(a)).max_by_key(|a| a.len()).cloned()
+    }
+
+    /// Read the declared points of `dir`'s `specs/exits/*.yaml` (findings
+    /// for what does not read or break the rules; `vocabulary` = the
+    /// fleet's parameter names, upper snake, None = not checked).
+    pub fn read_declared(&mut self, exits_dir: &Path, vocabulary: Option<&BTreeSet<String>>) -> Vec<Finding> {
+        let mut f = Vec::new();
+        let mut files: Vec<PathBuf> = std::fs::read_dir(exits_dir)
+            .map(|r| r.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.is_file() && p.extension().is_some_and(|x| x == "yaml")).collect())
+            .unwrap_or_default();
+        files.sort();
+        for file in files {
+            let at = file.display().to_string();
+            let parsed = std::fs::read_to_string(&file).map_err(|e| Finding::error(&at, format!("unreadable: {e}"))).and_then(|t| ExitFile::parse(&t, &at));
+            match parsed {
+                Ok(x) => {
+                    f.extend(self.validate(&x, &at, vocabulary));
+                    for mut p in x.points {
+                        p.declared = true;
+                        if p.modes.is_empty() {
+                            p.modes = vec!["sync".into()];
+                        }
+                        self.declared.insert(p.id.clone(), p);
+                    }
+                }
+                Err(e) => f.push(e),
+            }
+            self.files.push(file);
+        }
+        f
+    }
+
+    /// THE RULES OF A FAMILY FILE (the gate): the family is the file's;
+    /// an id is `<family>.<activity>.<moment>` of an activity the surface
+    /// has; only a moment before the action vetoes; modes are sync;
+    /// context fields are named in the parameter vocabulary (or the
+    /// activity's own parameters), lowercase kebab; no id twice.
+    pub fn validate(&self, x: &ExitFile, at: &str, vocabulary: Option<&BTreeSet<String>>) -> Vec<Finding> {
+        let mut f = Vec::new();
+        if x.family != self.family {
+            f.push(Finding::error(at, format!("found in family {} but declares family `{}`", self.family, x.family)));
+        }
+        let mut seen = BTreeSet::new();
+        for p in &x.points {
+            if !seen.insert(p.id.clone()) || self.declared.contains_key(&p.id) {
+                f.push(Finding::error(at, format!("exit point `{}` declared twice", p.id)));
+            }
+            let pid = match PointId::parse(&p.id) {
+                Ok(pid) => pid,
+                Err(e) => {
+                    f.push(Finding::error(at, e));
+                    continue;
+                }
+            };
+            if pid.family != self.family {
+                f.push(Finding::error(at, format!("exit point `{}` is not a point of {} — a family declares only <family>.<activity>.<moment>", p.id, self.family)));
+            }
+            if !self.activities.is_empty() && !self.activities.contains(&pid.activity) {
+                f.push(Finding::error(at, format!("exit point `{}`: `{}` is not an activity of {} (its specs/run/cli/cli.yaml)", p.id, pid.activity.join(" "), self.family)));
+            }
+            if p.veto && !pid.may_veto() {
+                f.push(Finding::error(at, format!("exit point `{}`: only a point before the action vetoes (before, before-…, pre-…) — an {} point never does", p.id, pid.moment)));
+            }
+            if p.fires.trim().is_empty() {
+                f.push(Finding::error(at, format!("exit point `{}`: `fires` is required (when it fires, for a person)", p.id)));
+            }
+            for m in &p.modes {
+                if m != "sync" {
+                    f.push(Finding::error(at, format!("exit point `{}`: mode `{m}` — only sync is built (async exits come with the engine's firing)", p.id)));
+                }
+            }
+            for k in p.context.keys() {
+                if !is_kebab(k) {
+                    f.push(Finding::error(at, format!("exit point `{}`: context field `{k}` is not lowercase kebab", p.id)));
+                    continue;
+                }
+                let upper = k.to_ascii_uppercase().replace('-', "_");
+                if let Some(v) = vocabulary {
+                    if !RUN_FIELDS.contains(&k.as_str()) && !v.contains(&upper) {
+                        f.push(Finding::error(at, format!("exit point `{}`: context field `{k}` is not in the parameter vocabulary (ao-ao/specs/params/params.yaml {upper}) — name it as the activity's parameter", p.id)));
+                    }
+                }
+            }
+        }
+        f
+    }
+}
+
+/// The activities of a surface spec (`specs/run/cli/cli.yaml`): every
+/// command path below the root, hidden ones and the router's words left
+/// out.
+pub fn activities_of_spec(yaml: &str) -> Result<Vec<Vec<String>>, String> {
+    let v: serde_yaml::Value = serde_yaml::from_str(yaml).map_err(|e| format!("not a surface spec: {e}"))?;
+    let mut out = Vec::new();
+    fn walk(node: Option<&serde_yaml::Value>, path: &[String], out: &mut Vec<Vec<String>>) {
+        let Some(m) = node.and_then(|n| n.as_mapping()) else { return };
+        for (k, v) in m {
+            let Some(k) = k.as_str() else { continue };
+            if path.is_empty() && NOT_ACTIVITIES.contains(&k) {
+                continue;
+            }
+            if v.get("hidden").and_then(|h| h.as_bool()) == Some(true) || v.get("hide").and_then(|h| h.as_bool()) == Some(true) {
+                continue;
+            }
+            let mut p = path.to_vec();
+            p.push(k.to_string());
+            out.push(p.clone());
+            walk(v.get("commands"), &p, out);
+        }
+    }
+    walk(v.get("commands"), &[], &mut out);
+    out.sort();
+    Ok(out)
+}
+
+/// One family read from its tree (`<dir>/specs`): the surface spec's
+/// activities and the declared points.
+pub fn read_family(family: &str, specs: &Path, vocabulary: Option<&BTreeSet<String>>) -> (FamilyExits, Vec<Finding>) {
+    let mut fx = FamilyExits { family: family.to_string(), ..Default::default() };
+    let mut f = Vec::new();
+    let cli = specs.join("run/cli/cli.yaml");
+    if let Ok(t) = std::fs::read_to_string(&cli) {
+        match activities_of_spec(&t) {
+            Ok(a) => fx.activities = a,
+            Err(e) => f.push(Finding::error(cli.display().to_string(), e)),
+        }
+    }
+    let exits = specs.join("exits");
+    if exits.is_dir() && fx.activities.is_empty() {
+        f.push(Finding::error(exits.display().to_string(), format!("{family} declares exit points but has no surface spec (specs/run/cli/cli.yaml) to check them against")));
+    }
+    f.extend(fx.read_declared(&exits, vocabulary));
+    (fx, f)
+}
+
+/// The fleet's parameter names (`ao-ao/specs/params/params.yaml`
+/// `parameters:`), None when the file is not there.
+pub fn vocabulary(params_yaml: &Path) -> Option<BTreeSet<String>> {
+    let t = std::fs::read_to_string(params_yaml).ok()?;
+    let v: serde_yaml::Value = serde_yaml::from_str(&t).ok()?;
+    Some(v.get("parameters")?.as_mapping()?.keys().filter_map(|k| k.as_str().map(str::to_string)).collect())
+}
+
+/// The fleet's points: every family of a checkout.
+#[derive(Debug, Clone, Default)]
+pub struct ExitsCatalogue {
+    pub families: Vec<FamilyExits>,
+    pub findings: Vec<Finding>,
+}
+
+/// Read a checkout of the fleet: every `ao-*` directory under `root`
+/// that has a surface spec or declares exits.
+pub fn fleet(root: &Path) -> ExitsCatalogue {
+    let vocab = vocabulary(&root.join("ao-ao/specs/params/params.yaml"));
+    let mut cat = ExitsCatalogue::default();
+    let mut dirs: Vec<PathBuf> = std::fs::read_dir(root).map(|r| r.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.is_dir()).collect()).unwrap_or_default();
+    dirs.sort();
+    for dir in dirs {
+        let Some(family) = dir.file_name().and_then(|n| n.to_str()).and_then(|n| n.strip_prefix("ao-")).map(str::to_string) else { continue };
+        if !is_kebab(&family) {
+            continue;
+        }
+        let specs = dir.join("specs");
+        if !specs.join("run/cli/cli.yaml").is_file() && !specs.join("exits").is_dir() {
+            continue;
+        }
+        let (fx, f) = read_family(&family, &specs, vocab.as_ref());
+        cat.findings.extend(f);
+        cat.families.push(fx);
+    }
+    cat
+}
+
+impl ExitsCatalogue {
+    /// The catalogue as data (the generated `specs/catalogs/exits.yaml`):
+    /// per family its activities (each has the points before · after ·
+    /// failed) and its declared points. Paths relative to `base`.
+    pub fn to_value(&self, base: Option<&Path>) -> Value {
+        let rel = |p: &Path| base.and_then(|b| p.strip_prefix(b).ok()).unwrap_or(p).display().to_string();
+        let mut fams = serde_json::Map::new();
+        for fx in &self.families {
+            let points: Vec<&ExitPoint> = fx.declared.values().collect();
+            fams.insert(
+                fx.family.clone(),
+                json!({
+                    "files": fx.files.iter().map(|p| rel(p)).collect::<Vec<_>>(),
+                    "activities": fx.activities.iter().map(|a| a.join(" ")).collect::<Vec<_>>(),
+                    "points": points,
+                }),
+            );
+        }
+        json!({ "moments": MOMENTS, "families": fams })
+    }
+
+    pub fn family(&self, family: &str) -> Option<&FamilyExits> {
+        self.families.iter().find(|f| f.family == family)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SPEC: &str = "family: prot\ncommands:\n  policy: {}\n  backup: {}\n  restore:\n    commands:\n      fs: {}\n      plan: {}\n  secret:\n    hidden: true\n";
+
+    fn prot() -> FamilyExits {
+        FamilyExits { family: "prot".into(), activities: activities_of_spec(SPEC).unwrap(), ..Default::default() }
+    }
+
+    #[test]
+    fn activities_leave_out_the_routers_words_and_hidden_commands() {
+        let a: Vec<String> = prot().activities.iter().map(|a| a.join(" ")).collect();
+        assert_eq!(a, ["backup", "restore", "restore fs", "restore plan"]);
+    }
+
+    #[test]
+    fn every_activity_has_three_points() {
+        let ids: Vec<String> = prot().points().into_iter().map(|p| p.id).collect();
+        assert_eq!(ids.len(), 12);
+        assert!(ids.contains(&"prot.restore.fs.failed".to_string()));
+        assert!(prot().point("prot.backup.after").is_some_and(|p| !p.veto && !p.declared));
+        assert!(prot().point("prot.nothing.after").is_none());
+        assert!(prot().point("pkmg.backup.after").is_none());
+    }
+
+    #[test]
+    fn the_call_names_its_longest_activity() {
+        let w = |s: &str| s.split(' ').map(String::from).collect::<Vec<_>>();
+        assert_eq!(prot().activity_of(&w("restore fs")), Some(w("restore fs")));
+        assert_eq!(prot().activity_of(&w("restore")), Some(w("restore")));
+        assert_eq!(prot().activity_of(&w("nothing")), None);
+    }
+
+    #[test]
+    fn ids_parse_and_veto_only_before() {
+        let p = PointId::parse("prot.restore.drill.before").unwrap();
+        assert_eq!((p.family.as_str(), p.activity.join(" "), p.moment.as_str()), ("prot", "restore drill".into(), "before"));
+        assert!(p.may_veto());
+        assert!(!PointId::parse("prot.backup.after").unwrap().may_veto());
+        assert!(PointId::parse("prot.backup").is_err());
+        assert!(PointId::parse("prot.Backup.after").is_err());
+    }
+
+    #[test]
+    fn a_family_file_is_checked() {
+        let fx = prot();
+        let vocab: BTreeSet<String> = ["SOURCE", "TARGET"].iter().map(|s| s.to_string()).collect();
+        let good = ExitFile::parse("family: prot\npoints:\n- id: prot.restore.before\n  fires: before a restore\n  veto: true\n  context: {source: {help: the chain}, outcome: {}}\n", "f").unwrap();
+        assert!(fx.validate(&good, "f", Some(&vocab)).is_empty(), "{:?}", fx.validate(&good, "f", Some(&vocab)));
+        let bad = ExitFile::parse(
+            "family: prot\npoints:\n- id: prot.backup.after\n  fires: x\n  veto: true\n- id: prot.nope.before\n  fires: x\n- id: pkmg.pack.after\n  fires: x\n- id: prot.backup.before\n  context: {frobnicate: {}}\n  modes: [async]\n",
+            "f",
+        )
+        .unwrap();
+        let msgs: Vec<String> = fx.validate(&bad, "f", Some(&vocab)).into_iter().map(|f| f.message).collect();
+        for want in ["never does", "not an activity of prot", "not a point of prot", "`fires` is required", "parameter vocabulary", "only sync"] {
+            assert!(msgs.iter().any(|m| m.contains(want)), "{want}: {msgs:#?}");
+        }
+        assert!(ExitFile::parse("family: prot\npoints:\n- id: x\n  vetoo: true\n", "f").is_err(), "an unknown key is refused");
+    }
+
+    #[test]
+    fn globs() {
+        assert!(glob("*.restore.before", "prot.restore.before"));
+        assert!(glob("prot restore*", "prot restore fs"));
+        assert!(!glob("prot.backup.*", "prot.restore.before"));
+        assert!(glob("prod-?", "prod-1"));
+    }
+
+    #[test]
+    fn a_fleet_reads_and_generates() {
+        let d = tempfile::tempdir().unwrap();
+        let fam = d.path().join("ao-prot/specs");
+        std::fs::create_dir_all(fam.join("run/cli")).unwrap();
+        std::fs::create_dir_all(fam.join("exits")).unwrap();
+        std::fs::write(fam.join("run/cli/cli.yaml"), SPEC).unwrap();
+        std::fs::write(fam.join("exits/restore.yaml"), "family: prot\npoints:\n- id: prot.restore.before\n  fires: before a restore\n  veto: true\n").unwrap();
+        let cat = fleet(d.path());
+        assert!(cat.findings.is_empty(), "{:?}", cat.findings);
+        let v = cat.to_value(Some(d.path()));
+        assert_eq!(v["families"]["prot"]["points"][0]["id"], "prot.restore.before");
+        assert_eq!(v["families"]["prot"]["files"][0], "ao-prot/specs/exits/restore.yaml");
+        assert!(cat.family("prot").unwrap().point("prot.restore.before").unwrap().veto);
+    }
+}
