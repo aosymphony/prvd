@@ -65,7 +65,7 @@ aoex\-prvd\-secret(1)
 One secret reference — `env:NAME`, `file:/path` (0600) or `vault:<connection>/<path>#<field>` (a HashiCorp Vault KV v2 field, through the `vault` connection named): check that it can be read now, or read it into a pipe (a host engine resolving a credential)
 .TP
 aoex\-prvd\-points(1)
-The extension points the families host: id, contract, external adapter, what it is
+The extension points the families host: id, contract, external adapter, what it is. `\-\-exits`: the EXIT POINTS of the families\*(Aq activities instead (before · after · failed of every activity, and the declared stage points; user\-exits.md §4.1)
 .TP
 aoex\-prvd\-catalogue(1)
 The fleet catalogue: every family\*(Aqs parts and points joined, as YAML (`\-\-fleet` required). `\-\-out` writes it; `\-\-check` compares it with `\-\-out` and fails when it is stale — regenerate it, never edit it

@@ -9,10 +9,14 @@
 //! them in a checkout ([`fleet`]) or an installation ([`installed`]), and
 //! joins the parts of one provider id into the [`Catalogue`].
 //!
+//! The EXIT POINTS of the families' activities (user-exits.md §4.1) are
+//! read and gathered by [`exits`] into the fleet's exits catalogue.
+//!
 //! Nothing here depends on a family: the contracts stay with their hosts
 //! (`TaskRunner` in wfen, `SnapshotProvider` in fndn …); a point is data.
 
 mod catalogue;
+pub mod exits;
 mod part;
 mod points;
 
