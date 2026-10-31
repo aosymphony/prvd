@@ -22,6 +22,10 @@ families:
     points: []
   ao:
     activities:
+    - families
+    - families available
+    - families closure
+    - families installed
     - gate
     - gate findings
     - gate history
@@ -33,6 +37,15 @@ families:
     - gate waiver add
     - gate waiver list
     - gate waiver remove
+    - install
+    - install admit
+    - install bootstrap-set
+    - install on-demand
+    - licence
+    - licence install
+    - licence keys
+    - licence show
+    - licence verify
     - notify
     - notify channels
     - notify events
