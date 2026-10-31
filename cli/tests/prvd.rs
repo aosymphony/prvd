@@ -29,8 +29,8 @@ fn err(o: &Output) -> String {
 }
 
 const POINTS: &str = "family: wfen\npoints:\n  - {id: wfen.runner, contract: 1, what: runs one step, external: false}\n";
-const SLURM: &str = "provider: slurm\ntitle: Slurm\nvendor: SchedMD\nwhat: HPC\nversion: 1.0.0\nstate: live\nlicence: Proprietary\ncontributes:\n  - {point: wfen.runner, name: slurm, load: builtin, crate: wfen-lib-runner-slurm}\n";
-const SAP: &str = "provider: sap\ntitle: SAP\nvendor: SAP SE\nwhat: XBP\nversion: 1.0.0\nstate: partial\nlicence: Proprietary\nconnections: [sap]\nrequires: {protocol: [1]}\ncertification: [{by: SAP ICC, version: 1.0.0, status: planned}]\ncontributes:\n  - {point: wfen.runner, name: sap, load: external, exec: {program: aoex-sapi, args: [prvd]}}\n";
+const SLURM: &str = "provider: slurm\ntitle: Slurm\nvendor: SchedMD\nwhat: HPC\nclass: workload\nversion: 1.0.0\nstate: live\nlicence: Proprietary\ncontributes:\n  - {point: wfen.runner, name: slurm, load: builtin, crate: wfen-lib-runner-slurm}\n";
+const SAP: &str = "provider: sap\ntitle: SAP\nvendor: SAP SE\nwhat: XBP\nclass: erp\nversion: 1.0.0\nstate: partial\nlicence: Proprietary\nconnections: [sap]\nrequires: {protocol: [1]}\ncertification: [{by: SAP ICC, version: 1.0.0, status: planned}]\ncontributes:\n  - {point: wfen.runner, name: sap, load: external, exec: {program: aoex-sapi, args: [prvd]}}\n";
 
 fn fleet(root: &Path) {
     write(&root.join("ao-wfen/Cargo.toml"), "", 0o644);
@@ -57,6 +57,24 @@ fn list_show_points_over_a_checkout() {
     let o = run(&["show", "sap", "--fleet", r]);
     let t = out(&o);
     assert!(t.contains("sap — SAP (SAP SE)") && t.contains("certification: SAP ICC"), "{t}");
+    assert!(t.contains("class erp (ERP)"), "{t}");
+    let o = run(&["--output", "json", "show", "slurm", "--fleet", r]);
+    let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+    assert_eq!((v["class"].as_str(), v["class_title"].as_str()), (Some("workload"), Some("Workload execution")));
+    // the class: a column of the list, and its filter
+    let t = out(&run(&["list", "--fleet", r]));
+    assert!(t.starts_with("PROVIDER  CLASS"), "{t}");
+    assert!(t.find("slurm").unwrap() < t.find("sap ").unwrap(), "rows in the classes' order (workload before erp): {t}");
+    let o = run(&["--output", "json", "list", "--fleet", r, "--class", "workload"]);
+    let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+    assert_eq!(v.as_array().unwrap().len(), 1);
+    assert_eq!((v[0]["provider"].as_str(), v[0]["class"].as_str()), (Some("slurm"), Some("workload")));
+    assert!(out(&run(&["list", "--fleet", r, "--class", "database"])).contains("0 contribution(s)"));
+    let o = run(&["list", "--fleet", r, "--class", "db"]);
+    assert_eq!(o.status.code(), Some(2));
+    assert!(err(&o).contains("not a provider class") && err(&o).contains("database"), "{}", err(&o));
+    let t = out(&run(&["help", "classes"]));
+    assert!(t.contains("workload") && t.contains("Workload execution"), "{t}");
     let o = run(&["show", "veeam", "--fleet", r]);
     assert_eq!(o.status.code(), Some(3));
     let o = run(&["points", "--fleet", r]);
@@ -96,7 +114,7 @@ fn check_fails_on_an_error_and_names_it() {
     let o = run(&["check", "--fleet", r]);
     assert_eq!(o.status.code(), Some(1));
     let t = out(&o);
-    for want in ["not a lowercase kebab id", "not a semantic version", "needs `crate:`", "named `bad.yaml`"] {
+    for want in ["not a lowercase kebab id", "not a semantic version", "needs `crate:`", "named `bad.yaml`", "`class` is required"] {
         assert!(t.contains(want), "{want}: {t}");
     }
     // a family named like a verb

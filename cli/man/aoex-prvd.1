@@ -47,16 +47,16 @@ Print version
 .SH SUBCOMMANDS
 .TP
 aoex\-prvd\-help(1)
-Explain providers: with no topic the whole of it; with a topic (forms, manifest, points, connections, secrets, protocol, scope, versions) that part in full
+Explain providers: with no topic the whole of it; with a topic (forms, manifest, points, connections, secrets, protocol, scope, versions, classes) that part in full
 .TP
 aoex\-prvd\-list(1)
-The provider × extension\-point matrix: one row per contribution — provider, point, name, load, state, version, family, scope
+The provider × extension\-point matrix: one row per contribution — provider, class, point, name, load, state, version, family, scope
 .TP
 aoex\-prvd\-show(1)
 One provider joined from its parts: what it is, its scope, the connection types and connections, every contribution with its family and version, its certification
 .TP
 aoex\-prvd\-check(1)
-Check the parts: the schema, each part\*(Aqs rules, the joined rules (one title, certified parts share one version, points that exist, contracts that match, a selection key claimed once, connection types that exist, no family named like a prvd verb). Exit 1 on an error
+Check the parts: the schema, each part\*(Aqs rules (a class from the class list), the joined rules (one class per provider, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed once, connection types that exist, no family named like a prvd verb). Exit 1 on an error
 .TP
 aoex\-prvd\-connections(1)
 The connections of the installation — list, types, show, check. Never prints a secret. No sub\-verb: list

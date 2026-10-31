@@ -3,6 +3,151 @@
 # specs/providers/*.yaml and specs/extension-points.yaml. Never edit it:
 # regenerate it; `--check` fails when it is stale. Docs and gates read it;
 # at run time `aoex prvd` joins the INSTALLED parts instead.
+classes:
+- also: []
+  icon: ⟳
+  key: workflow
+  providers:
+  - anow
+  - automic
+  - hcl-workload-automation
+  - redwood
+  - stonebranch-uac
+  title: Workflow automation
+  what: an outside workflow or job scheduler a step is handed to and followed in — Control-M, Automic, ANOW!, Stonebranch, Redwood, HCL Workload Automation, Airflow
+- also: []
+  icon: ▤
+  key: workload
+  providers:
+  - htcondor
+  - kubernetes
+  - linux
+  - openssh
+  - slurm
+  title: Workload execution
+  what: where a task runs — a batch scheduler, an HPC or HTC pool, a cluster's jobs, a host reached by its shell or by ssh
+- also:
+  - kubernetes
+  icon: ⬡
+  key: container
+  providers: []
+  title: Container platforms
+  what: a container runtime or orchestrator managed as a platform — Kubernetes, OpenShift, Podman, Docker
+- also: []
+  icon: ☁
+  key: cloud
+  providers:
+  - aws-lambda
+  - azure-functions
+  - gcp-cloud-run
+  title: Cloud and serverless
+  what: a public cloud's compute services — functions and serverless containers invoked through the cloud's CLI or API
+- also: []
+  icon: ⛁
+  key: database
+  providers:
+  - ibm-db2
+  - mongodb
+  - mysql
+  - oracle-database
+  - postgresql
+  title: Databases
+  what: a database a step runs SQL, a procedure or a command in — PostgreSQL, Oracle, Db2, MySQL, MongoDB
+- also: []
+  icon: ⇶
+  key: data-integration
+  providers:
+  - informatica
+  title: Data integration
+  what: an ETL or data-integration platform whose tasks and workflows are started and followed — Informatica
+- also: []
+  icon: ▥
+  key: storage
+  providers: []
+  title: Storage
+  what: a storage system — an array, a NAS, an object store (S3, Ceph RGW), a distributed filesystem
+- also: []
+  icon: ⛨
+  key: backup
+  providers: []
+  title: Backup and protection
+  what: a backup or data-protection product whose jobs, copies and restores are driven — Veeam, Commvault
+- also: []
+  icon: ▣
+  key: virtualization
+  providers: []
+  title: Virtualization
+  what: a hypervisor or virtualization manager — VMware vSphere, Proxmox, KVM, Hyper-V
+- also: []
+  icon: ◫
+  key: erp
+  providers:
+  - sap
+  title: ERP
+  what: an enterprise application system reached through its own interfaces — SAP S/4HANA, ECC, BW
+- also: []
+  icon: ☰
+  key: itsm
+  providers:
+  - servicenow
+  title: ITSM and CMDB
+  what: an IT service management system — incidents, changes, requests, flows, the CMDB — ServiceNow
+- also:
+  - vault-pki
+  icon: ⚿
+  key: identity
+  providers:
+  - auth0
+  - authentik
+  - entra
+  - gitlab
+  - google
+  - keycloak
+  - okta
+  - zitadel
+  title: Identity and login
+  what: an identity provider an account logs in through, or a directory its users and groups are read from — Keycloak, Entra ID, Okta, LDAP
+- also: []
+  icon: ⚷
+  key: secrets
+  providers:
+  - vault-pki
+  title: Secrets and certificates
+  what: a secrets store or certificate authority — Vault KV, Vault PKI, a key manager
+- also: []
+  icon: ✦
+  key: ai
+  providers:
+  - anthropic
+  - crewai
+  - langgraph
+  - openai
+  title: AI and agents
+  what: a language-model API or an agent framework a step calls — Anthropic, OpenAI, LangGraph, CrewAI
+- also: []
+  icon: ✉
+  key: messaging
+  providers: []
+  title: Messaging and notification
+  what: a message bus or a notification destination — Kafka, MQ, mail, chat
+- also: []
+  icon: ◔
+  key: monitoring
+  providers: []
+  title: Monitoring and observability
+  what: a monitoring, metrics, logging or tracing system events and measurements are sent to or read from
+- also: []
+  icon: ⇅
+  key: file-transfer
+  providers: []
+  title: File transfer
+  what: a managed file transfer system — SFTP servers, MFT products
+- also: []
+  icon: •
+  key: other
+  providers: []
+  title: Other
+  what: an outside system none of the classes above describes — say why in the part's what
 points:
   sapi:
     file: ao-sapi/specs/extension-points.yaml
@@ -49,6 +194,17 @@ points:
       rust: user_lib::Auth::bearer_at
       selection: 'the token''s issuer: a provider of the identity file with `bearer: true` (`Auth::session_or_bearer`); `aoex user identity validate --provider <name>` names one'
       what: accepts an outside provider's access token as a bearer credential — its signature against the provider's published keys, issuer, expiry, audience, or the provider's introspection — and maps it to an account and its roles
+    - contract: 1
+      external: false
+      id: user.certificate
+      protocol:
+        operations:
+        - issue
+        - renew
+        - revoke
+        - status
+      selection: 'planned: a provider of kind <provider> in $AO_HOME/config/certificates.yaml; `aoex user cert issue --provider <name>` asks it (today a certificate is issued by the estate CA of the GUI''s account window, or brought as a file: `aoex user cert bind --file`)'
+      what: 'manages the CLIENT CERTIFICATES the accounts log in with (the possession factor a browser presents in the TLS handshake) at an outside certificate management system: issue one for an account (CSR signed by the system''s CA), renew it before it ends, revoke it, and say its status — the binding itself stays the account plane''s (`aoex user cert`, users.toml) (user-asked 2026-10-28: "add certificate to user management; add external certificate management provider")'
   wfen:
     file: ao-wfen/specs/extension-points.yaml
     points:
@@ -111,6 +267,8 @@ points:
       what: places a job's tasks on an outside system and follows them to their end (this cluster's nodes, hosts reached by ssh, a Slurm cluster, an HTCondor pool)
 providers:
   anow:
+    also: []
+    class: workflow
     connections:
     - anow
     families:
@@ -149,6 +307,8 @@ providers:
     vendor: Beta Systems
     what: an external workload-automation product — a job started over its REST API and followed
   anthropic:
+    also: []
+    class: ai
     connections: []
     families:
     - wfen
@@ -179,6 +339,8 @@ providers:
     vendor: Anthropic
     what: an AI provider — the Messages API for classification, summarising, code
   auth0:
+    also: []
+    class: identity
     connections:
     - auth0
     families:
@@ -217,6 +379,8 @@ providers:
     vendor: Okta, Inc. (Auth0)
     what: an identity cloud — tenants of applications and users, Actions adding claims, OpenID Connect logins
   authentik:
+    also: []
+    class: identity
     connections:
     - authentik
     families:
@@ -253,6 +417,8 @@ providers:
     vendor: Authentik Security
     what: an open-source identity provider — applications with OAuth2/OpenID providers, groups
   automic:
+    also: []
+    class: workflow
     connections:
     - automic
     families:
@@ -291,6 +457,8 @@ providers:
     vendor: Broadcom
     what: an external workload-automation product — an object executed over the Automation Engine REST API and followed
   aws-lambda:
+    also: []
+    class: cloud
     connections: []
     families:
     - wfen
@@ -321,6 +489,8 @@ providers:
     vendor: Amazon Web Services
     what: a serverless function invoked with the aws CLI
   azure-functions:
+    also: []
+    class: cloud
     connections: []
     families:
     - wfen
@@ -351,6 +521,8 @@ providers:
     vendor: Microsoft
     what: a serverless function invoked with the az CLI
   crewai:
+    also: []
+    class: ai
     connections: []
     families:
     - wfen
@@ -381,6 +553,8 @@ providers:
     vendor: CrewAI
     what: an agent framework — a crew run with crewai run
   entra:
+    also: []
+    class: identity
     connections:
     - entra
     families:
@@ -419,6 +593,8 @@ providers:
     vendor: Microsoft
     what: Microsoft's cloud directory — tenants of accounts, groups and app roles, OpenID Connect logins
   gcp-cloud-run:
+    also: []
+    class: cloud
     connections: []
     families:
     - wfen
@@ -449,6 +625,8 @@ providers:
     vendor: Google
     what: a serverless service invoked with the gcloud CLI
   gitlab:
+    also: []
+    class: identity
     connections:
     - gitlab
     families:
@@ -485,6 +663,8 @@ providers:
     vendor: GitLab Inc.
     what: GitLab.com or a self-managed GitLab as an OpenID Connect provider — users and their groups
   google:
+    also: []
+    class: identity
     connections:
     - google
     families:
@@ -521,6 +701,8 @@ providers:
     vendor: Google LLC
     what: Google accounts and Workspace domains — OpenID Connect logins
   hcl-workload-automation:
+    also: []
+    class: workflow
     connections:
     - hcl-workload-automation
     families:
@@ -560,6 +742,8 @@ providers:
     vendor: HCL Software
     what: an external workload-automation product — a job stream submitted over its REST API and followed
   htcondor:
+    also: []
+    class: workload
     connections: []
     families:
     - wlen
@@ -596,6 +780,8 @@ providers:
     vendor: Center for High Throughput Computing, University of Wisconsin–Madison
     what: a high-throughput computing pool — a job's task submitted with condor_submit and followed to its end
   ibm-db2:
+    also: []
+    class: database
     connections: []
     families:
     - wfen
@@ -629,6 +815,8 @@ providers:
     vendor: IBM
     what: a Db2 database — a procedure or script run in the CLP session's connection
   informatica:
+    also: []
+    class: data-integration
     connections:
     - informatica
     families:
@@ -663,6 +851,8 @@ providers:
     vendor: Informatica
     what: an ETL platform — an IICS task or a PowerCenter workflow started over REST and followed
   keycloak:
+    also: []
+    class: identity
     connections:
     - keycloak
     families:
@@ -719,6 +909,9 @@ providers:
     vendor: the Keycloak project (CNCF)
     what: an identity and access management server — realms of accounts, groups and roles, OpenID Connect logins, an Admin REST API
   kubernetes:
+    also:
+    - container
+    class: workload
     connections:
     - kubernetes
     families:
@@ -757,6 +950,8 @@ providers:
     vendor: the Cloud Native Computing Foundation
     what: a cluster's Jobs — a step run as a run-to-completion pod through kubectl
   langgraph:
+    also: []
+    class: ai
     connections: []
     families:
     - wfen
@@ -787,6 +982,8 @@ providers:
     vendor: LangChain
     what: an agent framework — a graph run by its CLI
   linux:
+    also: []
+    class: workload
     connections: []
     families:
     - wfen
@@ -839,6 +1036,8 @@ providers:
     vendor: the Linux and GNU projects
     what: the host's own shell — a step's command run by sh on the engine's host; the default runner, and the only one of tiny mode
   mongodb:
+    also: []
+    class: database
     connections: []
     families:
     - wfen
@@ -871,6 +1070,8 @@ providers:
     vendor: MongoDB, Inc.
     what: a MongoDB database — a command run with mongosh, without a password (mongosh takes one only on argv)
   mysql:
+    also: []
+    class: database
     connections: []
     families:
     - wfen
@@ -904,6 +1105,8 @@ providers:
     vendor: Oracle
     what: a MySQL database — a procedure or script run with mysql, the password in MYSQL_PWD
   okta:
+    also: []
+    class: identity
     connections:
     - okta
     families:
@@ -942,6 +1145,8 @@ providers:
     vendor: Okta, Inc.
     what: an identity cloud — organisations of accounts and groups, authorization servers, OpenID Connect logins
   openai:
+    also: []
+    class: ai
     connections: []
     families:
     - wfen
@@ -972,6 +1177,8 @@ providers:
     vendor: OpenAI
     what: an AI provider — the Chat Completions API
   openssh:
+    also: []
+    class: workload
     connections:
     - ssh
     families:
@@ -1011,6 +1218,8 @@ providers:
     vendor: the OpenBSD project
     what: remote hosts reached by ssh — a job's task run on one of a partition's hosts
   oracle-database:
+    also: []
+    class: database
     connections: []
     families:
     - wfen
@@ -1044,6 +1253,8 @@ providers:
     vendor: Oracle
     what: an Oracle database — a procedure or script run with sqlplus, the password on its stdin
   postgresql:
+    also: []
+    class: database
     connections: []
     families:
     - wfen
@@ -1077,6 +1288,8 @@ providers:
     vendor: the PostgreSQL Global Development Group
     what: a PostgreSQL database — a stored procedure or SQL script run with psql
   redwood:
+    also: []
+    class: workflow
     connections:
     - redwood
     families:
@@ -1115,6 +1328,8 @@ providers:
     vendor: Redwood Software
     what: an external workload-automation product — a job definition submitted over its REST API and followed
   sap:
+    also: []
+    class: erp
     connections:
     - sap
     families:
@@ -1205,6 +1420,8 @@ providers:
     vendor: SAP SE
     what: SAP's interfaces for an external scheduler — BC-XBP over RFC, application jobs over OData, BW chains, IDocs
   servicenow:
+    also: []
+    class: itsm
     connections:
     - servicenow
     families:
@@ -1242,6 +1459,8 @@ providers:
     vendor: ServiceNow
     what: an ITSM instance — a record created or a flow started over its REST API
   slurm:
+    also: []
+    class: workload
     connections: []
     families:
     - wlen
@@ -1278,6 +1497,8 @@ providers:
     vendor: SchedMD
     what: an HPC cluster's batch scheduler — a job's task submitted with sbatch and followed to its end
   stonebranch-uac:
+    also: []
+    class: workflow
     connections:
     - stonebranch-uac
     families:
@@ -1315,7 +1536,46 @@ providers:
     title: Stonebranch Universal Automation Center
     vendor: Stonebranch
     what: an external workload-automation product — a task launched over the Universal Controller REST API and followed
+  vault-pki:
+    also:
+    - identity
+    class: secrets
+    connections:
+    - vault
+    families:
+    - user
+    hosts:
+    - user
+    parts:
+    - family: user
+      file: ao-user/specs/providers/vault-pki.yaml
+      part:
+        connections:
+        - vault
+        contributes:
+        - crate: user-lib-certs
+          load: builtin
+          name: vault-pki
+          note: pki/sign/<role> with the account's CSR (the key never leaves the user's side), pki/revoke by serial, the serial kept with the binding; auth by a Vault token or AppRole from the connection vault/<name> (by reference only, *_env / *_file 0600); the crate does not exist yet
+          operations:
+          - issue
+          - renew
+          - revoke
+          - status
+          point: user.certificate@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    title: HashiCorp Vault PKI
+    vendor: HashiCorp
+    what: an external certificate management system — Vault's PKI secrets engine signs a CSR into a client certificate (role-bound TTL, SANs), renews by re-issue, revokes into its CRL, answers a certificate's status over its HTTP API
   zitadel:
+    also: []
+    class: identity
     connections:
     - zitadel
     families:

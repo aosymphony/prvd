@@ -85,6 +85,20 @@ impl Provider<'_> {
     pub fn what(&self) -> Option<String> {
         self.first(|p| p.what.as_ref())
     }
+    /// THE CLASS: the first part's that names one (the parts agree —
+    /// `Catalogue::check` refuses them when not).
+    pub fn class(&self) -> Option<String> {
+        self.first(|p| p.class.as_ref())
+    }
+    /// The further classes any part lists (never the primary one).
+    pub fn also(&self) -> BTreeSet<String> {
+        let primary = self.class();
+        self.parts.iter().flat_map(|l| l.part.also.iter().cloned()).filter(|a| Some(a) != primary.as_ref()).collect()
+    }
+    /// Is it of this class — the primary one or one of `also`?
+    pub fn in_class(&self, key: &str) -> bool {
+        self.class().as_deref() == Some(key) || self.also().contains(key)
+    }
     /// The families that hold a part.
     pub fn families(&self) -> BTreeSet<String> {
         self.parts.iter().map(|l| l.family.clone()).collect()
@@ -260,6 +274,11 @@ impl Catalogue {
             if p.title().is_none() || p.vendor().is_none() || p.what().is_none() {
                 f.push(Finding::error(&at, "no part carries title, vendor and what — one part of a provider names it"));
             }
+            let classes: BTreeSet<&str> = p.parts.iter().filter_map(|l| l.part.class.as_deref()).collect();
+            // a part without one is refused on its own (Part::validate)
+            if classes.len() > 1 {
+                f.push(Finding::error(&at, format!("its parts name different classes ({}) — one provider is of one primary class; a second nature goes in `also:`", classes.into_iter().collect::<Vec<_>>().join(", "))));
+            }
             if p.certified() {
                 let versions: BTreeSet<&str> = p.parts.iter().map(|l| l.part.version.as_str()).collect();
                 if versions.len() > 1 {
@@ -335,7 +354,7 @@ impl Catalogue {
                 .map(|l| {
                     let mut v = serde_json::to_value(&l.part).unwrap_or(Value::Null);
                     if let Some(m) = v.as_object_mut() {
-                        for k in ["provider", "title", "vendor", "what"] {
+                        for k in ["provider", "title", "vendor", "what", "class", "also"] {
                             m.remove(k);
                         }
                     }
@@ -346,6 +365,7 @@ impl Catalogue {
                 id.clone(),
                 json!({
                     "title": p.title(), "vendor": p.vendor(), "what": p.what(),
+                    "class": p.class(), "also": p.also(),
                     "scope": p.scope().as_str(), "shareable": p.shareable(),
                     "families": p.families(), "hosts": p.hosts(), "connections": p.connections(),
                     "parts": parts,
@@ -356,6 +376,17 @@ impl Catalogue {
         for h in &self.hosts {
             points.insert(h.family.clone(), json!({ "file": rel(&h.path), "points": h.host.points }));
         }
-        json!({ "providers": providers, "points": points })
+        // THE CLASSES, in their display order, each with its providers (by
+        // primary class; `also` lists the others that are of it too)
+        let provs = self.providers();
+        let classes: Vec<Value> = crate::classes()
+            .iter()
+            .map(|c| {
+                let primary: Vec<&str> = provs.values().filter(|p| p.class().as_deref() == Some(c.key.as_str())).map(|p| p.id.as_str()).collect();
+                let also: Vec<&str> = provs.values().filter(|p| p.also().contains(&c.key)).map(|p| p.id.as_str()).collect();
+                json!({ "key": c.key, "title": c.title, "icon": c.icon, "what": c.what, "providers": primary, "also": also })
+            })
+            .collect();
+        json!({ "classes": classes, "providers": providers, "points": points })
     }
 }

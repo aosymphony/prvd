@@ -79,10 +79,10 @@ enum Output {
 enum Top {
     /// Explain providers: with no topic the whole of it; with a topic
     /// (forms, manifest, points, connections, secrets, protocol, scope,
-    /// versions) that part in full.
+    /// versions, classes) that part in full.
     Help { topic: Option<String> },
     /// The provider × extension-point matrix: one row per contribution —
-    /// provider, point, name, load, state, version, family, scope.
+    /// provider, class, point, name, load, state, version, family, scope.
     List {
         /// Only this point (`wfen.runner`), or a family's points (`snap.*`).
         #[arg(long, value_name = "POINT")]
@@ -90,6 +90,11 @@ enum Top {
         /// Only contributions in this state: live | partial | planned | stub.
         #[arg(long, value_name = "STATE")]
         state: Option<String>,
+        /// Only providers of this class — the primary one or one it is also
+        /// of: workflow | workload | database | identity | ai … (`aoex prvd
+        /// help classes` lists them).
+        #[arg(long, value_name = "CLASS")]
+        class: Option<String>,
     },
     /// One provider joined from its parts: what it is, its scope, the
     /// connection types and connections, every contribution with its
@@ -98,8 +103,8 @@ enum Top {
         /// The provider id (`sap`, `slurm`, `veeam`).
         provider: String,
     },
-    /// Check the parts: the schema, each part's rules, the joined rules
-    /// (one title, certified parts share one version, points that exist,
+    /// Check the parts: the schema, each part's rules (a class from the
+    /// class list), the joined rules (one class per provider, one title, certified parts share one version, points that exist,
     /// contracts that match, a selection key claimed once, connection
     /// types that exist, no family named like a prvd verb). Exit 1 on an
     /// error.
@@ -304,7 +309,7 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
             eprintln!("wrote {}", out.display());
             Ok(())
         }
-        Top::List { point, state } => list(cli, point.as_deref(), state.as_deref(), json),
+        Top::List { point, state, class } => list(cli, point.as_deref(), state.as_deref(), class.as_deref(), json),
         Top::Show { provider } => show(cli, provider, json),
         Top::Check { provider, strict } => check(cli, provider.as_deref(), *strict, json),
         Top::Points { exits: false } => points(cli, json),
@@ -407,11 +412,25 @@ fn point_matches(filter: Option<&str>, point: &str) -> bool {
     }
 }
 
-fn list(cli: &Cli, point: Option<&str>, state: Option<&str>, json: bool) -> Result<(), Fail> {
+fn list(cli: &Cli, point: Option<&str>, state: Option<&str>, class: Option<&str>, json: bool) -> Result<(), Fail> {
+    if let Some(c) = class {
+        if prvd_manifest::class(c).is_none() {
+            return Err(usage(format!("--class {c}: not a provider class — one of {}", prvd_manifest::class_keys())));
+        }
+    }
     let (cat, base) = load(cli)?;
     let mut rows = Vec::new();
-    for (id, p) in cat.providers() {
+    // the rows in the classes' order, then by provider id
+    let order = |c: &Option<String>| c.as_deref().and_then(|k| prvd_manifest::classes().iter().position(|x| x.key == k)).unwrap_or(usize::MAX);
+    let mut provs: Vec<_> = cat.providers().into_iter().collect();
+    provs.sort_by(|(a, pa), (b, pb)| (order(&pa.class()), a).cmp(&(order(&pb.class()), b)));
+    for (id, p) in provs {
+        if class.is_some_and(|c| !p.in_class(c)) {
+            continue;
+        }
         let scope = p.scope().as_str();
+        let pclass = p.class().unwrap_or_default();
+        let also: Vec<String> = p.also().into_iter().collect();
         for l in &p.parts {
             for c in &l.part.contributes {
                 let st = l.part.state_of(c).as_str();
@@ -419,7 +438,7 @@ fn list(cli: &Cli, point: Option<&str>, state: Option<&str>, json: bool) -> Resu
                     continue;
                 }
                 rows.push(json!({
-                    "provider": id, "point": c.point, "name": c.name, "load": c.load.as_str(), "state": st,
+                    "provider": id, "class": pclass, "also": also, "point": c.point, "name": c.name, "load": c.load.as_str(), "state": st,
                     "version": l.part.version, "family": l.family, "scope": scope, "file": rel(&l.path, &base),
                 }));
             }
@@ -428,7 +447,7 @@ fn list(cli: &Cli, point: Option<&str>, state: Option<&str>, json: bool) -> Resu
     if json {
         return emit(&Value::Array(rows));
     }
-    let cols = ["provider", "point", "name", "load", "state", "version", "family", "scope"];
+    let cols = ["provider", "class", "point", "name", "load", "state", "version", "family", "scope"];
     print!("{}", table(&cols, &rows));
     println!("{} contribution(s)", rows.len());
     Ok(())
@@ -499,6 +518,7 @@ fn show(cli: &Cli, id: &str, json: bool) -> Result<(), Fail> {
     let licences: BTreeSet<&str> = p.parts.iter().map(|l| l.part.licence.as_str()).collect();
     let v = json!({
         "provider": id, "title": p.title(), "vendor": p.vendor(), "what": p.what(),
+        "class": p.class(), "class_title": p.class().and_then(|c| prvd_manifest::class(&c)).map(|c| c.title.clone()), "also": p.also(),
         "scope": p.scope().as_str(), "shareable": p.shareable(), "families": p.families(), "hosts": p.hosts(),
         "licence": licences, "connection_types": p.connections(), "connections": conns,
         "contributions": contributions, "certification": certs,
@@ -513,6 +533,14 @@ fn show(cli: &Cli, id: &str, json: bool) -> Result<(), Fail> {
     );
     if let Some(w) = p.what() {
         println!("  {w}");
+    }
+    let class_line = |k: &str| prvd_manifest::class(k).map(|c| format!("{k} ({})", c.title)).unwrap_or_else(|| format!("{k} (not a provider class)"));
+    match p.class() {
+        Some(c) => {
+            let also: Vec<String> = p.also().iter().map(|a| class_line(a)).collect();
+            println!("  class {}{}", class_line(&c), if also.is_empty() { String::new() } else { format!(" · also {}", also.join(", ")) });
+        }
+        None => println!("  class — none named (`aoex prvd check` refuses it)"),
     }
     println!(
         "  scope {}{} · licence {} · parts in {}",
@@ -933,6 +961,9 @@ refuses one.
 THE MANIFEST PART — specs/providers/<provider>.yaml, in the family that holds the code
   provider      the product slug, lowercase kebab (netapp-ontap, sap) = the file's name
   title vendor what   display; one part of a provider carries them
+  class         REQUIRED: what kind of outside system — workflow · workload · database ·
+                identity · ai … (`aoex prvd help classes`); the parts of a provider agree
+  also          further classes it is of too (kubernetes: class workload, also [container])
   version       the provider's own semver (never a crate version)
   state         live · partial · planned · stub
   licence       MIT · Proprietary
@@ -1030,7 +1061,7 @@ CONNECTION is a named instance of a connection type; its secrets are only
 referenced. An EXTERNAL contribution is a program speaking the provider
 protocol.
 
-  aoex prvd list [--point P] [--state S]   the provider × point matrix
+  aoex prvd list [--point P] [--state S] [--class C]   the provider × point matrix
   aoex prvd show <provider>                one provider, joined from its parts
   aoex prvd check [<provider>] [--strict]  the parts, each and joined
   aoex prvd connections [list|types|show|check]
@@ -1042,6 +1073,16 @@ Topics: aoex prvd help <topic>");
             for (t, body) in TOPICS {
                 println!("  {t:<12} {}", body.lines().next().unwrap_or("").to_lowercase());
             }
+            println!("  {:<12} the provider classes — what kind of outside system each provider is", "classes");
+            Ok(())
+        }
+        Some("classes") => {
+            println!("THE PROVIDER CLASSES — what kind of outside system a provider is (ao-prvd specs/catalogs/provider-classes.yaml)");
+            println!("A part says `class: <key>` (required) and may add `also: [<key>, …]`; `aoex prvd list --class <key>` filters.");
+            let w = prvd_manifest::classes().iter().map(|c| c.key.len()).max().unwrap_or(0);
+            for c in prvd_manifest::classes() {
+                println!("  {} {:<w$}  {} — {}", c.icon, c.key, c.title, c.what);
+            }
             Ok(())
         }
         Some(t) => match TOPICS.iter().find(|(n, _)| *n == t) {
@@ -1049,7 +1090,7 @@ Topics: aoex prvd help <topic>");
                 print!("{body}");
                 Ok(())
             }
-            None => Err(usage(format!("no help topic `{t}` — {}", TOPICS.iter().map(|(n, _)| *n).collect::<Vec<_>>().join(", ")))),
+            None => Err(usage(format!("no help topic `{t}` — {}, classes", TOPICS.iter().map(|(n, _)| *n).collect::<Vec<_>>().join(", ")))),
         },
     }
 }

@@ -1,20 +1,25 @@
 #!/usr/bin/env bash
 # points.sh — standalone shell form of ../../../specs/run/wf/atomic/points.yaml.
 # The extension points the families host: id, contract, external
-# adapter, what it is
+# adapter, what it is. `--exits`: the EXIT POINTS of the families'
+# activities instead (before · after · failed of every activity, and
+# the declared stage points; user-exits.md §4.1)
 # 1 step(s).
-# Optional (--flag, or environment variable): --workflow, --workload
+# Optional (--flag, or environment variable): --workflow, --workload,
+# --exits
 # Generated from the wfen workflow by ao/gen-wf-scripts.py — edit the yaml.
 
 set -euo pipefail
 
 WORKFLOW="${WORKFLOW:-wfen}"
 WORKLOAD="${WORKLOAD:-wlen}"
+EXITS="${EXITS:-false}"
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --workflow) WORKFLOW="$2"; shift 2 ;;
     --workload) WORKLOAD="$2"; shift 2 ;;
+    --exits) EXITS="$2"; shift 2 ;;
     -h | --help) grep "^# " "$0" | sed "s/^# //"; exit 0 ;;
     *) echo "unknown flag: $1" >&2; exit 2 ;;
   esac
@@ -23,6 +28,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: points"
-timeout 28800 aoex prvd points
+timeout 28800 aoex prvd points --exits "${EXITS}"
 
 log "points complete."

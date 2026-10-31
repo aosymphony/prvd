@@ -6,7 +6,7 @@ name: check
 kind: atomic
 group: execute
 description: |-
-  Check the parts: the schema, each part's rules, the joined rules (one title, certified parts share one version, points that exist, contracts that match, a selection key claimed once, connection types that exist, no family named like a prvd verb). Exit 1 on an error
+  Check the parts: the schema, each part's rules (a class from the class list), the joined rules (one class per provider, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed once, connection types that exist, no family named like a prvd verb). Exit 1 on an error
 runner: shell
 variables:
   WORKFLOW: 'wfen'  # wfen | queue — the workflow engine that runs this card
