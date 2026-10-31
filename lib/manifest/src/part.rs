@@ -20,6 +20,15 @@ pub struct Part {
     pub vendor: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub what: Option<String>,
+    /// THE CLASS — what kind of outside system it is (a key of
+    /// specs/catalogs/provider-classes.yaml: workflow, workload, database …);
+    /// required of every part, the parts of one provider agree on it
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub class: Option<String>,
+    /// further classes a provider also belongs to (Kubernetes: workload,
+    /// also container) — never the primary one, each once
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub also: Vec<String>,
     /// the provider's own semver for this part — never a crate version
     pub version: String,
     pub state: State,
@@ -241,7 +250,7 @@ impl Contribution {
 }
 
 const PART_KEYS: &[&str] = &[
-    "provider", "title", "vendor", "what", "version", "state", "licence", "systems", "aliases", "connections",
+    "provider", "title", "vendor", "what", "class", "also", "version", "state", "licence", "systems", "aliases", "connections",
     "requires", "certification", "contributes", "docs", "gui", "install",
 ];
 const CONTRIBUTION_KEYS: &[&str] = &[
@@ -288,6 +297,21 @@ impl Part {
         if let Some(stem) = stem {
             if stem != self.provider {
                 err(format!("the file is named `{stem}.yaml` but declares provider `{}` — a part is specs/providers/<provider>.yaml", self.provider));
+            }
+        }
+        match self.class.as_deref() {
+            None => err(format!("`class` is required — what kind of outside system the provider is, one of {} (ao-prvd specs/catalogs/provider-classes.yaml)", crate::class_keys())),
+            Some(c) if crate::class(c).is_none() => err(format!("class `{c}` is not a provider class (one of {})", crate::class_keys())),
+            Some(_) => {}
+        }
+        let mut also_seen = std::collections::BTreeSet::new();
+        for a in &self.also {
+            if crate::class(a).is_none() {
+                err(format!("also: `{a}` is not a provider class (one of {})", crate::class_keys()));
+            } else if Some(a.as_str()) == self.class.as_deref() {
+                err(format!("also: `{a}` is the primary class — `also` lists the other classes"));
+            } else if !also_seen.insert(a.as_str()) {
+                err(format!("also: `{a}` is listed twice"));
             }
         }
         if !is_semver(&self.version) {

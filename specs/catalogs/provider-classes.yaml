@@ -1,0 +1,34 @@
+# THE PROVIDER CLASSES (user 2026-10-31: "the providers in the providers
+# table window have to be grouped in reasonable classes like db provider,
+# wl provider, …"). WHAT KIND OF OUTSIDE SYSTEM a provider is: every
+# manifest part says `class: <key>` (the primary class) and may add
+# `also: [<key>, …]` for a second nature (Kubernetes runs workload and is a
+# container platform). Written by hand — the one list of the fleet: the
+# prvd-manifest crate embeds it and refuses a part whose class is missing
+# or not here (`aoex prvd check`, the fleet test, `aoex prvd catalogue`);
+# the GUI groups the Providers windows by it, in this order; `aoex prvd
+# list --class <key>` filters by it.
+#
+# A record: key (lowercase kebab, what a part writes), title, icon (one
+# glyph, the group header's), what (one line). A new class is added here,
+# with a reason; a class no provider has yet stays so a new one has its
+# place.
+classes:
+  - {key: workflow, title: Workflow automation, icon: "⟳", what: "an outside workflow or job scheduler a step is handed to and followed in — Control-M, Automic, ANOW!, Stonebranch, Redwood, HCL Workload Automation, Airflow"}
+  - {key: workload, title: Workload execution, icon: "▤", what: "where a task runs — a batch scheduler, an HPC or HTC pool, a cluster's jobs, a host reached by its shell or by ssh"}
+  - {key: container, title: Container platforms, icon: "⬡", what: "a container runtime or orchestrator managed as a platform — Kubernetes, OpenShift, Podman, Docker"}
+  - {key: cloud, title: Cloud and serverless, icon: "☁", what: "a public cloud's compute services — functions and serverless containers invoked through the cloud's CLI or API"}
+  - {key: database, title: Databases, icon: "⛁", what: "a database a step runs SQL, a procedure or a command in — PostgreSQL, Oracle, Db2, MySQL, MongoDB"}
+  - {key: data-integration, title: Data integration, icon: "⇶", what: "an ETL or data-integration platform whose tasks and workflows are started and followed — Informatica"}
+  - {key: storage, title: Storage, icon: "▥", what: "a storage system — an array, a NAS, an object store (S3, Ceph RGW), a distributed filesystem"}
+  - {key: backup, title: Backup and protection, icon: "⛨", what: "a backup or data-protection product whose jobs, copies and restores are driven — Veeam, Commvault"}
+  - {key: virtualization, title: Virtualization, icon: "▣", what: "a hypervisor or virtualization manager — VMware vSphere, Proxmox, KVM, Hyper-V"}
+  - {key: erp, title: ERP, icon: "◫", what: "an enterprise application system reached through its own interfaces — SAP S/4HANA, ECC, BW"}
+  - {key: itsm, title: ITSM and CMDB, icon: "☰", what: "an IT service management system — incidents, changes, requests, flows, the CMDB — ServiceNow"}
+  - {key: identity, title: Identity and login, icon: "⚿", what: "an identity provider an account logs in through, or a directory its users and groups are read from — Keycloak, Entra ID, Okta, LDAP"}
+  - {key: secrets, title: Secrets and certificates, icon: "⚷", what: "a secrets store or certificate authority — Vault KV, Vault PKI, a key manager"}
+  - {key: ai, title: AI and agents, icon: "✦", what: "a language-model API or an agent framework a step calls — Anthropic, OpenAI, LangGraph, CrewAI"}
+  - {key: messaging, title: Messaging and notification, icon: "✉", what: "a message bus or a notification destination — Kafka, MQ, mail, chat"}
+  - {key: monitoring, title: Monitoring and observability, icon: "◔", what: "a monitoring, metrics, logging or tracing system events and measurements are sent to or read from"}
+  - {key: file-transfer, title: File transfer, icon: "⇅", what: "a managed file transfer system — SFTP servers, MFT products"}
+  - {key: other, title: Other, icon: "•", what: "an outside system none of the classes above describes — say why in the part's what"}

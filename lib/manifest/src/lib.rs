@@ -9,6 +9,9 @@
 //! them in a checkout ([`fleet`]) or an installation ([`installed`]), and
 //! joins the parts of one provider id into the [`Catalogue`].
 //!
+//! Every part names its provider's CLASS ([`classes`]: workflow, workload,
+//! database, identity …), the one list in specs/catalogs/provider-classes.yaml.
+//!
 //! The EXIT POINTS of the families' activities (user-exits.md §4.1) are
 //! read and gathered by [`exits`] into the fleet's exits catalogue.
 //!
@@ -16,10 +19,12 @@
 //! (`TaskRunner` in wfen, `SnapshotProvider` in fndn …); a point is data.
 
 mod catalogue;
+mod classes;
 pub mod exits;
 mod part;
 mod points;
 
+pub use classes::{class, class_keys, classes, parse_classes, ProviderClass, CLASSES_YAML};
 pub use catalogue::{fleet, installed, Catalogue, Located, LocatedPoints, Provider, Source};
 pub use part::{
     Certification, Contribution, Edition, Exec, Install, Licence, Load, Part, Requires, Scope, State,

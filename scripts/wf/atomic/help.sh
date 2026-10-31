@@ -2,7 +2,7 @@
 # help.sh — standalone shell form of ../../../specs/run/wf/atomic/help.yaml.
 # Explain providers: with no topic the whole of it; with a topic
 # (forms, manifest, points, connections, secrets, protocol, scope,
-# versions) that part in full
+# versions, classes) that part in full
 # 1 step(s).
 # Optional (--flag, or environment variable): --workflow, --workload,
 # --topic

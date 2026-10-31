@@ -37,6 +37,8 @@ file is named after the provider.
 |---|---|---|
 | `provider` | yes | the product slug, lowercase kebab (`netapp-ontap`, `sap`) — never family-prefixed |
 | `title`, `vendor`, `what` | of the provider | display; one part of a provider carries them (`check` refuses a provider none of whose parts does) |
+| `class` | yes | the provider class — what kind of outside system it is, a key of the class list below; the parts of one provider name the same one |
+| `also` | | further classes it is of too, never the primary one (`kubernetes`: `class: workload`, `also: [container]`) |
 | `version` | yes | the provider's own semver for this part — never a crate version (crates stay at 1.0.0) |
 | `state` | yes | `live` · `partial` · `planned` · `stub` |
 | `licence` | yes | `MIT` · `Proprietary` |
@@ -63,6 +65,40 @@ One contribution:
 | `service` | `pkmg.provisioner` only: `{runs, provides, endpoint}` |
 
 An unknown key is an error, naming it. A typo never passes as a new field.
+
+### Provider classes
+
+The class says what kind of outside system a provider is (user 2026-10-31). The list is `specs/catalogs/provider-classes.yaml`, written by hand and embedded in `prvd-manifest`:
+
+- A part without a class, or with a key not in the list, is refused by `aoex prvd check`, by the fleet test and by `aoex prvd catalogue`.
+- Two parts of one provider naming different classes are refused too. A provider with a second nature lists it in `also:`.
+- The generated catalogue carries `class` and `also` on each provider. Its `classes:` list holds every class in display order with its providers.
+- The GUI's Providers windows group their rows by class, in the order below. `aoex prvd list --class <key>` filters by class (the primary class or one in `also`). `aoex prvd help classes` prints the list.
+
+One record per class, in display order. The providers column shows the fleet on 2026-10-31.
+
+| key | icon | title | what it is | providers |
+|---|---|---|---|---|
+| `workflow` | ⟳ | Workflow automation | an outside workflow or job scheduler a step is handed to and followed in | anow, automic, hcl-workload-automation, redwood, stonebranch-uac |
+| `workload` | ▤ | Workload execution | where a task runs: a batch scheduler, an HPC or HTC pool, a cluster's jobs, a host by shell or ssh | htcondor, kubernetes, linux, openssh, slurm |
+| `container` | ⬡ | Container platforms | a container runtime or orchestrator managed as a platform | (kubernetes, via also) |
+| `cloud` | ☁ | Cloud and serverless | a public cloud's compute services: functions, serverless containers | aws-lambda, azure-functions, gcp-cloud-run |
+| `database` | ⛁ | Databases | a database a step runs SQL, a procedure or a command in | ibm-db2, mongodb, mysql, oracle-database, postgresql |
+| `data-integration` | ⇶ | Data integration | an ETL or data-integration platform | informatica |
+| `storage` | ▥ | Storage | an array, a NAS, an object store (S3, Ceph RGW), a distributed filesystem | — |
+| `backup` | ⛨ | Backup and protection | a backup or data-protection product (Veeam, Commvault) | — |
+| `virtualization` | ▣ | Virtualization | a hypervisor or virtualization manager | — |
+| `erp` | ◫ | ERP | an enterprise application system reached through its own interfaces | sap |
+| `itsm` | ☰ | ITSM and CMDB | an IT service management system | servicenow |
+| `identity` | ⚿ | Identity and login | an identity provider or a directory of users and groups | auth0, authentik, entra, gitlab, google, keycloak, okta, zitadel |
+| `secrets` | ⚷ | Secrets and certificates | a secrets store or certificate authority | vault-pki (also identity) |
+| `ai` | ✦ | AI and agents | a language-model API or an agent framework | anthropic, crewai, langgraph, openai |
+| `messaging` | ✉ | Messaging and notification | a message bus or a notification destination | — |
+| `monitoring` | ◔ | Monitoring and observability | a monitoring, metrics, logging or tracing system | — |
+| `file-transfer` | ⇅ | File transfer | a managed file transfer system | — |
+| `other` | • | Other | none of the above (the part's `what` says why) | — |
+
+A class with no provider yet stays in the list, so the next provider has its place. A new class is added to the file, with a reason.
 
 ## 3. Extension points
 
@@ -178,14 +214,14 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 
 | | |
 |---|---|
-| `aoex prvd list [--point P] [--state S]` | one row per contribution: provider, point, name, load, state, version, family, scope; `--point snap.*` takes a family's points |
-| `aoex prvd show <provider>` | the provider joined from its parts, its connections, its certification |
-| `aoex prvd check [<provider>] [--strict]` | each part's rules and the joined ones — one title, certified parts share one version, points that exist, contracts that match, a selection key claimed by one provider, connection types that exist, no family named like a prvd verb; exit 1 on an error (`--strict`: on a warning too) |
+| `aoex prvd list [--point P] [--state S] [--class C]` | one row per contribution, in the classes' order: provider, class, point, name, load, state, version, family, scope; `--point snap.*` takes a family's points; `--class database` the providers of a class |
+| `aoex prvd show <provider>` | the provider joined from its parts, its class (and `also`), its connections, its certification |
+| `aoex prvd check [<provider>] [--strict]` | each part's rules (a class from the list among them) and the joined ones — one class, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed by one provider, connection types that exist, no family named like a prvd verb; exit 1 on an error (`--strict`: on a warning too) |
 | `aoex prvd connections [list] [--type T]` · `types` · `show T/N` · `check T/N` | the connections; `check` reads every secret reference now and drops the value unseen (a `vault` connection: it also logs on) |
 | `aoex prvd secret check <ref>` · `secret read <ref>` | a one-word secret reference (`env:` · `file:` · `vault:`): can it be read now (the value dropped unseen) · the value into a pipe, never a terminal |
 | `aoex prvd points` | the points the families host, with how many contributions fill each |
 | `aoex prvd catalogue --fleet <dir> [--out F] [--check]` | the fleet catalogue, `specs/catalogs/providers.yaml` — generated, never edited; `--check` fails when it is stale |
-| `aoex prvd help [<topic>]` | forms, manifest, points, connections, secrets, protocol, scope, versions |
+| `aoex prvd help [<topic>]` | forms, manifest, points, connections, secrets, protocol, scope, versions, classes |
 
 Both command forms (D17):
 

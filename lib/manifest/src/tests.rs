@@ -6,6 +6,7 @@ provider: sap
 title: SAP S/4HANA
 vendor: SAP SE
 what: BC-XBP over RFC
+class: erp
 version: 1.0.0
 state: partial
 licence: Proprietary
@@ -52,14 +53,14 @@ fn the_file_name_is_the_provider_id() {
 
 #[test]
 fn unknown_and_missing_keys_are_named() {
-    let t = "provider: x\nversion: 1.0.0\nstate: live\nlicence: MIT\ncontributes:\n  - {point: a.b, name: n, load: builtin, crate: c, colour: red}\nflavour: 1\n";
+    let t = "provider: x\nclass: other\nversion: 1.0.0\nstate: live\nlicence: MIT\ncontributes:\n  - {point: a.b, name: n, load: builtin, crate: c, colour: red}\nflavour: 1\n";
     let (_, f) = Part::load(t, "x.yaml", None);
     let e = errors(&f);
     assert!(e.iter().any(|m| m.contains("unknown key `flavour`")), "{e:?}");
     assert!(e.iter().any(|m| m.contains("contributes[0]: unknown key `colour`")), "{e:?}");
     let (_, f) = Part::load("provider: x\ncontributes: []\n", "x.yaml", None);
     let e = errors(&f);
-    for k in ["version", "state", "licence"] {
+    for k in ["version", "state", "licence", "class"] {
         assert!(e.iter().any(|m| m.contains(&format!("`{k}` is required"))), "{k}: {e:?}");
     }
 }
@@ -132,7 +133,7 @@ fn the_fleet_is_joined_by_provider_id() {
     write(&r.join("ao-wfen/Cargo.toml"), "");
     write(
         &r.join("ao-wfen/specs/providers/slurm.yaml"),
-        "provider: slurm\ntitle: Slurm\nvendor: SchedMD\nwhat: HPC\nversion: 1.0.0\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: slurm, load: builtin, crate: wfen-lib-runner-slurm}\n",
+        "provider: slurm\ntitle: Slurm\nvendor: SchedMD\nwhat: HPC\nclass: workload\nversion: 1.0.0\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: slurm, load: builtin, crate: wfen-lib-runner-slurm}\n",
     );
     write(&r.join("ao-sapi/Cargo.toml"), "");
     write(&r.join("ao-sapi/specs/providers/sap.yaml"), SAP);
@@ -166,11 +167,11 @@ fn the_joined_rules() {
     );
     write(
         &r.join("ao-snap/specs/providers/b.yaml"),
-        "provider: b\ntitle: B\nvendor: V\nwhat: w\nversion: 1.0.0\nstate: live\nlicence: MIT\ncertification: [{by: X, version: 1.0.0, status: certified}]\ncontributes:\n  - {point: wfen.runner, name: x, load: builtin, crate: c}\n",
+        "provider: b\ntitle: B\nvendor: V\nwhat: w\nclass: workload\nversion: 1.0.0\nstate: live\nlicence: MIT\ncertification: [{by: X, version: 1.0.0, status: certified}]\ncontributes:\n  - {point: wfen.runner, name: x, load: builtin, crate: c}\n",
     );
     write(
         &r.join("ao-wfen/specs/providers/b.yaml"),
-        "provider: b\nversion: 1.1.0\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: y, load: builtin, crate: c}\n",
+        "provider: b\nclass: database\nversion: 1.1.0\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: y, load: builtin, crate: c}\n",
     );
     // a family named like a prvd verb
     std::fs::create_dir_all(r.join("ao-list/specs")).unwrap();
@@ -184,6 +185,8 @@ fn the_joined_rules() {
         "claimed by providers",
         "share one version",
         "equals a prvd verb",
+        "`class` is required",
+        "different classes (database, workload)",
     ] {
         assert!(e.iter().any(|m| m.contains(want)), "{want}: {e:?}");
     }
@@ -196,11 +199,11 @@ fn an_installation_reads_shipped_parts_and_drop_ins() {
     write(&h.join("wfen/specs/extension-points.yaml"), WFEN_POINTS);
     write(
         &h.join("wfen/specs/providers/slurm.yaml"),
-        "provider: slurm\ntitle: Slurm\nvendor: SchedMD\nwhat: HPC\nversion: 1.0.0\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: slurm, load: builtin, crate: c}\n",
+        "provider: slurm\ntitle: Slurm\nvendor: SchedMD\nwhat: HPC\nclass: workload\nversion: 1.0.0\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: slurm, load: builtin, crate: c}\n",
     );
     write(
         &h.join("wfen/providers/acme/provider.yaml"),
-        "provider: acme\ntitle: Acme\nvendor: Acme\nwhat: a scheduler\nversion: 0.1.0\nstate: live\nlicence: Proprietary\nrequires: {protocol: [1]}\ncontributes:\n  - {point: wfen.runner, name: acme, load: external, exec: {program: bin/acme}}\n",
+        "provider: acme\ntitle: Acme\nvendor: Acme\nwhat: a scheduler\nclass: workflow\nversion: 0.1.0\nstate: live\nlicence: Proprietary\nrequires: {protocol: [1]}\ncontributes:\n  - {point: wfen.runner, name: acme, load: external, exec: {program: bin/acme}}\n",
     );
     write(&h.join("prvd/providers/sap/provider.yaml"), SAP);
     std::fs::create_dir_all(h.join("config")).unwrap();
@@ -210,4 +213,61 @@ fn an_installation_reads_shipped_parts_and_drop_ins() {
     assert_eq!(p["sap"].parts[0].source, Source::Shared);
     assert_eq!(p["slurm"].parts[0].source, Source::Family);
     assert!(!cat.families.contains("config"));
+}
+
+#[test]
+fn the_class_list_is_the_shipped_file() {
+    let c = classes();
+    assert!(c.len() >= 10, "{c:?}");
+    assert_eq!(c[0].key, "workflow", "the display order starts with workflow");
+    assert_eq!(c.last().unwrap().key, "other", "other is last");
+    for k in ["workflow", "workload", "database", "identity", "ai", "erp"] {
+        assert!(class(k).is_some(), "{k}");
+    }
+    assert!(parse_classes("classes:\n  - {key: a, title: A, icon: x, what: w}\n  - {key: a, title: A, icon: x, what: w}\n").unwrap_err().contains("twice"));
+    assert!(parse_classes("classes:\n  - {key: A_b, title: A, icon: x, what: w}\n").is_err());
+    assert!(parse_classes("classes:\n  - {key: a, title: '', icon: x, what: w}\n").is_err());
+    assert!(parse_classes("classes: []\n").is_err());
+}
+
+#[test]
+fn a_part_names_a_known_class_and_its_others_once() {
+    let (_, f) = Part::load(&SAP.replace("class: erp\n", ""), "sap.yaml", None);
+    assert!(errors(&f).iter().any(|m| m.contains("`class` is required")), "{f:?}");
+    let (_, f) = Part::load(&SAP.replace("class: erp", "class: db"), "sap.yaml", None);
+    assert!(errors(&f).iter().any(|m| m.contains("class `db` is not a provider class")), "{f:?}");
+    let (_, f) = Part::load(&SAP.replace("class: erp", "class: erp\nalso: [erp, workflow, workflow, nope]"), "sap.yaml", None);
+    let e = errors(&f);
+    for want in ["`erp` is the primary class", "`workflow` is listed twice", "also: `nope` is not a provider class"] {
+        assert!(e.iter().any(|m| m.contains(want)), "{want}: {e:?}");
+    }
+    let (p, f) = Part::load(&SAP.replace("class: erp", "class: erp\nalso: [workflow]"), "sap.yaml", None);
+    assert!(errors(&f).is_empty(), "{f:?}");
+    assert_eq!(p.unwrap().also, ["workflow"]);
+}
+
+#[test]
+fn the_catalogue_carries_the_class() {
+    let d = tempfile::tempdir().unwrap();
+    let r = d.path();
+    write(&r.join("ao-wfen/specs/extension-points.yaml"), WFEN_POINTS);
+    write(
+        &r.join("ao-wfen/specs/providers/kubernetes.yaml"),
+        "provider: kubernetes\ntitle: Kubernetes\nvendor: CNCF\nwhat: jobs\nclass: workload\nalso: [container]\nversion: 1.0.0\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: kubernetes, load: builtin, crate: c}\n",
+    );
+    let cat = fleet(r);
+    let provs = cat.providers();
+    let k = &provs["kubernetes"];
+    assert_eq!(k.class().as_deref(), Some("workload"));
+    assert!(k.in_class("workload") && k.in_class("container") && !k.in_class("database"));
+    let v = cat.to_value(Some(r));
+    assert_eq!(v["providers"]["kubernetes"]["class"], "workload");
+    assert_eq!(v["providers"]["kubernetes"]["also"][0], "container");
+    assert!(v["providers"]["kubernetes"]["parts"][0]["part"].get("class").is_none(), "said once, on the provider");
+    let cls = v["classes"].as_array().unwrap();
+    assert_eq!(cls.len(), classes().len());
+    let wl = cls.iter().find(|c| c["key"] == "workload").unwrap();
+    assert_eq!(wl["providers"][0], "kubernetes");
+    let ct = cls.iter().find(|c| c["key"] == "container").unwrap();
+    assert_eq!((ct["providers"].as_array().unwrap().len(), ct["also"][0].as_str()), (0, Some("kubernetes")));
 }

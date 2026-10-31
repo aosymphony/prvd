@@ -6,15 +6,16 @@ name: list
 kind: atomic
 group: execute
 description: |-
-  The provider × extension-point matrix: one row per contribution — provider, point, name, load, state, version, family, scope
+  The provider × extension-point matrix: one row per contribution — provider, class, point, name, load, state, version, family, scope
 runner: shell
 variables:
   WORKFLOW: 'wfen'  # wfen | queue — the workflow engine that runs this card
   WORKLOAD: 'wlen'  # wlen | slurm — the workload engine that places its work
+  CLASS: ''  # Only providers of this class — the primary one or one it is also of: workflow | workload | database | identity | ai … (`aoex prvd help classes` lists them)
   POINT: ''  # Only this point (`wfen.runner`), or a family's points (`snap.*`)
   STATE: ''  # Only contributions in this state: live | partial | planned | stub
 tasks:
 - name: list
   command: >-
-    aoex prvd list --point "${POINT}" --state "${STATE}"
+    aoex prvd list --class "${CLASS}" --point "${POINT}" --state "${STATE}"
   timeout_secs: 28800

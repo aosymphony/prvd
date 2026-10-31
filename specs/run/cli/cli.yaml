@@ -52,7 +52,7 @@ commands:
         type: path
         value: FILE
   check:
-    about: 'Check the parts: the schema, each part''s rules, the joined rules (one title, certified parts share one version, points that exist, contracts that match, a selection key claimed once, connection types that exist, no family named like a prvd verb). Exit 1 on an error'
+    about: 'Check the parts: the schema, each part''s rules (a class from the class list), the joined rules (one class per provider, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed once, connection types that exist, no family named like a prvd verb). Exit 1 on an error'
     parameters:
       strict:
         help: A warning fails the check too
@@ -87,13 +87,17 @@ commands:
       types:
         about: 'The connection types: id, title, secret fields, variants'
   help:
-    about: 'Explain providers: with no topic the whole of it; with a topic (forms, manifest, points, connections, secrets, protocol, scope, versions) that part in full'
+    about: 'Explain providers: with no topic the whole of it; with a topic (forms, manifest, points, connections, secrets, protocol, scope, versions, classes) that part in full'
     positionals:
     - name: topic
       type: string
   list:
-    about: 'The provider × extension-point matrix: one row per contribution — provider, point, name, load, state, version, family, scope'
+    about: 'The provider × extension-point matrix: one row per contribution — provider, class, point, name, load, state, version, family, scope'
     parameters:
+      class:
+        help: 'Only providers of this class — the primary one or one it is also of: workflow | workload | database | identity | ai … (`aoex prvd help classes` lists them)'
+        type: string
+        value: CLASS
       point:
         help: Only this point (`wfen.runner`), or a family's points (`snap.*`)
         type: string

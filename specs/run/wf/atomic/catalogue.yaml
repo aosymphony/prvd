@@ -12,9 +12,10 @@ variables:
   WORKFLOW: 'wfen'  # wfen | queue — the workflow engine that runs this card
   WORKLOAD: 'wlen'  # wlen | slurm — the workload engine that places its work
   CHECK: 'false'  # Compare with --out instead of writing; exit 1 when it differs — true | false
+  EXITS: 'false'  # The EXIT-POINT catalogue instead (`specs/catalogs/exits.yaml`): every family's activities and its declared `specs/exits/*.yaml` points, checked (ids of activities the surface has, veto only before the action, context fields in the parameter vocabulary) — true | false
   FILE: ''  # The file to write (or, with --check, to compare)
 tasks:
 - name: catalogue
   command: >-
-    aoex prvd catalogue --check "${CHECK}" --out "${FILE}"
+    aoex prvd catalogue --check "${CHECK}" --exits "${EXITS}" --out "${FILE}"
   timeout_secs: 28800
