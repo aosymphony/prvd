@@ -22,8 +22,21 @@ families:
     points: []
   ao:
     activities:
+    - gate
+    - gate findings
+    - gate history
+    - gate list
+    - gate run
+    - gate show
+    - gate verdict
+    - gate waiver
+    - gate waiver add
+    - gate waiver list
+    - gate waiver remove
     - notify
     - notify channels
+    - notify events
+    - notify routes
     - notify send
     - notify test
     files: []
@@ -523,6 +536,7 @@ families:
     - copies remove
     - copies show
     - materialize
+    - reference
     - report
     - scrub
     - seal
@@ -766,12 +780,15 @@ families:
   snap:
     activities:
     - create
+    - hold
+    - holds
     - probe
     - providers
     - release
     - snapdiff
     - snapdiff-proof
     - supports-snapdiff
+    - unhold
     files: []
     points: []
   stnd:
