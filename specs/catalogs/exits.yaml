@@ -6,7 +6,58 @@
 # it: regenerate it; `--check` fails when it is stale (ao-ao/gate/
 # check-exit-points.sh). user-exits.md §4.1.
 families:
-  acad:
+  acds:
+    activities:
+    - catalogue
+    - catalogue list
+    - catalogue show
+    - check
+    - member
+    - member list
+    - path
+    - path list
+    - path show
+    - video
+    - video tools
+    files: []
+    points: []
+  acpc:
+    activities:
+    - certification
+    - certification list
+    - certification show
+    - check
+    - curriculum
+    - curriculum list
+    - curriculum show
+    - exam
+    - exam draw
+    - exam grade
+    - exam lab
+    - exam show
+    - lab
+    - lab check
+    - lab show
+    files: []
+    points: []
+  acse:
+    activities:
+    - battlecard
+    - battlecard list
+    - battlecard show
+    - check
+    - curriculum
+    - curriculum list
+    - curriculum show
+    - lab
+    - lab check
+    - lab show
+    - video
+    - video build
+    - video plan
+    files: []
+    points: []
+  actr:
     activities:
     - check
     - curriculum
