@@ -15,7 +15,8 @@ classes:
   - stonebranch-uac
   title: Workflow automation
   what: an outside workflow or job scheduler a step is handed to and followed in — Control-M, Automic, ANOW!, Stonebranch, Redwood, HCL Workload Automation, Airflow
-- also: []
+- also:
+  - ibm-code-engine
   icon: ▤
   key: workload
   providers:
@@ -40,6 +41,7 @@ classes:
   - aws-lambda
   - azure-functions
   - gcp-cloud-run
+  - ibm-code-engine
   title: Cloud and serverless
   what: a public cloud's compute services — functions and serverless containers invoked through the cloud's CLI or API
 - also: []
@@ -264,7 +266,7 @@ points:
         - probe
       rust: wlen_lib_backends::BackendKind
       selection: a partition's `backend` in the cluster config; a step's `runner:` handed over by wfen picks the first partition placing on it (`aoex-wlen run --runner`); a runner wlen has no backend for is refused by name
-      what: places a job's tasks on an outside system and follows them to their end (this cluster's nodes, hosts reached by ssh, a Slurm cluster, an HTCondor pool)
+      what: places a job's tasks on an outside system and follows them to their end (this cluster's nodes, hosts reached by ssh, a Slurm cluster, an HTCondor pool, an IBM Cloud Code Engine project)
 providers:
   anow:
     also: []
@@ -779,6 +781,49 @@ providers:
     title: HTCondor
     vendor: Center for High Throughput Computing, University of Wisconsin–Madison
     what: a high-throughput computing pool — a job's task submitted with condor_submit and followed to its end
+  ibm-code-engine:
+    also:
+    - workload
+    class: cloud
+    connections:
+    - ibm-cloud
+    families:
+    - wlen
+    hosts:
+    - wlen
+    parts:
+    - family: wlen
+      file: ao-wlen/specs/providers/ibm-code-engine.yaml
+      part:
+        aliases:
+          wlen: code-engine
+        connections:
+        - ibm-cloud
+        contributes:
+        - crate: wlen-lib-backends
+          edition: enterprise
+          load: builtin
+          name: code-engine
+          note: 'a partition with backend = "code-engine" ([partitions.code_engine]: region, project_id, api_key by reference (env: · file: · connection:), image, image_secret, job, service_account, secrets, config_maps, max_execution_time, retry_limit, private, api_url, iam_url, api_version, logs, output_dir, poll_secs, delete_finished); IAM token from the API key, the job created or patched (If-Match), one job run per wlen job with the tasks as array indices (JOB_INDEX), its state polled, the logs fetched with `ibmcloud ce jobrun logs`, cancel = delete the job run; tested against a local mock of the API only, no live run'
+          operations:
+          - submit
+          - status
+          - cancel
+          - probe
+          point: wlen.backend@1
+          state: planned
+        docs:
+        - docs/md/configs.md
+        - docs/md/architecture.md
+        licence: Proprietary
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    title: IBM Cloud Code Engine
+    vendor: IBM
+    what: IBM's managed serverless container platform — a job's tasks run as the array indices of one Code Engine job run, submitted and followed over its REST API v2
   ibm-db2:
     also: []
     class: database

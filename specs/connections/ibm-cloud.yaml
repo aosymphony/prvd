@@ -1,0 +1,12 @@
+# A connection TYPE (ao-ao/docs/md/provider-concept.md §2.4): the shape of
+# how to reach the system, defined once here. Instances live at
+# $AO_HOME/config/connections/<type>/<name>.yaml (shared) or
+# $AO_HOME/config/<family>/connections/<type>/<name>.yaml (local, first).
+# A secret is only referenced: <field>_file (0600) · <field>_env · <field>_ref.
+type: ibm-cloud
+title: An IBM Cloud account (an IAM API key)
+fields:
+  region: {help: "the region the services are in: au-syd, br-sao, ca-tor, eu-de, eu-es, eu-gb, in-che, jp-osa, jp-tok, us-east, us-south"}
+  iam_url: {kind: url, default: "https://iam.cloud.ibm.com", help: "IAM's token service"}
+secrets: [api_key]
+from: ao-wlen/lib/backends/src/code_engine.rs (CodeEngineOptions.api_key = connection:<name>)

@@ -75,14 +75,14 @@ The class says what kind of outside system a provider is (user 2026-10-31). The 
 - The generated catalogue carries `class` and `also` on each provider. Its `classes:` list holds every class in display order with its providers.
 - The GUI's Providers windows group their rows by class, in the order below. `aoex prvd list --class <key>` filters by class (the primary class or one in `also`). `aoex prvd help classes` prints the list.
 
-One record per class, in display order. The providers column shows the fleet on 2026-10-31.
+One record per class, in display order. The providers column shows the fleet as the catalogue lists it.
 
 | key | icon | title | what it is | providers |
 |---|---|---|---|---|
 | `workflow` | ⟳ | Workflow automation | an outside workflow or job scheduler a step is handed to and followed in | anow, automic, hcl-workload-automation, redwood, stonebranch-uac |
-| `workload` | ▤ | Workload execution | where a task runs: a batch scheduler, an HPC or HTC pool, a cluster's jobs, a host by shell or ssh | htcondor, kubernetes, linux, openssh, slurm |
+| `workload` | ▤ | Workload execution | where a task runs: a batch scheduler, an HPC or HTC pool, a cluster's jobs, a host by shell or ssh | htcondor, kubernetes, linux, openssh, slurm (ibm-code-engine, via also) |
 | `container` | ⬡ | Container platforms | a container runtime or orchestrator managed as a platform | (kubernetes, via also) |
-| `cloud` | ☁ | Cloud and serverless | a public cloud's compute services: functions, serverless containers | aws-lambda, azure-functions, gcp-cloud-run |
+| `cloud` | ☁ | Cloud and serverless | a public cloud's compute services: functions, serverless containers | aws-lambda, azure-functions, gcp-cloud-run, ibm-code-engine |
 | `database` | ⛁ | Databases | a database a step runs SQL, a procedure or a command in | ibm-db2, mongodb, mysql, oracle-database, postgresql |
 | `data-integration` | ⇶ | Data integration | an ETL or data-integration platform | informatica |
 | `storage` | ▥ | Storage | an array, a NAS, an object store (S3, Ceph RGW), a distributed filesystem | — |
@@ -129,7 +129,8 @@ refused inline beyond the secrets, and legacy directories. Wave 1 ships:
 - `sap`, `veeam`, `ssh`, `kubernetes`, `servicenow`, `informatica`;
 - `stonebranch-uac`, `hcl-workload-automation`, `anow`, `automic`, `redwood`;
 - `keycloak` — a realm: the login client, the Admin REST API's service-account client, the claims; read by ao-user;
-- the OpenID Connect presets `entra`, `okta`, `authentik`, `zitadel`, `auth0`, `google`, `gitlab`, the alternatives to keycloak — the login client, the product's address (tenant, domain, base URL, application) and its claims; read by ao-user, lib/src/presets.rs.
+- the OpenID Connect presets `entra`, `okta`, `authentik`, `zitadel`, `auth0`, `google`, `gitlab`, the alternatives to keycloak — the login client, the product's address (tenant, domain, base URL, application) and its claims; read by ao-user, lib/src/presets.rs;
+- `ibm-cloud` — an IBM Cloud account: the IAM API key (`api_key_file` · `api_key_env`), the region, IAM's token service; read by wlen's code-engine backend (`api_key = "connection:<name>"`).
 
 Where a connection `<type>/<name>` is found, first match wins:
 
@@ -233,10 +234,11 @@ Both command forms (D17):
 
 | | |
 |---|---|
-| ao-prvd | the three crates, `aoex-prvd`, nineteen connection types (keycloak and the seven OpenID Connect presets among them), the catalogue |
+| ao-prvd | the three crates, `aoex-prvd`, twenty-one connection types (keycloak and the seven OpenID Connect presets among them), the catalogue |
 | ao-aoex | the D17 rewrite and the verb gate |
 | ao-wfen | `specs/extension-points.yaml`; 25 parts for the built-in runners and the foreign products (stub where the shipped binary cannot reach the runner); D14 — an unknown runner refused (WFEN4004E) |
 | ao-sapi | the sap provider's main part (version 1.0.0, certification planned) |
+| ao-wlen | `specs/extension-points.yaml` (`wlen.backend`); the slurm, htcondor, openssh and linux parts (live); the ibm-code-engine part (planned: built, tested against a local mock of the Code Engine API only) |
 | ao-user | `specs/extension-points.yaml` (`user.identity`, `user.directory`, `user.token`); the keycloak part; the entra, okta, authentik, zitadel, auth0, google and gitlab parts |
 
 Planned:
