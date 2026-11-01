@@ -67,47 +67,6 @@ families:
     - verify
     files: []
     points: []
-  asif:
-    activities:
-    - asset
-    - asset add
-    - asset list
-    - asset show
-    - asset transition
-    - functions
-    - lifecycle
-    files: []
-    points: []
-  asip:
-    activities:
-    - ingest
-    - license
-    - license define
-    - license list
-    - license position
-    - software
-    - software inventory
-    - software list
-    - software products
-    - store-stats
-    files: []
-    points: []
-  asph:
-    activities:
-    - book
-    - import
-    - lifecycle
-    - lifecycle acquire
-    - lifecycle dispose
-    - lifecycle move
-    - lifecycle revalue
-    - lifecycle state
-    - lifecycle transfer
-    - list
-    - show
-    - value
-    files: []
-    points: []
   cfgs:
     activities:
     - force
@@ -275,7 +234,7 @@ families:
     - translate
     files: []
     points: []
-  eamp:
+  eams:
     activities:
     - mapping
     - products
@@ -301,7 +260,32 @@ families:
     - release
     files: []
     points: []
-  lcit:
+  iasf:
+    activities:
+    - asset
+    - asset add
+    - asset list
+    - asset show
+    - asset transition
+    - functions
+    - lifecycle
+    files: []
+    points: []
+  iasm:
+    activities:
+    - ingest
+    - license
+    - license define
+    - license list
+    - license position
+    - software
+    - software inventory
+    - software list
+    - software products
+    - store-stats
+    files: []
+    points: []
+  ilcm:
     activities:
     - access
     - access define
@@ -326,6 +310,68 @@ families:
     - patch apply
     - patch list
     - patch plan
+    files: []
+    points: []
+  isvf:
+    activities:
+    - change
+    - change approve
+    - change begin
+    - change blast
+    - change complete
+    - change draft
+    - change fail
+    - change list
+    - change reject
+    - change roll-back
+    - change schedule
+    - change show
+    - change submit
+    - ci
+    - ci add
+    - ci impact
+    - ci list
+    - ci relate
+    - incident
+    - incident assign
+    - incident close
+    - incident list
+    - incident open
+    - incident reopen
+    - incident resolve
+    - incident show
+    - incident start
+    - practices
+    - problem
+    - problem close
+    - problem investigate
+    - problem known-error
+    - problem link
+    - problem list
+    - problem raise
+    - problem resolve
+    - problem show
+    - relationships
+    - request
+    - request approve
+    - request cancel
+    - request fulfil
+    - request list
+    - request reject
+    - request show
+    - request submit
+    - sla
+    - sla check
+    - sla define
+    - sla list
+    - sla status
+    files: []
+    points: []
+  isvm:
+    activities:
+    - mapping
+    - ontology
+    - stages
     files: []
     points: []
   mftr:
@@ -535,6 +581,22 @@ families:
     - info
     - read
     - write
+    files: []
+    points: []
+  pasm:
+    activities:
+    - book
+    - import
+    - lifecycle
+    - lifecycle acquire
+    - lifecycle dispose
+    - lifecycle move
+    - lifecycle revalue
+    - lifecycle state
+    - lifecycle transfer
+    - list
+    - show
+    - value
     files: []
     points: []
   pkcm:
@@ -818,68 +880,6 @@ families:
     - verify-record
     files: []
     points: []
-  svif:
-    activities:
-    - change
-    - change approve
-    - change begin
-    - change blast
-    - change complete
-    - change draft
-    - change fail
-    - change list
-    - change reject
-    - change roll-back
-    - change schedule
-    - change show
-    - change submit
-    - ci
-    - ci add
-    - ci impact
-    - ci list
-    - ci relate
-    - incident
-    - incident assign
-    - incident close
-    - incident list
-    - incident open
-    - incident reopen
-    - incident resolve
-    - incident show
-    - incident start
-    - practices
-    - problem
-    - problem close
-    - problem investigate
-    - problem known-error
-    - problem link
-    - problem list
-    - problem raise
-    - problem resolve
-    - problem show
-    - relationships
-    - request
-    - request approve
-    - request cancel
-    - request fulfil
-    - request list
-    - request reject
-    - request show
-    - request submit
-    - sla
-    - sla check
-    - sla define
-    - sla list
-    - sla status
-    files: []
-    points: []
-  svip:
-    activities:
-    - mapping
-    - ontology
-    - stages
-    files: []
-    points: []
   trfm:
     activities:
     - list
@@ -1038,6 +1038,7 @@ families:
     - workflow inspect
     - workflow list
     - workflow run
+    - workflow store
     - workflow validate
     files: []
     points: []
