@@ -72,37 +72,7 @@ families:
     files: []
     points: []
   ao:
-    activities:
-    - families
-    - families available
-    - families closure
-    - families installed
-    - gate
-    - gate findings
-    - gate history
-    - gate list
-    - gate run
-    - gate show
-    - gate verdict
-    - gate waiver
-    - gate waiver add
-    - gate waiver list
-    - gate waiver remove
-    - install
-    - install admit
-    - install bootstrap-set
-    - install on-demand
-    - licence
-    - licence install
-    - licence keys
-    - licence show
-    - licence verify
-    - notify
-    - notify channels
-    - notify events
-    - notify routes
-    - notify send
-    - notify test
+    activities: []
     files: []
     points: []
   aoex:
@@ -283,6 +253,34 @@ families:
     - status
     - sync
     - translate
+    files: []
+    points: []
+  dvop:
+    activities:
+    - families
+    - families available
+    - families closure
+    - families installed
+    - gate
+    - gate findings
+    - gate history
+    - gate list
+    - gate run
+    - gate show
+    - gate verdict
+    - gate waiver
+    - gate waiver add
+    - gate waiver list
+    - gate waiver remove
+    - install
+    - install admit
+    - install bootstrap-set
+    - install on-demand
+    - licence
+    - licence install
+    - licence keys
+    - licence show
+    - licence verify
     files: []
     points: []
   eams:
@@ -576,6 +574,18 @@ families:
     - standing start
     - standing status
     - standing stop
+    files: []
+    points: []
+  ntfr:
+    activities:
+    - channels
+    - config
+    - config migrate
+    - config show
+    - events
+    - routes
+    - send
+    - test
     files: []
     points: []
   obsv:
