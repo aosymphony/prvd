@@ -5,7 +5,7 @@
 # `--out` and fails when it is stale — regenerate it, never edit it
 # 1 step(s).
 # Optional (--flag, or environment variable): --workflow, --workload,
-# --check, --exits, --file
+# --check, --events, --exits, --file
 # Generated from the wfen workflow by ao/gen-wf-scripts.py — edit the yaml.
 
 set -euo pipefail
@@ -13,6 +13,7 @@ set -euo pipefail
 WORKFLOW="${WORKFLOW:-wfen}"
 WORKLOAD="${WORKLOAD:-wlen}"
 CHECK="${CHECK:-false}"
+EVENTS="${EVENTS:-false}"
 EXITS="${EXITS:-false}"
 FILE="${FILE:-}"
 
@@ -21,6 +22,7 @@ while [ $# -gt 0 ]; do
     --workflow) WORKFLOW="$2"; shift 2 ;;
     --workload) WORKLOAD="$2"; shift 2 ;;
     --check) CHECK="$2"; shift 2 ;;
+    --events) EVENTS="$2"; shift 2 ;;
     --exits) EXITS="$2"; shift 2 ;;
     --file) FILE="$2"; shift 2 ;;
     -h | --help) grep "^# " "$0" | sed "s/^# //"; exit 0 ;;
@@ -31,6 +33,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: catalogue"
-timeout 28800 aoex prvd catalogue --check "${CHECK}" --exits "${EXITS}" --out "${FILE}"
+timeout 28800 aoex prvd catalogue --check "${CHECK}" --events "${EVENTS}" --exits "${EXITS}" --out "${FILE}"
 
 log "catalogue complete."

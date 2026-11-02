@@ -45,6 +45,8 @@ commands:
     parameters:
       check:
         help: Compare with --out instead of writing; exit 1 when it differs
+      events:
+        help: 'The EVENT-TYPE catalogue instead (`specs/catalogs/events.yaml`): every family''s declared CloudEvents types (`specs/events/*.yaml`), checked (the type ao.<family>.<noun>.<verb>, the extensions, the example against its declaration), and the rule that every exit point is the type ao.<point id> (D20)'
       exits:
         help: 'The EXIT-POINT catalogue instead (`specs/catalogs/exits.yaml`): every family''s activities and its declared `specs/exits/*.yaml` points, checked (ids of activities the surface has, veto only before the action, context fields in the parameter vocabulary)'
       out:

@@ -222,6 +222,8 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 | `aoex prvd secret check <ref>` · `secret read <ref>` | a one-word secret reference (`env:` · `file:` · `vault:`): can it be read now (the value dropped unseen) · the value into a pipe, never a terminal |
 | `aoex prvd points` | the points the families host, with how many contributions fill each |
 | `aoex prvd catalogue --fleet <dir> [--out F] [--check]` | the fleet catalogue, `specs/catalogs/providers.yaml` — generated, never edited; `--check` fails when it is stale |
+| `aoex prvd catalogue --fleet <dir> --exits [--out F] [--check]` | the exit-point catalogue, `specs/catalogs/exits.yaml` |
+| `aoex prvd catalogue --fleet <dir> --events [--out F] [--check]` | the event-type catalogue, `specs/catalogs/events.yaml`: every family's declared CloudEvents types (`specs/events/*.yaml`, checked: the type `ao.<family>.<noun>.<verb>`, the extensions, the example against its declaration), the `ao*` extensions, and every exit point as the type `ao.<point id>` (D20 of ao-wfen/docs/md/scheduling-design.md); a declared type that is an exit point is refused |
 | `aoex prvd help [<topic>]` | forms, manifest, points, connections, secrets, protocol, scope, versions, classes |
 
 Both command forms (D17):

@@ -4,7 +4,7 @@
 .SH NAME
 aoex\-prvd\-catalogue \- The fleet catalogue: every family\*(Aqs parts and points joined, as YAML (`\-\-fleet` required). `\-\-out` writes it; `\-\-check` compares it with `\-\-out` and fails when it is stale — regenerate it, never edit it
 .SH SYNOPSIS
-\fBaoex\-prvd\-catalogue\fR [\fB\-\-out\fR] [\fB\-\-check\fR] [\fB\-\-exits\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+\fBaoex\-prvd\-catalogue\fR [\fB\-\-out\fR] [\fB\-\-check\fR] [\fB\-\-exits\fR] [\fB\-\-events\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
 The fleet catalogue: every family\*(Aqs parts and points joined, as YAML (`\-\-fleet` required). `\-\-out` writes it; `\-\-check` compares it with `\-\-out` and fails when it is stale — regenerate it, never edit it
 .SH OPTIONS
@@ -17,6 +17,9 @@ Compare with \-\-out instead of writing; exit 1 when it differs
 .TP
 \fB\-\-exits\fR
 The EXIT\-POINT catalogue instead (`specs/catalogs/exits.yaml`): every family\*(Aqs activities and its declared `specs/exits/*.yaml` points, checked (ids of activities the surface has, veto only before the action, context fields in the parameter vocabulary)
+.TP
+\fB\-\-events\fR
+The EVENT\-TYPE catalogue instead (`specs/catalogs/events.yaml`): every family\*(Aqs declared CloudEvents types (`specs/events/*.yaml`), checked (the type ao.<family>.<noun>.<verb>, the extensions, the example against its declaration), and the rule that every exit point is the type ao.<point id> (D20)
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help
