@@ -20,6 +20,7 @@
 
 mod catalogue;
 mod classes;
+pub mod events;
 pub mod exits;
 mod part;
 mod points;

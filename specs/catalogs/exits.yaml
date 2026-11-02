@@ -1080,8 +1080,14 @@ families:
     - timeframe list
     - timeframe open
     - trigger
+    - trigger arm
     - trigger define
+    - trigger disarm
+    - trigger fire
+    - trigger get
+    - trigger history
     - trigger list
+    - trigger test
     - validate
     - variable
     - variable get

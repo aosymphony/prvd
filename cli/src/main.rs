@@ -154,6 +154,13 @@ enum Top {
         /// before the action, context fields in the parameter vocabulary).
         #[arg(long)]
         exits: bool,
+        /// The EVENT-TYPE catalogue instead (`specs/catalogs/events.yaml`):
+        /// every family's declared CloudEvents types (`specs/events/*.yaml`),
+        /// checked (the type ao.<family>.<noun>.<verb>, the extensions, the
+        /// example against its declaration), and the rule that every exit
+        /// point is the type ao.<point id> (D20).
+        #[arg(long, conflicts_with = "exits")]
+        events: bool,
     },
     /// Write the man pages (`aoex-prvd.1`, `aoex-prvd-<verb>.1`).
     #[command(hide = true)]
@@ -314,8 +321,9 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
         Top::Check { provider, strict } => check(cli, provider.as_deref(), *strict, json),
         Top::Points { exits: false } => points(cli, json),
         Top::Points { exits: true } => exit_points(cli, json),
-        Top::Catalogue { out, check, exits: false } => catalogue(cli, out.as_deref(), *check),
-        Top::Catalogue { out, check, exits: true } => exits_catalogue(cli, out.as_deref(), *check),
+        Top::Catalogue { out, check, events: true, .. } => events_catalogue(cli, out.as_deref(), *check),
+        Top::Catalogue { out, check, exits: false, .. } => catalogue(cli, out.as_deref(), *check),
+        Top::Catalogue { out, check, exits: true, .. } => exits_catalogue(cli, out.as_deref(), *check),
         Top::Connections { cmd } => match cmd {
             None => conn_list(cli, None, json),
             Some(ConnCmd::List { ty }) => conn_list(cli, ty.as_deref(), json),
@@ -711,6 +719,46 @@ fn exits_of(cli: &Cli) -> Result<(prvd_manifest::exits::ExitsCatalogue, PathBuf)
     Ok((cat, h.clone()))
 }
 
+/// `catalogue --events`: the fleet's event types (scheduling design §3.5).
+fn events_catalogue(cli: &Cli, out: Option<&Path>, check: bool) -> Result<(), Fail> {
+    let Some(root) = &cli.fleet else {
+        return Err(usage("catalogue --events reads a checkout: --fleet <dir> (the directory holding the ao-* repositories)"));
+    };
+    if !root.is_dir() {
+        return Err(usage(format!("--fleet {}: not a directory", root.display())));
+    }
+    let mut cat = prvd_manifest::events::fleet(root);
+    cat.check_exits(&prvd_manifest::exits::fleet(root));
+    let errors: Vec<String> = cat.findings.iter().filter(|f| f.level == Level::Error).map(|f| f.to_string()).collect();
+    if !errors.is_empty() {
+        return Err(Fail::from(format!("the event types do not pass:\n{}", errors.join("\n"))));
+    }
+    let text = format!("{}{}", prvd_manifest::events::HEAD, serde_yaml::to_string(&cat.to_value(Some(root))).map_err(|e| e.to_string())?);
+    match (out, check) {
+        (None, true) => Err(usage("--check compares with a file: --out <file>")),
+        (None, false) => {
+            print!("{text}");
+            Ok(())
+        }
+        (Some(o), true) => {
+            if std::fs::read_to_string(o).unwrap_or_default() == text {
+                eprintln!("{} is current", o.display());
+                Ok(())
+            } else {
+                Err(Fail { code: 1, error: "stale", message: format!("{} is stale — regenerate it: aoex prvd catalogue --events --fleet {} --out {}", o.display(), root.display(), o.display()) })
+            }
+        }
+        (Some(o), false) => {
+            if let Some(d) = o.parent().filter(|d| !d.as_os_str().is_empty()) {
+                std::fs::create_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;
+            }
+            std::fs::write(o, text).map_err(|e| format!("write {}: {e}", o.display()))?;
+            eprintln!("wrote {} ({} event type(s), and the exit points as ao.<point id>)", o.display(), cat.types.len());
+            Ok(())
+        }
+    }
+}
+
 fn exit_points(cli: &Cli, json: bool) -> Result<(), Fail> {
     let (cat, _) = exits_of(cli)?;
     let mut rows = Vec::new();
@@ -1066,7 +1114,7 @@ protocol.
   aoex prvd check [<provider>] [--strict]  the parts, each and joined
   aoex prvd connections [list|types|show|check]
   aoex prvd points [--exits]               the points the families host (--exits: the exit points)
-  aoex prvd catalogue --fleet <dir> [--exits] [--out F] [--check]
+  aoex prvd catalogue --fleet <dir> [--exits|--events] [--out F] [--check]
 
 Reads --fleet <dir> (a checkout), else --home / AO_HOME (the installation).
 Topics: aoex prvd help <topic>");
