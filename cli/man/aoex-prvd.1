@@ -47,22 +47,22 @@ Print version
 .SH SUBCOMMANDS
 .TP
 aoex\-prvd\-help(1)
-Explain providers: with no topic the whole of it; with a topic (forms, manifest, points, connections, secrets, protocol, scope, versions, classes) that part in full
+Explain providers, or one topic in full
 .TP
 aoex\-prvd\-list(1)
-The provider × extension\-point matrix: one row per contribution — provider, class, point, name, load, state, version, family, scope
+List the provider contributions to each extension point
 .TP
 aoex\-prvd\-show(1)
-One provider joined from its parts: what it is, its scope, the connection types and connections, every contribution with its family and version, its certification
+Show one provider with its connections, contributions and certification
 .TP
 aoex\-prvd\-check(1)
-Check the parts: the schema, each part\*(Aqs rules (a class from the class list), the joined rules (one class per provider, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed once, connection types that exist, no family named like a prvd verb). Exit 1 on an error
+Check the provider parts and the rules that join them
 .TP
 aoex\-prvd\-connections(1)
 The connections of the installation — list, types, show, check. Never prints a secret. No sub\-verb: list
 .TP
 aoex\-prvd\-secret(1)
-One secret reference — `env:NAME`, `file:/path` (0600) or `vault:<connection>/<path>#<field>` (a HashiCorp Vault KV v2 field, through the `vault` connection named): check that it can be read now, or read it into a pipe (a host engine resolving a credential)
+Check or read one secret reference
 .TP
 aoex\-prvd\-points(1)
 The extension points the families host: id, contract, external adapter, what it is. `\-\-exits`: the EXIT POINTS of the families\*(Aq activities instead (before · after · failed of every activity, and the declared stage points; user\-exits.md §4.1)

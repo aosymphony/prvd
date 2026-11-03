@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # list.sh — standalone shell form of ../../../specs/run/wf/atomic/list.yaml.
-# The provider × extension-point matrix: one row per contribution —
-# provider, class, point, name, load, state, version, family, scope
+# List the provider contributions to each extension point
 # 1 step(s).
 # Optional (--flag, or environment variable): --workflow, --workload,
 # --class, --point, --state

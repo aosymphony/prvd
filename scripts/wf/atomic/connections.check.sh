@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 # connections check.sh — standalone shell form of ../../../specs/run/wf/atomic/connections.check.yaml.
-# Check one connection: it reads, nothing is inline, every secret
-# reference can be read now (the file private, the variable set). The
-# value is dropped unseen
+# Check that one connection can be read and its secrets resolved
 # 1 step(s).
 # Required (export as environment variables): CONNECTION
 # Optional (--flag, or environment variable): --workflow, --workload
