@@ -16,4 +16,3 @@ tasks:
 - name: help
   command: >-
     aoex prvd help "${TOPIC}"
-  timeout_secs: 28800

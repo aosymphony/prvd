@@ -27,6 +27,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: check"
-timeout 28800 aoex prvd connections check "${CONNECTION}"
+aoex prvd connections check "${CONNECTION}"
 
 log "connections check complete."

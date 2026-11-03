@@ -30,6 +30,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: list"
-timeout 28800 aoex prvd list --class "${CLASS}" --point "${POINT}" --state "${STATE}"
+aoex prvd list --class "${CLASS}" --point "${POINT}" --state "${STATE}"
 
 log "list complete."

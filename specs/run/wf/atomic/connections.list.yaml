@@ -16,4 +16,3 @@ tasks:
 - name: list
   command: >-
     aoex prvd connections list --type "${TYPE}"
-  timeout_secs: 28800

@@ -19,4 +19,3 @@ tasks:
 - name: catalogue
   command: >-
     aoex prvd catalogue --check "${CHECK}" --events "${EVENTS}" --exits "${EXITS}" --out "${FILE}"
-  timeout_secs: 28800

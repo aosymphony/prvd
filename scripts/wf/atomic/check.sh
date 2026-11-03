@@ -31,6 +31,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: check"
-timeout 28800 aoex prvd check --strict "${STRICT}" "${PROVIDER}"
+aoex prvd check --strict "${STRICT}" "${PROVIDER}"
 
 log "check complete."

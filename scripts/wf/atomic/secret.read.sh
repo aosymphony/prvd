@@ -27,6 +27,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: read"
-timeout 28800 aoex prvd secret read "${REFERENCE}"
+aoex prvd secret read "${REFERENCE}"
 
 log "secret read complete."

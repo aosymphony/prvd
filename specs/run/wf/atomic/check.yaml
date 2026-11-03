@@ -17,4 +17,3 @@ tasks:
 - name: check
   command: >-
     aoex prvd check --strict "${STRICT}" "${PROVIDER}"
-  timeout_secs: 28800

@@ -18,4 +18,3 @@ tasks:
 - name: show
   command: >-
     aoex prvd show "${PROVIDER}"
-  timeout_secs: 28800

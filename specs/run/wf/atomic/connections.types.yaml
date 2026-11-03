@@ -15,4 +15,3 @@ tasks:
 - name: types
   command: >-
     aoex prvd connections types
-  timeout_secs: 28800

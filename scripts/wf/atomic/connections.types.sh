@@ -22,6 +22,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: types"
-timeout 28800 aoex prvd connections types
+aoex prvd connections types
 
 log "connections types complete."

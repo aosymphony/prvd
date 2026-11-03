@@ -18,4 +18,3 @@ tasks:
 - name: show
   command: >-
     aoex prvd connections show "${CONNECTION}"
-  timeout_secs: 28800

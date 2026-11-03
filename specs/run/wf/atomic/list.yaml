@@ -18,4 +18,3 @@ tasks:
 - name: list
   command: >-
     aoex prvd list --class "${CLASS}" --point "${POINT}" --state "${STATE}"
-  timeout_secs: 28800
