@@ -6,7 +6,7 @@ name: show
 kind: atomic
 group: execute
 description: |-
-  One provider joined from its parts: what it is, its scope, the connection types and connections, every contribution with its family and version, its certification
+  Show one provider with its connections, contributions and certification
 runner: shell
 parameters:
   PROVIDER: {required: true}

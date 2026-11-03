@@ -54,7 +54,11 @@ commands:
         type: path
         value: FILE
   check:
-    about: 'Check the parts: the schema, each part''s rules (a class from the class list), the joined rules (one class per provider, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed once, connection types that exist, no family named like a prvd verb). Exit 1 on an error'
+    about: Check the provider parts and the rules that join them
+    about_long: |-
+      Check the provider parts and the rules that join them.
+
+      Check the parts: the schema, each part's rules (a class from the class list), the joined rules (one class per provider, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed once, connection types that exist, no family named like a prvd verb). Exit 1 on an error.
     parameters:
       strict:
         help: A warning fails the check too
@@ -66,7 +70,11 @@ commands:
     about: 'The connections of the installation — list, types, show, check. Never prints a secret. No sub-verb: list'
     commands:
       check:
-        about: 'Check one connection: it reads, nothing is inline, every secret reference can be read now (the file private, the variable set). The value is dropped unseen'
+        about: Check that one connection can be read and its secrets resolved
+        about_long: |-
+          Check that one connection can be read and its secrets resolved.
+
+          Check one connection: it reads, nothing is inline, every secret reference can be read now (the file private, the variable set). The value is dropped unseen.
         positionals:
         - name: connection
           help: '`<type>/<name>` (`sap/PRD`)'
@@ -89,12 +97,20 @@ commands:
       types:
         about: 'The connection types: id, title, secret fields, variants'
   help:
-    about: 'Explain providers: with no topic the whole of it; with a topic (forms, manifest, points, connections, secrets, protocol, scope, versions, classes) that part in full'
+    about: Explain providers, or one topic in full
+    about_long: |-
+      Explain providers, or one topic in full.
+
+      Explain providers: with no topic the whole of it; with a topic (forms, manifest, points, connections, secrets, protocol, scope, versions, classes) that part in full.
     positionals:
     - name: topic
       type: string
   list:
-    about: 'The provider × extension-point matrix: one row per contribution — provider, class, point, name, load, state, version, family, scope'
+    about: List the provider contributions to each extension point
+    about_long: |-
+      List the provider contributions to each extension point.
+
+      The provider × extension-point matrix: one row per contribution — provider, class, point, name, load, state, version, family, scope.
     parameters:
       class:
         help: 'Only providers of this class — the primary one or one it is also of: workflow | workload | database | identity | ai … (`aoex prvd help classes` lists them)'
@@ -114,24 +130,40 @@ commands:
       exits:
         help: The exit points instead of the extension points
   secret:
-    about: 'One secret reference — `env:NAME`, `file:/path` (0600) or `vault:<connection>/<path>#<field>` (a HashiCorp Vault KV v2 field, through the `vault` connection named): check that it can be read now, or read it into a pipe (a host engine resolving a credential)'
+    about: Check or read one secret reference
+    about_long: |-
+      Check or read one secret reference.
+
+      One secret reference — `env:NAME`, `file:/path` (0600) or `vault:<connection>/<path>#<field>` (a HashiCorp Vault KV v2 field, through the `vault` connection named): check that it can be read now, or read it into a pipe (a host engine resolving a credential).
     commands:
       check:
-        about: Can it be read now? The value is read and dropped unseen; `ok` or why not (the variable unset, the file loose, the Vault answer)
+        about: Check that a secret can be read now, without showing it
+        about_long: |-
+          Check that a secret can be read now, without showing it.
+
+          Can it be read now? The value is read and dropped unseen; `ok` or why not (the variable unset, the file loose, the Vault answer).
         positionals:
         - name: reference
           help: env:NAME · file:/path · vault:<connection>/<path>#<field>
           type: string
           required: true
       read:
-        about: 'Write the secret to stdout — no newline, never onto a terminal: for a host that reads it through a pipe and hands it to its step by environment or a private file'
+        about: Write a secret to a pipe for a host that needs it
+        about_long: |-
+          Write a secret to a pipe for a host that needs it.
+
+          Write the secret to stdout — no newline, never onto a terminal: for a host that reads it through a pipe and hands it to its step by environment or a private file.
         positionals:
         - name: reference
           help: env:NAME · file:/path · vault:<connection>/<path>#<field>
           type: string
           required: true
   show:
-    about: 'One provider joined from its parts: what it is, its scope, the connection types and connections, every contribution with its family and version, its certification'
+    about: Show one provider with its connections, contributions and certification
+    about_long: |-
+      Show one provider with its connections, contributions and certification.
+
+      One provider joined from its parts: what it is, its scope, the connection types and connections, every contribution with its family and version, its certification.
     positionals:
     - name: provider
       help: The provider id (`sap`, `slurm`, `veeam`)

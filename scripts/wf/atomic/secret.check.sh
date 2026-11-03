@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # secret check.sh — standalone shell form of ../../../specs/run/wf/atomic/secret.check.yaml.
-# Can it be read now? The value is read and dropped unseen; `ok` or
-# why not (the variable unset, the file loose, the Vault answer)
+# Check that a secret can be read now, without showing it
 # 1 step(s).
 # Required (export as environment variables): REFERENCE
 # Optional (--flag, or environment variable): --workflow, --workload

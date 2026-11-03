@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 # help.sh — standalone shell form of ../../../specs/run/wf/atomic/help.yaml.
-# Explain providers: with no topic the whole of it; with a topic
-# (forms, manifest, points, connections, secrets, protocol, scope,
-# versions, classes) that part in full
+# Explain providers, or one topic in full
 # 1 step(s).
 # Optional (--flag, or environment variable): --workflow, --workload,
 # --topic

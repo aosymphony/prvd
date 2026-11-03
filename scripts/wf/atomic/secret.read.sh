@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 # secret read.sh — standalone shell form of ../../../specs/run/wf/atomic/secret.read.yaml.
-# Write the secret to stdout — no newline, never onto a terminal: for
-# a host that reads it through a pipe and hands it to its step by
-# environment or a private file
+# Write a secret to a pipe for a host that needs it
 # 1 step(s).
 # Required (export as environment variables): REFERENCE
 # Optional (--flag, or environment variable): --workflow, --workload

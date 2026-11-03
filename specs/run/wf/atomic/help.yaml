@@ -6,7 +6,7 @@ name: help
 kind: atomic
 group: execute
 description: |-
-  Explain providers: with no topic the whole of it; with a topic (forms, manifest, points, connections, secrets, protocol, scope, versions, classes) that part in full
+  Explain providers, or one topic in full
 runner: shell
 variables:
   WORKFLOW: 'wfen'  # wfen | queue — the workflow engine that runs this card

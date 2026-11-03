@@ -6,7 +6,7 @@ name: list
 kind: atomic
 group: execute
 description: |-
-  The provider × extension-point matrix: one row per contribution — provider, class, point, name, load, state, version, family, scope
+  List the provider contributions to each extension point
 runner: shell
 variables:
   WORKFLOW: 'wfen'  # wfen | queue — the workflow engine that runs this card

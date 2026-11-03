@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
 # check.sh — standalone shell form of ../../../specs/run/wf/atomic/check.yaml.
-# Check the parts: the schema, each part's rules (a class from the
-# class list), the joined rules (one class per provider, one title,
-# certified parts share one version, points that exist, contracts that
-# match, a selection key claimed once, connection types that exist, no
-# family named like a prvd verb). Exit 1 on an error
+# Check the provider parts and the rules that join them
 # 1 step(s).
 # Optional (--flag, or environment variable): --workflow, --workload,
 # --strict, --provider

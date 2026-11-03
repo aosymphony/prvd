@@ -77,10 +77,14 @@ enum Output {
 
 #[derive(Subcommand)]
 enum Top {
+    /// Explain providers, or one topic in full.
+    ///
     /// Explain providers: with no topic the whole of it; with a topic
     /// (forms, manifest, points, connections, secrets, protocol, scope,
     /// versions, classes) that part in full.
     Help { topic: Option<String> },
+    /// List the provider contributions to each extension point.
+    ///
     /// The provider × extension-point matrix: one row per contribution —
     /// provider, class, point, name, load, state, version, family, scope.
     List {
@@ -96,6 +100,8 @@ enum Top {
         #[arg(long, value_name = "CLASS")]
         class: Option<String>,
     },
+    /// Show one provider with its connections, contributions and certification.
+    ///
     /// One provider joined from its parts: what it is, its scope, the
     /// connection types and connections, every contribution with its
     /// family and version, its certification.
@@ -103,6 +109,8 @@ enum Top {
         /// The provider id (`sap`, `slurm`, `veeam`).
         provider: String,
     },
+    /// Check the provider parts and the rules that join them.
+    ///
     /// Check the parts: the schema, each part's rules (a class from the
     /// class list), the joined rules (one class per provider, one title, certified parts share one version, points that exist,
     /// contracts that match, a selection key claimed once, connection
@@ -121,6 +129,8 @@ enum Top {
         #[command(subcommand)]
         cmd: Option<ConnCmd>,
     },
+    /// Check or read one secret reference.
+    ///
     /// One secret reference — `env:NAME`, `file:/path` (0600) or
     /// `vault:<connection>/<path>#<field>` (a HashiCorp Vault KV v2 field,
     /// through the `vault` connection named): check that it can be read
@@ -192,6 +202,8 @@ enum ConnCmd {
         /// `<type>/<name>` (`sap/PRD`).
         connection: String,
     },
+    /// Check that one connection can be read and its secrets resolved.
+    ///
     /// Check one connection: it reads, nothing is inline, every secret
     /// reference can be read now (the file private, the variable set).
     /// The value is dropped unseen.
@@ -203,12 +215,16 @@ enum ConnCmd {
 
 #[derive(Subcommand)]
 enum SecretCmd {
+    /// Check that a secret can be read now, without showing it.
+    ///
     /// Can it be read now? The value is read and dropped unseen; `ok` or
     /// why not (the variable unset, the file loose, the Vault answer).
     Check {
         /// env:NAME · file:/path · vault:<connection>/<path>#<field>
         reference: String,
     },
+    /// Write a secret to a pipe for a host that needs it.
+    ///
     /// Write the secret to stdout — no newline, never onto a terminal:
     /// for a host that reads it through a pipe and hands it to its step
     /// by environment or a private file.
