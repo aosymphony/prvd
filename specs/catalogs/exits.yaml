@@ -318,10 +318,83 @@ families:
     - asset transition
     - functions
     - lifecycle
-    files: []
-    points: []
+    files:
+    - ao-iasf/specs/exits/exits.yaml
+    points:
+    - context:
+        name:
+          help: the asset's display name, when given
+      fires: before an asset is registered — an attached activity that exits non-zero blocks it
+      id: iasf.asset.add.before
+      modes:
+      - sync
+      veto: true
+    - fires: before an asset moves to another lifecycle state (retired, disposed …; the id and the state are in AO_EXIT_COMMAND) — an attached activity that exits non-zero blocks it
+      id: iasf.asset.transition.before
+      modes:
+      - sync
+      veto: true
   iasm:
     activities:
+    - dc
+    - dc cable
+    - dc cable connect
+    - dc cable disconnect
+    - dc cable list
+    - dc cable trace
+    - dc capacity
+    - dc change
+    - dc change approve
+    - dc change create
+    - dc change execute
+    - dc change list
+    - dc change reject
+    - dc change show
+    - dc ci-sync
+    - dc device
+    - dc device define
+    - dc device list
+    - dc device move
+    - dc device place
+    - dc device remove
+    - dc device show
+    - dc device unplace
+    - dc discovered
+    - dc export
+    - dc import
+    - dc model
+    - dc model define
+    - dc model import
+    - dc model list
+    - dc model remove
+    - dc model show
+    - dc place
+    - dc power
+    - dc power circuit
+    - dc power feed
+    - dc power list
+    - dc power panel
+    - dc power show
+    - dc power unfeed
+    - dc rack
+    - dc rack define
+    - dc rack list
+    - dc rack remove
+    - dc rack show
+    - dc report
+    - dc room
+    - dc room define
+    - dc room list
+    - dc room remove
+    - dc row
+    - dc row define
+    - dc row list
+    - dc row remove
+    - dc site
+    - dc site define
+    - dc site list
+    - dc site remove
+    - dc trail
     - ingest
     - license
     - license define
@@ -332,8 +405,45 @@ families:
     - software list
     - software products
     - store-stats
-    files: []
-    points: []
+    files:
+    - ao-iasm/specs/exits/exits.yaml
+    points:
+    - context:
+        file:
+          help: the file imported
+        format:
+          help: its format
+        kind:
+          help: what it holds
+        store:
+          help: the asset store written, when the call names one
+        strict:
+          help: 'true: a bad row refuses the whole import'
+      fires: before a DCIM import writes sites, rooms, racks or devices into the store — an attached activity that exits non-zero blocks it
+      id: iasm.dc.import.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the ingest's exit code
+        outcome:
+          help: ok | failed | vetoed
+        store:
+          help: the asset store written, when the call names one
+      fires: when an ingest has ended, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed)
+      id: iasm.ingest.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        store:
+          help: the asset store written, when the call names one
+      fires: before asset and relationship files are written into the store (one transaction; the files are in AO_EXIT_COMMAND) — an attached activity that exits non-zero blocks it
+      id: iasm.ingest.before
+      modes:
+      - sync
+      veto: true
   ilcm:
     activities:
     - access
@@ -497,8 +607,42 @@ families:
     - plan get
     - plan list
     - plan status
-    files: []
-    points: []
+    files:
+    - ao-micv/specs/exits/exits.yaml
+    points:
+    - context:
+        plan:
+          help: the cutover plan rolled back
+        plan-store:
+          help: the plan store, when the call names one
+      fires: before a rollback returns authority to the source — an attached activity that exits non-zero blocks it
+      id: micv.phase.rollback.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the switch's exit code
+        outcome:
+          help: ok | failed | vetoed
+        plan:
+          help: the cutover plan switched
+      fires: when the switch phase has ended, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed)
+      id: micv.phase.switch.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        plan:
+          help: the cutover plan switched
+        plan-store:
+          help: the plan store, when the call names one
+      destructive: true
+      fires: before the cutover's switch phase moves authority from the source to the target — an attached activity that exits non-zero blocks it
+      id: micv.phase.switch.before
+      modes:
+      - sync
+      veto: true
   migr:
     activities:
     - assess
@@ -567,6 +711,7 @@ families:
     - platform
     - problem
     - problem ack
+    - problem groups
     - problem list
     - sla
     - standing
@@ -574,8 +719,72 @@ families:
     - standing start
     - standing status
     - standing stop
-    files: []
-    points: []
+    files:
+    - ao-moni/specs/exits/exits.yaml
+    points:
+    - context:
+        code:
+          help: the pass's exit code
+        file:
+          help: the check/trigger estate evaluated
+        outcome:
+          help: ok | failed | vetoed
+      fires: when one evaluation pass has ended, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed)
+      id: moni.check.run.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        by:
+          help: who restarts it
+        family:
+          help: the family whose daemons are meant
+      fires: before an AO daemon is restarted — an attached activity that exits non-zero blocks it
+      id: moni.daemon.restart.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        by:
+          help: who stops it
+        family:
+          help: the family whose daemons are meant
+      destructive: true
+      fires: before an AO daemon is stopped — an attached activity that exits non-zero blocks it
+      id: moni.daemon.stop.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        asset:
+          help: the asset the problem is on
+        by:
+          help: who acknowledges it
+        state-dir:
+          help: the watch state the acknowledgement is written to
+        trigger:
+          help: the trigger whose problem is acknowledged
+      fires: before an open problem is acknowledged (its notification silenced) — an attached activity that exits non-zero blocks it
+      id: moni.problem.ack.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        by:
+          help: who stops it
+        family:
+          help: the family of a family watch
+        scope:
+          help: general | family | workflow — the watch stopped
+        state-dir:
+          help: the watch state directory
+        workflow-name:
+          help: the workflow of a workflow watch
+      fires: before the standing watch is stopped (nothing is watched until it starts again) — an attached activity that exits non-zero blocks it
+      id: moni.standing.stop.before
+      modes:
+      - sync
+      veto: true
   ntfr:
     activities:
     - channels
@@ -592,6 +801,7 @@ families:
     activities:
     - alert
     - alert ack
+    - alert correlate
     - alert evaluate
     - alert list
     - apply
@@ -741,6 +951,32 @@ families:
     - plan place
     - plan unplace
     - structure
+    files: []
+    points: []
+  proj:
+    activities:
+    - compile
+    - phase
+    - phase add
+    - phase list
+    - phase remove
+    - plan
+    - project
+    - project archive
+    - project define
+    - project list
+    - project show
+    - report
+    - start
+    - status
+    - task
+    - task add
+    - task link
+    - task remove
+    - template
+    - template apply
+    - template list
+    - template show
     files: []
     points: []
   prot:
@@ -1012,6 +1248,12 @@ families:
     activities:
     - api
     - backfill
+    - broker
+    - broker define
+    - broker list
+    - broker replay
+    - broker send
+    - broker tail
     - calendar
     - calendar define
     - calendar list
@@ -1074,6 +1316,8 @@ families:
     - sla
     - sla define
     - sla list
+    - source
+    - source list
     - timeframe
     - timeframe close
     - timeframe define
