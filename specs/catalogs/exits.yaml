@@ -283,7 +283,7 @@ families:
     - licence verify
     files: []
     points: []
-  eams:
+  eamp:
     activities:
     - mapping
     - products
