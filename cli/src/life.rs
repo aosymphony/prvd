@@ -238,6 +238,9 @@ pub(crate) fn change(cli: &Cli, verb: lc::Verb, provider: &str, reason: Option<&
     let (cat, _) = load(cli)?;
     let l = part_of(&cat, family, provider)?;
     let now = lc::now();
+    // a card passes an empty flag for "not given" (`--until ""`)
+    let reason = reason.filter(|r| !r.trim().is_empty());
+    let until = until.filter(|u| !u.trim().is_empty());
     let until = until.map(|u| parse_until(u, now)).transpose()?;
     if until.is_some() && verb != lc::Verb::Suspend {
         return Err(usage("--until belongs to suspend"));
