@@ -1,0 +1,15 @@
+[package]
+name = "prvd-lifecycle"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+readme.workspace = true
+description = "prvd — a provider's lifecycle at an installation (provider-concept §2.1c): the operator's decision per (provider, family), the last probe, the audit trail, and the admission a host family asks before it uses a provider"
+publish = false
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

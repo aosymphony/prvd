@@ -146,6 +146,11 @@ pub struct Requires {
     /// optionally a family's cohort (`wfen: ">=1.0.71"`)
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub families: BTreeMap<String, String>,
+    /// THE EXTERNAL COMPONENTS it calls (provider-concept §2.1a): the vendor
+    /// programs that must be on the host's PATH (`govc`, `clamscan`) — the
+    /// probe checks them; AO never ships them
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub tools: Vec<String>,
 }
 
 impl Requires {

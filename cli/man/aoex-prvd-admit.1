@@ -1,0 +1,18 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-admit 1  "aoex-prvd-admit " 
+.SH NAME
+aoex\-prvd\-admit \- May the family use the provider this word selects now? Exit 0 yes, 4 refused
+.SH SYNOPSIS
+\fBaoex\-prvd\-admit\fR [\fB\-h\fR|\fB\-\-help\fR] <\fINAME\fR> 
+.SH DESCRIPTION
+May the family use the provider this word selects now? Exit 0 yes, 4 refused.
+.PP
+The host\*(Aqs question before it uses a provider (a card\*(Aqs `runner:`, a `\-\-vendor`, a scan engine): refused when the provider is suspended or deactivated for the family, the reason on stderr.
+.SH OPTIONS
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+<\fINAME\fR>
+The word the host selects the provider by (`htcondor`, `ontap`, `clamav`)

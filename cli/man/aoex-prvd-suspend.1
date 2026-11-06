@@ -1,0 +1,22 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-suspend 1  "aoex-prvd-suspend " 
+.SH NAME
+aoex\-prvd\-suspend \- Suspend a provider for a family: a run naming it is refused, a schedule naming it holds, until resumed (or \-\-until)
+.SH SYNOPSIS
+\fBaoex\-prvd\-suspend\fR [\fB\-\-reason\fR] [\fB\-\-until\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIPROVIDER\fR> 
+.SH DESCRIPTION
+Suspend a provider for a family: a run naming it is refused, a schedule naming it holds, until resumed (or \-\-until)
+.SH OPTIONS
+.TP
+\fB\-\-reason\fR \fI<REASON>\fR
+Why — required
+.TP
+\fB\-\-until\fR \fI<UNTIL>\fR
+When it ends by itself: 30m, 2h, 3d, 1w, epoch seconds or 2026\-11\-07T06:00:00Z
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
+.TP
+<\fIPROVIDER\fR>
+

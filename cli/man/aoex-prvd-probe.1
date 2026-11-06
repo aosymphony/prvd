@@ -1,0 +1,18 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-probe 1  "aoex-prvd-probe " 
+.SH NAME
+aoex\-prvd\-probe \- Probe a family\*(Aqs providers: their tools on PATH, their connections
+.SH SYNOPSIS
+\fBaoex\-prvd\-probe\fR [\fB\-h\fR|\fB\-\-help\fR] [\fIPROVIDER\fR] 
+.SH DESCRIPTION
+Probe a family\*(Aqs providers: their tools on PATH, their connections.
+.PP
+The probe (§2.1a): the vendor tools the part requires on PATH, its connections configured and their secrets readable. The result is kept (an active provider whose probe fails reads degraded) and a change of result is audited. No PROVIDER: every part of the family (no \-\-family: of the installation). Exit 1 when one failed.
+.SH OPTIONS
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+[\fIPROVIDER\fR]
+

@@ -23,6 +23,7 @@
 //! `AO_OUTPUT=json` or `AO_MODE=agent`. Exit codes: 0 done, 1 failed (a
 //! check with errors), 2 usage, 3 no such provider, family or connection.
 
+mod life;
 mod spec;
 
 use std::collections::BTreeSet;
@@ -172,6 +173,62 @@ enum Top {
         #[arg(long, conflicts_with = "exits")]
         events: bool,
     },
+    /// Each provider's state at this installation, per family.
+    ///
+    /// THE LIFECYCLE (provider-concept §2.1c): one row per (provider,
+    /// family) — its state here (available · installed · configured · ready
+    /// · active · suspended · degraded · deactivated · uninstalled), the
+    /// code's maturity (live · partial · planned · stub), the last probe and
+    /// why it is not active. `--family` one family's; a PROVIDER one's.
+    Status {
+        /// Only this provider.
+        provider: Option<String>,
+    },
+    /// Let a family use a provider (an external one starts inactive).
+    Activate {
+        /// The provider id or a word that selects it in the family.
+        provider: String,
+    },
+    /// Stop a family using a provider until it is activated again.
+    Deactivate {
+        provider: String,
+        /// Why (kept with the decision and in the audit trail).
+        #[arg(long)]
+        reason: Option<String>,
+    },
+    /// Suspend a provider for a family: a run naming it is refused, a
+    /// schedule naming it holds, until resumed (or --until).
+    Suspend {
+        provider: String,
+        /// Why — required.
+        #[arg(long)]
+        reason: Option<String>,
+        /// When it ends by itself: 30m, 2h, 3d, 1w, epoch seconds or
+        /// 2026-11-07T06:00:00Z.
+        #[arg(long)]
+        until: Option<String>,
+    },
+    /// Resume a suspended provider for a family.
+    Resume { provider: String },
+    /// Probe a family's providers: their tools on PATH, their connections.
+    ///
+    /// The probe (§2.1a): the vendor tools the part requires on PATH, its
+    /// connections configured and their secrets readable. The result is
+    /// kept (an active provider whose probe fails reads degraded) and a
+    /// change of result is audited. No PROVIDER: every part of the family
+    /// (no --family: of the installation). Exit 1 when one failed.
+    Probe { provider: Option<String> },
+    /// May the family use the provider this word selects now? Exit 0 yes, 4 refused.
+    ///
+    /// The host's question before it uses a provider (a card's `runner:`,
+    /// a `--vendor`, a scan engine): refused when the provider is
+    /// suspended or deactivated for the family, the reason on stderr.
+    Admit {
+        /// The word the host selects the provider by (`htcondor`, `ontap`, `clamav`).
+        name: String,
+    },
+    /// The lifecycle's transitions: when, who, family, provider, from → to, why.
+    Audit { provider: Option<String> },
     /// Write the man pages (`aoex-prvd.1`, `aoex-prvd-<verb>.1`).
     #[command(hide = true)]
     GenMan {
@@ -334,6 +391,14 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
         }
         Top::List { point, state, class } => list(cli, point.as_deref(), state.as_deref(), class.as_deref(), json),
         Top::Show { provider } => show(cli, provider, json),
+        Top::Status { provider } => life::status(cli, provider.as_deref(), json),
+        Top::Activate { provider } => life::change(cli, prvd_lifecycle::Verb::Activate, provider, None, None, json),
+        Top::Deactivate { provider, reason } => life::change(cli, prvd_lifecycle::Verb::Deactivate, provider, reason.as_deref(), None, json),
+        Top::Suspend { provider, reason, until } => life::change(cli, prvd_lifecycle::Verb::Suspend, provider, reason.as_deref(), until.as_deref(), json),
+        Top::Resume { provider } => life::change(cli, prvd_lifecycle::Verb::Resume, provider, None, None, json),
+        Top::Probe { provider } => life::probe(cli, provider.as_deref(), json),
+        Top::Admit { name } => life::admit(cli, name, json),
+        Top::Audit { provider } => life::audit(cli, provider.as_deref(), json),
         Top::Check { provider, strict } => check(cli, provider.as_deref(), *strict, json),
         Top::Points { exits: false } => points(cli, json),
         Top::Points { exits: true } => exit_points(cli, json),
