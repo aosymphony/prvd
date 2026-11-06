@@ -40,6 +40,32 @@ parameters:
     - json
     global: true
 commands:
+  activate:
+    about: Let a family use a provider (an external one starts inactive)
+    positionals:
+    - name: provider
+      help: The provider id or a word that selects it in the family
+      type: string
+      required: true
+    permission: provider-admin
+  admit:
+    about: May the family use the provider this word selects now? Exit 0 yes, 4 refused
+    about_long: |-
+      May the family use the provider this word selects now? Exit 0 yes, 4 refused.
+
+      The host's question before it uses a provider (a card's `runner:`, a `--vendor`, a scan engine): refused when the provider is suspended or deactivated for the family, the reason on stderr.
+    positionals:
+    - name: name
+      help: The word the host selects the provider by (`htcondor`, `ontap`, `clamav`)
+      type: string
+      required: true
+    permission: read
+  audit:
+    about: 'The lifecycle''s transitions: when, who, family, provider, from → to, why'
+    positionals:
+    - name: provider
+      type: string
+    permission: read
   catalogue:
     about: 'The fleet catalogue: every family''s parts and points joined, as YAML (`--fleet` required). `--out` writes it; `--check` compares it with `--out` and fails when it is stale — regenerate it, never edit it'
     parameters:
@@ -96,6 +122,18 @@ commands:
           required: true
       types:
         about: 'The connection types: id, title, secret fields, variants'
+  deactivate:
+    about: Stop a family using a provider until it is activated again
+    parameters:
+      reason:
+        help: Why (kept with the decision and in the audit trail)
+        type: string
+        value: REASON
+    positionals:
+    - name: provider
+      type: string
+      required: true
+    permission: provider-admin
   help:
     about: Explain providers, or one topic in full
     about_long: |-
@@ -129,6 +167,23 @@ commands:
     parameters:
       exits:
         help: The exit points instead of the extension points
+  probe:
+    about: 'Probe a family''s providers: their tools on PATH, their connections'
+    about_long: |-
+      Probe a family's providers: their tools on PATH, their connections.
+
+      The probe (§2.1a): the vendor tools the part requires on PATH, its connections configured and their secrets readable. The result is kept (an active provider whose probe fails reads degraded) and a change of result is audited. No PROVIDER: every part of the family (no --family: of the installation). Exit 1 when one failed.
+    positionals:
+    - name: provider
+      type: string
+    permission: provider-operator
+  resume:
+    about: Resume a suspended provider for a family
+    positionals:
+    - name: provider
+      type: string
+      required: true
+    permission: provider-operator
   secret:
     about: Check or read one secret reference
     about_long: |-
@@ -169,3 +224,30 @@ commands:
       help: The provider id (`sap`, `slurm`, `veeam`)
       type: string
       required: true
+  status:
+    about: Each provider's state at this installation, per family
+    about_long: |-
+      Each provider's state at this installation, per family.
+
+      THE LIFECYCLE (provider-concept §2.1c): one row per (provider, family) — its state here (available · installed · configured · ready · active · suspended · degraded · deactivated · uninstalled), the code's maturity (live · partial · planned · stub), the last probe and why it is not active. `--family` one family's; a PROVIDER one's.
+    positionals:
+    - name: provider
+      help: Only this provider
+      type: string
+    permission: read
+  suspend:
+    about: 'Suspend a provider for a family: a run naming it is refused, a schedule naming it holds, until resumed (or --until)'
+    parameters:
+      reason:
+        help: Why — required
+        type: string
+        value: REASON
+      until:
+        help: 'When it ends by itself: 30m, 2h, 3d, 1w, epoch seconds or 2026-11-07T06:00:00Z'
+        type: string
+        value: UNTIL
+    positionals:
+    - name: provider
+      type: string
+      required: true
+    permission: provider-admin

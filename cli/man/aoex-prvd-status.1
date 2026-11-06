@@ -1,0 +1,18 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-status 1  "aoex-prvd-status " 
+.SH NAME
+aoex\-prvd\-status \- Each provider\*(Aqs state at this installation, per family
+.SH SYNOPSIS
+\fBaoex\-prvd\-status\fR [\fB\-h\fR|\fB\-\-help\fR] [\fIPROVIDER\fR] 
+.SH DESCRIPTION
+Each provider\*(Aqs state at this installation, per family.
+.PP
+THE LIFECYCLE (provider\-concept §2.1c): one row per (provider, family) — its state here (available · installed · configured · ready · active · suspended · degraded · deactivated · uninstalled), the code\*(Aqs maturity (live · partial · planned · stub), the last probe and why it is not active. `\-\-family` one family\*(Aqs; a PROVIDER one\*(Aqs.
+.SH OPTIONS
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+[\fIPROVIDER\fR]
+Only this provider

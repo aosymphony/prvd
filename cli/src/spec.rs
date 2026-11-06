@@ -20,6 +20,22 @@ struct Node {
     positionals: Vec<Positional>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     commands: BTreeMap<String, Node>,
+    /// THE PERMISSION THE COMMAND NEEDS (ao-user's vocabulary): carried into
+    /// its generated card's `permission:`, which the router asks ao-user for
+    #[serde(skip_serializing_if = "Option::is_none")]
+    permission: Option<String>,
+}
+
+/// THE LIFECYCLE'S RIGHTS (provider-concept §2.1c): who changes what a
+/// family may use is provider-admin, who brings it back or probes it is
+/// provider-operator; the readers need read
+fn permission_of(verb: &str) -> Option<&'static str> {
+    match verb {
+        "activate" | "deactivate" | "suspend" => Some("provider-admin"),
+        "resume" | "probe" => Some("provider-operator"),
+        "status" | "admit" | "audit" => Some("read"),
+        _ => None,
+    }
 }
 
 #[derive(Serialize)]
@@ -116,7 +132,9 @@ fn node(cmd: &clap::Command) -> Node {
         if sub.is_hide_set() {
             continue;
         }
-        n.commands.insert(sub.get_name().to_string(), node(sub));
+        let mut child = node(sub);
+        child.permission = permission_of(sub.get_name()).map(String::from);
+        n.commands.insert(sub.get_name().to_string(), child);
     }
     n
 }

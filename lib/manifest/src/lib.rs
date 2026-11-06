@@ -39,6 +39,8 @@ pub use points::{HostFile, PointDef, PointRef};
 pub const PRVD_VERBS: &[&str] = &[
     "help", "list", "show", "check", "connections", "points", "catalogue", "share", "unshare", "install",
     "uninstall", "describe", "invoke", "status", "cancel", "logs", "secret",
+    // the lifecycle (provider-concept §2.1c)
+    "activate", "deactivate", "suspend", "resume", "probe", "admit", "audit",
 ];
 
 /// One finding of a check: an error fails it, a warning is reported.

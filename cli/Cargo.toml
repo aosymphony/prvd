@@ -17,6 +17,7 @@ path = "src/main.rs"
 prvd-manifest.workspace = true
 prvd-conn.workspace = true
 prvd-protocol.workspace = true
+prvd-lifecycle.workspace = true
 clap.workspace = true
 clap_mangen.workspace = true
 serde.workspace = true

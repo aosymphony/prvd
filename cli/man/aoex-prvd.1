@@ -69,5 +69,29 @@ The extension points the families host: id, contract, external adapter, what it 
 .TP
 aoex\-prvd\-catalogue(1)
 The fleet catalogue: every family\*(Aqs parts and points joined, as YAML (`\-\-fleet` required). `\-\-out` writes it; `\-\-check` compares it with `\-\-out` and fails when it is stale — regenerate it, never edit it
+.TP
+aoex\-prvd\-status(1)
+Each provider\*(Aqs state at this installation, per family
+.TP
+aoex\-prvd\-activate(1)
+Let a family use a provider (an external one starts inactive)
+.TP
+aoex\-prvd\-deactivate(1)
+Stop a family using a provider until it is activated again
+.TP
+aoex\-prvd\-suspend(1)
+Suspend a provider for a family: a run naming it is refused, a schedule naming it holds, until resumed (or \-\-until)
+.TP
+aoex\-prvd\-resume(1)
+Resume a suspended provider for a family
+.TP
+aoex\-prvd\-probe(1)
+Probe a family\*(Aqs providers: their tools on PATH, their connections
+.TP
+aoex\-prvd\-admit(1)
+May the family use the provider this word selects now? Exit 0 yes, 4 refused
+.TP
+aoex\-prvd\-audit(1)
+The lifecycle\*(Aqs transitions: when, who, family, provider, from → to, why
 .SH VERSION
 v1.0.0
