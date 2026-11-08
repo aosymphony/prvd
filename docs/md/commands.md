@@ -1,0 +1,63 @@
+---
+kind: reference
+topic: commands
+---
+
+# PRVD commands
+
+*Every command of AO Providers, the framework that joins the families' provider parts: the catalogue, the connections and secrets, and a provider's lifecycle at an installation. The concepts behind them are in [`prvd.md`](prvd.md).*
+
+Sources:
+
+- `cli/src/main.rs` and `cli/src/life.rs` — the clap tree of `aoex-prvd`;
+- `specs/run/cli/cli.yaml` — the generated surface spec;
+- `specs/run/wf/atomic/` — the generated cards.
+
+## The verbs
+
+| Command | Sub-command | Card group | Permission | What it does |
+|---|---|---|---|---|
+| `help [topic]` | | execute | — | providers explained; topics: forms, manifest, points, connections, secrets, protocol, scope, versions, classes |
+| `list` | | execute | — | one row per contribution: provider, class, point, name, load, state, version, family, scope; `--point`, `--state`, `--class` |
+| `show <provider>` | | execute | — | one provider joined from its parts: class, scope, connections, contributions, certification |
+| `check [<provider>]` | | execute | — | each part's rules and the joined rules; exit 1 on an error, `--strict` on a warning too |
+| `connections` | `list` (default) · `types` · `show T/N` · `check T/N` | execute | — | the connections of the installation; never prints a secret |
+| `secret` | `check <ref>` · `read <ref>` | execute | — | one reference `env:NAME` · `file:/path` · `vault:<conn>/<path>#<field>`: readable now, or its value into a pipe |
+| `points` | | execute | — | the extension points the families host; `--exits` the exit points of the families' activities |
+| `catalogue` | | execute | — | the fleet catalogue (`--fleet` required); `--events`, `--exits` the other two catalogues; `--out F`, `--check` |
+| `status [<provider>]` | | survey | read | each provider's state per family at this installation, the code's maturity, the last probe |
+| `activate <provider>` | | govern | provider-admin | lets a family use a provider (an external one starts inactive) |
+| `deactivate <provider>` | | govern | provider-admin | stops a family using it until activated again; `--reason` |
+| `suspend <provider>` | | govern | provider-admin | a run naming it is refused, a schedule naming it holds; `--reason`, `--until` |
+| `resume <provider>` | | govern | provider-operator | ends a suspension |
+| `probe [<provider>]` | | prove | provider-operator | the vendor tools on PATH, the connections and their secrets; exit 1 when one failed |
+| `admit <name>` | | survey | read | the host's question before it uses a provider: exit 0 yes, 4 refused |
+| `audit [<provider>]` | | survey | read | the lifecycle's transitions: when, who, family, provider, from → to, why |
+
+## Global flags
+
+| Flag | Meaning |
+|---|---|
+| `--output text\|json` (`AO_OUTPUT`) | a person or an agent; json when `AO_MODE=agent` |
+| `--fleet DIR` | read a checkout of the fleet instead of the installation |
+| `--home DIR` (`AO_HOME`) | the installation to read |
+| `--family F` (alias `--package`) | one family: its parts and the providers of the points it hosts; its own connections first |
+
+- `aoex prvd <family> <verb>` and `aoex <family> prvd <verb>` are one command: the dispatcher rewrites the second form.
+- The lifecycle verbs act on one family's use of a provider: they need `--family` (or a family word).
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | done |
+| 1 | failed: a check with errors, a probe that failed, a secret that cannot be read |
+| 2 | usage |
+| 3 | no such provider, family or connection |
+| 4 | `admit`: refused |
+
+## The cards
+
+- `specs/run/wf/atomic/` — 20 generated atomic cards, one per compiled sub-command; PRVD has no `specs/run/wf/base/`.
+- They are written by `ao-ao/scripts/build/gen-atomic-cards.py` from `specs/run/cli/cli.yaml`; never edited by hand.
+- PRVD has no `policy` verb ([`policies.md`](policies.md)).
