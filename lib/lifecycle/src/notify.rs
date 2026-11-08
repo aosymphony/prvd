@@ -72,8 +72,12 @@ pub fn send(line: &AuditLine) -> Option<String> {
     if cfg!(test) && std::env::var_os("AO_NOTIFY_BIN").is_none() {
         return None;
     }
-    let bin = notifier()?;
-    match Command::new(bin).args(&a).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped()).output() {
+    call(&notifier()?, &a)
+}
+
+/// One call of the notifier with the arguments of a transition.
+fn call(bin: &std::path::Path, a: &[String]) -> Option<String> {
+    match Command::new(bin).args(a).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped()).output() {
         Ok(o) if o.status.success() => None,
         Ok(o) => Some(format!("notify {}: not sent — {}", a[3], String::from_utf8_lossy(&o.stderr).trim())),
         // no notifier on this host: nobody to tell
@@ -112,9 +116,9 @@ mod tests {
         std::fs::write(&bin, format!("#!/bin/sh\necho \"$@\" > {}\n", log.display())).unwrap();
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
-        std::env::set_var("AO_NOTIFY_BIN", &bin);
-        assert_eq!(send(&line("deactivate", "active", "deactivated")), None);
-        std::env::remove_var("AO_NOTIFY_BIN");
+        // not through AO_NOTIFY_BIN: the variable is process-wide, and the
+        // transitions of tests running beside this one would call it too
+        assert_eq!(call(&bin, &args(&line("deactivate", "active", "deactivated")).unwrap()), None);
         let argv = std::fs::read_to_string(&log).unwrap();
         assert!(argv.contains("send --json --event prvd.provider.deactivated --severity warning"), "{argv}");
     }

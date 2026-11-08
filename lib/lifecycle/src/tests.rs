@@ -82,7 +82,10 @@ fn every_emitted_message_id_is_catalogued() {
     let msgs = cat["messages"].as_mapping().unwrap();
     let has = |id: &str| {
         let n: u64 = id[4..8].parse().unwrap();
-        msgs.get(serde_yaml::Value::from(n)).is_some_and(|m| m["severity"].as_str() == Some(&id[8..9]))
+        // `0002:` is read as the string "0002", `3100:` as a number
+        msgs.get(serde_yaml::Value::from(n))
+            .or_else(|| msgs.get(serde_yaml::Value::from(&id[4..8])))
+            .is_some_and(|m| m["severity"].as_str() == Some(&id[8..9]))
     };
     for src in [include_str!("lib.rs"), include_str!("../../protocol/src/server.rs")] {
         for (i, _) in src.match_indices("\"PRVD") {
