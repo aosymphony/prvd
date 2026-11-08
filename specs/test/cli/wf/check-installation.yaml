@@ -1,0 +1,46 @@
+# AO workflow — scenario: check-installation
+#
+# CHECKING THE PROVIDER PARTS of a scratch installation (AO_HOME and
+# AO_DATA under the case's own directory — never the operator's): one
+# family hosts an extension point, one provider part fills it; `check`
+# passes, `list` and `points` show them; a part naming a point no family
+# hosts fails the check and is named.
+name: check-installation
+description: |-
+  Scenario: a scratch installation with one point and one provider — check passes, list and points show them, a part filling an unknown point fails the check by name.
+runner: shell
+variables:
+  WORK: ''   # the scratch for captures. Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+tier: single
+tasks:
+- name: a-scratch-installation
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    mkdir -p "${WORK}" "${AO_DATA}" "${AO_HOME}/wfen/specs/providers";
+    printf '%s\n' 'family: wfen' 'points:' '  - {id: wfen.runner, contract: 1, what: runs one step, external: false}'
+    > "${AO_HOME}/wfen/specs/extension-points.yaml";
+    printf '%s\n' 'provider: slurm' 'title: Slurm' 'vendor: SchedMD' 'what: HPC' 'class: workload' 'version: 1.0.0' 'state: live' 'licence: Proprietary' 'contributes:' '  - {point: wfen.runner, name: slurm, load: builtin, crate: wfen-lib-runner-slurm}'
+    > "${AO_HOME}/wfen/specs/providers/slurm.yaml"
+- name: check-list-points
+  depends_on: [a-scratch-installation]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    aoex prvd check > "${WORK}/check.txt";
+    grep -q '0 error(s)' "${WORK}/check.txt";
+    aoex prvd list > "${WORK}/list.txt";
+    grep -q 'slurm' "${WORK}/list.txt";
+    aoex prvd points > "${WORK}/points.txt";
+    grep -q 'wfen.runner' "${WORK}/points.txt"
+- name: an-unknown-point-fails-the-check
+  depends_on: [check-list-points]
+  command: >-
+    unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    printf '%s\n' 'provider: bogus' 'title: Bogus' 'vendor: none' 'what: nothing' 'class: workload' 'version: 1.0.0' 'state: live' 'licence: Proprietary' 'contributes:' '  - {point: wfen.nowhere, name: bogus, load: builtin, crate: none}'
+    > "${AO_HOME}/wfen/specs/providers/bogus.yaml";
+    rc=0; aoex prvd check > "${WORK}/bad.txt" 2>&1 || rc=$?;
+    test "$rc" -ne 0 && grep -q 'wfen.nowhere' "${WORK}/bad.txt"

@@ -1,0 +1,58 @@
+# AO workflow — scenario: lifecycle-suspend-resume
+#
+# THE PROVIDER LIFECYCLE in a scratch installation (AO_HOME and AO_DATA
+# under the case's own directory): a provider is active for its family;
+# `suspend` (a reason is required) makes `admit` refuse it (exit 4) with the
+# reason; another family's use is its own; `resume` admits it again; every
+# transition is in `audit` and the decision lives under
+# $AO_DATA/state/prvd.
+name: lifecycle-suspend-resume
+description: |-
+  Scenario: active, a suspension without a reason refused, suspended (admit refuses, exit 4), another family unaffected, resumed (admitted), the audit of both transitions.
+runner: shell
+variables:
+  WORK: ''   # the scratch for captures. Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+tier: single
+tasks:
+- name: an-active-provider
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    mkdir -p "${WORK}" "${AO_DATA}" "${AO_HOME}/wfen/specs/providers";
+    printf '%s\n' 'family: wfen' 'points:' '  - {id: wfen.runner, contract: 1, what: runs one step, external: false}'
+    > "${AO_HOME}/wfen/specs/extension-points.yaml";
+    printf '%s\n' 'provider: slurm' 'title: Slurm' 'vendor: SchedMD' 'what: HPC' 'class: workload' 'version: 1.0.0' 'state: live' 'licence: Proprietary' 'contributes:' '  - {point: wfen.runner, name: slurm, load: builtin, crate: wfen-lib-runner-slurm}'
+    > "${AO_HOME}/wfen/specs/providers/slurm.yaml";
+    aoex prvd wfen status > "${WORK}/status0.txt";
+    grep -q 'slurm .* active' "${WORK}/status0.txt";
+    aoex prvd wfen admit slurm
+- name: a-suspension-needs-a-reason
+  depends_on: [an-active-provider]
+  command: >-
+    unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    rc=0; aoex prvd wfen suspend slurm 2> "${WORK}/noreason.err" || rc=$?;
+    test "$rc" -ne 0 && grep -q 'reason' "${WORK}/noreason.err"
+- name: suspended-admit-refuses
+  depends_on: [a-suspension-needs-a-reason]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    aoex prvd wfen suspend slurm --reason 'cluster maintenance' > "${WORK}/suspend.txt";
+    grep -q 'active → suspended' "${WORK}/suspend.txt";
+    rc=0; aoex prvd wfen admit slurm 2> "${WORK}/admit.err" || rc=$?;
+    test "$rc" = 4;
+    grep -q 'slurm is suspended in wfen: cluster maintenance' "${WORK}/admit.err";
+    aoex prvd snap admit slurm;
+    test -f "${AO_DATA}/state/prvd/lifecycle.json"
+- name: resumed-admitted-and-audited
+  depends_on: [suspended-admit-refuses]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    aoex prvd wfen resume slurm | grep -q 'suspended → active';
+    aoex prvd wfen admit slurm;
+    aoex prvd audit slurm > "${WORK}/audit.txt";
+    grep -q 'suspend .* active → suspended — cluster maintenance' "${WORK}/audit.txt";
+    grep -q 'resume .* suspended → active' "${WORK}/audit.txt"
