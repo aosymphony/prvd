@@ -36,6 +36,23 @@ pub const NOT_ACTIVITIES: &[&str] = &[
     "help", "policy", "command", "run", "exits", "serve", "gen-man", "gen-specs-cli", "completion", "completions", "version",
 ];
 
+/// The router's words a family may ALSO have as a command of its own: a
+/// family whose surface declares one (migr's `run`, a migration phase) has
+/// it as an activity. The router's `run` is never in a surface spec, so a
+/// spec that has the word declares it.
+pub const OWN_WHEN_DECLARED: &[&str] = &["run"];
+
+/// The engines, whose `run` is the engine running a workflow or a job: its
+/// moments are the engine's own run events (`ao.wfen.run.failed`), never
+/// exit points (D20) — their `run` stays no activity.
+pub const ENGINES: &[&str] = &["wfen", "wlen"];
+
+/// Is the top-level `word` no activity of `family`? `declared`: the
+/// family's own surface (its spec, its parser) has the word.
+pub fn not_activity(family: &str, word: &str, declared: bool) -> bool {
+    NOT_ACTIVITIES.contains(&word) && !(declared && OWN_WHEN_DECLARED.contains(&word) && !ENGINES.contains(&family))
+}
+
 /// The fields every point's context carries besides the activity's own
 /// parameters (user-exits §4.6): never a parameter name of their own.
 pub const RUN_FIELDS: &[&str] = &["outcome", "code", "policy", "command", "card", "run-id", "account"];
@@ -291,11 +308,14 @@ impl FamilyExits {
 pub fn activities_of_spec(yaml: &str) -> Result<Vec<Vec<String>>, String> {
     let v: serde_yaml::Value = serde_yaml::from_str(yaml).map_err(|e| format!("not a surface spec: {e}"))?;
     let mut out = Vec::new();
-    fn walk(node: Option<&serde_yaml::Value>, path: &[String], out: &mut Vec<Vec<String>>) {
+    let family = v.get("family").and_then(|f| f.as_str()).unwrap_or("").to_string();
+    fn walk(family: &str, node: Option<&serde_yaml::Value>, path: &[String], out: &mut Vec<Vec<String>>) {
         let Some(m) = node.and_then(|n| n.as_mapping()) else { return };
         for (k, v) in m {
             let Some(k) = k.as_str() else { continue };
-            if path.is_empty() && NOT_ACTIVITIES.contains(&k) {
+            // a word in the spec is the family's own: the router's `run`
+            // is never written there
+            if path.is_empty() && not_activity(family, k, true) {
                 continue;
             }
             if v.get("hidden").and_then(|h| h.as_bool()) == Some(true) || v.get("hide").and_then(|h| h.as_bool()) == Some(true) {
@@ -304,10 +324,10 @@ pub fn activities_of_spec(yaml: &str) -> Result<Vec<Vec<String>>, String> {
             let mut p = path.to_vec();
             p.push(k.to_string());
             out.push(p.clone());
-            walk(v.get("commands"), &p, out);
+            walk(family, v.get("commands"), &p, out);
         }
     }
-    walk(v.get("commands"), &[], &mut out);
+    walk(&family, v.get("commands"), &[], &mut out);
     out.sort();
     Ok(out)
 }
@@ -410,6 +430,18 @@ mod tests {
     fn activities_leave_out_the_routers_words_and_hidden_commands() {
         let a: Vec<String> = prot().activities.iter().map(|a| a.join(" ")).collect();
         assert_eq!(a, ["backup", "restore", "restore fs", "restore plan"]);
+    }
+
+    /// A family's own `run` (migr's migration phase) is an activity: the
+    /// router's `run` is never in a spec; the other router words stay out.
+    #[test]
+    fn a_run_the_family_declares_is_an_activity() {
+        let spec = "family: migr\ncommands:\n  run: {}\n  policy: {}\n  exits: {}\n  plan:\n    commands:\n      create: {}\n";
+        let a: Vec<String> = activities_of_spec(spec).unwrap().iter().map(|a| a.join(" ")).collect();
+        assert_eq!(a, ["plan", "plan create", "run"]);
+        assert!(not_activity("migr", "run", false) && !not_activity("migr", "run", true));
+        assert!(not_activity("wfen", "run", true), "an engine's run is its run events (D20)");
+        assert!(not_activity("migr", "policy", true) && !not_activity("migr", "backup", false));
     }
 
     #[test]
