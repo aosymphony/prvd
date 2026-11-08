@@ -14,7 +14,10 @@ variables:
   CLASS: ''  # Only providers of this class — the primary one or one it is also of: workflow | workload | database | identity | ai … (`aoex prvd help classes` lists them)
   POINT: ''  # Only this point (`wfen.runner`), or a family's points (`snap.*`)
   STATE: ''  # Only contributions in this state: live | partial | planned | stub
+  TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
+  MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
 - name: list
   command: >-
     aoex prvd list --class "${CLASS}" --point "${POINT}" --state "${STATE}"
+  constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

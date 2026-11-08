@@ -17,7 +17,10 @@ variables:
   REASON: ''  # Why — required
   UNTIL: ''  # When it ends by itself: 30m, 2h, 3d, 1w, epoch seconds or 2026-11-07T06:00:00Z
   PROVIDER: ''  # the positional <provider>
+  TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
+  MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
 - name: suspend
   command: >-
-    aoex prvd suspend --reason "${REASON}" --until "${UNTIL}" "${PROVIDER}"
+    aoex prvd suspend "${PROVIDER}" --reason "${REASON}" --until "${UNTIL}"
+  constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

@@ -13,7 +13,10 @@ variables:
   WORKLOAD: 'wlen'  # wlen | slurm — the workload engine that places its work
   STRICT: 'false'  # A warning fails the check too — true | false
   PROVIDER: ''  # Only this provider's findings
+  TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
+  MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
 - name: check
   command: >-
-    aoex prvd check --strict "${STRICT}" "${PROVIDER}"
+    aoex prvd check "${PROVIDER}" --strict "${STRICT}"
+  constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}
