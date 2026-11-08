@@ -255,34 +255,6 @@ families:
     - translate
     files: []
     points: []
-  dvop:
-    activities:
-    - families
-    - families available
-    - families closure
-    - families installed
-    - gate
-    - gate findings
-    - gate history
-    - gate list
-    - gate run
-    - gate show
-    - gate verdict
-    - gate waiver
-    - gate waiver add
-    - gate waiver list
-    - gate waiver remove
-    - install
-    - install admit
-    - install bootstrap-set
-    - install on-demand
-    - licence
-    - licence install
-    - licence keys
-    - licence show
-    - licence verify
-    files: []
-    points: []
   eamp:
     activities:
     - mapping
@@ -1138,6 +1110,34 @@ families:
     - variant list
     - variant selscreen
     - variant values
+    files: []
+    points: []
+  sdlc:
+    activities:
+    - families
+    - families available
+    - families closure
+    - families installed
+    - gate
+    - gate findings
+    - gate history
+    - gate list
+    - gate run
+    - gate show
+    - gate verdict
+    - gate waiver
+    - gate waiver add
+    - gate waiver list
+    - gate waiver remove
+    - install
+    - install admit
+    - install bootstrap-set
+    - install on-demand
+    - licence
+    - licence install
+    - licence keys
+    - licence show
+    - licence verify
     files: []
     points: []
   sens:

@@ -162,83 +162,6 @@ types:
     shared: true
     source: the Alertmanager's external URL
     subject: the alert name
-  ao.dvop.gate-run.blocked:
-    data:
-      properties:
-        by:
-          type: string
-        gates:
-          comma-separated: null
-          description: the blocking gates
-          type: string
-        run:
-          type: string
-      required:
-      - run
-      - gates
-      type: object
-    description: a gate run ended with blocking gates (the notifier's dvop.gate-run.blocked)
-    example:
-      aoestate: prod
-      aonode: rh9-20
-      aorun: 20261108-0300-gates
-      data:
-        by: bs29
-        gates: check-doc-components,check-oss-visibility
-        run: 20261108-0300-gates
-      datacontenttype: application/json
-      id: rh9-20-dvop-3
-      source: /ao/prod/rh9-20/dvop/gates
-      specversion: '1.0'
-      subject: 20261108-0300-gates
-      time: 2026-11-08T03:40:00+01:00
-      type: ao.dvop.gate-run.blocked
-    extensions:
-    - aoestate
-    - aonode
-    - aorun
-    family: dvop
-    file: ao-dvop/specs/events/gate.yaml
-    source: /ao/{estate}/{host}/dvop/gates
-    subject: the gate run id
-  ao.dvop.verdict.changed:
-    data:
-      properties:
-        purpose:
-          type: string
-        run:
-          type: string
-        verdict:
-          enum:
-          - PASS
-          - FAIL
-          type: string
-      required:
-      - purpose
-      - verdict
-      type: object
-    description: the release verdict for a purpose turned — PASS to FAIL (error) or FAIL to PASS (info, resolves it)
-    example:
-      aoestate: prod
-      aonode: rh9-20
-      data:
-        purpose: release
-        run: 20261108-0300-gates
-        verdict: FAIL
-      datacontenttype: application/json
-      id: rh9-20-dvop-4
-      source: /ao/prod/rh9-20/dvop/gates
-      specversion: '1.0'
-      subject: release
-      time: 2026-11-08T03:45:00+01:00
-      type: ao.dvop.verdict.changed
-    extensions:
-    - aoestate
-    - aonode
-    family: dvop
-    file: ao-dvop/specs/events/gate.yaml
-    source: /ao/{estate}/{host}/dvop/gates
-    subject: the purpose (release)
   ao.file.closed:
     data:
       properties:
@@ -523,6 +446,369 @@ types:
     shared: true
     source: s3://{endpoint}/{bucket}
     subject: the object key
+  ao.prot.access.refused:
+    data:
+      properties:
+        card:
+          type: string
+        command:
+          type: string
+        reason:
+          type: string
+        run:
+          type: string
+        user:
+          type: string
+      required:
+      - command
+      type: object
+    description: a prot command was refused for its caller's rights (the notifier's prot.access.refused)
+    example:
+      aoestate: prod
+      aofamily: prot
+      aonode: rh9-20
+      data:
+        command: …
+        reason: …
+        user: …
+      datacontenttype: application/json
+      id: rh9-20-prot-1
+      source: /ao/prod/rh9-20/prot
+      specversion: '1.0'
+      subject: /srv/chains/home
+      time: 2026-11-02T08:00:00+01:00
+      type: ao.prot.access.refused
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    - aorun
+    family: prot
+    file: ao-prot/specs/events/prot.yaml
+    source: /ao/{estate}/{host}/prot
+    subject: the chain, vault or runbook it is about
+  ao.prot.drill.rto-missed:
+    data:
+      properties:
+        card:
+          type: string
+        chain:
+          type: string
+        package:
+          type: string
+        run:
+          type: string
+      required:
+      - chain
+      type: object
+    description: a restore drill took longer than its RTO (the notifier's prot.drill.rto-missed)
+    example:
+      aoestate: prod
+      aofamily: prot
+      aonode: rh9-20
+      data:
+        chain: …
+        package: …
+      datacontenttype: application/json
+      id: rh9-20-prot-1
+      source: /ao/prod/rh9-20/prot
+      specversion: '1.0'
+      subject: /srv/chains/home
+      time: 2026-11-02T08:00:00+01:00
+      type: ao.prot.drill.rto-missed
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    - aorun
+    family: prot
+    file: ao-prot/specs/events/prot.yaml
+    source: /ao/{estate}/{host}/prot
+    subject: the chain, vault or runbook it is about
+  ao.prot.governance.violation:
+    data:
+      properties:
+        asset:
+          type: string
+        card:
+          type: string
+        key:
+          type: string
+        rule:
+          type: string
+        run:
+          type: string
+      required:
+      - rule
+      type: object
+    description: a governance check found a violation (one per rule and asset; key folds repeats) (the notifier's prot.governance.violation)
+    example:
+      aoestate: prod
+      aofamily: prot
+      aonode: rh9-20
+      data:
+        asset: …
+        key: …
+        rule: …
+      datacontenttype: application/json
+      id: rh9-20-prot-1
+      source: /ao/prod/rh9-20/prot
+      specversion: '1.0'
+      subject: /srv/chains/home
+      time: 2026-11-02T08:00:00+01:00
+      type: ao.prot.governance.violation
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    - aorun
+    family: prot
+    file: ao-prot/specs/events/prot.yaml
+    source: /ao/{estate}/{host}/prot
+    subject: the chain, vault or runbook it is about
+  ao.prot.legal-hold.placed:
+    data:
+      properties:
+        card:
+          type: string
+        case:
+          type: string
+        chain:
+          type: string
+        hold:
+          type: string
+        run:
+          type: string
+      required:
+      - case
+      type: object
+    description: a legal hold was placed on a chain's packages (the notifier's prot.legal-hold.placed)
+    example:
+      aoestate: prod
+      aofamily: prot
+      aonode: rh9-20
+      data:
+        case: …
+        chain: …
+        hold: …
+      datacontenttype: application/json
+      id: rh9-20-prot-1
+      source: /ao/prod/rh9-20/prot
+      specversion: '1.0'
+      subject: /srv/chains/home
+      time: 2026-11-02T08:00:00+01:00
+      type: ao.prot.legal-hold.placed
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    - aorun
+    family: prot
+    file: ao-prot/specs/events/prot.yaml
+    source: /ao/{estate}/{host}/prot
+    subject: the chain, vault or runbook it is about
+  ao.prot.legal-hold.released:
+    data:
+      properties:
+        card:
+          type: string
+        case:
+          type: string
+        chain:
+          type: string
+        hold:
+          type: string
+        run:
+          type: string
+      required:
+      - case
+      type: object
+    description: a legal hold was released (the notifier's prot.legal-hold.released)
+    example:
+      aoestate: prod
+      aofamily: prot
+      aonode: rh9-20
+      data:
+        case: …
+        chain: …
+        hold: …
+      datacontenttype: application/json
+      id: rh9-20-prot-1
+      source: /ao/prod/rh9-20/prot
+      specversion: '1.0'
+      subject: /srv/chains/home
+      time: 2026-11-02T08:00:00+01:00
+      type: ao.prot.legal-hold.released
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    - aorun
+    family: prot
+    file: ao-prot/specs/events/prot.yaml
+    source: /ao/{estate}/{host}/prot
+    subject: the chain, vault or runbook it is about
+  ao.prot.restore.refused:
+    data:
+      properties:
+        card:
+          type: string
+        command:
+          type: string
+        reason:
+          type: string
+        run:
+          type: string
+        user:
+          type: string
+      required:
+      - reason
+      type: object
+    description: a restore was refused before it wrote anything (four eyes, a legal hold, a scan, rights) (the notifier's prot.restore.refused)
+    example:
+      aoestate: prod
+      aofamily: prot
+      aonode: rh9-20
+      data:
+        command: …
+        reason: …
+        user: …
+      datacontenttype: application/json
+      id: rh9-20-prot-1
+      source: /ao/prod/rh9-20/prot
+      specversion: '1.0'
+      subject: /srv/chains/home
+      time: 2026-11-02T08:00:00+01:00
+      type: ao.prot.restore.refused
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    - aorun
+    family: prot
+    file: ao-prot/specs/events/prot.yaml
+    source: /ao/{estate}/{host}/prot
+    subject: the chain, vault or runbook it is about
+  ao.prot.runbook.rto-missed:
+    data:
+      properties:
+        card:
+          type: string
+        run:
+          type: string
+        runbook:
+          type: string
+        verdict:
+          type: string
+      required:
+      - runbook
+      type: object
+    description: a runbook took longer than its RTO (the notifier's prot.runbook.rto-missed)
+    example:
+      aoestate: prod
+      aofamily: prot
+      aonode: rh9-20
+      data:
+        runbook: …
+        verdict: …
+      datacontenttype: application/json
+      id: rh9-20-prot-1
+      source: /ao/prod/rh9-20/prot
+      specversion: '1.0'
+      subject: /srv/chains/home
+      time: 2026-11-02T08:00:00+01:00
+      type: ao.prot.runbook.rto-missed
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    - aorun
+    family: prot
+    file: ao-prot/specs/events/prot.yaml
+    source: /ao/{estate}/{host}/prot
+    subject: the chain, vault or runbook it is about
+  ao.prot.scan.alert:
+    data:
+      properties:
+        card:
+          type: string
+        chain:
+          type: string
+        package:
+          type: string
+        run:
+          type: string
+        verdict:
+          type: string
+      required:
+      - chain
+      type: object
+    description: a scanned package looks like an attack (the anomaly verdict alert) (the notifier's prot.scan.alert)
+    example:
+      aoestate: prod
+      aofamily: prot
+      aonode: rh9-20
+      data:
+        chain: …
+        package: …
+        verdict: …
+      datacontenttype: application/json
+      id: rh9-20-prot-1
+      source: /ao/prod/rh9-20/prot
+      specversion: '1.0'
+      subject: /srv/chains/home
+      time: 2026-11-02T08:00:00+01:00
+      type: ao.prot.scan.alert
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    - aorun
+    family: prot
+    file: ao-prot/specs/events/prot.yaml
+    source: /ao/{estate}/{host}/prot
+    subject: the chain, vault or runbook it is about
+  ao.prot.scan.suspicious:
+    data:
+      properties:
+        card:
+          type: string
+        chain:
+          type: string
+        package:
+          type: string
+        run:
+          type: string
+        verdict:
+          type: string
+      required:
+      - chain
+      type: object
+    description: a scanned package looks suspicious (the notifier's prot.scan.suspicious)
+    example:
+      aoestate: prod
+      aofamily: prot
+      aonode: rh9-20
+      data:
+        chain: …
+        package: …
+        verdict: …
+      datacontenttype: application/json
+      id: rh9-20-prot-1
+      source: /ao/prod/rh9-20/prot
+      specversion: '1.0'
+      subject: /srv/chains/home
+      time: 2026-11-02T08:00:00+01:00
+      type: ao.prot.scan.suspicious
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    - aorun
+    family: prot
+    file: ao-prot/specs/events/prot.yaml
+    source: /ao/{estate}/{host}/prot
+    subject: the chain, vault or runbook it is about
   ao.prvd.provider.activated:
     data:
       properties:
@@ -764,6 +1050,83 @@ types:
     file: ao-prvd/specs/events/provider.yaml
     source: /ao/{estate}/{host}/prvd/lifecycle
     subject: the provider id
+  ao.sdlc.gate-run.blocked:
+    data:
+      properties:
+        by:
+          type: string
+        gates:
+          comma-separated: null
+          description: the blocking gates
+          type: string
+        run:
+          type: string
+      required:
+      - run
+      - gates
+      type: object
+    description: a gate run ended with blocking gates (the notifier's sdlc.gate-run.blocked)
+    example:
+      aoestate: prod
+      aonode: rh9-20
+      aorun: 20261108-0300-gates
+      data:
+        by: bs29
+        gates: check-doc-components,check-oss-visibility
+        run: 20261108-0300-gates
+      datacontenttype: application/json
+      id: rh9-20-sdlc-3
+      source: /ao/prod/rh9-20/sdlc/gates
+      specversion: '1.0'
+      subject: 20261108-0300-gates
+      time: 2026-11-08T03:40:00+01:00
+      type: ao.sdlc.gate-run.blocked
+    extensions:
+    - aoestate
+    - aonode
+    - aorun
+    family: sdlc
+    file: ao-sdlc/specs/events/gate.yaml
+    source: /ao/{estate}/{host}/sdlc/gates
+    subject: the gate run id
+  ao.sdlc.verdict.changed:
+    data:
+      properties:
+        purpose:
+          type: string
+        run:
+          type: string
+        verdict:
+          enum:
+          - PASS
+          - FAIL
+          type: string
+      required:
+      - purpose
+      - verdict
+      type: object
+    description: the release verdict for a purpose turned — PASS to FAIL (error) or FAIL to PASS (info, resolves it)
+    example:
+      aoestate: prod
+      aonode: rh9-20
+      data:
+        purpose: release
+        run: 20261108-0300-gates
+        verdict: FAIL
+      datacontenttype: application/json
+      id: rh9-20-sdlc-4
+      source: /ao/prod/rh9-20/sdlc/gates
+      specversion: '1.0'
+      subject: release
+      time: 2026-11-08T03:45:00+01:00
+      type: ao.sdlc.verdict.changed
+    extensions:
+    - aoestate
+    - aonode
+    family: sdlc
+    file: ao-sdlc/specs/events/gate.yaml
+    source: /ao/{estate}/{host}/sdlc/gates
+    subject: the purpose (release)
   ao.webhook.received:
     data:
       properties:
