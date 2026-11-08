@@ -26,6 +26,8 @@
 //! (one line per transition: when, who, family, provider, from, to, why).
 //! No file: every built-in provider is active — nothing to read.
 
+pub mod notify;
+
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -255,6 +257,9 @@ pub fn apply(data: &Path, verb: Verb, c: &Change) -> Result<AuditLine, String> {
     st.save(data)?;
     let line = AuditLine { at: c.now, by: c.by.into(), family: c.family.into(), provider: c.provider.into(), verb: verb.as_str().into(), from, to: to.as_str().into(), reason: c.reason.into(), until: c.until };
     audit(data, &line)?;
+    if let Some(warn) = notify::send(&line) {
+        eprintln!("{warn}");
+    }
     Ok(line)
 }
 
@@ -278,7 +283,11 @@ pub fn record_probe(data: &Path, family: &str, provider: &str, names: Vec<String
             (Some(_), true) => ("probe failed", "ready"),
             (Some(_), false) => ("ready", "probe failed"),
         };
-        audit(data, &AuditLine { at, by: by.into(), family: family.into(), provider: provider.into(), verb: "probe".into(), from: from.into(), to: to.into(), reason: String::new(), until: None })?;
+        let line = AuditLine { at, by: by.into(), family: family.into(), provider: provider.into(), verb: "probe".into(), from: from.into(), to: to.into(), reason: String::new(), until: None };
+        audit(data, &line)?;
+        if let Some(warn) = notify::send(&line) {
+            eprintln!("{warn}");
+        }
     }
     Ok(())
 }
@@ -311,6 +320,19 @@ pub struct Refusal {
     pub reason: String,
     pub until: Option<i64>,
     pub by: String,
+}
+
+impl Refusal {
+    /// The refusal's id in prvd's message catalogue
+    /// (`specs/msgs/messages.yaml`): `PRVD3100E` suspended, `PRVD3101E`
+    /// deactivated.
+    pub fn id(&self) -> &'static str {
+        if self.state == "deactivated" {
+            "PRVD3101E"
+        } else {
+            "PRVD3100E"
+        }
+    }
 }
 
 impl std::fmt::Display for Refusal {

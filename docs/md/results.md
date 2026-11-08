@@ -5,7 +5,7 @@ topic: results
 
 # PRVD results
 
-*What AO Providers' commands leave behind, in the three classes of results: outputs, statuses and events. PRVD declares no results of its own: it has no `specs/run/results.yaml`, its cards carry no `results:`, and it has no message catalogue (`specs/msgs/`).*
+*What AO Providers' commands leave behind, in the three classes of results: outputs, statuses and events. PRVD declares no results of its own: it has no `specs/run/results.yaml` and its cards carry no `results:`. Its message catalogue is `specs/msgs/messages.yaml`: PRVD0002E and PRVD0003E (the provider protocol), PRVD3100E and PRVD3101E (an admission refused: suspended, deactivated).*
 
 ## Outputs
 
@@ -30,4 +30,5 @@ topic: results
 ## Events
 
 - `$AO_DATA/state/prvd/audit.jsonl` — one line per lifecycle transition: when, who, family, provider, from, to, why; a probe that turns ready ↔ probe failed is a transition too (`aoex prvd audit`).
-- The refusals a lifecycle decision causes are the hosts' messages: WFEN4014E (a run refused), WFEN4015W (a schedule held), PROT3100E.
+- Every transition is also a notice to the shared notifier (ntfr; `AO_NOTIFY_BIN`, else `$AO_HOME/bin/aoex-ntfr`), routed by `$AO_HOME/config/prvd/notify.toml`: `prvd.provider.suspended` (warning), `.resumed` (info, resolves the suspension), `.deactivated` (warning), `.activated` (info), `.degraded` (error: a probe failed), `.ready` (info, resolves it). The fields: `provider`, `family`, `by`, `from`, `to`. `AO_PRVD_NOTIFY=off` switches them off. Their CloudEvents types `ao.prvd.provider.*` are declared in `specs/events/provider.yaml`.
+- The refusals a lifecycle decision causes are the hosts' messages: WFEN4014E (a run refused), WFEN4015W (a schedule held), PROT3100E; each keeps prvd's sentence. `aoex prvd admit` answers with prvd's own id (PRVD3100E suspended, PRVD3101E deactivated; exit 4).

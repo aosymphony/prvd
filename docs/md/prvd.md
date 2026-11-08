@@ -148,7 +148,7 @@ family's legacy key), else `AO_CONNECTION_<TYPE>`, else `default`.
 |---|---|
 | `password_file: /appl/ao/secrets/sap/PRD.password` | mode 0600 or stricter; a looser file is refused (`chmod 600`) |
 | `password_env: AO_SAP_PRD_PASSWORD` | the engine's or service's environment, never a card step's |
-| `password_ref: keyfile:/path` · `vault-kv:addr=…;path=…;field=…` | a secret store; `keyfile:` resolves now, `vault-kv:` is planned (the one-word `vault:` reference below reads KV v2 now) |
+| `password_ref: keyfile:/path` · `vault-kv:addr=…;path=…;field=…` | a secret store: `keyfile:` a 0600 file; `vault-kv:` one field of a KV v2 secret at `addr` (optional `mount=` — default `secret` —, `namespace=`, the token by `token_env=` — default `VAULT_TOKEN` — or `token_file=`), the same read as the `vault:` reference below; `vault-transit:` has no resolver |
 | `password: …` | **refused**, naming the field |
 
 - A key that looks like a secret (`password`, `token`, `api_key`, `client_secret`, `*_password` …) is refused inline even when the type does not list it.

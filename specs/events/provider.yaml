@@ -1,0 +1,156 @@
+# THE EVENT TYPES prvd PUBLISHES (scheduling design §3.5): a provider's
+# lifecycle transitions for a family. prvd hands each to the shared
+# notifier as `prvd.provider.<verb>` (lib/lifecycle notify.rs); the notifier
+# routes it by $AO_HOME/config/prvd/notify.toml. Joined into the fleet
+# catalogue specs/catalogs/events.yaml by `aoex prvd catalogue --events
+# --fleet <dir>`.
+family: prvd
+types:
+- type: ao.prvd.provider.suspended
+  description: a provider was suspended for a family — its runs are refused, its schedules hold (the notifier's prvd.provider.suspended)
+  source: /ao/{estate}/{host}/prvd/lifecycle
+  subject: the provider id
+  extensions: [aoestate, aofamily, aonode]
+  data:
+    type: object
+    properties:
+      provider: {type: string}
+      family: {type: string}
+      by: {type: string}
+      from: {type: string}
+      to: {type: string}
+      reason: {type: string}
+    required: [provider, family, by, to]
+  example:
+    specversion: '1.0'
+    id: rh9-20-prvd-7
+    source: /ao/prod/rh9-20/prvd/lifecycle
+    type: ao.prvd.provider.suspended
+    subject: vmware-vsphere
+    time: '2026-11-08T06:00:00+01:00'
+    datacontenttype: application/json
+    aoestate: prod
+    aofamily: prot
+    aonode: rh9-20
+    data: {provider: vmware-vsphere, family: prot, by: bs29, from: active, to: suspended, reason: vCenter upgrade}
+- type: ao.prvd.provider.resumed
+  description: a suspended provider was resumed for a family (resolves the suspension)
+  source: /ao/{estate}/{host}/prvd/lifecycle
+  subject: the provider id
+  extensions: [aoestate, aofamily, aonode]
+  data:
+    type: object
+    properties:
+      provider: {type: string}
+      family: {type: string}
+      by: {type: string}
+    required: [provider, family, by]
+  example:
+    specversion: '1.0'
+    id: rh9-20-prvd-8
+    source: /ao/prod/rh9-20/prvd/lifecycle
+    type: ao.prvd.provider.resumed
+    subject: vmware-vsphere
+    time: '2026-11-08T09:00:00+01:00'
+    datacontenttype: application/json
+    aoestate: prod
+    aofamily: prot
+    aonode: rh9-20
+    data: {provider: vmware-vsphere, family: prot, by: bs29}
+- type: ao.prvd.provider.deactivated
+  description: a provider was deactivated for a family until activated again
+  source: /ao/{estate}/{host}/prvd/lifecycle
+  subject: the provider id
+  extensions: [aoestate, aofamily, aonode]
+  data:
+    type: object
+    properties:
+      provider: {type: string}
+      family: {type: string}
+      by: {type: string}
+      reason: {type: string}
+    required: [provider, family, by]
+  example:
+    specversion: '1.0'
+    id: rh9-20-prvd-9
+    source: /ao/prod/rh9-20/prvd/lifecycle
+    type: ao.prvd.provider.deactivated
+    subject: podman
+    time: '2026-11-08T10:00:00+01:00'
+    datacontenttype: application/json
+    aoestate: prod
+    aofamily: wlen
+    aonode: rh9-20
+    data: {provider: podman, family: wlen, by: bs29, reason: retired}
+- type: ao.prvd.provider.activated
+  description: a provider was activated for a family
+  source: /ao/{estate}/{host}/prvd/lifecycle
+  subject: the provider id
+  extensions: [aoestate, aofamily, aonode]
+  data:
+    type: object
+    properties:
+      provider: {type: string}
+      family: {type: string}
+      by: {type: string}
+    required: [provider, family, by]
+  example:
+    specversion: '1.0'
+    id: rh9-20-prvd-10
+    source: /ao/prod/rh9-20/prvd/lifecycle
+    type: ao.prvd.provider.activated
+    subject: slurm
+    time: '2026-11-08T10:05:00+01:00'
+    datacontenttype: application/json
+    aoestate: prod
+    aofamily: wfen
+    aonode: rh9-20
+    data: {provider: slurm, family: wfen, by: bs29}
+- type: ao.prvd.provider.degraded
+  description: a probe of an active provider failed — its tool or connection does not answer
+  source: /ao/{estate}/{host}/prvd/lifecycle
+  subject: the provider id
+  extensions: [aoestate, aofamily, aonode]
+  data:
+    type: object
+    properties:
+      provider: {type: string}
+      family: {type: string}
+      from: {type: string}
+      to: {type: string}
+    required: [provider, family]
+  example:
+    specversion: '1.0'
+    id: rh9-20-prvd-11
+    source: /ao/prod/rh9-20/prvd/lifecycle
+    type: ao.prvd.provider.degraded
+    subject: slurm
+    time: '2026-11-08T10:10:00+01:00'
+    datacontenttype: application/json
+    aoestate: prod
+    aofamily: wfen
+    aonode: rh9-20
+    data: {provider: slurm, family: wfen, from: ready, to: probe failed}
+- type: ao.prvd.provider.ready
+  description: a provider whose probe failed answers again (resolves the degradation)
+  source: /ao/{estate}/{host}/prvd/lifecycle
+  subject: the provider id
+  extensions: [aoestate, aofamily, aonode]
+  data:
+    type: object
+    properties:
+      provider: {type: string}
+      family: {type: string}
+    required: [provider, family]
+  example:
+    specversion: '1.0'
+    id: rh9-20-prvd-12
+    source: /ao/prod/rh9-20/prvd/lifecycle
+    type: ao.prvd.provider.ready
+    subject: slurm
+    time: '2026-11-08T10:20:00+01:00'
+    datacontenttype: application/json
+    aoestate: prod
+    aofamily: wfen
+    aonode: rh9-20
+    data: {provider: slurm, family: wfen, from: probe failed, to: ready}

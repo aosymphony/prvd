@@ -112,8 +112,11 @@ impl SecretRef {
                     let path = rest.strip_prefix("path=").unwrap_or(rest);
                     return read_secret_file(Path::new(path));
                 }
+                if scheme == "vault-kv" {
+                    return read_vault_kv(rest);
+                }
                 Err(ConnError::Unsupported(format!(
-                    "the secret store `{scheme}:` has no resolver in this build yet (planned: fndn's ProviderSpec) — reference the secret by _file or _env"
+                    "the secret store `{scheme}:` has no resolver in this build yet — reference the secret by _file, _env, keyfile: or vault-kv:"
                 )))
             }
         }
@@ -219,4 +222,84 @@ impl Drop for SecretDir {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.path);
     }
+}
+
+/// THE `vault-kv:` REFERENCE (fndn's ProviderSpec grammar):
+/// `vault-kv:addr=<https url>;path=<secret path>;field=<field>` with the
+/// optional `mount=` (default `secret`), `namespace=`, and the token by
+/// `token_env=<VAR>` (default `VAULT_TOKEN`) or `token_file=<0600 file>`.
+/// The same KV version 2 read as the `vault:` reference of a connection
+/// ([`crate::vault::kv_read`]); the token never appears in an error.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VaultKvSpec {
+    pub addr: String,
+    pub path: String,
+    pub field: String,
+    pub mount: Option<String>,
+    pub namespace: Option<String>,
+    pub token: SecretRef,
+}
+
+impl VaultKvSpec {
+    /// Parse what follows `vault-kv:`.
+    pub fn parse(rest: &str) -> Result<VaultKvSpec, ConnError> {
+        let mut kv = std::collections::BTreeMap::new();
+        for part in rest.split(';').map(str::trim).filter(|p| !p.is_empty()) {
+            let (k, v) = part.split_once('=').ok_or_else(|| ConnError::Invalid(format!("vault-kv: `{part}` is not key=value")))?;
+            if !matches!(k.trim(), "addr" | "path" | "field" | "mount" | "namespace" | "token_env" | "token_file") {
+                return Err(ConnError::Invalid(format!("vault-kv: `{}` is not one of addr · path · field · mount · namespace · token_env · token_file", k.trim())));
+            }
+            kv.insert(k.trim().to_string(), v.trim().to_string());
+        }
+        let need = |k: &str| kv.get(k).filter(|v| !v.is_empty()).cloned().ok_or_else(|| ConnError::Invalid(format!("vault-kv: `{k}=` is required (addr · path · field)")));
+        let token = match (kv.get("token_file"), kv.get("token_env")) {
+            (Some(f), _) => SecretRef::File(PathBuf::from(f)),
+            (None, Some(e)) => SecretRef::from_form("_env", e, Path::new("/"))?,
+            (None, None) => SecretRef::Env("VAULT_TOKEN".into()),
+        };
+        Ok(VaultKvSpec {
+            addr: need("addr")?,
+            path: need("path")?,
+            field: need("field")?,
+            mount: kv.get("mount").filter(|v| !v.is_empty()).cloned(),
+            namespace: kv.get("namespace").filter(|v| !v.is_empty()).cloned(),
+            token,
+        })
+    }
+
+    /// The connection the read goes through (type `vault`, auth `token`).
+    pub fn connection(&self) -> crate::Connection {
+        let mut fields = std::collections::BTreeMap::new();
+        fields.insert("address".to_string(), serde_yaml::Value::from(self.addr.clone()));
+        fields.insert("auth".to_string(), serde_yaml::Value::from("token"));
+        if let Some(m) = &self.mount {
+            fields.insert("kv_mount".to_string(), serde_yaml::Value::from(m.clone()));
+        }
+        if let Some(n) = &self.namespace {
+            fields.insert("namespace".to_string(), serde_yaml::Value::from(n.clone()));
+        }
+        let mut secrets = std::collections::BTreeMap::new();
+        secrets.insert("token".to_string(), self.token.clone());
+        crate::Connection {
+            ty: "vault".into(),
+            name: "vault-kv".into(),
+            path: PathBuf::new(),
+            scope: crate::ConnScope::Local,
+            variant: None,
+            fields,
+            secrets,
+        }
+    }
+}
+
+#[cfg(feature = "vault")]
+fn read_vault_kv(rest: &str) -> Result<Secret, ConnError> {
+    let spec = VaultKvSpec::parse(rest)?;
+    crate::vault::kv_read(&spec.connection(), &spec.path, &spec.field)
+}
+
+#[cfg(not(feature = "vault"))]
+fn read_vault_kv(rest: &str) -> Result<Secret, ConnError> {
+    VaultKvSpec::parse(rest)?;
+    Err(ConnError::Unsupported("vault-kv: this build has no Vault reader (prvd-conn's feature `vault`)".into()))
 }

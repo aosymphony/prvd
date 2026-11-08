@@ -1,0 +1,28 @@
+# PRVD message catalog — the family's numbered messages (ao-msgh
+# doctrine: the catalog IS the implementation). Message id:
+# PRVD<NNNN><severity>.
+#   0000-0099  the out-of-process provider protocol (prvd-protocol: what a
+#              provider answers its host)
+#   3100-3199  the provider lifecycle's admission (prvd-lifecycle: a family
+#              may not use a provider now)
+# A family that uses a provider wraps an admission refusal in a message of
+# its own (prot's PROT3100E, wfen's run record) and keeps the PRVD sentence.
+family: prvd
+
+messages:
+  # ── the provider protocol (lib/protocol/src/server.rs) ──────────────
+  0002:
+    severity: E
+    text: "the request is refused by the provider: {reason}"
+  0003:
+    severity: E
+    text: "the provider ended without a result"
+
+  # ── admission (lib/lifecycle: `aoex prvd admit`, every family's
+  # admission before a run) ─────────────────────────────────────────
+  3100:
+    severity: E
+    text: "provider {provider} is suspended in {family}: {reason} (until {until}) — by {by}; `aoex prvd {family} resume {provider}` brings it back"
+  3101:
+    severity: E
+    text: "provider {provider} is deactivated in {family}: {reason} — by {by}; `aoex prvd {family} activate {provider}` allows it again"

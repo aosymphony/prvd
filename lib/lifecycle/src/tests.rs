@@ -17,6 +17,7 @@ fn a_suspension_refuses_by_any_selecting_word_in_its_family_only() {
     let r = admit_in(t.path(), "prot", "vmware", 200).unwrap_err();
     assert_eq!((r.provider.as_str(), r.state.as_str(), r.reason.as_str()), ("vmware-vsphere", "suspended", "vCenter upgrade"));
     assert!(r.to_string().contains("until 1970-01-01T00:08:20Z"), "{r}");
+    assert_eq!(r.id(), "PRVD3100E");
     assert!(admit_in(t.path(), "prot", "vmware-vsphere", 200).is_err(), "the provider id selects it too");
     assert_eq!(admit_in(t.path(), "snap", "vmware", 200), Ok(()), "another family's use is its own");
     assert_eq!(admit_in(t.path(), "prot", "vmware", 600), Ok(()), "a suspension ends by itself at --until");
@@ -32,7 +33,8 @@ fn the_transitions_and_their_refusals() {
     assert!(apply(t.path(), Verb::Activate, &ch("", None, 3)).unwrap_err().contains("resume it"));
     apply(t.path(), Verb::Resume, &ch("", None, 4)).unwrap();
     apply(t.path(), Verb::Deactivate, &ch("retired", None, 5)).unwrap();
-    assert_eq!(admit_in(t.path(), "prot", "vmware", 6).unwrap_err().state, "deactivated");
+    let r = admit_in(t.path(), "prot", "vmware", 6).unwrap_err();
+    assert_eq!((r.state.as_str(), r.id()), ("deactivated", "PRVD3101E"));
     assert!(apply(t.path(), Verb::Suspend, &ch("x", None, 7)).unwrap_err().contains("not active"));
     let a = read_audit(t.path(), Some("vmware-vsphere"), None);
     assert_eq!(a.iter().map(|l| format!("{}:{}>{}", l.verb, l.from, l.to)).collect::<Vec<_>>(), ["suspend:active>suspended", "resume:suspended>active", "deactivate:active>deactivated"]);
@@ -71,4 +73,21 @@ fn a_probe_that_turns_is_audited_once() {
     }
     let a = read_audit(t.path(), None, Some("prot"));
     assert_eq!(a.iter().map(|l| l.to.as_str()).collect::<Vec<_>>(), ["ready", "probe failed"]);
+}
+
+/// every PRVD id the crates emit is in the family's message catalogue
+#[test]
+fn every_emitted_message_id_is_catalogued() {
+    let cat: serde_yaml::Value = serde_yaml::from_str(include_str!("../../../specs/msgs/messages.yaml")).unwrap();
+    let msgs = cat["messages"].as_mapping().unwrap();
+    let has = |id: &str| {
+        let n: u64 = id[4..8].parse().unwrap();
+        msgs.get(serde_yaml::Value::from(n)).is_some_and(|m| m["severity"].as_str() == Some(&id[8..9]))
+    };
+    for src in [include_str!("lib.rs"), include_str!("../../protocol/src/server.rs")] {
+        for (i, _) in src.match_indices("\"PRVD") {
+            let id = &src[i + 1..i + 10];
+            assert!(has(id), "{id} is emitted but not in specs/msgs/messages.yaml");
+        }
+    }
 }

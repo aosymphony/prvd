@@ -162,6 +162,83 @@ types:
     shared: true
     source: the Alertmanager's external URL
     subject: the alert name
+  ao.dvop.gate-run.blocked:
+    data:
+      properties:
+        by:
+          type: string
+        gates:
+          comma-separated: null
+          description: the blocking gates
+          type: string
+        run:
+          type: string
+      required:
+      - run
+      - gates
+      type: object
+    description: a gate run ended with blocking gates (the notifier's dvop.gate-run.blocked)
+    example:
+      aoestate: prod
+      aonode: rh9-20
+      aorun: 20261108-0300-gates
+      data:
+        by: bs29
+        gates: check-doc-components,check-oss-visibility
+        run: 20261108-0300-gates
+      datacontenttype: application/json
+      id: rh9-20-dvop-3
+      source: /ao/prod/rh9-20/dvop/gates
+      specversion: '1.0'
+      subject: 20261108-0300-gates
+      time: 2026-11-08T03:40:00+01:00
+      type: ao.dvop.gate-run.blocked
+    extensions:
+    - aoestate
+    - aonode
+    - aorun
+    family: dvop
+    file: ao-dvop/specs/events/gate.yaml
+    source: /ao/{estate}/{host}/dvop/gates
+    subject: the gate run id
+  ao.dvop.verdict.changed:
+    data:
+      properties:
+        purpose:
+          type: string
+        run:
+          type: string
+        verdict:
+          enum:
+          - PASS
+          - FAIL
+          type: string
+      required:
+      - purpose
+      - verdict
+      type: object
+    description: the release verdict for a purpose turned — PASS to FAIL (error) or FAIL to PASS (info, resolves it)
+    example:
+      aoestate: prod
+      aonode: rh9-20
+      data:
+        purpose: release
+        run: 20261108-0300-gates
+        verdict: FAIL
+      datacontenttype: application/json
+      id: rh9-20-dvop-4
+      source: /ao/prod/rh9-20/dvop/gates
+      specversion: '1.0'
+      subject: release
+      time: 2026-11-08T03:45:00+01:00
+      type: ao.dvop.verdict.changed
+    extensions:
+    - aoestate
+    - aonode
+    family: dvop
+    file: ao-dvop/specs/events/gate.yaml
+    source: /ao/{estate}/{host}/dvop/gates
+    subject: the purpose (release)
   ao.file.closed:
     data:
       properties:
@@ -446,6 +523,247 @@ types:
     shared: true
     source: s3://{endpoint}/{bucket}
     subject: the object key
+  ao.prvd.provider.activated:
+    data:
+      properties:
+        by:
+          type: string
+        family:
+          type: string
+        provider:
+          type: string
+      required:
+      - provider
+      - family
+      - by
+      type: object
+    description: a provider was activated for a family
+    example:
+      aoestate: prod
+      aofamily: wfen
+      aonode: rh9-20
+      data:
+        by: bs29
+        family: wfen
+        provider: slurm
+      datacontenttype: application/json
+      id: rh9-20-prvd-10
+      source: /ao/prod/rh9-20/prvd/lifecycle
+      specversion: '1.0'
+      subject: slurm
+      time: 2026-11-08T10:05:00+01:00
+      type: ao.prvd.provider.activated
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: prvd
+    file: ao-prvd/specs/events/provider.yaml
+    source: /ao/{estate}/{host}/prvd/lifecycle
+    subject: the provider id
+  ao.prvd.provider.deactivated:
+    data:
+      properties:
+        by:
+          type: string
+        family:
+          type: string
+        provider:
+          type: string
+        reason:
+          type: string
+      required:
+      - provider
+      - family
+      - by
+      type: object
+    description: a provider was deactivated for a family until activated again
+    example:
+      aoestate: prod
+      aofamily: wlen
+      aonode: rh9-20
+      data:
+        by: bs29
+        family: wlen
+        provider: podman
+        reason: retired
+      datacontenttype: application/json
+      id: rh9-20-prvd-9
+      source: /ao/prod/rh9-20/prvd/lifecycle
+      specversion: '1.0'
+      subject: podman
+      time: 2026-11-08T10:00:00+01:00
+      type: ao.prvd.provider.deactivated
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: prvd
+    file: ao-prvd/specs/events/provider.yaml
+    source: /ao/{estate}/{host}/prvd/lifecycle
+    subject: the provider id
+  ao.prvd.provider.degraded:
+    data:
+      properties:
+        family:
+          type: string
+        from:
+          type: string
+        provider:
+          type: string
+        to:
+          type: string
+      required:
+      - provider
+      - family
+      type: object
+    description: a probe of an active provider failed — its tool or connection does not answer
+    example:
+      aoestate: prod
+      aofamily: wfen
+      aonode: rh9-20
+      data:
+        family: wfen
+        from: ready
+        provider: slurm
+        to: probe failed
+      datacontenttype: application/json
+      id: rh9-20-prvd-11
+      source: /ao/prod/rh9-20/prvd/lifecycle
+      specversion: '1.0'
+      subject: slurm
+      time: 2026-11-08T10:10:00+01:00
+      type: ao.prvd.provider.degraded
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: prvd
+    file: ao-prvd/specs/events/provider.yaml
+    source: /ao/{estate}/{host}/prvd/lifecycle
+    subject: the provider id
+  ao.prvd.provider.ready:
+    data:
+      properties:
+        family:
+          type: string
+        provider:
+          type: string
+      required:
+      - provider
+      - family
+      type: object
+    description: a provider whose probe failed answers again (resolves the degradation)
+    example:
+      aoestate: prod
+      aofamily: wfen
+      aonode: rh9-20
+      data:
+        family: wfen
+        from: probe failed
+        provider: slurm
+        to: ready
+      datacontenttype: application/json
+      id: rh9-20-prvd-12
+      source: /ao/prod/rh9-20/prvd/lifecycle
+      specversion: '1.0'
+      subject: slurm
+      time: 2026-11-08T10:20:00+01:00
+      type: ao.prvd.provider.ready
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: prvd
+    file: ao-prvd/specs/events/provider.yaml
+    source: /ao/{estate}/{host}/prvd/lifecycle
+    subject: the provider id
+  ao.prvd.provider.resumed:
+    data:
+      properties:
+        by:
+          type: string
+        family:
+          type: string
+        provider:
+          type: string
+      required:
+      - provider
+      - family
+      - by
+      type: object
+    description: a suspended provider was resumed for a family (resolves the suspension)
+    example:
+      aoestate: prod
+      aofamily: prot
+      aonode: rh9-20
+      data:
+        by: bs29
+        family: prot
+        provider: vmware-vsphere
+      datacontenttype: application/json
+      id: rh9-20-prvd-8
+      source: /ao/prod/rh9-20/prvd/lifecycle
+      specversion: '1.0'
+      subject: vmware-vsphere
+      time: 2026-11-08T09:00:00+01:00
+      type: ao.prvd.provider.resumed
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: prvd
+    file: ao-prvd/specs/events/provider.yaml
+    source: /ao/{estate}/{host}/prvd/lifecycle
+    subject: the provider id
+  ao.prvd.provider.suspended:
+    data:
+      properties:
+        by:
+          type: string
+        family:
+          type: string
+        from:
+          type: string
+        provider:
+          type: string
+        reason:
+          type: string
+        to:
+          type: string
+      required:
+      - provider
+      - family
+      - by
+      - to
+      type: object
+    description: a provider was suspended for a family — its runs are refused, its schedules hold (the notifier's prvd.provider.suspended)
+    example:
+      aoestate: prod
+      aofamily: prot
+      aonode: rh9-20
+      data:
+        by: bs29
+        family: prot
+        from: active
+        provider: vmware-vsphere
+        reason: vCenter upgrade
+        to: suspended
+      datacontenttype: application/json
+      id: rh9-20-prvd-7
+      source: /ao/prod/rh9-20/prvd/lifecycle
+      specversion: '1.0'
+      subject: vmware-vsphere
+      time: 2026-11-08T06:00:00+01:00
+      type: ao.prvd.provider.suspended
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: prvd
+    file: ao-prvd/specs/events/provider.yaml
+    source: /ao/{estate}/{host}/prvd/lifecycle
+    subject: the provider id
   ao.webhook.received:
     data:
       properties:

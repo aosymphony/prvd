@@ -310,7 +310,7 @@ pub(crate) fn admit(cli: &Cli, name: &str, json: bool) -> Result<(), Fail> {
             }
             Ok(())
         }
-        Err(r) => Err(Fail { code: 4, error: "refused", message: r.to_string() }),
+        Err(r) => Err(Fail { code: 4, error: "refused", message: format!("{} {r}", r.id()) }),
     }
 }
 

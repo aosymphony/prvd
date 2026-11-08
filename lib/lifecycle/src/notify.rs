@@ -1,0 +1,121 @@
+//! TELL SOMEBODY: a lifecycle transition — a provider suspended, resumed,
+//! deactivated, activated, or a probe that turns it degraded or ready — goes
+//! to the shared notifier, family ntfr (`aoex ntfr send`; `AO_NOTIFY_BIN`,
+//! else the installation's `$AO_HOME/bin/aoex-ntfr`), which routes it by
+//! `$AO_HOME/config/prvd/notify.toml` over `$AO_HOME/config/ntfr/notify.toml`.
+//! A process call, not a linked crate (prvd depends on no family): a host
+//! without the notifier notifies nobody, and a notification never fails the
+//! transition. `AO_PRVD_NOTIFY=off` switches it off. The events are declared
+//! in `specs/events/provider.yaml` (`ao.prvd.provider.<verb>`).
+
+use std::path::PathBuf;
+use std::process::{Command, Stdio};
+
+use crate::AuditLine;
+
+/// The notifier event of a transition: `prvd.provider.<suspended|resumed|
+/// deactivated|activated|degraded|ready>` and its severity.
+pub fn event_of(line: &AuditLine) -> Option<(String, &'static str)> {
+    let (what, sev) = match (line.verb.as_str(), line.to.as_str()) {
+        ("suspend", _) => ("suspended", "warning"),
+        ("resume", _) => ("resumed", "info"),
+        ("deactivate", _) => ("deactivated", "warning"),
+        ("activate", _) => ("activated", "info"),
+        ("probe", "probe failed") => ("degraded", "error"),
+        ("probe", "ready") if line.from == "probe failed" => ("ready", "info"),
+        _ => return None,
+    };
+    Some((format!("prvd.provider.{what}"), sev))
+}
+
+/// The arguments of `aoex-ntfr` for a transition.
+pub fn args(line: &AuditLine) -> Option<Vec<String>> {
+    let (event, sev) = event_of(line)?;
+    let title = format!("prvd: {} {} in {} ({} → {})", line.provider, event.rsplit('.').next().unwrap_or(""), line.family, line.from, line.to);
+    let mut a: Vec<String> = ["send", "--json", "--event", &event, "--severity", sev, "--title", &title].iter().map(|s| s.to_string()).collect();
+    if !line.reason.is_empty() {
+        a.extend(["--text".into(), line.reason.clone()]);
+    }
+    for (k, v) in [("provider", line.provider.as_str()), ("family", line.family.as_str()), ("by", line.by.as_str()), ("from", line.from.as_str()), ("to", line.to.as_str())] {
+        if !v.is_empty() {
+            a.extend(["--field".into(), format!("{k}={v}")]);
+        }
+    }
+    if line.verb == "resume" || (line.verb == "probe" && line.to == "ready") {
+        a.extend(["--action".into(), "resolve".into()]);
+    }
+    Some(a)
+}
+
+/// The notifier: `AO_NOTIFY_BIN`, else `aoex-ntfr` of the installation
+/// (`$AO_HOME/bin`). Never one found on the PATH: a scratch estate (a test,
+/// a sandbox) must not reach the live estate's notifier.
+fn notifier() -> Option<PathBuf> {
+    if let Some(b) = std::env::var_os("AO_NOTIFY_BIN").filter(|b| !b.is_empty()) {
+        return Some(PathBuf::from(b));
+    }
+    let h = std::env::var_os("AO_HOME").filter(|h| !h.is_empty())?;
+    Some(PathBuf::from(h).join("bin").join("aoex-ntfr")).filter(|p| p.is_file())
+}
+
+fn off() -> bool {
+    std::env::var("AO_PRVD_NOTIFY").is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "off" | "no" | "false" | "0"))
+}
+
+/// Tell the notifier about a transition; what went wrong is returned as a
+/// line to report, never an error of the transition.
+pub fn send(line: &AuditLine) -> Option<String> {
+    if off() {
+        return None;
+    }
+    let a = args(line)?;
+    if cfg!(test) && std::env::var_os("AO_NOTIFY_BIN").is_none() {
+        return None;
+    }
+    let bin = notifier()?;
+    match Command::new(bin).args(&a).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped()).output() {
+        Ok(o) if o.status.success() => None,
+        Ok(o) => Some(format!("notify {}: not sent — {}", a[3], String::from_utf8_lossy(&o.stderr).trim())),
+        // no notifier on this host: nobody to tell
+        Err(_) => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn line(verb: &str, from: &str, to: &str) -> AuditLine {
+        AuditLine { at: 1, by: "bs29".into(), family: "prot".into(), provider: "vmware".into(), verb: verb.into(), from: from.into(), to: to.into(), reason: "vCenter upgrade".into(), until: None }
+    }
+
+    #[test]
+    fn transitions_become_notices() {
+        assert_eq!(event_of(&line("suspend", "active", "suspended")), Some(("prvd.provider.suspended".into(), "warning")));
+        assert_eq!(event_of(&line("resume", "suspended", "active")).unwrap().0, "prvd.provider.resumed");
+        assert_eq!(event_of(&line("probe", "ready", "probe failed")), Some(("prvd.provider.degraded".into(), "error")));
+        assert_eq!(event_of(&line("probe", "probe failed", "ready")).unwrap().0, "prvd.provider.ready");
+        assert_eq!(event_of(&line("probe", "unprobed", "ready")), None, "a first good probe is no news");
+        let a = args(&line("suspend", "active", "suspended")).unwrap();
+        assert!(a.windows(2).any(|w| w[0] == "--field" && w[1] == "provider=vmware"));
+        assert!(a.windows(2).any(|w| w[0] == "--text" && w[1] == "vCenter upgrade"));
+        assert!(!a.contains(&"--action".to_string()));
+        let r = args(&line("resume", "suspended", "active")).unwrap();
+        assert!(r.windows(2).any(|w| w[0] == "--action" && w[1] == "resolve"));
+    }
+
+    #[test]
+    fn the_notifier_is_called_with_the_notice() {
+        let d = tempfile::tempdir().unwrap();
+        let bin = d.path().join("ntfr");
+        let log = d.path().join("argv");
+        std::fs::write(&bin, format!("#!/bin/sh\necho \"$@\" > {}\n", log.display())).unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::env::set_var("AO_NOTIFY_BIN", &bin);
+        assert_eq!(send(&line("deactivate", "active", "deactivated")), None);
+        std::env::remove_var("AO_NOTIFY_BIN");
+        let argv = std::fs::read_to_string(&log).unwrap();
+        assert!(argv.contains("send --json --event prvd.provider.deactivated --severity warning"), "{argv}");
+    }
+}

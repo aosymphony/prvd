@@ -110,8 +110,17 @@ fn env_and_store_references() {
     std::env::set_var("PRVD_TEST_PW", "from-env");
     assert_eq!(SecretRef::Env("PRVD_TEST_PW".into()).read().unwrap().expose(), "from-env");
     assert_eq!(SecretRef::Env("PRVD_TEST_UNSET_X".into()).read().unwrap_err(), ConnError::MissingEnv { var: "PRVD_TEST_UNSET_X".into() });
-    let e = SecretRef::Ref("vault-kv:addr=https://v;path=a;field=b".into()).read().unwrap_err();
-    assert!(matches!(e, ConnError::Unsupported(_)), "{e:?}");
+    // vault-kv: the token is required (VAULT_TOKEN by default) and named, never shown
+    std::env::remove_var("VAULT_TOKEN");
+    let e = SecretRef::Ref("vault-kv:addr=https://v.example;path=a;field=b".into()).read().unwrap_err();
+    assert!(e.to_string().contains("VAULT_TOKEN") || matches!(e, ConnError::Unsupported(_)), "{e:?}");
+    let e = SecretRef::Ref("vault-kv:addr=https://v;path=a".into()).read().unwrap_err();
+    assert!(e.to_string().contains("field="), "{e}");
+    assert!(SecretRef::Ref("vault-kv:addr=https://v;path=a;field=b;bogus=1".into()).read().unwrap_err().to_string().contains("bogus"));
+    let s = VaultKvSpec::parse("addr=https://v:8200;path=app/db;field=pw;mount=kv;namespace=ns1;token_env=MY_TOK").unwrap();
+    assert_eq!((s.addr.as_str(), s.path.as_str(), s.field.as_str(), s.mount.as_deref(), s.namespace.as_deref()), ("https://v:8200", "app/db", "pw", Some("kv"), Some("ns1")));
+    assert_eq!(s.token, SecretRef::Env("MY_TOK".into()));
+    assert_eq!(s.connection().str_field("kv_mount"), Some("kv"));
     let d = tempfile::tempdir().unwrap();
     let f = d.path().join("k");
     write(&f, "key", 0o600);
@@ -183,4 +192,33 @@ fn the_secret_dir_is_private_and_goes() {
         assert!(s.write("../x", b"y").is_err());
     }
     assert!(!path.exists());
+}
+
+/// `vault-kv:` reads one field of a KV v2 secret, as `vault:` does — here
+/// against a stand-in server on the loopback that checks the token header.
+#[cfg(feature = "vault")]
+#[test]
+fn a_vault_kv_reference_reads_the_field() {
+    use std::io::{Read, Write};
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = l.local_addr().unwrap().port();
+    let server = std::thread::spawn(move || {
+        let (mut c, _) = l.accept().unwrap();
+        let mut buf = [0u8; 4096];
+        let n = c.read(&mut buf).unwrap();
+        let req = String::from_utf8_lossy(&buf[..n]).to_string();
+        let ok = req.starts_with("GET /v1/kv/data/app/db ") && req.to_ascii_lowercase().contains("x-vault-token: tok-123");
+        let body = if ok { r#"{"data":{"data":{"password":"s3cret"}}}"# } else { r#"{"errors":["permission denied"]}"# };
+        let status = if ok { "200 OK" } else { "403 Forbidden" };
+        write!(c, "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
+        req
+    });
+    std::env::set_var("PRVD_TEST_VKV_TOKEN", "tok-123");
+    let r = SecretRef::Ref(format!("vault-kv:addr=http://127.0.0.1:{port};path=app/db;field=password;mount=kv;token_env=PRVD_TEST_VKV_TOKEN"));
+    let v = r.read().unwrap();
+    assert_eq!(v.expose(), "s3cret");
+    let req = server.join().unwrap();
+    assert!(req.contains("/v1/kv/data/app/db"), "{req}");
+    // the reference's own text names no token
+    assert!(!r.target().contains("tok-123"));
 }
