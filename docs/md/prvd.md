@@ -10,7 +10,7 @@ kind: reference
 
 **aomation GmbH — October 2026**
 
-*Reference (wave 1)*
+*Reference*
 
 *Companion documents: [README](../../README.md) · ao-ao [provider-concept](../../../ao-ao/docs/md/provider-concept.md) (the design and its rulings D1–D17)*
 
@@ -124,13 +124,14 @@ worklist planes — stay code.
 
 A connection type, `ao-prvd/specs/connections/<type>.yaml`, holds the
 fields, the secret fields, variants (`sap`: `rfc`, `cloud`), the keys
-refused inline beyond the secrets, and legacy directories. Wave 1 ships:
+refused inline beyond the secrets, and legacy directories. The 21 types:
 
 - `sap`, `veeam`, `ssh`, `kubernetes`, `servicenow`, `informatica`;
 - `stonebranch-uac`, `hcl-workload-automation`, `anow`, `automic`, `redwood`;
 - `keycloak` — a realm: the login client, the Admin REST API's service-account client, the claims; read by ao-user;
 - the OpenID Connect presets `entra`, `okta`, `authentik`, `zitadel`, `auth0`, `google`, `gitlab`, the alternatives to keycloak — the login client, the product's address (tenant, domain, base URL, application) and its claims; read by ao-user, lib/src/presets.rs;
-- `ibm-cloud` — an IBM Cloud account: the IAM API key (`api_key_file` · `api_key_env`), the region, IAM's token service; read by wlen's code-engine backend (`api_key = "connection:<name>"`).
+- `ibm-cloud` — an IBM Cloud account: the IAM API key (`api_key_file` · `api_key_env`), the region, IAM's token service; read by wlen's code-engine backend (`api_key = "connection:<name>"`);
+- `vault` — HashiCorp Vault (KV v2 and PKI secrets engines, HTTP API): the address, the KV and PKI mounts, the login (`auth: token` or `approle`); a secret reference `vault:<name>/<path>#<field>` is read through it (wfen's credential objects, ao-disc's probe credentials); the PKI side is planned with ao-user's vault-pki part.
 
 Where a connection `<type>/<name>` is found, first match wins:
 
@@ -220,11 +221,21 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 | `aoex prvd check [<provider>] [--strict]` | each part's rules (a class from the list among them) and the joined ones — one class, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed by one provider, connection types that exist, no family named like a prvd verb; exit 1 on an error (`--strict`: on a warning too) |
 | `aoex prvd connections [list] [--type T]` · `types` · `show T/N` · `check T/N` | the connections; `check` reads every secret reference now and drops the value unseen (a `vault` connection: it also logs on) |
 | `aoex prvd secret check <ref>` · `secret read <ref>` | a one-word secret reference (`env:` · `file:` · `vault:`): can it be read now (the value dropped unseen) · the value into a pipe, never a terminal |
-| `aoex prvd points` | the points the families host, with how many contributions fill each |
+| `aoex prvd points [--exits]` | the points the families host: id, contract, external adapter, what it is; `--exits`: the exit points of the families' activities instead (before · after · failed of every activity, and the declared stage points) |
 | `aoex prvd catalogue --fleet <dir> [--out F] [--check]` | the fleet catalogue, `specs/catalogs/providers.yaml` — generated, never edited; `--check` fails when it is stale |
 | `aoex prvd catalogue --fleet <dir> --exits [--out F] [--check]` | the exit-point catalogue, `specs/catalogs/exits.yaml` |
 | `aoex prvd catalogue --fleet <dir> --events [--out F] [--check]` | the event-type catalogue, `specs/catalogs/events.yaml`: every family's declared CloudEvents types (`specs/events/*.yaml`, checked: the type `ao.<family>.<noun>.<verb>`, the extensions, the example against its declaration), the `ao*` extensions, and every exit point as the type `ao.<point id>` (D20 of ao-wfen/docs/md/scheduling-design.md); a declared type that is an exit point is refused |
+| `aoex prvd status [<provider>]` | the lifecycle: one row per provider and family — its state here (available · installed · configured · ready · active · suspended · degraded · deactivated · uninstalled), the code's maturity (live · partial · planned · stub), the last probe and why it is not active |
+| `aoex prvd activate <provider>` | let a family use a provider; an external one starts inactive |
+| `aoex prvd deactivate <provider> [--reason R]` | stop a family using a provider until it is activated again |
+| `aoex prvd suspend <provider> --reason R [--until T]` | a run naming the provider is refused, a schedule naming it holds, until `resume` or `--until` (`30m`, `2h`, `3d`, `1w`, epoch seconds or an RFC 3339 time) |
+| `aoex prvd resume <provider>` | resume a suspended provider for a family |
+| `aoex prvd probe [<provider>]` | the vendor tools the part requires on `PATH`, its connections configured and their secrets readable; the result is kept (an active provider whose probe fails reads degraded) and a change is audited; exit 1 when one failed |
+| `aoex prvd admit <name>` | the host's question before it uses a provider (a card's `runner:`, a `--vendor`, a scan engine): exit 0 yes, 4 refused (suspended or deactivated for the family, the reason on stderr) |
+| `aoex prvd audit [<provider>]` | the lifecycle's transitions: when, who, family, provider, from → to, why |
 | `aoex prvd help [<topic>]` | forms, manifest, points, connections, secrets, protocol, scope, versions, classes |
+
+Every verb takes `--output text|json` (default json when `AO_MODE=agent`), `--fleet <dir>` (a checkout instead of the installation), `--home <dir>` (the installation, `$AO_HOME`) and `--family <family>`.
 
 Both command forms (D17):
 
@@ -232,16 +243,18 @@ Both command forms (D17):
 - `--package <family>` is the third form.
 - With a family, `list` shows the parts it holds and the providers of the points it hosts, and connections are found in its local directory first.
 
-## 8. Wave 1 — what exists
+## 8. What exists
 
 | | |
 |---|---|
-| ao-prvd | the three crates, `aoex-prvd`, twenty-one connection types (keycloak and the seven OpenID Connect presets among them), the catalogue |
+| ao-prvd | four crates (`manifest`, `conn`, `protocol`, `lifecycle`), `aoex-prvd`, twenty-one connection types (keycloak and the seven OpenID Connect presets among them), the catalogue |
 | ao-aoex | the D17 rewrite and the verb gate |
-| ao-wfen | `specs/extension-points.yaml`; 25 parts for the built-in runners and the foreign products (stub where the shipped binary cannot reach the runner); D14 — an unknown runner refused (WFEN4004E) |
-| ao-sapi | the sap provider's main part (version 1.0.0, certification planned) |
+| ao-wfen | `specs/extension-points.yaml` (`wfen.runner`, `wfen.foreign-product`, `wfen.event-source`, `wfen.trigger`, `wfen.secret-backend`, `wfen.obsv-exporter`); 22 parts for the built-in runners and the foreign products (stub where the shipped binary cannot reach the runner); D14 — an unknown runner refused (WFEN4004E) |
 | ao-wlen | `specs/extension-points.yaml` (`wlen.backend`); the slurm, htcondor, openssh and linux parts (live); the ibm-code-engine part (planned: built, tested against a local mock of the Code Engine API only) |
-| ao-user | `specs/extension-points.yaml` (`user.identity`, `user.directory`, `user.token`); the keycloak part; the entra, okta, authentik, zitadel, auth0, google and gitlab parts |
+| ao-user | `specs/extension-points.yaml` (`user.identity`, `user.directory`, `user.token`, `user.certificate`); the keycloak part; the entra, okta, authentik, zitadel, auth0, google and gitlab parts; the vault-pki part |
+| ao-snap | `specs/extension-points.yaml` (`snap.snapshot`, `snap.catalogue`); 28 parts — the storage arrays, the file systems and volume managers, the hypervisors and the backup products |
+| ao-prot | `specs/extension-points.yaml` (`prot.scanner`, `prot.drill-sandbox`, `prot.restore-target`, `prot.tier`, `prot.fs-check`); 17 parts — the scanner clamav, the databases, the hypervisors and container platforms, S3, NetApp ONTAP, the file-system utilities |
+| ao-sapi | `specs/extension-points.yaml` (`sapi.cli`); the sap provider's main part (version 1.0.0, state partial, certification planned) |
 
 Planned:
 
@@ -250,4 +263,4 @@ Planned:
 - the external `describe` handshake in `check`;
 - the gate `check-provider-versions`;
 - wfen's `ExternalRunner` with `aoex-sapi prvd`;
-- the other families' parts (waves 2–5).
+- the parts of the families that hold none yet.
