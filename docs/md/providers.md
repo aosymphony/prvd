@@ -45,6 +45,7 @@ The families that hold parts in the checkout:
 | database | Databases |
 | data-integration | Data integration |
 | storage | Storage |
+| object-storage | Object storage |
 | backup | Backup and protection |
 | virtualization | Virtualization |
 | erp | ERP |

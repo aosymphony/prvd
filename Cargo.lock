@@ -65,6 +65,7 @@ dependencies = [
  "clap",
  "clap_mangen",
  "prvd-conn",
+ "prvd-lifecycle",
  "prvd-manifest",
  "prvd-protocol",
  "serde",
@@ -471,6 +472,16 @@ dependencies = [
  "tempfile",
  "ureq",
  "zeroize",
+]
+
+[[package]]
+name = "prvd-lifecycle"
+version = "1.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "tempfile",
 ]
 
 [[package]]
@@ -1000,3 +1011,39 @@ name = "zmij"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
+
+[[patch.unused]]
+name = "msgh-lib"
+version = "0.1.0"
+
+[[patch.unused]]
+name = "command-spec"
+version = "1.0.0"
+
+[[patch.unused]]
+name = "policy-lib"
+version = "1.0.0"
+
+[[patch.unused]]
+name = "user-lib"
+version = "0.1.0"
+
+[[patch.unused]]
+name = "workflow-events"
+version = "1.0.0"
+
+[[patch.unused]]
+name = "workflow-spec"
+version = "1.0.0"
+
+[[patch.unused]]
+name = "cfgs-lib"
+version = "1.0.0"
+
+[[patch.unused]]
+name = "workload-spec"
+version = "1.0.0"
+
+[[patch.unused]]
+name = "workload-worklist"
+version = "1.0.0"

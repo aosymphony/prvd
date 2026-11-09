@@ -86,6 +86,7 @@ One record per class, in display order. The providers column shows the fleet as 
 | `database` | ⛁ | Databases | a database a step runs SQL, a procedure or a command in | ibm-db2, mongodb, mysql, oracle-database, postgresql |
 | `data-integration` | ⇶ | Data integration | an ETL or data-integration platform | informatica |
 | `storage` | ▥ | Storage | an array, a NAS, an object store (S3, Ceph RGW), a distributed filesystem | — |
+| `object-storage` | ◎ | Object storage | an S3 gateway and the S3 implementation behind it: one client, one profile per implementation | s3-gateway |
 | `backup` | ⛨ | Backup and protection | a backup or data-protection product (Veeam, Commvault) | — |
 | `virtualization` | ▣ | Virtualization | a hypervisor or virtualization manager | — |
 | `erp` | ◫ | ERP | an enterprise application system reached through its own interfaces | sap |

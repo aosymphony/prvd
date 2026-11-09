@@ -21,6 +21,7 @@ classes:
   - {key: database, title: Databases, icon: "⛁", what: "a database a step runs SQL, a procedure or a command in — PostgreSQL, Oracle, Db2, MySQL, MongoDB"}
   - {key: data-integration, title: Data integration, icon: "⇶", what: "an ETL or data-integration platform whose tasks and workflows are started and followed — Informatica"}
   - {key: storage, title: Storage, icon: "▥", what: "a storage system — an array, a NAS, an object store (S3, Ceph RGW), a distributed filesystem"}
+  - {key: object-storage, title: Object storage, icon: "◎", what: "an S3 gateway and the S3 implementation behind it — one client, one profile per implementation: Ceph RGW, MinIO, StorageGRID, FlashBlade, OceanStor Pacific, AWS S3, Wasabi, B2, GCS"}
   - {key: backup, title: Backup and protection, icon: "⛨", what: "a backup or data-protection product whose jobs, copies and restores are driven — Veeam, Commvault"}
   - {key: virtualization, title: Virtualization, icon: "▣", what: "a hypervisor or virtualization manager — VMware vSphere, Proxmox, KVM, Hyper-V"}
   - {key: erp, title: ERP, icon: "◫", what: "an enterprise application system reached through its own interfaces — SAP S/4HANA, ECC, BW"}

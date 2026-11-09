@@ -29,12 +29,15 @@ classes:
   what: where a task runs — a batch scheduler, an HPC or HTC pool, a cluster's jobs, a host reached by its shell or by ssh
 - also:
   - kubernetes
+  - kubevirt
   icon: ⬡
   key: container
-  providers: []
+  providers:
+  - podman
   title: Container platforms
   what: a container runtime or orchestrator managed as a platform — Kubernetes, OpenShift, Podman, Docker
-- also: []
+- also:
+  - s3
   icon: ☁
   key: cloud
   providers:
@@ -49,6 +52,7 @@ classes:
   key: database
   providers:
   - ibm-db2
+  - microsoft-sql-server
   - mongodb
   - mysql
   - oracle-database
@@ -65,19 +69,54 @@ classes:
 - also: []
   icon: ▥
   key: storage
-  providers: []
+  providers:
+  - btrfs
+  - ceph
+  - fujitsu-eternus
+  - hitachi-hnas
+  - huawei-oceanstor-dorado
+  - huawei-oceanstor-pacific
+  - linux-lvm
+  - netapp-ontap
+  - nutanix-files
+  - openzfs
+  - pure-flasharray
+  - pure-flashblade
+  - qumulo
+  - s3
   title: Storage
   what: a storage system — an array, a NAS, an object store (S3, Ceph RGW), a distributed filesystem
 - also: []
+  icon: ◎
+  key: object-storage
+  providers:
+  - s3-gateway
+  title: Object storage
+  what: 'an S3 gateway and the S3 implementation behind it — one client, one profile per implementation: Ceph RGW, MinIO, StorageGRID, FlashBlade, OceanStor Pacific, AWS S3, Wasabi, B2, GCS'
+- also: []
   icon: ⛨
   key: backup
-  providers: []
+  providers:
+  - cohesity
+  - commvault
+  - dell-avamar
+  - dell-networker
+  - ibm-storage-protect
+  - rubrik
+  - veeam
+  - veritas-netbackup
   title: Backup and protection
   what: a backup or data-protection product whose jobs, copies and restores are driven — Veeam, Commvault
 - also: []
   icon: ▣
   key: virtualization
-  providers: []
+  providers:
+  - kubevirt
+  - libvirt
+  - microsoft-hyper-v
+  - nutanix-ahv
+  - proxmox-ve
+  - vmware-vsphere
   title: Virtualization
   what: a hypervisor or virtualization manager — VMware vSphere, Proxmox, KVM, Hyper-V
 - also: []
@@ -147,10 +186,81 @@ classes:
 - also: []
   icon: •
   key: other
-  providers: []
+  providers:
+  - clamav
+  - fs-utilities
   title: Other
   what: an outside system none of the classes above describes — say why in the part's what
 points:
+  pkmg:
+    file: ao-pkmg/specs/extension-points.yaml
+    points:
+    - contract: 1
+      external: false
+      id: pkmg.object-store
+      protocol:
+        operations:
+        - list
+        - head
+        - get
+        - put
+        - delete
+      rust: base_stor_read::S3Storage
+      selection: an endpoint's `?profile=<name>` (an alias answers too), else $AWS_S3_PROFILE, else generic — `aoex pkmg s3 profiles` lists them
+      what: the S3 gateway a chain lives in or a source is read from — one client, its profile chosen by what the endpoint is
+  prot:
+    file: ao-prot/specs/extension-points.yaml
+    points:
+    - contract: 1
+      external: false
+      id: prot.scanner
+      protocol:
+        operations:
+        - scan
+        - quarantine
+      rust: aoex_prot::malware
+      selection: '`scan malware --engine auto | clamd:tcp://… | clamd:unix:… | clamscan[:path]`, else $AO_PROT_CLAMD; a restore''s --scan'
+      what: scans what a restore brings back for malware before it is delivered, and quarantines a hit
+    - contract: 1
+      external: false
+      id: prot.drill-sandbox
+      protocol:
+        operations:
+        - start
+        - check
+        - stop
+      rust: aoex_prot::drill
+      selection: '`restore drill sandbox --runtime podman`'
+      what: an isolated runtime a restore drill starts the recovered data in, to prove it comes up
+    - contract: 1
+      external: false
+      id: prot.restore-target
+      protocol:
+        operations:
+        - restore
+      rust: prot_lib_restore_virt::default_drivers
+      selection: '`restore storage execute --vendor …`, `restore vm execute` (the VM''s platform), `restore db|k8s` (the database kind, the cluster)'
+      what: writes a restore back into the outside system it came from — a storage array volume, a hypervisor's VM, a database, a Kubernetes namespace
+    - contract: 1
+      external: false
+      id: prot.tier
+      protocol:
+        operations:
+        - copy
+        - verify
+      rust: prot_lib_archive_retention_object
+      selection: '`archive tier --tier storage-class:<class> | bucket:s3://…`'
+      what: moves packages to a colder, cheaper tier for long retention — an object store's storage class or a cold bucket
+    - contract: 1
+      external: false
+      id: prot.fs-check
+      protocol:
+        operations:
+        - check
+        - repair
+      rust: aoex_prot::fscheck
+      selection: '`recover --type fs --target-fs <ext4|xfs|btrfs|vfat|ntfs>`'
+      what: checks (and where asked repairs) a recovered filesystem offline or online before it is handed back
   sapi:
     file: ao-sapi/specs/extension-points.yaml
     points:
@@ -160,6 +270,32 @@ points:
       rust: aoex-sapi (the clap tree of cli/src/main.rs)
       selection: '`aoex sapi <verb>`'
       what: the SAP interface family's own command surface — logon, BC-XBP jobs, value help, variants, criteria profiles, interception, events, application jobs, BW chains, the conformance catalogue
+  snap:
+    file: ao-snap/specs/extension-points.yaml
+    points:
+    - contract: 1
+      external: false
+      id: snap.snapshot
+      protocol:
+        operations:
+        - create
+        - release
+        - diff
+        - hold
+        - probe
+      rust: fndn_snap::SnapshotProvider
+      selection: '`aoex snap create --provider <provider> [-c cfg.toml] [--path]`; a pack''s `--source-freeze-kind <provider>-snap` (frze), `auto` picks zfs → btrfs → cephfs → ceph-rbd → lvm by probe'
+      what: takes a snapshot of the system a source lives on (a filesystem, a volume, a share, a VM), hands its read path to the pack, and releases it — some also diff two snapshots
+    - contract: 1
+      external: false
+      id: snap.catalogue
+      protocol:
+        operations:
+        - create
+        - release
+      rust: snap_lib_prot_core::CatalogueSnapshotProvider
+      selection: '`aoex snap create --provider <product> -c <toml> -o <manifest>`'
+      what: reads a backup product's own recovery point (its catalogue's cut-off) instead of taking a snapshot
   user:
     file: ao-user/specs/extension-points.yaml
     points:
@@ -522,6 +658,182 @@ providers:
     title: Azure Functions
     vendor: Microsoft
     what: a serverless function invoked with the az CLI
+  btrfs:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - snap
+    hosts:
+    - snap
+    parts:
+    - family: snap
+      file: ao-snap/specs/providers/btrfs.yaml
+      part:
+        contributes:
+        - crate: snap-lib-fs-btrfs
+          edition: enterprise
+          load: builtin
+          name: btrfs
+          note: lib/systems/fs/btrfs
+          operations:
+          - create
+          - release
+          - probe
+          point: snap.snapshot@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - btrfs
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    title: Btrfs
+    vendor: the Btrfs project
+    what: the Linux copy-on-write filesystem — a read-only subvolume snapshot
+  ceph:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - snap
+    hosts:
+    - snap
+    parts:
+    - family: snap
+      file: ao-snap/specs/providers/ceph.yaml
+      part:
+        contributes:
+        - crate: snap-lib-fs-cephfs
+          edition: enterprise
+          load: builtin
+          name: cephfs
+          note: lib/systems/fs/cephfs (mkdir/rmdir in .snap) and stor-sys/ceph-rbd (the rbd binary; tests with a fake rbd); scenario ceph-providers
+          operations:
+          - create
+          - release
+          - probe
+          point: snap.snapshot@1
+          state: partial
+        - crate: snap-lib-stor-sys-ceph-rbd
+          edition: enterprise
+          load: builtin
+          name: ceph-rbd
+          note: lib/systems/fs/cephfs (mkdir/rmdir in .snap) and stor-sys/ceph-rbd (the rbd binary; tests with a fake rbd); scenario ceph-providers
+          operations:
+          - create
+          - release
+          - hold
+          point: snap.snapshot@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    title: Ceph
+    vendor: the Ceph project
+    what: the distributed storage system — a CephFS directory snapshot (.snap) or an RBD image snapshot
+  clamav:
+    also: []
+    class: other
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/clamav.yaml
+      part:
+        contributes:
+        - crate: aoex-prot
+          edition: enterprise
+          load: builtin
+          name: clamav
+          note: 'ao-prot cli/src/malware.rs: clamd INSTREAM over tcp:// or unix: sockets in process, else the clamscan binary; a hit refuses the restore (SCAN_ON_HIT=refuse) or quarantines it under QUARANTINE_DIR'
+          operations:
+          - scan
+          - quarantine
+          point: prot.scanner@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 1.0.0
+      source: family
+    scope: local
+    shareable: true
+    title: ClamAV
+    vendor: Cisco Talos
+    what: the open-source antivirus engine — a restore's files streamed to clamd (INSTREAM) or scanned by clamscan
+  cohesity:
+    also: []
+    class: backup
+    connections: []
+    families:
+    - snap
+    hosts:
+    - snap
+    parts:
+    - family: snap
+      file: ao-snap/specs/providers/cohesity.yaml
+      part:
+        contributes:
+        - crate: snap-lib-prot-cohesity
+          edition: enterprise
+          load: builtin
+          name: cohesity
+          note: REST paths UNVERIFIED; fake HTTP runner tests
+          operations:
+          - create
+          - release
+          point: snap.catalogue@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    title: Cohesity DataProtect
+    vendor: Cohesity
+    what: the backup product — its snapshot read as the source
+  commvault:
+    also: []
+    class: backup
+    connections: []
+    families:
+    - snap
+    hosts:
+    - snap
+    parts:
+    - family: snap
+      file: ao-snap/specs/providers/commvault.yaml
+      part:
+        contributes:
+        - crate: snap-lib-prot-commvault
+          edition: enterprise
+          load: builtin
+          name: commvault
+          note: REST paths UNVERIFIED; fake HTTP runner tests
+          operations:
+          - create
+          - release
+          point: snap.catalogue@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    title: Commvault
+    vendor: Commvault
+    what: the backup product — its recovery point read as the source
   crewai:
     also: []
     class: ai
@@ -554,6 +866,73 @@ providers:
     title: CrewAI
     vendor: CrewAI
     what: an agent framework — a crew run with crewai run
+  dell-avamar:
+    also: []
+    class: backup
+    connections: []
+    families:
+    - snap
+    hosts:
+    - snap
+    parts:
+    - family: snap
+      file: ao-snap/specs/providers/dell-avamar.yaml
+      part:
+        contributes:
+        - crate: snap-lib-prot-avamar
+          edition: enterprise
+          load: builtin
+          name: avamar
+          note: mccli, optionally over ssh; fake runner tests
+          operations:
+          - create
+          - release
+          point: snap.catalogue@1
+          state: planned
+        licence: Proprietary
+        requires:
+          tools:
+          - mccli
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    title: Dell Avamar
+    vendor: Dell Technologies
+    what: the backup product — its backup read as the source through mccli
+  dell-networker:
+    also: []
+    class: backup
+    connections: []
+    families:
+    - snap
+    hosts:
+    - snap
+    parts:
+    - family: snap
+      file: ao-snap/specs/providers/dell-networker.yaml
+      part:
+        contributes:
+        - crate: snap-lib-prot-networker
+          edition: enterprise
+          load: builtin
+          name: networker
+          note: REST paths UNVERIFIED; fake HTTP runner tests
+          operations:
+          - create
+          - release
+          point: snap.catalogue@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    title: Dell NetWorker
+    vendor: Dell Technologies
+    what: the backup product — its save set read as the source
   entra:
     also: []
     class: identity
@@ -594,6 +973,73 @@ providers:
     title: Microsoft Entra ID
     vendor: Microsoft
     what: Microsoft's cloud directory — tenants of accounts, groups and app roles, OpenID Connect logins
+  fs-utilities:
+    also: []
+    class: other
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/fs-utilities.yaml
+      part:
+        contributes:
+        - crate: aoex-prot
+          edition: enterprise
+          load: builtin
+          name: fsck
+          note: ao-prot cli/src/fscheck.rs runs the checker of the recovered filesystem's type (blkid, debugfs to inspect)
+          operations:
+          - check
+          - repair
+          point: prot.fs-check@1
+          state: live
+        licence: Proprietary
+        requires:
+          tools:
+          - blkid
+        state: live
+        version: 1.0.0
+      source: family
+    scope: local
+    shareable: true
+    title: Linux filesystem utilities
+    vendor: e2fsprogs, xfsprogs, btrfs-progs, dosfstools and ntfs-3g projects
+    what: the filesystems' own checkers — e2fsck, xfs_repair / xfs_scrub, btrfs check / scrub, fsck.vfat, ntfsfix
+  fujitsu-eternus:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - snap
+    hosts:
+    - snap
+    parts:
+    - family: snap
+      file: ao-snap/specs/providers/fujitsu-eternus.yaml
+      part:
+        contributes:
+        - crate: snap-lib-stor-sys-fujitsu-eternus
+          edition: enterprise
+          load: builtin
+          name: fujitsu
+          note: REST /rest/v1/storages; mock tests only
+          operations:
+          - create
+          - release
+          point: snap.snapshot@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    title: Fujitsu ETERNUS
+    vendor: Fujitsu
+    what: the storage array — a QuickOPC advanced copy as the snapshot
   gcp-cloud-run:
     also: []
     class: cloud
@@ -743,6 +1189,38 @@ providers:
     title: HCL Workload Automation (IBM Workload Automation)
     vendor: HCL Software
     what: an external workload-automation product — a job stream submitted over its REST API and followed
+  hitachi-hnas:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - snap
+    hosts:
+    - snap
+    parts:
+    - family: snap
+      file: ao-snap/specs/providers/hitachi-hnas.yaml
+      part:
+        contributes:
+        - crate: snap-lib-stor-sys-hitachi-hnas
+          edition: enterprise
+          load: builtin
+          name: hnas
+          note: mock REST and a fake SSH runner only
+          operations:
+          - create
+          - release
+          point: snap.snapshot@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    title: Hitachi NAS (HNAS)
+    vendor: Hitachi Vantara
+    what: the NAS platform — a filesystem snapshot over the SMU REST API or the SSC over ssh
   htcondor:
     also: []
     class: workload
@@ -781,6 +1259,71 @@ providers:
     title: HTCondor
     vendor: Center for High Throughput Computing, University of Wisconsin–Madison
     what: a high-throughput computing pool — a job's task submitted with condor_submit and followed to its end
+  huawei-oceanstor-dorado:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - snap
+    hosts:
+    - snap
+    parts:
+    - family: snap
+      file: ao-snap/specs/providers/huawei-oceanstor-dorado.yaml
+      part:
+        contributes:
+        - crate: snap-lib-stor-sys-huawei-oceanstor-dorado
+          edition: enterprise
+          load: builtin
+          name: huawei-dorado
+          note: REST /deviceManager/rest; mock tests only
+          operations:
+          - create
+          - release
+          point: snap.snapshot@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    title: Huawei OceanStor Dorado
+    vendor: Huawei
+    what: the all-flash array — a LUN snapshot (no diff)
+  huawei-oceanstor-pacific:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - snap
+    hosts:
+    - snap
+    parts:
+    - family: snap
+      file: ao-snap/specs/providers/huawei-oceanstor-pacific.yaml
+      part:
+        contributes:
+        - crate: snap-lib-stor-sys-huawei-oceanstor-pacific
+          edition: enterprise
+          load: builtin
+          name: huawei-pacific
+          note: REST /rest/storage/v1; mock tests only
+          operations:
+          - create
+          - release
+          - diff
+          point: snap.snapshot@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    title: Huawei OceanStor Pacific
+    vendor: Huawei
+    what: the scale-out storage — a filesystem snapshot with diff
   ibm-code-engine:
     also:
     - workload
@@ -829,10 +1372,32 @@ providers:
     class: database
     connections: []
     families:
+    - prot
     - wfen
     hosts:
+    - prot
     - wfen
     parts:
+    - family: prot
+      file: ao-prot/specs/providers/ibm-db2.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-db
+          edition: enterprise
+          load: builtin
+          name: db2
+          note: restore db → restore/db (db2 restore); partial
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - db2
+        state: partial
+        version: 0.1.0
+      source: family
     - family: wfen
       file: ao-wfen/specs/providers/ibm-db2.yaml
       part:
@@ -854,11 +1419,43 @@ providers:
         - ontos-db-db2
         version: 1.0.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
     title: IBM Db2
     vendor: IBM
-    what: a Db2 database — a procedure or script run in the CLP session's connection
+    what: IBM's relational database — restored with the db2 command line
+  ibm-storage-protect:
+    also: []
+    class: backup
+    connections: []
+    families:
+    - snap
+    hosts:
+    - snap
+    parts:
+    - family: snap
+      file: ao-snap/specs/providers/ibm-storage-protect.yaml
+      part:
+        contributes:
+        - crate: snap-lib-prot-spectrum-protect
+          edition: enterprise
+          load: builtin
+          name: spectrum-protect
+          note: REST paths UNVERIFIED; fake HTTP runner tests
+          operations:
+          - create
+          - release
+          point: snap.catalogue@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    title: IBM Storage Protect (Spectrum Protect)
+    vendor: IBM
+    what: the backup product — its backup version read as the source
   informatica:
     also: []
     class: data-integration
@@ -960,10 +1557,55 @@ providers:
     connections:
     - kubernetes
     families:
+    - prot
+    - snap
     - wfen
     hosts:
+    - prot
+    - snap
     - wfen
     parts:
+    - family: prot
+      file: ao-prot/specs/providers/kubernetes.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-k8s
+          edition: enterprise
+          load: builtin
+          name: kubernetes
+          note: restore k8s → restore/k8s (kubectl apply, velero restore); partial
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - kubectl
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: snap
+      file: ao-snap/specs/providers/kubernetes.yaml
+      part:
+        contributes:
+        - crate: snap-lib-k8s-csi
+          edition: enterprise
+          load: builtin
+          name: csi
+          note: 'lib/systems/k8s/csi: a CSI VolumeSnapshot of a PVC (source k8s:<ns>/<pvc>), waited on until ready (AO_SNAP_KUBECTL_BIN); scenario csi-bridge runs on a cluster with a VolumeSnapshotClass, skips without'
+          operations:
+          - create
+          - release
+          point: snap.snapshot@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - kubectl
+        state: partial
+        version: 0.1.0
+      source: family
     - family: wfen
       file: ao-wfen/specs/providers/kubernetes.yaml
       part:
@@ -989,11 +1631,69 @@ providers:
         - ontos-orc-kubernetes
         version: 1.0.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
     title: Kubernetes
-    vendor: the Cloud Native Computing Foundation
-    what: a cluster's Jobs — a step run as a run-to-completion pod through kubectl
+    vendor: CNCF
+    what: the container orchestrator — a namespace's objects restored with kubectl, or a Velero backup restored
+  kubevirt:
+    also:
+    - container
+    class: virtualization
+    connections: []
+    families:
+    - prot
+    - snap
+    hosts:
+    - prot
+    - snap
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/kubevirt.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-virt
+          edition: enterprise
+          load: builtin
+          name: kubevirt
+          note: restore vm execute → restore/virt KubeVirt driver (kubectl); tests check the command lines
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - kubectl
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: snap
+      file: ao-snap/specs/providers/kubevirt.yaml
+      part:
+        contributes:
+        - crate: snap-lib-vm-kubevirt
+          edition: enterprise
+          load: builtin
+          name: kubevirt
+          note: a VirtualMachineSnapshot through kubectl; tests check the command lines
+          operations:
+          - create
+          - release
+          point: snap.snapshot@1
+          state: planned
+        licence: Proprietary
+        requires:
+          tools:
+          - kubectl
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: shared
+    shareable: true
+    title: KubeVirt
+    vendor: CNCF
+    what: virtual machines on Kubernetes — a VM restored from its manifests and disks with kubectl
   langgraph:
     also: []
     class: ai
@@ -1026,6 +1726,63 @@ providers:
     title: LangGraph
     vendor: LangChain
     what: an agent framework — a graph run by its CLI
+  libvirt:
+    also: []
+    class: virtualization
+    connections: []
+    families:
+    - prot
+    - snap
+    hosts:
+    - prot
+    - snap
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/libvirt.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-virt
+          edition: enterprise
+          load: builtin
+          name: libvirt
+          note: restore vm execute → restore/virt libvirt driver (virsh define, start); tests check the command lines
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - virsh
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: snap
+      file: ao-snap/specs/providers/libvirt.yaml
+      part:
+        contributes:
+        - crate: snap-lib-vm-libvirt
+          edition: enterprise
+          load: builtin
+          name: libvirt
+          note: virsh snapshot-create-as / snapshot-delete; tests check the command lines
+          operations:
+          - create
+          - release
+          point: snap.snapshot@1
+          state: planned
+        licence: Proprietary
+        requires:
+          tools:
+          - virsh
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: shared
+    shareable: true
+    title: libvirt / KVM
+    vendor: the libvirt project
+    what: the Linux KVM management layer — a VM defined and started with virsh
   linux:
     also: []
     class: workload
@@ -1080,15 +1837,144 @@ providers:
     title: Linux (the local POSIX shell)
     vendor: the Linux and GNU projects
     what: the host's own shell — a step's command run by sh on the engine's host; the default runner, and the only one of tiny mode
+  linux-lvm:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - snap
+    hosts:
+    - snap
+    parts:
+    - family: snap
+      file: ao-snap/specs/providers/linux-lvm.yaml
+      part:
+        contributes:
+        - crate: snap-lib-fs-lvm
+          edition: enterprise
+          load: builtin
+          name: lvm
+          note: 'lib/systems/fs/lvm: lvcreate/lvs/lvremove, blkid, mount; size snapshot_size_mb or $AO_SNAP_LVM_SNAPSHOT_MB; unit tests'
+          operations:
+          - create
+          - release
+          - probe
+          point: snap.snapshot@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - lvcreate
+          - lvs
+          - lvremove
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    title: LVM (Linux)
+    vendor: the LVM2 project
+    what: the Linux logical volume manager — a thick snapshot of the volume a source lives on
+  microsoft-hyper-v:
+    also: []
+    class: virtualization
+    connections: []
+    families:
+    - snap
+    hosts:
+    - snap
+    parts:
+    - family: snap
+      file: ao-snap/specs/providers/microsoft-hyper-v.yaml
+      part:
+        contributes:
+        - crate: snap-lib-vm-hyperv
+          edition: enterprise
+          load: builtin
+          name: hyperv
+          note: Checkpoint-VM / Remove-VMSnapshot via pwsh; tests check the command lines
+          operations:
+          - create
+          - release
+          point: snap.snapshot@1
+          state: planned
+        licence: Proprietary
+        requires:
+          tools:
+          - pwsh
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    title: Microsoft Hyper-V
+    vendor: Microsoft
+    what: the Windows hypervisor — a VM checkpoint through PowerShell
+  microsoft-sql-server:
+    also: []
+    class: database
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/microsoft-sql-server.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-db
+          edition: enterprise
+          load: builtin
+          name: mssql
+          note: restore db → restore/db (sqlcmd); partial
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - sqlcmd
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    title: Microsoft SQL Server
+    vendor: Microsoft
+    what: Microsoft's relational database — a backup restored with sqlcmd (RESTORE DATABASE)
   mongodb:
     also: []
     class: database
     connections: []
     families:
+    - prot
     - wfen
     hosts:
+    - prot
     - wfen
     parts:
+    - family: prot
+      file: ao-prot/specs/providers/mongodb.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-db
+          edition: enterprise
+          load: builtin
+          name: mongodb
+          note: restore db → restore/db (mongorestore); partial
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - mongorestore
+        state: partial
+        version: 0.1.0
+      source: family
     - family: wfen
       file: ao-wfen/specs/providers/mongodb.yaml
       part:
@@ -1109,20 +1995,42 @@ providers:
         - ontos-db-mongodb
         version: 1.0.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
     title: MongoDB
-    vendor: MongoDB, Inc.
-    what: a MongoDB database — a command run with mongosh, without a password (mongosh takes one only on argv)
+    vendor: MongoDB Inc.
+    what: the document database — restored with mongorestore
   mysql:
     also: []
     class: database
     connections: []
     families:
+    - prot
     - wfen
     hosts:
+    - prot
     - wfen
     parts:
+    - family: prot
+      file: ao-prot/specs/providers/mysql.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-db
+          edition: enterprise
+          load: builtin
+          name: mysql
+          note: restore db → restore/db (mysql) through extr's CommandExecutor; partial
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - mysql
+        state: partial
+        version: 0.1.0
+      source: family
     - family: wfen
       file: ao-wfen/specs/providers/mysql.yaml
       part:
@@ -1144,11 +2052,149 @@ providers:
         - ontos-db-mysql
         version: 1.0.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
     title: MySQL
     vendor: Oracle
-    what: a MySQL database — a procedure or script run with mysql, the password in MYSQL_PWD
+    what: the relational database — a dump replayed with the mysql client
+  netapp-ontap:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - prot
+    - snap
+    hosts:
+    - prot
+    - snap
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/netapp-ontap.yaml
+      part:
+        contributes:
+        - crate: extr-lib-stor-sys-netapp-ontap
+          edition: enterprise
+          load: builtin
+          name: ontap
+          note: restore storage execute --vendor ontap (the only vendor so far) → ao-extr netapp-ontap driver.rs; no run against a live ONTAP on this host
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: snap
+      file: ao-snap/specs/providers/netapp-ontap.yaml
+      part:
+        contributes:
+        - crate: snap-lib-stor-sys-netapp-ontap
+          edition: enterprise
+          load: builtin
+          name: ontap
+          note: 'lib/systems/stor-sys/netapp-ontap: REST /api/storage/volumes (reqwest), SnapDiff best effort; tested against a mock server only'
+          operations:
+          - create
+          - release
+          - diff
+          point: snap.snapshot@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: shared
+    shareable: true
+    title: NetApp ONTAP
+    vendor: NetApp
+    what: NetApp's storage OS — an unpacked restore stream written back into a volume over the ONTAP REST API
+  nutanix-ahv:
+    also: []
+    class: virtualization
+    connections: []
+    families:
+    - prot
+    - snap
+    hosts:
+    - prot
+    - snap
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/nutanix-ahv.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-virt
+          edition: enterprise
+          load: builtin
+          name: nutanix
+          note: 'restore vm execute → restore/virt Nutanix drivers: acli (optionally over ssh to the CVM) and Prism REST https://<host>:9440/api/nutanix/v2.0; no run against a live cluster here'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: snap
+      file: ao-snap/specs/providers/nutanix-ahv.yaml
+      part:
+        contributes:
+        - crate: snap-lib-vm-nutanix
+          edition: enterprise
+          load: builtin
+          name: nutanix
+          note: acli vm.snapshot_create / snapshot.delete, optionally over ssh to the CVM; tests check the command lines
+          operations:
+          - create
+          - release
+          point: snap.snapshot@1
+          state: planned
+        licence: Proprietary
+        requires:
+          tools:
+          - acli
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: shared
+    shareable: true
+    title: Nutanix AHV
+    vendor: Nutanix
+    what: Nutanix's hypervisor — a VM restored with acli on the CVM or over the Prism v2 REST API
+  nutanix-files:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - snap
+    hosts:
+    - snap
+    parts:
+    - family: snap
+      file: ao-snap/specs/providers/nutanix-files.yaml
+      part:
+        contributes:
+        - crate: snap-lib-stor-sys-nutanix-files
+          edition: enterprise
+          load: builtin
+          name: nutanix-files
+          note: REST /api/files/v4.0; not validated against a live cluster
+          operations:
+          - create
+          - release
+          point: snap.snapshot@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    title: Nutanix Files
+    vendor: Nutanix
+    what: the file service — a share snapshot
   okta:
     also: []
     class: identity
@@ -1262,15 +2308,75 @@ providers:
     title: OpenSSH
     vendor: the OpenBSD project
     what: remote hosts reached by ssh — a job's task run on one of a partition's hosts
+  openzfs:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - snap
+    hosts:
+    - snap
+    parts:
+    - family: snap
+      file: ao-snap/specs/providers/openzfs.yaml
+      part:
+        contributes:
+        - crate: snap-lib-fs-zfs
+          edition: enterprise
+          load: builtin
+          name: zfs
+          note: lib/systems/fs/zfs (SNAP_ZFS_BIN); the only provider `snapdiff` accepts; its snap-diff counts once its proof record exists (snapshot-lifecycle scenario)
+          operations:
+          - create
+          - release
+          - diff
+          - hold
+          - probe
+          point: snap.snapshot@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - zfs
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    title: OpenZFS
+    vendor: the OpenZFS project
+    what: the ZFS filesystem — a dataset snapshot, held while packed, diffed against the one before
   oracle-database:
     also: []
     class: database
     connections: []
     families:
+    - prot
     - wfen
     hosts:
+    - prot
     - wfen
     parts:
+    - family: prot
+      file: ao-prot/specs/providers/oracle-database.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-db
+          edition: enterprise
+          load: builtin
+          name: oracle
+          note: restore db → restore/db (rman); partial
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - rman
+        state: partial
+        version: 0.1.0
+      source: family
     - family: wfen
       file: ao-wfen/specs/providers/oracle-database.yaml
       part:
@@ -1292,20 +2398,78 @@ providers:
         - ontos-db-ora
         version: 1.0.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
     title: Oracle Database
     vendor: Oracle
-    what: an Oracle database — a procedure or script run with sqlplus, the password on its stdin
+    what: Oracle's relational database — restored and recovered with RMAN
+  podman:
+    also: []
+    class: container
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/podman.yaml
+      part:
+        contributes:
+        - crate: aoex-prot
+          edition: enterprise
+          load: builtin
+          name: podman
+          note: ao-prot cli/src/drill.rs runs podman (default image docker.io/library/alpine:3.20) with the recovered tree mounted, no network
+          operations:
+          - start
+          - check
+          - stop
+          point: prot.drill-sandbox@1
+          state: live
+        licence: Proprietary
+        requires:
+          tools:
+          - podman
+        state: live
+        version: 1.0.0
+      source: family
+    scope: local
+    shareable: true
+    title: Podman
+    vendor: Red Hat
+    what: the daemonless OCI container engine — a restore drill's sandbox
   postgresql:
     also: []
     class: database
     connections: []
     families:
+    - prot
     - wfen
     hosts:
+    - prot
     - wfen
     parts:
+    - family: prot
+      file: ao-prot/specs/providers/postgresql.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-db
+          edition: enterprise
+          load: builtin
+          name: postgresql
+          note: restore db → restore/db (pg_restore, pg_basebackup) through extr's CommandExecutor; partial
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - pg_restore
+        state: partial
+        version: 0.1.0
+      source: family
     - family: wfen
       file: ao-wfen/specs/providers/postgresql.yaml
       part:
@@ -1327,11 +2491,167 @@ providers:
         - ontos-db-pg
         version: 1.0.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
     title: PostgreSQL
-    vendor: the PostgreSQL Global Development Group
-    what: a PostgreSQL database — a stored procedure or SQL script run with psql
+    vendor: PostgreSQL Global Development Group
+    what: the open-source relational database — restored with pg_restore, or a base backup with pg_basebackup
+  proxmox-ve:
+    also: []
+    class: virtualization
+    connections: []
+    families:
+    - prot
+    - snap
+    hosts:
+    - prot
+    - snap
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/proxmox-ve.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-virt
+          edition: enterprise
+          load: builtin
+          name: proxmox
+          note: restore vm execute → restore/virt Proxmox driver (qmrestore, qm); tests check the command lines
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - qmrestore
+          - qm
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: snap
+      file: ao-snap/specs/providers/proxmox-ve.yaml
+      part:
+        contributes:
+        - crate: snap-lib-vm-proxmox
+          edition: enterprise
+          load: builtin
+          name: proxmox
+          note: qm/pct snapshot, delsnapshot; tests check the command lines
+          operations:
+          - create
+          - release
+          point: snap.snapshot@1
+          state: planned
+        licence: Proprietary
+        requires:
+          tools:
+          - qm
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: shared
+    shareable: true
+    title: Proxmox VE
+    vendor: Proxmox Server Solutions
+    what: the Proxmox virtualization platform — a VM restored with qmrestore / qm
+  pure-flasharray:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - snap
+    hosts:
+    - snap
+    parts:
+    - family: snap
+      file: ao-snap/specs/providers/pure-flasharray.yaml
+      part:
+        contributes:
+        - crate: snap-lib-stor-sys-pure-flasharray
+          edition: enterprise
+          load: builtin
+          name: pure-fa
+          note: REST /api/2.x; mock tests only
+          operations:
+          - create
+          - release
+          point: snap.snapshot@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    title: Pure Storage FlashArray
+    vendor: Pure Storage
+    what: the block array — a volume snapshot, destroyed and eradicated on release
+  pure-flashblade:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - snap
+    hosts:
+    - snap
+    parts:
+    - family: snap
+      file: ao-snap/specs/providers/pure-flashblade.yaml
+      part:
+        contributes:
+        - crate: snap-lib-stor-sys-pure-flashblade
+          edition: enterprise
+          load: builtin
+          name: pure-fb
+          note: REST /api/2.x; mock tests only
+          operations:
+          - create
+          - release
+          - diff
+          point: snap.snapshot@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    title: Pure Storage FlashBlade
+    vendor: Pure Storage
+    what: the file and object array — a filesystem snapshot, diffed best effort
+  qumulo:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - snap
+    hosts:
+    - snap
+    parts:
+    - family: snap
+      file: ao-snap/specs/providers/qumulo.yaml
+      part:
+        contributes:
+        - crate: snap-lib-stor-sys-qumulo
+          edition: enterprise
+          load: builtin
+          name: qumulo
+          note: REST; the code says it is not validated against a live cluster
+          operations:
+          - create
+          - release
+          - diff
+          point: snap.snapshot@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    title: Qumulo
+    vendor: Qumulo
+    what: the scale-out file system — a snapshot with diff
   redwood:
     also: []
     class: workflow
@@ -1372,6 +2692,105 @@ providers:
     title: Redwood RunMyJobs
     vendor: Redwood Software
     what: an external workload-automation product — a job definition submitted over its REST API and followed
+  rubrik:
+    also: []
+    class: backup
+    connections: []
+    families:
+    - snap
+    hosts:
+    - snap
+    parts:
+    - family: snap
+      file: ao-snap/specs/providers/rubrik.yaml
+      part:
+        contributes:
+        - crate: snap-lib-prot-rubrik
+          edition: enterprise
+          load: builtin
+          name: rubrik
+          note: REST paths UNVERIFIED; fake HTTP runner tests
+          operations:
+          - create
+          - release
+          point: snap.catalogue@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    title: Rubrik Security Cloud
+    vendor: Rubrik
+    what: the backup product — its snapshot read as the source
+  s3:
+    also:
+    - cloud
+    class: storage
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/s3.yaml
+      part:
+        contributes:
+        - crate: prot-lib-archive-retention-object
+          edition: enterprise
+          load: builtin
+          name: s3
+          note: 'ao-prot cli/src/tier.rs → retention-object s3.rs (SigV4, ureq): copy with x-amz-storage-class, or to a cold bucket; any S3 profile (aws, rgw, minio, storagegrid, flashblade, wasabi, b2, gcs). Azure Blob, GCS native and AIStore backends exist in the crate but no command uses them yet'
+          operations:
+          - copy
+          - verify
+          point: prot.tier@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 1.0.0
+      source: family
+    scope: local
+    shareable: true
+    title: S3-compatible object storage
+    vendor: Amazon Web Services and S3-compatible vendors
+    what: an S3 API object store — packages copied in place to a colder storage class or to a cold bucket
+  s3-gateway:
+    also: []
+    class: object-storage
+    connections: []
+    families:
+    - pkmg
+    hosts:
+    - pkmg
+    parts:
+    - family: pkmg
+      file: ao-pkmg/specs/providers/s3-gateway.yaml
+      part:
+        contributes:
+        - crate: base-stor-read
+          load: builtin
+          name: s3
+          note: 'ao-base lib/stor-read/src/s3.rs (hand-rolled SigV4, path-style); its profiles ao-base lib/stor/src/s3_profile.rs — `aoex pkmg s3 profiles` lists them, with the endpoints here (chain stores, providers.yaml S3 systems: ceph-rgw, minio, versitygw, aistore) and their state'
+          operations:
+          - list
+          - head
+          - get
+          - put
+          - delete
+          point: pkmg.object-store@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 1.0.0
+      source: family
+    scope: local
+    shareable: true
+    title: S3 gateway
+    vendor: any S3 implementation
+    what: the S3 protocol as pkmg speaks it — one client, a profile per implementation (generic, aws, rgw, minio, storagegrid, flashblade, pacific, wasabi, b2, gcs)
   sap:
     also: []
     class: erp
@@ -1618,6 +3037,130 @@ providers:
     title: HashiCorp Vault PKI
     vendor: HashiCorp
     what: an external certificate management system — Vault's PKI secrets engine signs a CSR into a client certificate (role-bound TTL, SANs), renews by re-issue, revokes into its CRL, answers a certificate's status over its HTTP API
+  veeam:
+    also: []
+    class: backup
+    connections:
+    - veeam
+    families:
+    - snap
+    hosts:
+    - snap
+    parts:
+    - family: snap
+      file: ao-snap/specs/providers/veeam.yaml
+      part:
+        connections:
+        - veeam
+        contributes:
+        - crate: snap-lib-prot-veeam
+          edition: enterprise
+          load: builtin
+          name: veeam
+          note: REST paths UNVERIFIED (no run against a live VBR); fake HTTP runner tests
+          operations:
+          - create
+          - release
+          point: snap.catalogue@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    title: Veeam Backup & Replication
+    vendor: Veeam
+    what: the backup product — its restore point read as the source instead of a snapshot
+  veritas-netbackup:
+    also: []
+    class: backup
+    connections: []
+    families:
+    - snap
+    hosts:
+    - snap
+    parts:
+    - family: snap
+      file: ao-snap/specs/providers/veritas-netbackup.yaml
+      part:
+        contributes:
+        - crate: snap-lib-prot-netbackup
+          edition: enterprise
+          load: builtin
+          name: netbackup
+          note: REST paths UNVERIFIED; fake HTTP runner tests
+          operations:
+          - create
+          - release
+          point: snap.catalogue@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    title: Veritas NetBackup
+    vendor: Veritas (Cohesity)
+    what: the backup product — its image read as the source
+  vmware-vsphere:
+    also: []
+    class: virtualization
+    connections: []
+    families:
+    - prot
+    - snap
+    hosts:
+    - prot
+    - snap
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/vmware-vsphere.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-virt
+          edition: enterprise
+          load: builtin
+          name: vmware
+          note: restore vm execute → restore/virt VMware driver via govc (GOVC_URL); self-described MVP — production restore needs VDDK/VADP, not implemented; tests check the command lines
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - govc
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: snap
+      file: ao-snap/specs/providers/vmware-vsphere.yaml
+      part:
+        contributes:
+        - crate: snap-lib-vm-vsphere
+          edition: enterprise
+          load: builtin
+          name: vsphere
+          note: govc snapshot.create / remove (GOVC_URL) — no VDDK/VADP changed-block tracking; tests check the command lines
+          operations:
+          - create
+          - release
+          point: snap.snapshot@1
+          state: planned
+        licence: Proprietary
+        requires:
+          tools:
+          - govc
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: shared
+    shareable: true
+    title: VMware vSphere
+    vendor: Broadcom (VMware)
+    what: VMware's virtualization platform — a VM restored (defined, imported, powered on) through govc
   zitadel:
     also: []
     class: identity
