@@ -1,0 +1,37 @@
+---
+kind: analysis
+topic: promises
+area: common
+---
+
+# Providers — the promise ledger
+
+Every value pair, proposition and maxim of [manifesto.md](./manifesto.md), in its order, against what the code of ao-prvd and the families' parts do today; where the code lags, the gap is work.
+
+| no | promise | state | evidence | the work that keeps it |
+|---|---|---|---|---|
+| V1 | **The provider's own interface** over access to its machine | partly kept | a part declares the operations it calls on the provider (`lib/manifest/src/part.rs`: the contribution keys `protocol`, `operations`, `exec`); connection types name the provider's API (`specs/connections/sap.yaml`, `vault.yaml`, `servicenow.yaml` …) | nothing checks that a contribution reaches the provider through its interface rather than a shell on its host: a `prvd check` rule on how each contribution controls its provider (API · command · protocol), with the `ssh` connection type allowed only for the class `workload` |
+| V2 | **The provider declared beside its code** over a central registry of copies | kept | parts live in each family's `specs/providers/<provider>.yaml`; `lib/manifest/src/catalogue.rs: fn fleet` joins them; `specs/catalogs/providers.yaml` is generated (`aoex prvd catalogue --check`, test `cli/tests/prvd.rs: the_catalogue_is_generated_and_checked`) | — |
+| V3 | **Secrets by reference** over secrets in files | kept | `lib/conn/src/secret.rs: SecretRef::from_form` (`_file` · `_env` · `_ref`); tests `lib/conn/src/tests.rs: an_inline_secret_is_refused_by_name`, `a_secret_file_must_be_private`, `env_and_store_references` | — |
+| V4 | **One protocol for every outside program** over an adapter per call | partly kept | the protocol and both sides are built: `lib/protocol/src/lib.rs` (`Request`, `Event`, `Outcome::exit_code`), `client.rs` (call), `server.rs: fn serve`; tests `lib/protocol/src/tests.rs: call_a_program`, `serve_writes_the_result_last_and_returns_its_code` | no host speaks it yet: every point in the families' `specs/extension-points.yaml` (wfen, wlen, user, snap, prot, pkmg, sapi) says `external: false` — build wfen's `ExternalRunner` with `aoex-sapi prvd` (prvd.md §8 "Planned"), then the other hosts' External adapters |
+| 1 | A provider is everything the fleet does with one outside system. | kept | `catalogue.rs: fn providers` joins every part by provider id; test `lib/manifest/src/tests.rs: the_fleet_is_joined_by_provider_id` | — |
+| 1.1 | SAP, Slurm, Veeam, a storage array: each is one provider, whatever families use it. | kept | one provider row across families: `tests.rs: the_fleet_is_joined_by_provider_id`, `the_joined_rules`; `aoex prvd show <provider>` | — |
+| 2 | AO controls the provider through what the provider offers. | partly kept | the protocol request names a point and an operation, never a host shell (`lib/protocol/src/lib.rs: Request`); connection types carry the provider's API address | not enforced: a declared control interface per contribution and a `prvd check` rule (see V1) |
+| 2.1 | Its API, its command, its protocol. Not a shell on the host it happens to run on. | partly kept | as 2 | as V1 |
+| 2.2 | Where it lives may change. How it is controlled does not. | kept | the address lives in the connection, not in the code: `lib/conn/src/lib.rs` resolution local → shared → legacy, tests `conn/src/tests.rs: local_first_then_shared_then_legacy`, `the_name_by_precedence` | — |
+| 3 | Providers stay in their families. | kept | `catalogue.rs: fn read_family` reads `specs/providers/` in each family; test `lib/manifest/tests/fleet.rs: the_fleet_checkout_passes` | — |
+| 3.1 | Each family declares what it does with a provider, beside the code that does it. | kept | a part's `contributes` (`part.rs: REQUIRED_PART_KEYS`); test `tests.rs: a_good_part_parses_and_validates` | the families that hold no part yet (prvd.md §8 "Planned") |
+| 3.2 | prvd joins the parts and checks them; it moves nothing. | kept | `catalogue.rs: fn fleet`, `fn installed`, `fn check` only read; `aoex prvd check` (test `cli/tests/prvd.rs: check_fails_on_an_error_and_names_it`) | — |
+| 3.3 | Each family chooses its providers for its own purpose. | kept | per-family lifecycle: `lib/lifecycle/src/lib.rs`, `cli/src/life.rs` (`activate` · `deactivate` · `suspend` · `admit`); test `lib/lifecycle/src/tests.rs: a_suspension_refuses_by_any_selecting_word_in_its_family_only` | — |
+| 4 | A family hosts extension points; a provider fills them. | kept | `lib/manifest/src/points.rs: HostFile::parse / validate` over each family's `specs/extension-points.yaml`; `catalogue.rs: fn points`; `aoex prvd points` (test `cli/tests/prvd.rs: list_show_points_over_a_checkout`) | — |
+| 4.1 | Every point has a versioned contract, kept by the family that hosts it. | kept | `points.rs: PointRef::parse` (`<point>@<contract>`); `catalogue.rs: fn check` refuses a contract that does not match; test `tests.rs: points_and_semver` | — |
+| 5 | A secret is never written where it is used. | kept | inline secrets refused by name, also for secret-like keys a type does not list: `conn/src/tests.rs: secret_like_names`, `an_inline_secret_is_refused_by_name`; a child gets it by variable or `SecretDir` (`secret.rs`, test `the_secret_dir_is_private_and_goes`) | — |
+| 5.1 | A connection names its secret: a file, a variable, a vault entry. It is never printed. | kept | `secret.rs: SecretRef::read` (file 0600, env, `keyfile:`, `vault-kv:`), `Secret` prints `Secret(***)`; tests `conn/src/tests.rs: a_vault_kv_reference_reads_the_field`, `cli/tests/prvd.rs: connections_never_print_a_secret`, `secret_references_check_and_read` | `vault-transit:` has no resolver yet (prvd.md §4) |
+| 6 | An external provider speaks one protocol. | partly kept | the protocol is built and tested (see V4) | no family host calls an external provider through it yet — wfen `ExternalRunner` with `aoex-sapi prvd`; the external `describe` handshake in `prvd check` (prvd.md §8 "Planned") |
+| 6.1 | One request in, events out, a known exit. Any language can speak it. | kept | `lib/protocol/src/tests.rs: a_request_round_trips_and_ignores_unknown_fields`, `events_are_one_line_each_and_strict`, `outcomes_and_exit_codes`, `call_past_its_deadline_is_terminated`; line mode for a plain script: `line_mode_markers`, `call_a_program` (a `sh` provider) | — |
+| 7 | The catalogue shows every provider against every point, as it stands. | kept | `catalogue.rs: fn to_value` writes one entry per contribution with its point and state; `aoex prvd list [--point P]`; staleness refused by `aoex prvd catalogue --check` (test `the_catalogue_is_generated_and_checked`) | — |
+| 7.1 | What is declared and not built is shown as such. | kept | every part carries `state` (live · partial · planned · stub, `part.rs: REQUIRED_PART_KEYS`); 118 planned or stub entries in `specs/catalogs/providers.yaml`; `aoex prvd status` shows the maturity (`lib/lifecycle/src/tests.rs: the_derived_state`) | — |
+| M1 | *Whoever controls the host owns the provider's problems as well as its powers.* | partly kept | as 2 | as V1 |
+| M2 | *A secret copied once is a secret copied everywhere.* | kept | a secret is only referenced, never on argv and never printed: `secret.rs: SecretDir`, `cli/tests/prvd.rs: connections_never_print_a_secret`; a protocol request with a secret-like param is refused (`lib/protocol/src/lib.rs: Request::validate`, test `the_rules_of_a_request`) | — |
+
+kept 17 · partly kept 6 · not yet kept 0
