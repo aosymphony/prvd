@@ -14,7 +14,9 @@ area: common
 - **Secrets by reference** over secrets in files
 - **One protocol for every outside program** over an adapter per call
 
-*The things on the right have their place. The things on the left decide.*
+*We do not throw away what stands on the right; it has its use. But when the two conflict, the left decides: the left is what the work **is**, the right is how it **appears** at a given moment.*
+
+**Substance decides; appearance serves.**
 
 ## Propositions
 
