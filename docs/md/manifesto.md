@@ -14,11 +14,6 @@ area: common
 - **Secrets by reference** over secrets in files
 - **One protocol for every outside program** over an adapter per call
 
-*Tools come as guests, and leave as friends.*  
-*The work stays: our promise.*
-
-**Substance decides; appearance serves.**
-
 ## Propositions
 
 - **1** A provider is everything the fleet does with one outside system.
