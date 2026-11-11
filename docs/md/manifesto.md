@@ -14,8 +14,8 @@ area: common
 - **Secrets by reference** over secrets in files
 - **One protocol for every outside program** over an adapter per call
 
-*Tools are guests: welcome, and free to leave.*  
-*The work is the house.*
+*Tools come as guests and leave as friends.*  
+*The work remains: a promise kept.*
 
 **Substance decides; appearance serves.**
 
