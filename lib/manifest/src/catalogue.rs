@@ -135,6 +135,23 @@ impl Provider<'_> {
     pub fn certified(&self) -> bool {
         self.parts.iter().any(|l| !l.part.certification.is_empty())
     }
+    /// The product versions the parts are written and tested for (each
+    /// part's `supports`, in the parts' order, each once; a version one
+    /// part tested is tested).
+    pub fn supports(&self) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for l in &self.parts {
+            for s in &l.part.supports {
+                let (v, t) = crate::supports_entry(s);
+                match out.iter().position(|o| crate::supports_entry(o).0 == v) {
+                    Some(i) if t => out[i] = s.clone(),
+                    Some(_) => {}
+                    None => out.push(s.clone()),
+                }
+            }
+        }
+        out
+    }
     /// The connection types the parts use.
     pub fn connections(&self) -> BTreeSet<String> {
         self.parts.iter().flat_map(|l| l.part.connections.iter().cloned()).collect()
@@ -365,7 +382,7 @@ impl Catalogue {
                 id.clone(),
                 json!({
                     "title": p.title(), "vendor": p.vendor(), "what": p.what(),
-                    "class": p.class(), "also": p.also(),
+                    "class": p.class(), "also": p.also(), "supports": p.supports(),
                     "scope": p.scope().as_str(), "shareable": p.shareable(),
                     "families": p.families(), "hosts": p.hosts(), "connections": p.connections(),
                     "parts": parts,

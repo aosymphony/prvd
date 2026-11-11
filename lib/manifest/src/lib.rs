@@ -28,8 +28,8 @@ mod points;
 pub use classes::{class, class_keys, classes, parse_classes, ProviderClass, CLASSES_YAML};
 pub use catalogue::{fleet, installed, Catalogue, Located, LocatedPoints, Provider, Source};
 pub use part::{
-    Certification, Contribution, Edition, Exec, Install, Licence, Load, Part, Requires, Scope, State,
-    CERT_STATUSES,
+    supports_entry, Certification, Contribution, Edition, Exec, Install, Licence, Load, Part, Requires, Scope, State,
+    CERT_STATUSES, TESTED_MARK,
 };
 pub use points::{HostFile, PointDef, PointRef};
 

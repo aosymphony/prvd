@@ -29,8 +29,22 @@ pub struct Part {
     /// also container) — never the primary one, each once
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub also: Vec<String>,
-    /// the provider's own semver for this part — never a crate version
+    /// the provider's own semver for this part — never a crate version,
+    /// and never the outside product's version (that is `supports`)
     pub version: String,
+    /// THE PRODUCT VERSIONS the part is written and tested for — what a
+    /// reader takes `version` for by mistake (user 2026-11-10: "the
+    /// versions seem to be wrong"): one entry per product line or range,
+    /// as the vendor names it (`PostgreSQL 16`, `vSphere 7.0–8.0`,
+    /// `Kubernetes 1.28–1.34`). An entry ending in [`TESTED_MARK`]
+    /// (` (tested)`) was proven by a real run of the part's test (its
+    /// certification scenario or the note names it); every other entry is
+    /// what the code is WRITTEN FOR — from the vendor's documentation of
+    /// the CLI or API it drives, not run here. A `live` part that names
+    /// `supports` names at least one tested entry; a `planned` or `stub`
+    /// part names none (nothing of it ran).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub supports: Vec<String>,
     pub state: State,
     pub licence: Licence,
     /// ao-onto ids this provider covers
@@ -159,6 +173,18 @@ impl Requires {
     }
 }
 
+/// The suffix of a `supports` entry a real run proved (` (tested)`).
+pub const TESTED_MARK: &str = " (tested)";
+
+/// One `supports` entry read: the product version and whether a real run
+/// proved it.
+pub fn supports_entry(entry: &str) -> (&str, bool) {
+    match entry.strip_suffix(TESTED_MARK) {
+        Some(v) => (v.trim_end(), true),
+        None => (entry, false),
+    }
+}
+
 /// The certificate statuses.
 pub const CERT_STATUSES: &[&str] = &["planned", "in-test", "certified", "expired"];
 
@@ -255,7 +281,7 @@ impl Contribution {
 }
 
 const PART_KEYS: &[&str] = &[
-    "provider", "title", "vendor", "what", "class", "also", "version", "state", "licence", "systems", "aliases", "connections",
+    "provider", "title", "vendor", "what", "class", "also", "version", "supports", "state", "licence", "systems", "aliases", "connections",
     "requires", "certification", "contributes", "docs", "gui", "install",
 ];
 const CONTRIBUTION_KEYS: &[&str] = &[
@@ -321,6 +347,33 @@ impl Part {
         }
         if !is_semver(&self.version) {
             err(format!("version `{}` is not a semantic version (MAJOR.MINOR.PATCH) — the provider's own version, never a crate's", self.version));
+        }
+        let mut sup_seen = std::collections::BTreeSet::new();
+        let mut tested = 0;
+        for s in &self.supports {
+            let (v, t) = supports_entry(s);
+            if v.trim().is_empty() || v.trim() != v {
+                err(format!("supports: `{s}` is not a product version (`PostgreSQL 16`, `vSphere 7.0–8.0`)"));
+            } else if v.contains("(tested)") || v.to_ascii_lowercase().contains("tested") && v.ends_with(')') {
+                err(format!("supports: `{s}` — a tested entry ends in exactly `{}`", TESTED_MARK.trim_start()));
+            }
+            if !sup_seen.insert(v.to_string()) {
+                err(format!("supports: `{v}` is listed twice"));
+            }
+            tested += usize::from(t);
+        }
+        if !self.supports.is_empty() {
+            match self.state {
+                State::Live if tested == 0 => err(format!(
+                    "supports: a live part names the versions its proof ran on — mark them `{}`",
+                    TESTED_MARK.trim_start()
+                )),
+                State::Planned | State::Stub if tested > 0 => err(format!(
+                    "supports: a {} part names a tested version — nothing of it ran",
+                    self.state.as_str()
+                )),
+                _ => {}
+            }
         }
         if self.contributes.is_empty() {
             err("contributes is empty — a part declares at least one contribution".into());
@@ -431,6 +484,11 @@ impl Part {
             err("an external contribution needs `requires.protocol` (the protocol versions it speaks)".into());
         }
         f
+    }
+
+    /// The `supports` entries a real run proved (the marker removed).
+    pub fn tested(&self) -> Vec<&str> {
+        self.supports.iter().map(|s| supports_entry(s)).filter(|(_, t)| *t).map(|(v, _)| v).collect()
     }
 
     /// The state of one contribution: its own, else the part's.

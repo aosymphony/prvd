@@ -17,6 +17,8 @@ classes:
   what: an outside workflow or job scheduler a step is handed to and followed in — Control-M, Automic, ANOW!, Stonebranch, Redwood, HCL Workload Automation, Airflow
 - also:
   - ibm-code-engine
+  - rancher-rke2
+  - red-hat-openshift
   icon: ▤
   key: workload
   providers:
@@ -30,20 +32,33 @@ classes:
 - also:
   - kubernetes
   - kubevirt
+  - openshift-virtualization
+  - velero
   icon: ⬡
   key: container
   providers:
+  - docker
   - podman
+  - rancher-rke2
+  - red-hat-openshift
   title: Container platforms
   what: a container runtime or orchestrator managed as a platform — Kubernetes, OpenShift, Podman, Docker
 - also:
+  - azure-blob-storage
+  - google-cloud-storage
+  - morpheus
+  - openstack
   - s3
   icon: ☁
   key: cloud
   providers:
+  - aws-ec2
   - aws-lambda
+  - aws-s3-glacier
   - azure-functions
+  - azure-virtual-machines
   - gcp-cloud-run
+  - google-compute-engine
   - ibm-code-engine
   title: Cloud and serverless
   what: a public cloud's compute services — functions and serverless containers invoked through the cloud's CLI or API
@@ -51,12 +66,27 @@ classes:
   icon: ⛁
   key: database
   providers:
+  - apache-cassandra
+  - clickhouse
+  - cockroachdb
+  - couchbase
+  - edb-postgres-advanced-server
+  - elasticsearch
+  - greenplum
   - ibm-db2
+  - ibm-informix
+  - mariadb
   - microsoft-sql-server
   - mongodb
   - mysql
+  - neo4j
+  - opensearch
   - oracle-database
   - postgresql
+  - redis
+  - sap-ase
+  - sap-hana
+  - valkey
   title: Databases
   what: a database a step runs SQL, a procedure or a command in — PostgreSQL, Oracle, Db2, MySQL, MongoDB
 - also: []
@@ -66,30 +96,49 @@ classes:
   - informatica
   title: Data integration
   what: an ETL or data-integration platform whose tasks and workflows are started and followed — Informatica
-- also: []
+- also:
+  - aws-s3-glacier
+  - dell-ecs
+  - netapp-storagegrid
   icon: ▥
   key: storage
   providers:
+  - azure-blob-storage
   - btrfs
   - ceph
+  - dell-powerscale
+  - dell-powerstore
+  - dell-unity
   - fujitsu-eternus
+  - google-cloud-storage
   - hitachi-hnas
+  - hpe-alletra
   - huawei-oceanstor-dorado
   - huawei-oceanstor-pacific
+  - ibm-flashsystem
+  - ibm-tape-library
   - linux-lvm
+  - ltfs
   - netapp-ontap
   - nutanix-files
   - openzfs
+  - oracle-storagetek
   - pure-flasharray
   - pure-flashblade
+  - qnap
+  - quantum-scalar
   - qumulo
   - s3
+  - spectra-logic
   title: Storage
   what: a storage system — an array, a NAS, an object store (S3, Ceph RGW), a distributed filesystem
 - also: []
   icon: ◎
   key: object-storage
   providers:
+  - dell-ecs
+  - netapp-storagegrid
+  - nvidia-aistore
   - s3-gateway
   title: Object storage
   what: 'an S3 gateway and the S3 implementation behind it — one client, one profile per implementation: Ceph RGW, MinIO, StorageGRID, FlashBlade, OceanStor Pacific, AWS S3, Wasabi, B2, GCS'
@@ -104,6 +153,7 @@ classes:
   - ibm-storage-protect
   - rubrik
   - veeam
+  - velero
   - veritas-netbackup
   title: Backup and protection
   what: a backup or data-protection product whose jobs, copies and restores are driven — Veeam, Commvault
@@ -111,12 +161,22 @@ classes:
   icon: ▣
   key: virtualization
   providers:
+  - citrix-xenserver
+  - harvester
+  - huawei-fusioncompute
   - kubevirt
   - libvirt
   - microsoft-hyper-v
+  - morpheus
   - nutanix-ahv
+  - opennebula
+  - openshift-virtualization
+  - openstack
+  - ovirt
   - proxmox-ve
   - vmware-vsphere
+  - vmware-workstation
+  - xcp-ng
   title: Virtualization
   what: a hypervisor or virtualization manager — VMware vSphere, Proxmox, KVM, Hyper-V
 - also: []
@@ -188,7 +248,12 @@ classes:
   key: other
   providers:
   - clamav
+  - eset-endpoint-linux
   - fs-utilities
+  - microsoft-defender-endpoint
+  - sophos-protection-linux
+  - trellix-endpoint-linux
+  - yara
   title: Other
   what: an outside system none of the classes above describes — say why in the part's what
 points:
@@ -441,6 +506,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: Beta Systems ANOW! Automation
     vendor: Beta Systems
     what: an external workload-automation product — a job started over its REST API and followed
@@ -473,9 +539,54 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: Anthropic Claude
     vendor: Anthropic
     what: an AI provider — the Messages API for classification, summarising, code
+  apache-cassandra:
+    also: []
+    class: database
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/apache-cassandra.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-db
+          edition: enterprise
+          load: builtin
+          name: cassandra
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): sstableloader -d <host> -p <port> per <keyspace>/<table> directory; the schema must exist on the target; no commit-log replay; a password-protected ring is not supported (sstableloader takes the password on its command line only); tests check the command lines'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - sstableloader
+        state: partial
+        supports:
+        - Cassandra 3.11
+        - Cassandra 4.0
+        - Cassandra 4.1
+        - Cassandra 5.0
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - Cassandra 3.11
+    - Cassandra 4.0
+    - Cassandra 4.1
+    - Cassandra 5.0
+    title: Apache Cassandra
+    vendor: the Apache Software Foundation
+    what: the wide-column distributed database — a snapshot's SSTables streamed into the ring with sstableloader
   auth0:
     also: []
     class: identity
@@ -513,6 +624,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: Auth0
     vendor: Okta, Inc. (Auth0)
     what: an identity cloud — tenants of applications and users, Actions adding claims, OpenID Connect logins
@@ -551,6 +663,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: Authentik
     vendor: Authentik Security
     what: an open-source identity provider — applications with OAuth2/OpenID providers, groups
@@ -591,9 +704,47 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: Broadcom Automic Automation
     vendor: Broadcom
     what: an external workload-automation product — an object executed over the Automation Engine REST API and followed
+  aws-ec2:
+    also: []
+    class: cloud
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/aws-ec2.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-virt
+          edition: enterprise
+          load: builtin
+          name: aws-ec2
+          note: 'declared only: no restore driver (aws ec2 import-image / EBS direct PutSnapshotBlock) yet'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        supports:
+        - Amazon EC2 (VM Import/Export)
+        - Amazon EBS direct APIs
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - Amazon EC2 (VM Import/Export)
+    - Amazon EBS direct APIs
+    title: Amazon EC2 and EBS
+    vendor: Amazon Web Services
+    what: Amazon's compute and block storage — a VM restored as an imported image and instance, a volume as an EBS volume
   aws-lambda:
     also: []
     class: cloud
@@ -623,9 +774,87 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: AWS Lambda
     vendor: Amazon Web Services
     what: a serverless function invoked with the aws CLI
+  aws-s3-glacier:
+    also:
+    - storage
+    class: cloud
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/aws-s3-glacier.yaml
+      part:
+        contributes:
+        - crate: prot-lib-archive-retention-object
+          edition: enterprise
+          load: builtin
+          name: glacier
+          note: archive tier --tier storage-class:GLACIER_IR|GLACIER|DEEP_ARCHIVE on an AWS S3 chain (the s3 tier, live on RGW); reading back from Flexible Retrieval / Deep Archive needs a RestoreObject first — not wired; not run against AWS here
+          operations:
+          - copy
+          point: prot.tier@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        supports:
+        - S3 Glacier Instant Retrieval
+        - S3 Glacier Flexible Retrieval
+        - S3 Glacier Deep Archive
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - S3 Glacier Instant Retrieval
+    - S3 Glacier Flexible Retrieval
+    - S3 Glacier Deep Archive
+    title: Amazon S3 Glacier storage classes
+    vendor: Amazon Web Services
+    what: Amazon's archive storage classes — packages moved to GLACIER_IR, GLACIER (Flexible Retrieval) or DEEP_ARCHIVE
+  azure-blob-storage:
+    also:
+    - cloud
+    class: storage
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/azure-blob-storage.yaml
+      part:
+        contributes:
+        - crate: prot-lib-archive-retention-object
+          edition: enterprise
+          load: builtin
+          name: azure-blob
+          note: 'the crate''s Azure Blob backend exists; `archive tier` does not use it yet (its --tier takes storage-class: and bucket:s3:// only)'
+          operations:
+          - copy
+          - verify
+          point: prot.tier@1
+          state: stub
+        licence: Proprietary
+        state: stub
+        supports:
+        - Azure Blob Storage (REST API 2021-08-06 and later)
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - Azure Blob Storage (REST API 2021-08-06 and later)
+    title: Azure Blob Storage
+    vendor: Microsoft
+    what: Microsoft's object storage — packages moved to the Cool, Cold or Archive access tier
   azure-functions:
     also: []
     class: cloud
@@ -655,9 +884,47 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: Azure Functions
     vendor: Microsoft
     what: a serverless function invoked with the az CLI
+  azure-virtual-machines:
+    also: []
+    class: cloud
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/azure-virtual-machines.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-virt
+          edition: enterprise
+          load: builtin
+          name: azure-vm
+          note: 'declared only: no restore driver (az disk create --upload-type Upload, az vm create --attach-os-disk) yet'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        supports:
+        - Azure Managed Disks (direct upload)
+        - Azure Virtual Machines
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - Azure Managed Disks (direct upload)
+    - Azure Virtual Machines
+    title: Azure Virtual Machines and Managed Disks
+    vendor: Microsoft
+    what: Microsoft's cloud compute — a VM restored from an uploaded managed disk
   btrfs:
     also: []
     class: storage
@@ -691,6 +958,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: Btrfs
     vendor: the Btrfs project
     what: the Linux copy-on-write filesystem — a read-only subvolume snapshot
@@ -699,10 +967,52 @@ providers:
     class: storage
     connections: []
     families:
+    - prot
     - snap
     hosts:
+    - prot
     - snap
     parts:
+    - family: prot
+      file: ao-prot/specs/providers/ceph.yaml
+      part:
+        contributes:
+        - crate: pkmg-unpack
+          edition: enterprise
+          load: builtin
+          name: ceph-fs
+          note: the card `restore storage file ceph-fs` → `aoex pkmg unpack` onto the CephFS mount (pkmg's writer for store/ceph-fs reaches it); prot calls no array API; not run against an array here
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        - crate: pkmg-unpack
+          edition: enterprise
+          load: builtin
+          name: ceph-rbd
+          note: the card `restore storage block ceph-rbd` → `aoex pkmg unpack` onto the RBD image (pkmg's writer for store/ceph-rbd reaches it); prot calls no array API; not run against an array here
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        - crate: pkmg-unpack
+          edition: enterprise
+          load: builtin
+          name: ceph-rgw
+          note: the card `restore storage object ceph-rgw` → `aoex pkmg unpack` into an RGW bucket (pkmg's writer for store/ceph-rgw reaches it); prot calls no array API; not run against an array here
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        supports:
+        - Ceph 18 Reef
+        - Ceph 19 Squid
+        - IBM Storage Ceph 7
+        - IBM Storage Ceph 8
+        version: 0.1.0
+      source: family
     - family: snap
       file: ao-snap/specs/providers/ceph.yaml
       part:
@@ -733,11 +1043,56 @@ providers:
         state: partial
         version: 0.1.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
+    supports:
+    - Ceph 18 Reef
+    - Ceph 19 Squid
+    - IBM Storage Ceph 7
+    - IBM Storage Ceph 8
     title: Ceph
     vendor: the Ceph project
     what: the distributed storage system — a CephFS directory snapshot (.snap) or an RBD image snapshot
+  citrix-xenserver:
+    also: []
+    class: virtualization
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/citrix-xenserver.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-virt
+          edition: enterprise
+          load: builtin
+          name: xenserver
+          note: 'restore vm execute → lib/restore/virt XenRestoreDriver (platform xenserver / citrix-hypervisor / xen): the same xe calls as XCP-ng''s; tests check the command lines'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - xe
+        state: partial
+        supports:
+        - Citrix Hypervisor 8.2 CU1 LTSR
+        - XenServer 8
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - Citrix Hypervisor 8.2 CU1 LTSR
+    - XenServer 8
+    title: XenServer (Citrix Hypervisor)
+    vendor: Cloud Software Group (Citrix)
+    what: Citrix's Xen-based hypervisor — an XVA export imported with xe vm-import, named and started
   clamav:
     also: []
     class: other
@@ -755,21 +1110,115 @@ providers:
           edition: enterprise
           load: builtin
           name: clamav
-          note: 'ao-prot cli/src/malware.rs: clamd INSTREAM over tcp:// or unix: sockets in process, else the clamscan binary; a hit refuses the restore (SCAN_ON_HIT=refuse) or quarantines it under QUARANTINE_DIR'
+          note: 'ao-prot cli/src/malware.rs: clamd INSTREAM over tcp:// or unix: sockets in process, else the clamscan binary; a hit refuses the restore (SCAN_ON_HIT=refuse) or quarantines it under QUARANTINE_DIR. Live: clamscan of ClamAV 1.5.4 (docker.io/clamav/clamav:stable) found EICAR in a restored tree and refused it (scenario restore-scan)'
           operations:
           - scan
           - quarantine
           point: prot.scanner@1
           state: live
         licence: Proprietary
+        requires:
+          tools:
+          - clamscan
         state: live
+        supports:
+        - ClamAV 1.5 (tested)
+        - ClamAV 1.0 LTS
+        - ClamAV 1.4
         version: 1.0.0
       source: family
     scope: local
     shareable: true
+    supports:
+    - ClamAV 1.5 (tested)
+    - ClamAV 1.0 LTS
+    - ClamAV 1.4
     title: ClamAV
     vendor: Cisco Talos
     what: the open-source antivirus engine — a restore's files streamed to clamd (INSTREAM) or scanned by clamscan
+  clickhouse:
+    also: []
+    class: database
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/clickhouse.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-db
+          edition: enterprise
+          load: builtin
+          name: clickhouse
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): clickhouse-client --query "RESTORE DATABASE <db> FROM File(''<view>'')" (the view under the server''s backups.allowed_path; CLICKHOUSE_PASSWORD); tests check the command line'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - clickhouse-client
+        state: partial
+        supports:
+        - ClickHouse 23.8 LTS
+        - ClickHouse 24.3 LTS
+        - ClickHouse 24.8 LTS
+        - ClickHouse 25.3 LTS
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - ClickHouse 23.8 LTS
+    - ClickHouse 24.3 LTS
+    - ClickHouse 24.8 LTS
+    - ClickHouse 25.3 LTS
+    title: ClickHouse
+    vendor: ClickHouse Inc.
+    what: the column-oriented analytics database — a BACKUP … TO File() directory restored with RESTORE DATABASE … FROM File()
+  cockroachdb:
+    also: []
+    class: database
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/cockroachdb.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-db
+          edition: enterprise
+          load: builtin
+          name: cockroachdb
+          note: 'declared only: RESTORE needs the backup at a URI every node reaches (nodelocal, userfile, S3) — the view''s handover to the cluster is not designed yet'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        supports:
+        - CockroachDB 24.1
+        - CockroachDB 24.3
+        - CockroachDB 25.x
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - CockroachDB 24.1
+    - CockroachDB 24.3
+    - CockroachDB 25.x
+    title: CockroachDB
+    vendor: Cockroach Labs
+    what: the distributed SQL database — a BACKUP collection restored with RESTORE … FROM LATEST IN
   cohesity:
     also: []
     class: backup
@@ -799,6 +1248,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: Cohesity DataProtect
     vendor: Cohesity
     what: the backup product — its snapshot read as the source
@@ -831,9 +1281,52 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: Commvault
     vendor: Commvault
     what: the backup product — its recovery point read as the source
+  couchbase:
+    also: []
+    class: database
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/couchbase.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-db
+          edition: enterprise
+          load: builtin
+          name: couchbase
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): cbbackupmgr restore --archive <view> --repo <repo> --cluster couchbase://<host> --force-updates [--include-data <bucket>] (CB_PASSWORD); tests check the command line'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - cbbackupmgr
+        state: partial
+        supports:
+        - Couchbase Server 7.2
+        - Couchbase Server 7.6
+        - Couchbase Server 8.0
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - Couchbase Server 7.2
+    - Couchbase Server 7.6
+    - Couchbase Server 8.0
+    title: Couchbase Server
+    vendor: Couchbase Inc.
+    what: the distributed document database — a cbbackupmgr archive restored into the cluster
   crewai:
     also: []
     class: ai
@@ -863,6 +1356,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: CrewAI
     vendor: CrewAI
     what: an agent framework — a crew run with crewai run
@@ -898,9 +1392,50 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: Dell Avamar
     vendor: Dell Technologies
     what: the backup product — its backup read as the source through mccli
+  dell-ecs:
+    also:
+    - storage
+    class: object-storage
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/dell-ecs.yaml
+      part:
+        contributes:
+        - crate: pkmg-unpack
+          edition: enterprise
+          load: builtin
+          name: dell-ecs
+          note: the card `restore storage object dell-ecs` → `aoex pkmg unpack` onto the array's target (pkmg's writer for store/dell-ecs reaches it); prot calls no array API; not run against an array here
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        supports:
+        - ECS 3.8
+        - ObjectScale 4.0
+        - ObjectScale 4.1
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - ECS 3.8
+    - ObjectScale 4.0
+    - ObjectScale 4.1
+    title: Dell ECS / ObjectScale
+    vendor: Dell Technologies
+    what: Dell's object storage — a restore unpacked into a bucket over its S3 API
   dell-networker:
     also: []
     class: backup
@@ -930,9 +1465,261 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: Dell NetWorker
     vendor: Dell Technologies
     what: the backup product — its save set read as the source
+  dell-powerscale:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/dell-powerscale.yaml
+      part:
+        contributes:
+        - crate: pkmg-unpack
+          edition: enterprise
+          load: builtin
+          name: dell-powerscale
+          note: the card `restore storage file dell-powerscale` → `aoex pkmg unpack` onto the array's target (pkmg's writer for store/dell-powerscale reaches it); prot calls no array API; not run against an array here
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        supports:
+        - OneFS 9.5
+        - OneFS 9.7
+        - OneFS 9.10
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - OneFS 9.5
+    - OneFS 9.7
+    - OneFS 9.10
+    title: Dell PowerScale (Isilon)
+    vendor: Dell Technologies
+    what: Dell's scale-out NAS (OneFS) — a restore unpacked onto a share or its S3 endpoint
+  dell-powerstore:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/dell-powerstore.yaml
+      part:
+        contributes:
+        - crate: pkmg-unpack
+          edition: enterprise
+          load: builtin
+          name: dell-powerstore-nas
+          note: the card `restore storage file dell-powerstore-nas` → `aoex pkmg unpack` onto the array's target (pkmg's writer for store/dell-powerstore-nas reaches it); prot calls no array API; not run against an array here
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        supports:
+        - PowerStoreOS 3.6
+        - PowerStoreOS 4.0
+        - PowerStoreOS 4.1
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - PowerStoreOS 3.6
+    - PowerStoreOS 4.0
+    - PowerStoreOS 4.1
+    title: Dell PowerStore
+    vendor: Dell Technologies
+    what: Dell's unified array — a restore unpacked onto one of its NAS shares
+  dell-unity:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/dell-unity.yaml
+      part:
+        contributes:
+        - crate: pkmg-unpack
+          edition: enterprise
+          load: builtin
+          name: dell-unity-nas
+          note: the card `restore storage file dell-unity-nas` → `aoex pkmg unpack` onto the array's target (pkmg's writer for store/dell-unity-nas reaches it); prot calls no array API; not run against an array here
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        supports:
+        - Unity OE 5.3
+        - Unity OE 5.4
+        - Unity OE 5.5
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - Unity OE 5.3
+    - Unity OE 5.4
+    - Unity OE 5.5
+    title: Dell Unity XT
+    vendor: Dell Technologies
+    what: Dell's midrange unified array — a restore unpacked onto one of its NAS shares
+  docker:
+    also: []
+    class: container
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/docker.yaml
+      part:
+        contributes:
+        - crate: aoex-prot
+          edition: enterprise
+          load: builtin
+          name: docker
+          note: 'ao-prot cli/src/drill.rs with --runtime docker: docker run --rm --network none --read-only --security-opt label=disable -v <tree>:/restore:ro; no docker on this host — not run'
+          operations:
+          - start
+          - check
+          - stop
+          point: prot.drill-sandbox@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - docker
+        state: partial
+        supports:
+        - Docker Engine 24
+        - Docker Engine 25
+        - Docker Engine 26
+        - Docker Engine 27
+        - Docker Engine 28
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - Docker Engine 24
+    - Docker Engine 25
+    - Docker Engine 26
+    - Docker Engine 27
+    - Docker Engine 28
+    title: Docker Engine
+    vendor: Docker Inc.
+    what: the container engine — a restore drill's isolated sandbox (the same run flags as podman's)
+  edb-postgres-advanced-server:
+    also: []
+    class: database
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/edb-postgres-advanced-server.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-db
+          edition: enterprise
+          load: builtin
+          name: edb
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): an edb:// (edbpostgres://, enterprisedb://) target takes the PostgreSQL path — pg_restore or a base backup into --data-dir; not run against EPAS here (the PostgreSQL path is live-tested)'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - pg_restore
+        state: partial
+        supports:
+        - EDB Postgres Advanced Server 14
+        - EDB Postgres Advanced Server 15
+        - EDB Postgres Advanced Server 16
+        - EDB Postgres Advanced Server 17
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - EDB Postgres Advanced Server 14
+    - EDB Postgres Advanced Server 15
+    - EDB Postgres Advanced Server 16
+    - EDB Postgres Advanced Server 17
+    title: EDB Postgres Advanced Server
+    vendor: EnterpriseDB
+    what: EDB's PostgreSQL distribution with Oracle compatibility — restored with the PostgreSQL tools (wire- and file-compatible)
+  elasticsearch:
+    also: []
+    class: database
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/elasticsearch.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-db
+          edition: enterprise
+          load: builtin
+          name: elasticsearch
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): the view registered as an fs repository (readonly; it must lie under the nodes'' path.repo), the newest snapshot restored with wait_for_completion, the repository removed; curl reads URL, body and account from stdin (ELASTIC_PASSWORD); tests check the calls'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - curl
+        state: partial
+        supports:
+        - Elasticsearch 7.17
+        - Elasticsearch 8.x
+        - Elasticsearch 9.x
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - Elasticsearch 7.17
+    - Elasticsearch 8.x
+    - Elasticsearch 9.x
+    title: Elasticsearch
+    vendor: Elastic
+    what: the search and analytics engine — a snapshot repository registered read-only and its snapshot restored (_snapshot/_restore)
   entra:
     also: []
     class: identity
@@ -970,9 +1757,47 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: Microsoft Entra ID
     vendor: Microsoft
     what: Microsoft's cloud directory — tenants of accounts, groups and app roles, OpenID Connect logins
+  eset-endpoint-linux:
+    also: []
+    class: other
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/eset-endpoint-linux.yaml
+      part:
+        contributes:
+        - crate: aoex-prot
+          edition: enterprise
+          load: builtin
+          name: eset
+          note: 'declared only: no --engine eset yet (its odscan output is not parsed)'
+          operations:
+          - scan
+          point: prot.scanner@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        supports:
+        - ESET Endpoint Antivirus for Linux 10
+        - ESET Endpoint Antivirus for Linux 11
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - ESET Endpoint Antivirus for Linux 10
+    - ESET Endpoint Antivirus for Linux 11
+    title: ESET Endpoint Antivirus for Linux
+    vendor: ESET
+    what: ESET's endpoint antivirus for Linux — a restore scanned with its on-demand scanner (odscan)
   fs-utilities:
     also: []
     class: other
@@ -990,7 +1815,7 @@ providers:
           edition: enterprise
           load: builtin
           name: fsck
-          note: ao-prot cli/src/fscheck.rs runs the checker of the recovered filesystem's type (blkid, debugfs to inspect)
+          note: 'ao-prot cli/src/fscheck.rs runs the checker of the recovered filesystem''s type (blkid, debugfs to inspect); live: an ext4 image made by mkfs.ext4 and checked by e2fsck (fscheck.rs real_ext4_image_round_trip, scenarios recover-fs-check and rst-rcv) with this host''s e2fsprogs 1.46; the other checkers are written for, not run here'
           operations:
           - check
           - repair
@@ -1001,10 +1826,24 @@ providers:
           tools:
           - blkid
         state: live
+        supports:
+        - e2fsprogs 1.46 (tested)
+        - e2fsprogs 1.47
+        - xfsprogs 5.x–6.x
+        - btrfs-progs 5.x–6.x
+        - dosfstools 4.2
+        - ntfs-3g 2022.10
         version: 1.0.0
       source: family
     scope: local
     shareable: true
+    supports:
+    - e2fsprogs 1.46 (tested)
+    - e2fsprogs 1.47
+    - xfsprogs 5.x–6.x
+    - btrfs-progs 5.x–6.x
+    - dosfstools 4.2
+    - ntfs-3g 2022.10
     title: Linux filesystem utilities
     vendor: e2fsprogs, xfsprogs, btrfs-progs, dosfstools and ntfs-3g projects
     what: the filesystems' own checkers — e2fsck, xfs_repair / xfs_scrub, btrfs check / scrub, fsck.vfat, ntfsfix
@@ -1013,10 +1852,32 @@ providers:
     class: storage
     connections: []
     families:
+    - prot
     - snap
     hosts:
+    - prot
     - snap
     parts:
+    - family: prot
+      file: ao-prot/specs/providers/fujitsu-eternus.yaml
+      part:
+        contributes:
+        - crate: pkmg-unpack
+          edition: enterprise
+          load: builtin
+          name: fujitsu
+          note: the card `restore storage block fujitsu` → `aoex pkmg unpack` onto the array's target (pkmg's writer for store/fujitsu reaches it); prot calls no array API; not run against an array here
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        supports:
+        - ETERNUS DX S6
+        - ETERNUS AF S3
+        version: 0.1.0
+      source: family
     - family: snap
       file: ao-snap/specs/providers/fujitsu-eternus.yaml
       part:
@@ -1035,8 +1896,11 @@ providers:
         state: planned
         version: 0.1.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
+    supports:
+    - ETERNUS DX S6
+    - ETERNUS AF S3
     title: Fujitsu ETERNUS
     vendor: Fujitsu
     what: the storage array — a QuickOPC advanced copy as the snapshot
@@ -1069,6 +1933,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: Google Cloud Run
     vendor: Google
     what: a serverless service invoked with the gcloud CLI
@@ -1107,6 +1972,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: GitLab
     vendor: GitLab Inc.
     what: GitLab.com or a self-managed GitLab as an OpenID Connect provider — users and their groups
@@ -1145,9 +2011,163 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: Google
     vendor: Google LLC
     what: Google accounts and Workspace domains — OpenID Connect logins
+  google-cloud-storage:
+    also:
+    - cloud
+    class: storage
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/google-cloud-storage.yaml
+      part:
+        contributes:
+        - crate: prot-lib-archive-retention-object
+          edition: enterprise
+          load: builtin
+          name: gcs
+          note: the crate's native GCS backend exists; `archive tier` does not use it yet — GCS through its S3 interoperability is the s3 tier's gcs profile
+          operations:
+          - copy
+          - verify
+          point: prot.tier@1
+          state: stub
+        licence: Proprietary
+        state: stub
+        supports:
+        - Cloud Storage JSON API v1
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - Cloud Storage JSON API v1
+    title: Google Cloud Storage
+    vendor: Google Cloud
+    what: Google's object storage — packages moved to Nearline, Coldline or Archive
+  google-compute-engine:
+    also: []
+    class: cloud
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/google-compute-engine.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-virt
+          edition: enterprise
+          load: builtin
+          name: gcp-compute
+          note: 'declared only: no restore driver (gcloud compute images create --source-uri, instances create) yet'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        supports:
+        - Compute Engine persistent disks
+        - Compute Engine image import
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - Compute Engine persistent disks
+    - Compute Engine image import
+    title: Google Compute Engine
+    vendor: Google Cloud
+    what: Google's cloud compute — a VM restored from an imported image or persistent disk
+  greenplum:
+    also: []
+    class: database
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/greenplum.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-db
+          edition: enterprise
+          load: builtin
+          name: greenplum
+          note: 'declared only: the card `restore db greenplum` is marked unavailable'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        supports:
+        - Greenplum 6
+        - Greenplum 7
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - Greenplum 6
+    - Greenplum 7
+    title: Greenplum Database
+    vendor: Broadcom (VMware Tanzu)
+    what: the massively parallel PostgreSQL-based warehouse — restored with gprestore
+  harvester:
+    also: []
+    class: virtualization
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/harvester.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-virt
+          edition: enterprise
+          load: builtin
+          name: harvester
+          note: restore vm execute → lib/restore/virt KubeVirt driver (platform harvester); tests check the command lines
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - kubectl
+        state: partial
+        supports:
+        - Harvester 1.3
+        - Harvester 1.4
+        - Harvester 1.5
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - Harvester 1.3
+    - Harvester 1.4
+    - Harvester 1.5
+    title: Harvester HCI
+    vendor: SUSE
+    what: SUSE's hyperconverged platform on KubeVirt — a VM restored with kubectl and virtctl
   hcl-workload-automation:
     also: []
     class: workflow
@@ -1186,6 +2206,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: HCL Workload Automation (IBM Workload Automation)
     vendor: HCL Software
     what: an external workload-automation product — a job stream submitted over its REST API and followed
@@ -1194,10 +2215,32 @@ providers:
     class: storage
     connections: []
     families:
+    - prot
     - snap
     hosts:
+    - prot
     - snap
     parts:
+    - family: prot
+      file: ao-prot/specs/providers/hitachi-hnas.yaml
+      part:
+        contributes:
+        - crate: pkmg-unpack
+          edition: enterprise
+          load: builtin
+          name: hnas
+          note: the card `restore storage file hnas` → `aoex pkmg unpack` onto the array's target (pkmg's writer for store/hnas reaches it); prot calls no array API; not run against an array here
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        supports:
+        - Hitachi NAS Platform 14.x
+        - Hitachi NAS Platform 15.x
+        version: 0.1.0
+      source: family
     - family: snap
       file: ao-snap/specs/providers/hitachi-hnas.yaml
       part:
@@ -1216,11 +2259,53 @@ providers:
         state: planned
         version: 0.1.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
+    supports:
+    - Hitachi NAS Platform 14.x
+    - Hitachi NAS Platform 15.x
     title: Hitachi NAS (HNAS)
     vendor: Hitachi Vantara
     what: the NAS platform — a filesystem snapshot over the SMU REST API or the SSC over ssh
+  hpe-alletra:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/hpe-alletra.yaml
+      part:
+        contributes:
+        - crate: aoex-prot
+          edition: enterprise
+          load: builtin
+          name: hpe-alletra
+          note: 'declared only: no card and no driver for an HPE array yet'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        supports:
+        - HPE Alletra 9000 (OS 9.5, 9.6)
+        - HPE Primera 4.x
+        - HPE 3PAR OS 3.3.2
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - HPE Alletra 9000 (OS 9.5, 9.6)
+    - HPE Primera 4.x
+    - HPE 3PAR OS 3.3.2
+    title: HPE Alletra / Primera / 3PAR
+    vendor: Hewlett Packard Enterprise
+    what: HPE's block arrays — a restored volume written back through the WSAPI
   htcondor:
     also: []
     class: workload
@@ -1256,18 +2341,76 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: HTCondor
     vendor: Center for High Throughput Computing, University of Wisconsin–Madison
     what: a high-throughput computing pool — a job's task submitted with condor_submit and followed to its end
+  huawei-fusioncompute:
+    also: []
+    class: virtualization
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/huawei-fusioncompute.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-virt
+          edition: enterprise
+          load: builtin
+          name: dcs
+          note: 'declared only: the card `restore vm dcs` is marked unavailable; no restore driver yet'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        supports:
+        - FusionCompute 8.x (DCS)
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - FusionCompute 8.x (DCS)
+    title: Huawei FusionCompute (DCS)
+    vendor: Huawei
+    what: Huawei's virtualization platform of the Datacenter Virtualization Solution — a VM restored through the FusionCompute REST API
   huawei-oceanstor-dorado:
     also: []
     class: storage
     connections: []
     families:
+    - prot
     - snap
     hosts:
+    - prot
     - snap
     parts:
+    - family: prot
+      file: ao-prot/specs/providers/huawei-oceanstor-dorado.yaml
+      part:
+        contributes:
+        - crate: pkmg-unpack
+          edition: enterprise
+          load: builtin
+          name: huawei-dorado
+          note: the card `restore storage file huawei-dorado` → `aoex pkmg unpack` onto the array's target (pkmg's writer for store/huawei-dorado reaches it); prot calls no array API; not run against an array here
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        supports:
+        - OceanStor Dorado 6.1
+        - OceanStor Dorado V700R001
+        version: 0.1.0
+      source: family
     - family: snap
       file: ao-snap/specs/providers/huawei-oceanstor-dorado.yaml
       part:
@@ -1286,8 +2429,11 @@ providers:
         state: planned
         version: 0.1.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
+    supports:
+    - OceanStor Dorado 6.1
+    - OceanStor Dorado V700R001
     title: Huawei OceanStor Dorado
     vendor: Huawei
     what: the all-flash array — a LUN snapshot (no diff)
@@ -1296,10 +2442,32 @@ providers:
     class: storage
     connections: []
     families:
+    - prot
     - snap
     hosts:
+    - prot
     - snap
     parts:
+    - family: prot
+      file: ao-prot/specs/providers/huawei-oceanstor-pacific.yaml
+      part:
+        contributes:
+        - crate: pkmg-unpack
+          edition: enterprise
+          load: builtin
+          name: huawei-pacific
+          note: the card `restore storage object huawei-pacific` → `aoex pkmg unpack` onto the array's target (pkmg's writer for store/huawei-pacific reaches it); prot calls no array API; not run against an array here
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        supports:
+        - OceanStor Pacific 8.1
+        - OceanStor Pacific 8.2
+        version: 0.1.0
+      source: family
     - family: snap
       file: ao-snap/specs/providers/huawei-oceanstor-pacific.yaml
       part:
@@ -1319,8 +2487,11 @@ providers:
         state: planned
         version: 0.1.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
+    supports:
+    - OceanStor Pacific 8.1
+    - OceanStor Pacific 8.2
     title: Huawei OceanStor Pacific
     vendor: Huawei
     what: the scale-out storage — a filesystem snapshot with diff
@@ -1364,6 +2535,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: IBM Cloud Code Engine
     vendor: IBM
     what: IBM's managed serverless container platform — a job's tasks run as the array indices of one Code Engine job run, submitted and followed over its REST API v2
@@ -1386,7 +2558,7 @@ providers:
           edition: enterprise
           load: builtin
           name: db2
-          note: restore db → restore/db (db2 restore); partial
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): db2 RESTORE DATABASE … TAKEN AT … REPLACE EXISTING WITHOUT ROLLING FORWARD; no rollforward; the scenario restore-db-live-db2 exists but was not run for this part'
           operations:
           - restore
           point: prot.restore-target@1
@@ -1396,6 +2568,9 @@ providers:
           tools:
           - db2
         state: partial
+        supports:
+        - Db2 11.5 for Linux, UNIX and Windows
+        - Db2 12.1 for Linux, UNIX and Windows
         version: 0.1.0
       source: family
     - family: wfen
@@ -1421,9 +2596,86 @@ providers:
       source: family
     scope: shared
     shareable: true
+    supports:
+    - Db2 11.5 for Linux, UNIX and Windows
+    - Db2 12.1 for Linux, UNIX and Windows
     title: IBM Db2
     vendor: IBM
-    what: IBM's relational database — restored with the db2 command line
+    what: IBM's relational database — an offline backup image restored with the db2 command line
+  ibm-flashsystem:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/ibm-flashsystem.yaml
+      part:
+        contributes:
+        - crate: aoex-prot
+          edition: enterprise
+          load: builtin
+          name: ibm-flashsystem
+          note: 'declared only: no card and no driver for an IBM array yet'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        supports:
+        - IBM Storage Virtualize 8.6
+        - IBM Storage Virtualize 8.7
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - IBM Storage Virtualize 8.6
+    - IBM Storage Virtualize 8.7
+    title: IBM Storage FlashSystem
+    vendor: IBM
+    what: IBM's block arrays (Spectrum Virtualize) — a restored volume written back through the REST API or svctask
+  ibm-informix:
+    also: []
+    class: database
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/ibm-informix.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-db
+          edition: enterprise
+          load: builtin
+          name: informix
+          note: 'declared only: the card `restore db informix` is marked unavailable'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        supports:
+        - Informix 14.10
+        - Informix 15
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - Informix 14.10
+    - Informix 15
+    title: IBM Informix
+    vendor: IBM
+    what: IBM's embeddable relational database — restored with ON-Bar or ontape
   ibm-storage-protect:
     also: []
     class: backup
@@ -1453,9 +2705,48 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: IBM Storage Protect (Spectrum Protect)
     vendor: IBM
     what: the backup product — its backup version read as the source
+  ibm-tape-library:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/ibm-tape-library.yaml
+      part:
+        contributes:
+        - crate: prot-lib-archive-tape-ibmts
+          edition: enterprise
+          load: builtin
+          name: ibm-ts
+          note: 'prot-lib-archive-tape-ibmts: the library driver over the vendor''s interface; lib/archive/tape (the Tape trait, the SQLite catalog, the library abstraction) exists and is tested with mocks; `archive tape` does not write to tape yet (no medium=tape) — unwired'
+          operations:
+          - copy
+          - verify
+          point: prot.tier@1
+          state: stub
+        licence: Proprietary
+        state: stub
+        supports:
+        - IBM TS4300
+        - IBM TS4500
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - IBM TS4300
+    - IBM TS4500
+    title: IBM TS4300 / TS4500 tape libraries
+    vendor: IBM
+    what: a tape library — its robot loads, unloads and inventories the tapes an archive is written to
   informatica:
     also: []
     class: data-integration
@@ -1489,6 +2780,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: Informatica (IICS · PowerCenter)
     vendor: Informatica
     what: an ETL platform — an IICS task or a PowerCenter workflow started over REST and followed
@@ -1547,6 +2839,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: Keycloak
     vendor: the Keycloak project (CNCF)
     what: an identity and access management server — realms of accounts, groups and roles, OpenID Connect logins, an Admin REST API
@@ -1573,17 +2866,20 @@ providers:
           edition: enterprise
           load: builtin
           name: kubernetes
-          note: restore k8s → restore/k8s (kubectl apply, velero restore); partial
+          note: 'restore k8s execute → lib/restore/k8s KubectlRestoreDriver: the manifests made restorable (server-assigned fields, Service IPs, the cluster''s own objects dropped), the target namespace created, kubectl apply per tier (namespaces → crds → rbac → config → storage → services → workloads → network). Live: kind (Kubernetes v1.37.0, kubectl v1.37.1) — a ConfigMap, Secret and Service restored into a new namespace and into the deleted original, compared'
           operations:
           - restore
           point: prot.restore-target@1
-          state: partial
+          state: live
         licence: Proprietary
         requires:
           tools:
           - kubectl
-        state: partial
-        version: 0.1.0
+        state: live
+        supports:
+        - Kubernetes 1.37 (tested)
+        - Kubernetes 1.28–1.36
+        version: 1.0.0
       source: family
     - family: snap
       file: ao-snap/specs/providers/kubernetes.yaml
@@ -1633,9 +2929,12 @@ providers:
       source: family
     scope: shared
     shareable: true
+    supports:
+    - Kubernetes 1.37 (tested)
+    - Kubernetes 1.28–1.36
     title: Kubernetes
     vendor: CNCF
-    what: the container orchestrator — a namespace's objects restored with kubectl, or a Velero backup restored
+    what: the container orchestrator — a namespace's objects backed up with kubectl get and restored with kubectl apply, tier by tier
   kubevirt:
     also:
     - container
@@ -1656,7 +2955,7 @@ providers:
           edition: enterprise
           load: builtin
           name: kubevirt
-          note: restore vm execute → restore/virt KubeVirt driver (kubectl); tests check the command lines
+          note: 'restore vm execute → lib/restore/virt KubeVirt driver: kubectl apply of the VM, virtctl image-upload of the disk, virtctl start; tests check the command lines (the kind cluster here has no KubeVirt)'
           operations:
           - restore
           point: prot.restore-target@1
@@ -1666,6 +2965,11 @@ providers:
           tools:
           - kubectl
         state: partial
+        supports:
+        - KubeVirt 1.2
+        - KubeVirt 1.3
+        - KubeVirt 1.4
+        - KubeVirt 1.5
         version: 0.1.0
       source: family
     - family: snap
@@ -1691,9 +2995,14 @@ providers:
       source: family
     scope: shared
     shareable: true
+    supports:
+    - KubeVirt 1.2
+    - KubeVirt 1.3
+    - KubeVirt 1.4
+    - KubeVirt 1.5
     title: KubeVirt
     vendor: CNCF
-    what: virtual machines on Kubernetes — a VM restored from its manifests and disks with kubectl
+    what: virtual machines on Kubernetes — a VM restored from its manifests and disks with kubectl and virtctl
   langgraph:
     also: []
     class: ai
@@ -1723,6 +3032,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: LangGraph
     vendor: LangChain
     what: an agent framework — a graph run by its CLI
@@ -1745,17 +3055,23 @@ providers:
           edition: enterprise
           load: builtin
           name: libvirt
-          note: restore vm execute → restore/virt libvirt driver (virsh define, start); tests check the command lines
+          note: 'restore vm execute → lib/restore/virt LibvirtRestoreDriver: the domain XML staged (the target''s name, no uuid for a new identity, the disk''s source → the restored copy in $AO_PROT_LIBVIRT_IMAGE_DIR), virsh define, start, domuuid; the connection $AO_PROT_LIBVIRT_URI, else the backup''s host as a URI, else qemu+ssh://<host>/system. Live: libvirt 11.10 / QEMU 10.1 (TCG) on qemu:///session — a domain''s dumpxml and qcow2 restored under a new name, found running, an existing name refused'
           operations:
           - restore
           point: prot.restore-target@1
-          state: partial
+          state: live
         licence: Proprietary
         requires:
           tools:
           - virsh
-        state: partial
-        version: 0.1.0
+        state: live
+        supports:
+        - libvirt 11.10 with QEMU 10.1 (tested)
+        - libvirt 8.0 (RHEL 9.0)
+        - libvirt 9.x
+        - libvirt 10.x
+        - QEMU/KVM 6.2–10.x
+        version: 1.0.0
       source: family
     - family: snap
       file: ao-snap/specs/providers/libvirt.yaml
@@ -1780,9 +3096,15 @@ providers:
       source: family
     scope: shared
     shareable: true
+    supports:
+    - libvirt 11.10 with QEMU 10.1 (tested)
+    - libvirt 8.0 (RHEL 9.0)
+    - libvirt 9.x
+    - libvirt 10.x
+    - QEMU/KVM 6.2–10.x
     title: libvirt / KVM
     vendor: the libvirt project
-    what: the Linux KVM management layer — a VM defined and started with virsh
+    what: the Linux KVM management layer — a VM's disk copied into the image directory, its domain XML staged and defined, the VM started with virsh
   linux:
     also: []
     class: workload
@@ -1834,6 +3156,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    supports: []
     title: Linux (the local POSIX shell)
     vendor: the Linux and GNU projects
     what: the host's own shell — a step's command run by sh on the engine's host; the default runner, and the only one of tiny mode
@@ -1842,10 +3165,31 @@ providers:
     class: storage
     connections: []
     families:
+    - prot
     - snap
     hosts:
+    - prot
     - snap
     parts:
+    - family: prot
+      file: ao-prot/specs/providers/linux-lvm.yaml
+      part:
+        contributes:
+        - crate: aoex-prot
+          edition: enterprise
+          load: builtin
+          name: lvm
+          note: 'declared only: restoring onto a new logical volume (lvcreate + mkfs + unpack) is not implemented'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        supports:
+        - LVM2 2.03
+        version: 0.1.0
+      source: family
     - family: snap
       file: ao-snap/specs/providers/linux-lvm.yaml
       part:
@@ -1870,20 +3214,179 @@ providers:
         state: partial
         version: 0.1.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
+    supports:
+    - LVM2 2.03
     title: LVM (Linux)
     vendor: the LVM2 project
     what: the Linux logical volume manager — a thick snapshot of the volume a source lives on
+  ltfs:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/ltfs.yaml
+      part:
+        contributes:
+        - crate: prot-lib-archive-tape
+          edition: enterprise
+          load: builtin
+          name: ltfs
+          note: lib/archive/tape ltfs.rs (multi-tape span, barcode chain); lib/archive/tape (the Tape trait, the SQLite catalog, the library abstraction) exists and is tested with mocks; `archive tape` does not write to tape yet (no medium=tape) — unwired; mhVTL tests planned (the tape bridge)
+          operations:
+          - copy
+          - verify
+          point: prot.tier@1
+          state: stub
+        licence: Proprietary
+        requires:
+          tools:
+          - ltfs
+        state: stub
+        supports:
+        - LTFS format 2.4
+        - LTO-7
+        - LTO-8
+        - LTO-9
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - LTFS format 2.4
+    - LTO-7
+    - LTO-8
+    - LTO-9
+    title: LTFS (Linear Tape File System)
+    vendor: SNIA (LTFS format); IBM, HPE, Quantum implementations
+    what: the self-describing tape format — packages written to LTO tapes as files, read back and verified
+  mariadb:
+    also: []
+    class: database
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/mariadb.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-db
+          edition: enterprise
+          load: builtin
+          name: mariadb
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs) with MariaDB''s tools (mariadb, mariadb-binlog), to a point in time with --stop-datetime. Live: MariaDB 11.8.9 in podman — mariadb-dump --master-data, changes after it, the binary logs replayed, the table compared (lib/restore/db/tests/live_engines.rs (AO_PROT_LIVE_DB=…))'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: live
+        licence: Proprietary
+        requires:
+          tools:
+          - mariadb
+          - mariadb-binlog
+        state: live
+        supports:
+        - MariaDB 11.8 (tested)
+        - MariaDB 10.6 LTS
+        - MariaDB 10.11 LTS
+        - MariaDB 11.4 LTS
+        version: 1.0.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - MariaDB 11.8 (tested)
+    - MariaDB 10.6 LTS
+    - MariaDB 10.11 LTS
+    - MariaDB 11.4 LTS
+    title: MariaDB Server
+    vendor: MariaDB Foundation and MariaDB plc
+    what: the MySQL-derived relational database — a dump sourced with the mariadb client, then the binary logs replayed with mariadb-binlog
+  microsoft-defender-endpoint:
+    also: []
+    class: other
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/microsoft-defender-endpoint.yaml
+      part:
+        contributes:
+        - crate: aoex-prot
+          edition: enterprise
+          load: builtin
+          name: mdatp
+          note: 'ao-prot cli/src/malware.rs --engine mdatp: mdatp scan custom --path <tree>, the summary''s threat count decides; a hit refuses the restore (Defender quarantines itself: --on-hit quarantine refused); summary parsing tested, no mdatp here — not run'
+          operations:
+          - scan
+          point: prot.scanner@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - mdatp
+        state: partial
+        supports:
+        - Defender for Endpoint on Linux 101.24
+        - Defender for Endpoint on Linux 101.25
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - Defender for Endpoint on Linux 101.24
+    - Defender for Endpoint on Linux 101.25
+    title: Microsoft Defender for Endpoint on Linux
+    vendor: Microsoft
+    what: Microsoft's endpoint protection — a restore scanned with mdatp before it is handed back
   microsoft-hyper-v:
     also: []
     class: virtualization
     connections: []
     families:
+    - prot
     - snap
     hosts:
+    - prot
     - snap
     parts:
+    - family: prot
+      file: ao-prot/specs/providers/microsoft-hyper-v.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-virt
+          edition: enterprise
+          load: builtin
+          name: hyperv
+          note: 'restore vm execute → lib/restore/virt HypervRestoreDriver: pwsh Import-VM -Copy [-GenerateNewId] of the exported .vmcx with its VHDX, Rename-VM, Start-VM (the Hyper-V module where pwsh runs, or its PSRemoting profile); tests check the script'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - pwsh
+        state: partial
+        supports:
+        - Hyper-V on Windows Server 2016
+        - Hyper-V on Windows Server 2019
+        - Hyper-V on Windows Server 2022
+        - Hyper-V on Windows Server 2025
+        version: 0.1.0
+      source: family
     - family: snap
       file: ao-snap/specs/providers/microsoft-hyper-v.yaml
       part:
@@ -1905,8 +3408,13 @@ providers:
         state: planned
         version: 0.1.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
+    supports:
+    - Hyper-V on Windows Server 2016
+    - Hyper-V on Windows Server 2019
+    - Hyper-V on Windows Server 2022
+    - Hyper-V on Windows Server 2025
     title: Microsoft Hyper-V
     vendor: Microsoft
     what: the Windows hypervisor — a VM checkpoint through PowerShell
@@ -1927,7 +3435,7 @@ providers:
           edition: enterprise
           load: builtin
           name: mssql
-          note: restore db → restore/db (sqlcmd); partial
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): sqlcmd RESTORE DATABASE … FROM DISK … WITH REPLACE (the server reads the .bak at the view''s path); no point in time (log backups not replayed); the scenario restore-db-live-mssql exists but was not run for this part'
           operations:
           - restore
           point: prot.restore-target@1
@@ -1937,13 +3445,23 @@ providers:
           tools:
           - sqlcmd
         state: partial
+        supports:
+        - SQL Server 2017
+        - SQL Server 2019
+        - SQL Server 2022
+        - Azure SQL Managed Instance
         version: 0.1.0
       source: family
     scope: local
     shareable: true
+    supports:
+    - SQL Server 2017
+    - SQL Server 2019
+    - SQL Server 2022
+    - Azure SQL Managed Instance
     title: Microsoft SQL Server
     vendor: Microsoft
-    what: Microsoft's relational database — a backup restored with sqlcmd (RESTORE DATABASE)
+    what: Microsoft's relational database — a .bak restored with sqlcmd (RESTORE DATABASE … WITH REPLACE)
   mongodb:
     also: []
     class: database
@@ -1963,17 +3481,22 @@ providers:
           edition: enterprise
           load: builtin
           name: mongodb
-          note: restore db → restore/db (mongorestore); partial
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): mongorestore --drop [--gzip] [--oplogReplay --oplogLimit]. Live: MongoDB 7.0 in podman — a gzipped mongodump restored into a fresh server, count and sum compared (lib/restore/db/tests/live_engines.rs (AO_PROT_LIVE_DB=…))'
           operations:
           - restore
           point: prot.restore-target@1
-          state: partial
+          state: live
         licence: Proprietary
         requires:
           tools:
           - mongorestore
-        state: partial
-        version: 0.1.0
+        state: live
+        supports:
+        - MongoDB 7.0 (tested)
+        - MongoDB 5.0
+        - MongoDB 6.0
+        - MongoDB 8.0
+        version: 1.0.0
       source: family
     - family: wfen
       file: ao-wfen/specs/providers/mongodb.yaml
@@ -1997,9 +3520,52 @@ providers:
       source: family
     scope: shared
     shareable: true
+    supports:
+    - MongoDB 7.0 (tested)
+    - MongoDB 5.0
+    - MongoDB 6.0
+    - MongoDB 8.0
     title: MongoDB
     vendor: MongoDB Inc.
-    what: the document database — restored with mongorestore
+    what: the document database — a mongodump tree restored with mongorestore --drop (oplog replay to a time when the dump has one)
+  morpheus:
+    also:
+    - cloud
+    class: virtualization
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/morpheus.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-virt
+          edition: enterprise
+          load: builtin
+          name: morpheus
+          note: 'declared only: no restore driver yet (Morpheus REST API /api/instances)'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        supports:
+        - Morpheus 7.x
+        - Morpheus 8.x (HPE VM Essentials)
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - Morpheus 7.x
+    - Morpheus 8.x (HPE VM Essentials)
+    title: HPE Morpheus
+    vendor: Hewlett Packard Enterprise (Morpheus Data)
+    what: the hybrid-cloud management and HPE VM Essentials platform — a VM restored through the Morpheus API
   mysql:
     also: []
     class: database
@@ -2019,17 +3585,21 @@ providers:
           edition: enterprise
           load: builtin
           name: mysql
-          note: restore db → restore/db (mysql) through extr's CommandExecutor; partial
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs) with MySQL''s own tools (mysql, mysqlbinlog); the dump''s coordinates read from CHANGE MASTER (≤ 8.0.22) or CHANGE REPLICATION SOURCE (8.0.23+). Live: MySQL 8.4.13 in podman (mysqlbinlog 8.4.13 from repo.mysql.com) — mysqldump --source-data, changes after it, the binary logs replayed, the table compared (lib/restore/db/tests/live_engines.rs (AO_PROT_LIVE_DB=…))'
           operations:
           - restore
           point: prot.restore-target@1
-          state: partial
+          state: live
         licence: Proprietary
         requires:
           tools:
           - mysql
-        state: partial
-        version: 0.1.0
+          - mysqlbinlog
+        state: live
+        supports:
+        - MySQL 8.4 LTS (tested)
+        - MySQL 8.0
+        version: 1.0.0
       source: family
     - family: wfen
       file: ao-wfen/specs/providers/mysql.yaml
@@ -2054,9 +3624,52 @@ providers:
       source: family
     scope: shared
     shareable: true
+    supports:
+    - MySQL 8.4 LTS (tested)
+    - MySQL 8.0
     title: MySQL
     vendor: Oracle
-    what: the relational database — a dump replayed with the mysql client
+    what: the relational database — a dump replayed with the mysql client, then the binary logs from the dump's position with mysqlbinlog
+  neo4j:
+    also: []
+    class: database
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/neo4j.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-db
+          edition: enterprise
+          load: builtin
+          name: neo4j
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): neo4j-admin database load --from-path=<view> --overwrite-destination=true <db> on the database host; Neo4j 4.4''s `neo4j-admin load` is not spoken; tests check the command line'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - neo4j-admin
+        state: partial
+        supports:
+        - Neo4j 5.x
+        - Neo4j 2025.x
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - Neo4j 5.x
+    - Neo4j 2025.x
+    title: Neo4j
+    vendor: Neo4j Inc.
+    what: the graph database — a database dump loaded with neo4j-admin (the database stopped)
   netapp-ontap:
     also: []
     class: storage
@@ -2076,13 +3689,19 @@ providers:
           edition: enterprise
           load: builtin
           name: ontap
-          note: restore storage execute --vendor ontap (the only vendor so far) → ao-extr netapp-ontap driver.rs; no run against a live ONTAP on this host
+          note: restore storage execute --vendor ontap (the only vendor of that step) → ao-extr netapp-ontap driver.rs; no run against a live ONTAP on this host
           operations:
           - restore
           point: prot.restore-target@1
           state: partial
         licence: Proprietary
         state: partial
+        supports:
+        - ONTAP 9.10
+        - ONTAP 9.12
+        - ONTAP 9.14
+        - ONTAP 9.16
+        - ONTAP REST API (9.6 and later)
         version: 0.1.0
       source: family
     - family: snap
@@ -2106,9 +3725,55 @@ providers:
       source: family
     scope: shared
     shareable: true
+    supports:
+    - ONTAP 9.10
+    - ONTAP 9.12
+    - ONTAP 9.14
+    - ONTAP 9.16
+    - ONTAP REST API (9.6 and later)
     title: NetApp ONTAP
     vendor: NetApp
     what: NetApp's storage OS — an unpacked restore stream written back into a volume over the ONTAP REST API
+  netapp-storagegrid:
+    also:
+    - storage
+    class: object-storage
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/netapp-storagegrid.yaml
+      part:
+        contributes:
+        - crate: pkmg-unpack
+          edition: enterprise
+          load: builtin
+          name: netapp-storagegrid
+          note: the card `restore storage object netapp-storagegrid` → `aoex pkmg unpack` onto the array's target (pkmg's writer for store/netapp-storagegrid reaches it); prot calls no array API; not run against an array here
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        supports:
+        - StorageGRID 11.8
+        - StorageGRID 11.9
+        - StorageGRID 12.0
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - StorageGRID 11.8
+    - StorageGRID 11.9
+    - StorageGRID 12.0
+    title: NetApp StorageGRID
+    vendor: NetApp
+    what: NetApp's object storage — a restore unpacked into a bucket over its S3 API
   nutanix-ahv:
     also: []
     class: virtualization
@@ -2128,13 +3793,18 @@ providers:
           edition: enterprise
           load: builtin
           name: nutanix
-          note: 'restore vm execute → restore/virt Nutanix drivers: acli (optionally over ssh to the CVM) and Prism REST https://<host>:9440/api/nutanix/v2.0; no run against a live cluster here'
+          note: 'restore vm execute → lib/restore/virt Nutanix drivers: acli (optionally over ssh to the CVM) and Prism REST https://<host>:9440/api/nutanix/v2.0; no run against a live cluster here'
           operations:
           - restore
           point: prot.restore-target@1
           state: partial
         licence: Proprietary
         state: partial
+        supports:
+        - AOS 6.5 LTS (AHV)
+        - AOS 6.10 (AHV)
+        - AOS 7.0 (AHV)
+        - Prism Element v2.0 REST API
         version: 0.1.0
       source: family
     - family: snap
@@ -2160,6 +3830,11 @@ providers:
       source: family
     scope: shared
     shareable: true
+    supports:
+    - AOS 6.5 LTS (AHV)
+    - AOS 6.10 (AHV)
+    - AOS 7.0 (AHV)
+    - Prism Element v2.0 REST API
     title: Nutanix AHV
     vendor: Nutanix
     what: Nutanix's hypervisor — a VM restored with acli on the CVM or over the Prism v2 REST API
@@ -2168,10 +3843,33 @@ providers:
     class: storage
     connections: []
     families:
+    - prot
     - snap
     hosts:
+    - prot
     - snap
     parts:
+    - family: prot
+      file: ao-prot/specs/providers/nutanix-files.yaml
+      part:
+        contributes:
+        - crate: pkmg-unpack
+          edition: enterprise
+          load: builtin
+          name: nutanix-files
+          note: the card `restore storage file nutanix-files` → `aoex pkmg unpack` onto the array's target (pkmg's writer for store/nutanix-files reaches it); prot calls no array API; not run against an array here
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        supports:
+        - Nutanix Files 4.4
+        - Nutanix Files 5.0
+        - Nutanix Files 5.1
+        version: 0.1.0
+      source: family
     - family: snap
       file: ao-snap/specs/providers/nutanix-files.yaml
       part:
@@ -2190,11 +3888,53 @@ providers:
         state: planned
         version: 0.1.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
+    supports:
+    - Nutanix Files 4.4
+    - Nutanix Files 5.0
+    - Nutanix Files 5.1
     title: Nutanix Files
     vendor: Nutanix
     what: the file service — a share snapshot
+  nvidia-aistore:
+    also: []
+    class: object-storage
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/nvidia-aistore.yaml
+      part:
+        contributes:
+        - crate: prot-lib-archive-retention-object
+          edition: enterprise
+          load: builtin
+          name: aistore
+          note: the crate's AIStore backend exists; `archive tier` does not use it yet (AIStore's S3 endpoint works through the s3 tier)
+          operations:
+          - copy
+          - verify
+          point: prot.tier@1
+          state: stub
+        licence: Proprietary
+        state: stub
+        supports:
+        - AIStore 3.24
+        - AIStore 3.28
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - AIStore 3.24
+    - AIStore 3.28
+    title: NVIDIA AIStore
+    vendor: NVIDIA
+    what: NVIDIA's scale-out object store for AI data — packages moved to a cold bucket
   okta:
     also: []
     class: identity
@@ -2232,6 +3972,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: Okta
     vendor: Okta, Inc.
     what: an identity cloud — organisations of accounts and groups, authorization servers, OpenID Connect logins
@@ -2264,9 +4005,137 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: OpenAI
     vendor: OpenAI
     what: an AI provider — the Chat Completions API
+  opennebula:
+    also: []
+    class: virtualization
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/opennebula.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-virt
+          edition: enterprise
+          load: builtin
+          name: opennebula
+          note: 'restore vm execute → lib/restore/virt LibvirtRestoreDriver (platform opennebula): the VM defined on the KVM host by virsh — not registered in OpenNebula''s database (onevm); the libvirt path is live-tested, OpenNebula itself is not'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - virsh
+        state: partial
+        supports:
+        - OpenNebula 6.8 LTS (KVM)
+        - OpenNebula 6.10 (KVM)
+        - OpenNebula 7.0 (KVM)
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - OpenNebula 6.8 LTS (KVM)
+    - OpenNebula 6.10 (KVM)
+    - OpenNebula 7.0 (KVM)
+    title: OpenNebula
+    vendor: OpenNebula Systems
+    what: the open-source cloud and virtualization manager — a KVM VM restored onto a host through libvirt
+  opensearch:
+    also: []
+    class: database
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/opensearch.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-db
+          edition: enterprise
+          load: builtin
+          name: opensearch
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): as Elasticsearch''s (the same snapshot API), OPENSEARCH_PASSWORD; tests check the calls'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - curl
+        state: partial
+        supports:
+        - OpenSearch 1.3
+        - OpenSearch 2.x
+        - OpenSearch 3.x
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - OpenSearch 1.3
+    - OpenSearch 2.x
+    - OpenSearch 3.x
+    title: OpenSearch
+    vendor: the OpenSearch Software Foundation
+    what: the open-source search engine forked from Elasticsearch — a snapshot repository registered read-only and its snapshot restored
+  openshift-virtualization:
+    also:
+    - container
+    class: virtualization
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/openshift-virtualization.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-virt
+          edition: enterprise
+          load: builtin
+          name: openshift-virt
+          note: restore vm execute → lib/restore/virt KubeVirt driver (platform openshift / ocpvirt); tests check the command lines
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - kubectl
+        state: partial
+        supports:
+        - OpenShift Virtualization 4.14
+        - OpenShift Virtualization 4.16
+        - OpenShift Virtualization 4.18
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - OpenShift Virtualization 4.14
+    - OpenShift Virtualization 4.16
+    - OpenShift Virtualization 4.18
+    title: Red Hat OpenShift Virtualization
+    vendor: Red Hat
+    what: KubeVirt on OpenShift — a VM restored from its manifests and disks with kubectl and virtctl
   openssh:
     also: []
     class: workload
@@ -2305,18 +4174,89 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: OpenSSH
     vendor: the OpenBSD project
     what: remote hosts reached by ssh — a job's task run on one of a partition's hosts
+  openstack:
+    also:
+    - cloud
+    class: virtualization
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/openstack.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-virt
+          edition: enterprise
+          load: builtin
+          name: openstack
+          note: 'restore vm execute → lib/restore/virt OpenstackRestoreDriver: openstack image create --file, server create --image --flavor --network --wait (flavor and networks from config/server.json or $AO_OPENSTACK_FLAVOR / $AO_OPENSTACK_NETWORK; the cloud from OS_CLOUD / clouds.yaml); tests check the command lines'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - openstack
+        state: partial
+        supports:
+        - OpenStack 2023.1 Antelope
+        - OpenStack 2023.2 Bobcat
+        - OpenStack 2024.1 Caracal
+        - OpenStack 2024.2 Dalmatian
+        - OpenStack 2025.1 Epoxy
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - OpenStack 2023.1 Antelope
+    - OpenStack 2023.2 Bobcat
+    - OpenStack 2024.1 Caracal
+    - OpenStack 2024.2 Dalmatian
+    - OpenStack 2025.1 Epoxy
+    title: OpenStack Compute (Nova)
+    vendor: the OpenInfra Foundation
+    what: the open-source cloud platform — an instance's disk uploaded to Glance and a server booted from it with its flavor and networks
   openzfs:
     also: []
     class: storage
     connections: []
     families:
+    - prot
     - snap
     hosts:
+    - prot
     - snap
     parts:
+    - family: prot
+      file: ao-prot/specs/providers/openzfs.yaml
+      part:
+        contributes:
+        - crate: aoex-prot
+          edition: enterprise
+          load: builtin
+          name: zfs
+          note: 'declared only: restoring into a new dataset (zfs create + unpack, or zfs receive of a send stream) is not implemented'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        supports:
+        - OpenZFS 2.1
+        - OpenZFS 2.2
+        - OpenZFS 2.3
+        version: 0.1.0
+      source: family
     - family: snap
       file: ao-snap/specs/providers/openzfs.yaml
       part:
@@ -2341,8 +4281,12 @@ providers:
         state: partial
         version: 0.1.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
+    supports:
+    - OpenZFS 2.1
+    - OpenZFS 2.2
+    - OpenZFS 2.3
     title: OpenZFS
     vendor: the OpenZFS project
     what: the ZFS filesystem — a dataset snapshot, held while packed, diffed against the one before
@@ -2365,7 +4309,7 @@ providers:
           edition: enterprise
           load: builtin
           name: oracle
-          note: restore db → restore/db (rman); partial
+          note: restore oracle-rman → lib/restore/db OracleRmanRestoreDriver (CATALOG START WITH, RESTORE, RECOVER [UNTIL TIME|SCN]); the script is pinned by tests, no run against an Oracle instance here
           operations:
           - restore
           point: prot.restore-target@1
@@ -2375,6 +4319,10 @@ providers:
           tools:
           - rman
         state: partial
+        supports:
+        - Oracle Database 19c
+        - Oracle Database 21c
+        - Oracle Database 23ai
         version: 0.1.0
       source: family
     - family: wfen
@@ -2400,9 +4348,92 @@ providers:
       source: family
     scope: shared
     shareable: true
+    supports:
+    - Oracle Database 19c
+    - Oracle Database 21c
+    - Oracle Database 23ai
     title: Oracle Database
     vendor: Oracle
     what: Oracle's relational database — restored and recovered with RMAN
+  oracle-storagetek:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/oracle-storagetek.yaml
+      part:
+        contributes:
+        - crate: prot-lib-archive-tape-storagetek
+          edition: enterprise
+          load: builtin
+          name: storagetek
+          note: 'prot-lib-archive-tape-storagetek: the library driver over the vendor''s interface; lib/archive/tape (the Tape trait, the SQLite catalog, the library abstraction) exists and is tested with mocks; `archive tape` does not write to tape yet (no medium=tape) — unwired'
+          operations:
+          - copy
+          - verify
+          point: prot.tier@1
+          state: stub
+        licence: Proprietary
+        state: stub
+        supports:
+        - StorageTek SL150
+        - StorageTek SL4000
+        - StorageTek SL8500
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - StorageTek SL150
+    - StorageTek SL4000
+    - StorageTek SL8500
+    title: Oracle StorageTek tape libraries
+    vendor: Oracle
+    what: a tape library — its robot loads, unloads and inventories the tapes an archive is written to
+  ovirt:
+    also: []
+    class: virtualization
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/ovirt.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-virt
+          edition: enterprise
+          load: builtin
+          name: ovirt
+          note: 'declared only: no restore driver yet (ovirt-img upload-disk + POST /ovirt-engine/api/vms with the OVF)'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        supports:
+        - oVirt 4.5
+        - Red Hat Virtualization 4.4
+        - Oracle Linux Virtualization Manager 4.5
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - oVirt 4.5
+    - Red Hat Virtualization 4.4
+    - Oracle Linux Virtualization Manager 4.5
+    title: oVirt / Red Hat Virtualization
+    vendor: the oVirt project, Red Hat, Oracle (OLVM)
+    what: the KVM virtualization manager — a VM's disks uploaded (imageio) and the VM imported from its OVF through the engine's REST API
   podman:
     also: []
     class: container
@@ -2420,7 +4451,7 @@ providers:
           edition: enterprise
           load: builtin
           name: podman
-          note: ao-prot cli/src/drill.rs runs podman (default image docker.io/library/alpine:3.20) with the recovered tree mounted, no network
+          note: 'ao-prot cli/src/drill.rs runs podman (default image docker.io/library/alpine:3.20) with the recovered tree mounted read-only, no network. Live: Podman 5.8.2 on this host — `restore drill sandbox` ran the check isolated (scenario restore-drill-isolated)'
           operations:
           - start
           - check
@@ -2432,13 +4463,21 @@ providers:
           tools:
           - podman
         state: live
+        supports:
+        - Podman 5.8 (tested)
+        - Podman 4.9
+        - Podman 5.x
         version: 1.0.0
       source: family
     scope: local
     shareable: true
+    supports:
+    - Podman 5.8 (tested)
+    - Podman 4.9
+    - Podman 5.x
     title: Podman
     vendor: Red Hat
-    what: the daemonless OCI container engine — a restore drill's sandbox
+    what: the daemonless OCI container engine — a restore drill's isolated sandbox
   postgresql:
     also: []
     class: database
@@ -2458,17 +4497,25 @@ providers:
           edition: enterprise
           load: builtin
           name: postgresql
-          note: restore db → restore/db (pg_restore, pg_basebackup) through extr's CommandExecutor; partial
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): pg_restore --clean of a pg_dump; a pg_basebackup tar (+ the package''s WAL, restore_command, recovery_target_time/lsn) into --data-dir. Live: PostgreSQL 16.15 in podman — the dump restored into a fresh server and the base backup started as a server, the table compared (lib/restore/db/tests/live_engines.rs (AO_PROT_LIVE_DB=…))'
           operations:
           - restore
           point: prot.restore-target@1
-          state: partial
+          state: live
         licence: Proprietary
         requires:
           tools:
           - pg_restore
-        state: partial
-        version: 0.1.0
+          - tar
+        state: live
+        supports:
+        - PostgreSQL 16 (tested)
+        - PostgreSQL 12
+        - PostgreSQL 13
+        - PostgreSQL 14
+        - PostgreSQL 15
+        - PostgreSQL 17
+        version: 1.0.0
       source: family
     - family: wfen
       file: ao-wfen/specs/providers/postgresql.yaml
@@ -2493,9 +4540,16 @@ providers:
       source: family
     scope: shared
     shareable: true
+    supports:
+    - PostgreSQL 16 (tested)
+    - PostgreSQL 12
+    - PostgreSQL 13
+    - PostgreSQL 14
+    - PostgreSQL 15
+    - PostgreSQL 17
     title: PostgreSQL
     vendor: PostgreSQL Global Development Group
-    what: the open-source relational database — restored with pg_restore, or a base backup with pg_basebackup
+    what: the open-source relational database — a pg_dump restored with pg_restore, a base backup (+ WAL) laid into a stopped cluster's data directory
   proxmox-ve:
     also: []
     class: virtualization
@@ -2515,7 +4569,7 @@ providers:
           edition: enterprise
           load: builtin
           name: proxmox
-          note: restore vm execute → restore/virt Proxmox driver (qmrestore, qm); tests check the command lines
+          note: restore vm execute → lib/restore/virt Proxmox driver (qmrestore <vzdump> <vmid>, qm start) on the PVE node; tests check the command lines
           operations:
           - restore
           point: prot.restore-target@1
@@ -2526,6 +4580,10 @@ providers:
           - qmrestore
           - qm
         state: partial
+        supports:
+        - Proxmox VE 7.4
+        - Proxmox VE 8.x
+        - Proxmox VE 9.0
         version: 0.1.0
       source: family
     - family: snap
@@ -2551,18 +4609,45 @@ providers:
       source: family
     scope: shared
     shareable: true
+    supports:
+    - Proxmox VE 7.4
+    - Proxmox VE 8.x
+    - Proxmox VE 9.0
     title: Proxmox VE
     vendor: Proxmox Server Solutions
-    what: the Proxmox virtualization platform — a VM restored with qmrestore / qm
+    what: the Proxmox virtualization platform — a vzdump archive restored with qmrestore, started with qm
   pure-flasharray:
     also: []
     class: storage
     connections: []
     families:
+    - prot
     - snap
     hosts:
+    - prot
     - snap
     parts:
+    - family: prot
+      file: ao-prot/specs/providers/pure-flasharray.yaml
+      part:
+        contributes:
+        - crate: pkmg-unpack
+          edition: enterprise
+          load: builtin
+          name: pure-fa
+          note: the card `restore storage block pure-fa` → `aoex pkmg unpack` onto the array's target (pkmg's writer for store/pure-fa reaches it); prot calls no array API; not run against an array here; the file variant is `restore storage file pure-fa-nas`
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        supports:
+        - Purity//FA 6.5
+        - Purity//FA 6.7
+        - Purity//FA 6.9
+        version: 0.1.0
+      source: family
     - family: snap
       file: ao-snap/specs/providers/pure-flasharray.yaml
       part:
@@ -2581,8 +4666,12 @@ providers:
         state: planned
         version: 0.1.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
+    supports:
+    - Purity//FA 6.5
+    - Purity//FA 6.7
+    - Purity//FA 6.9
     title: Pure Storage FlashArray
     vendor: Pure Storage
     what: the block array — a volume snapshot, destroyed and eradicated on release
@@ -2591,10 +4680,33 @@ providers:
     class: storage
     connections: []
     families:
+    - prot
     - snap
     hosts:
+    - prot
     - snap
     parts:
+    - family: prot
+      file: ao-prot/specs/providers/pure-flashblade.yaml
+      part:
+        contributes:
+        - crate: pkmg-unpack
+          edition: enterprise
+          load: builtin
+          name: pure-fb
+          note: the card `restore storage file pure-fb` → `aoex pkmg unpack` onto the array's target (pkmg's writer for store/pure-fb reaches it); prot calls no array API; not run against an array here
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        supports:
+        - Purity//FB 4.4
+        - Purity//FB 4.5
+        - Purity//FB 4.6
+        version: 0.1.0
+      source: family
     - family: snap
       file: ao-snap/specs/providers/pure-flashblade.yaml
       part:
@@ -2614,11 +4726,94 @@ providers:
         state: planned
         version: 0.1.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
+    supports:
+    - Purity//FB 4.4
+    - Purity//FB 4.5
+    - Purity//FB 4.6
     title: Pure Storage FlashBlade
     vendor: Pure Storage
     what: the file and object array — a filesystem snapshot, diffed best effort
+  qnap:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/qnap.yaml
+      part:
+        contributes:
+        - crate: pkmg-unpack
+          edition: enterprise
+          load: builtin
+          name: qnap
+          note: the card `restore storage file qnap` → `aoex pkmg unpack` onto the array's target (pkmg's writer for store/qnap reaches it); prot calls no array API; not run against an array here
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        supports:
+        - QTS 5.1
+        - QTS 5.2
+        - QuTS hero h5.2
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - QTS 5.1
+    - QTS 5.2
+    - QuTS hero h5.2
+    title: QNAP NAS
+    vendor: QNAP Systems
+    what: QNAP's network-attached storage — a restore unpacked onto one of its shares
+  quantum-scalar:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/quantum-scalar.yaml
+      part:
+        contributes:
+        - crate: prot-lib-archive-tape-quantum
+          edition: enterprise
+          load: builtin
+          name: quantum
+          note: 'prot-lib-archive-tape-quantum: the library driver over the vendor''s interface; lib/archive/tape (the Tape trait, the SQLite catalog, the library abstraction) exists and is tested with mocks; `archive tape` does not write to tape yet (no medium=tape) — unwired'
+          operations:
+          - copy
+          - verify
+          point: prot.tier@1
+          state: stub
+        licence: Proprietary
+        state: stub
+        supports:
+        - Quantum Scalar i3
+        - Quantum Scalar i6
+        - Quantum Scalar i6000
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - Quantum Scalar i3
+    - Quantum Scalar i6
+    - Quantum Scalar i6000
+    title: Quantum Scalar tape libraries
+    vendor: Quantum
+    what: a tape library — its robot loads, unloads and inventories the tapes an archive is written to
   qumulo:
     also: []
     class: storage
@@ -2649,9 +4844,148 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: Qumulo
     vendor: Qumulo
     what: the scale-out file system — a snapshot with diff
+  rancher-rke2:
+    also:
+    - workload
+    class: container
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/rancher-rke2.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-k8s
+          edition: enterprise
+          load: builtin
+          name: rancher
+          note: restore k8s execute → lib/restore/k8s KubectlRestoreDriver against an RKE2/K3s context (a Rancher downstream cluster's kubeconfig); admission asks `kubernetes`; the conformant-Kubernetes path is live-tested, Rancher itself is not
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - kubectl
+        state: partial
+        supports:
+        - Rancher 2.9
+        - Rancher 2.10
+        - Rancher 2.11
+        - RKE2 1.30–1.33
+        - K3s 1.30–1.33
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - Rancher 2.9
+    - Rancher 2.10
+    - Rancher 2.11
+    - RKE2 1.30–1.33
+    - K3s 1.30–1.33
+    title: SUSE Rancher (RKE2 / K3s)
+    vendor: SUSE
+    what: SUSE's Kubernetes distributions managed by Rancher — a namespace's objects restored with kubectl apply
+  red-hat-openshift:
+    also:
+    - workload
+    class: container
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/red-hat-openshift.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-k8s
+          edition: enterprise
+          load: builtin
+          name: openshift
+          note: restore k8s execute → lib/restore/k8s KubectlRestoreDriver against an OpenShift context (kubectl, no oc needed); openshift-service-ca.crt and the builder/deployer ServiceAccounts are left to the cluster; admission asks `kubernetes`; not run against OpenShift here
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - kubectl
+        state: partial
+        supports:
+        - OpenShift 4.14
+        - OpenShift 4.16
+        - OpenShift 4.18
+        - OpenShift 4.19
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - OpenShift 4.14
+    - OpenShift 4.16
+    - OpenShift 4.18
+    - OpenShift 4.19
+    title: Red Hat OpenShift
+    vendor: Red Hat
+    what: Red Hat's Kubernetes platform — a namespace's objects restored with kubectl apply against the OpenShift API
+  redis:
+    also: []
+    class: database
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/redis.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-db
+          edition: enterprise
+          load: builtin
+          name: redis
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): dump.rdb copied into --data-dir (the stopped target''s dir, appendonly off), or a plain RESP *.aof through redis-cli --pipe (REDISCLI_AUTH). Live: Redis 7.4.12 in podman — redis-cli --rdb into a stopped target started on it, and a BGREWRITEAOF file piped into a running one, keys compared (lib/restore/db/tests/live_engines.rs (AO_PROT_LIVE_DB=…))'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: live
+        licence: Proprietary
+        requires:
+          tools:
+          - redis-cli
+        state: live
+        supports:
+        - Redis 7.4 (tested)
+        - Redis 6.2
+        - Redis 7.0
+        - Redis 7.2
+        - Redis 8.0
+        version: 1.0.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - Redis 7.4 (tested)
+    - Redis 6.2
+    - Redis 7.0
+    - Redis 7.2
+    - Redis 8.0
+    title: Redis
+    vendor: Redis Ltd.
+    what: the in-memory key-value store — an RDB snapshot laid into a stopped instance's dir, or a plain append-only file piped in with redis-cli
   redwood:
     also: []
     class: workflow
@@ -2689,6 +5023,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: Redwood RunMyJobs
     vendor: Redwood Software
     what: an external workload-automation product — a job definition submitted over its REST API and followed
@@ -2721,6 +5056,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: Rubrik Security Cloud
     vendor: Rubrik
     what: the backup product — its snapshot read as the source
@@ -2742,7 +5078,7 @@ providers:
           edition: enterprise
           load: builtin
           name: s3
-          note: 'ao-prot cli/src/tier.rs → retention-object s3.rs (SigV4, ureq): copy with x-amz-storage-class, or to a cold bucket; any S3 profile (aws, rgw, minio, storagegrid, flashblade, wasabi, b2, gcs). Azure Blob, GCS native and AIStore backends exist in the crate but no command uses them yet'
+          note: 'ao-prot cli/src/tier.rs → retention-object s3.rs (SigV4, ureq): copy with x-amz-storage-class, or to a cold bucket; any S3 profile (aws, rgw, minio, storagegrid, flashblade, wasabi, b2, gcs). Live on the host''s Ceph RGW (storage class COLD, a cold bucket)'
           operations:
           - copy
           - verify
@@ -2750,10 +5086,28 @@ providers:
           state: live
         licence: Proprietary
         state: live
+        supports:
+        - Ceph RGW 19 Squid (tested)
+        - Amazon S3
+        - MinIO
+        - NetApp StorageGRID 11.x
+        - Pure FlashBlade S3
+        - Wasabi
+        - Backblaze B2 S3 API
+        - Google Cloud Storage XML API (S3 interoperability)
         version: 1.0.0
       source: family
     scope: local
     shareable: true
+    supports:
+    - Ceph RGW 19 Squid (tested)
+    - Amazon S3
+    - MinIO
+    - NetApp StorageGRID 11.x
+    - Pure FlashBlade S3
+    - Wasabi
+    - Backblaze B2 S3 API
+    - Google Cloud Storage XML API (S3 interoperability)
     title: S3-compatible object storage
     vendor: Amazon Web Services and S3-compatible vendors
     what: an S3 API object store — packages copied in place to a colder storage class or to a cold bucket
@@ -2788,6 +5142,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: S3 gateway
     vendor: any S3 implementation
     what: the S3 protocol as pkmg speaks it — one client, a profile per implementation (generic, aws, rgw, minio, storagegrid, flashblade, pacific, wasabi, b2, gcs)
@@ -2880,9 +5235,91 @@ providers:
       source: family
     scope: shared
     shareable: true
+    supports: []
     title: SAP S/4HANA · ECC · BW · S/4HANA Cloud
     vendor: SAP SE
     what: SAP's interfaces for an external scheduler — BC-XBP over RFC, application jobs over OData, BW chains, IDocs
+  sap-ase:
+    also: []
+    class: database
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/sap-ase.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-db
+          edition: enterprise
+          load: builtin
+          name: sap-ase
+          note: 'declared only: the card `restore db ase` is marked unavailable; isql takes the password on its command line, a secure way is not designed yet'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        supports:
+        - SAP ASE 16.0 SP04
+        - SAP ASE 16.1
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - SAP ASE 16.0 SP04
+    - SAP ASE 16.1
+    title: SAP Adaptive Server Enterprise
+    vendor: SAP SE
+    what: SAP's (formerly Sybase) relational database — a dump loaded with LOAD DATABASE
+  sap-hana:
+    also: []
+    class: database
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/sap-hana.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-db
+          edition: enterprise
+          load: builtin
+          name: sap-hana
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): hdbsql -U <hdbuserstore key> -d SYSTEMDB: ALTER SYSTEM STOP DATABASE <tenant>, RECOVER DATA FOR <tenant> USING FILE (''<prefix>'') CLEAR LOG; no log recovery to a time; tests check the command lines'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - hdbsql
+        state: partial
+        supports:
+        - SAP HANA 2.0 SPS05
+        - SAP HANA 2.0 SPS06
+        - SAP HANA 2.0 SPS07
+        - SAP HANA 2.0 SPS08
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - SAP HANA 2.0 SPS05
+    - SAP HANA 2.0 SPS06
+    - SAP HANA 2.0 SPS07
+    - SAP HANA 2.0 SPS08
+    title: SAP HANA
+    vendor: SAP SE
+    what: SAP's in-memory database — a data backup recovered into a tenant with hdbsql (RECOVER DATA … USING FILE … CLEAR LOG)
   servicenow:
     also: []
     class: itsm
@@ -2919,6 +5356,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: ServiceNow
     vendor: ServiceNow
     what: an ITSM instance — a record created or a flow started over its REST API
@@ -2957,9 +5395,85 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: Slurm Workload Manager
     vendor: SchedMD
     what: an HPC cluster's batch scheduler — a job's task submitted with sbatch and followed to its end
+  sophos-protection-linux:
+    also: []
+    class: other
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/sophos-protection-linux.yaml
+      part:
+        contributes:
+        - crate: aoex-prot
+          edition: enterprise
+          load: builtin
+          name: sophos
+          note: 'declared only: no --engine sophos yet (its avscanner output is not parsed)'
+          operations:
+          - scan
+          point: prot.scanner@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        supports:
+        - Sophos Protection for Linux 1.x
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - Sophos Protection for Linux 1.x
+    title: Sophos Protection for Linux
+    vendor: Sophos
+    what: Sophos's endpoint antivirus for Linux — a restore scanned with its on-demand scanner (avscanner)
+  spectra-logic:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/spectra-logic.yaml
+      part:
+        contributes:
+        - crate: prot-lib-archive-tape-spectra
+          edition: enterprise
+          load: builtin
+          name: spectra
+          note: 'prot-lib-archive-tape-spectra: the library driver over the vendor''s interface; lib/archive/tape (the Tape trait, the SQLite catalog, the library abstraction) exists and is tested with mocks; `archive tape` does not write to tape yet (no medium=tape) — unwired'
+          operations:
+          - copy
+          - verify
+          point: prot.tier@1
+          state: stub
+        licence: Proprietary
+        state: stub
+        supports:
+        - Spectra TFinity
+        - Spectra T950
+        - Spectra Stack
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - Spectra TFinity
+    - Spectra T950
+    - Spectra Stack
+    title: Spectra Logic tape libraries
+    vendor: Spectra Logic
+    what: a tape library — its robot loads, unloads and inventories the tapes an archive is written to
   stonebranch-uac:
     also: []
     class: workflow
@@ -2997,9 +5511,87 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: Stonebranch Universal Automation Center
     vendor: Stonebranch
     what: an external workload-automation product — a task launched over the Universal Controller REST API and followed
+  trellix-endpoint-linux:
+    also: []
+    class: other
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/trellix-endpoint-linux.yaml
+      part:
+        contributes:
+        - crate: aoex-prot
+          edition: enterprise
+          load: builtin
+          name: trellix
+          note: 'declared only: no --engine trellix yet (its uvscan output is not parsed)'
+          operations:
+          - scan
+          point: prot.scanner@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        supports:
+        - Trellix Endpoint Security for Linux 10.7
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - Trellix Endpoint Security for Linux 10.7
+    title: Trellix Endpoint Security for Linux
+    vendor: Trellix
+    what: Trellix's endpoint antivirus for Linux — a restore scanned with its on-demand scanner (uvscan)
+  valkey:
+    also: []
+    class: database
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/valkey.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-db
+          edition: enterprise
+          load: builtin
+          name: valkey
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): a valkey:// target takes the Redis path (the same RDB and RESP formats); not run against Valkey here (the Redis path is live-tested)'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - redis-cli
+        state: partial
+        supports:
+        - Valkey 7.2
+        - Valkey 8.0
+        - Valkey 8.1
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - Valkey 7.2
+    - Valkey 8.0
+    - Valkey 8.1
+    title: Valkey
+    vendor: the Linux Foundation
+    what: the open-source Redis fork — restored the Redis way (RDB into the stopped instance's dir, or an append-only file through redis-cli)
   vault-pki:
     also:
     - identity
@@ -3034,6 +5626,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: HashiCorp Vault PKI
     vendor: HashiCorp
     what: an external certificate management system — Vault's PKI secrets engine signs a CSR into a client certificate (role-bound TTL, SANs), renews by re-issue, revokes into its CRL, answers a certificate's status over its HTTP API
@@ -3069,9 +5662,52 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: Veeam Backup & Replication
     vendor: Veeam
     what: the backup product — its restore point read as the source instead of a snapshot
+  velero:
+    also:
+    - container
+    class: backup
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/velero.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-k8s
+          edition: enterprise
+          load: builtin
+          name: velero
+          note: 'declared only: the card `restore k8s velero` runs the kubectl driver over the captured manifests; restoring a Velero backup itself (velero restore create --from-backup) is not implemented'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: planned
+        licence: Proprietary
+        state: planned
+        supports:
+        - Velero 1.13
+        - Velero 1.14
+        - Velero 1.15
+        - Velero 1.16
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - Velero 1.13
+    - Velero 1.14
+    - Velero 1.15
+    - Velero 1.16
+    title: Velero
+    vendor: the Velero project (Broadcom)
+    what: the Kubernetes backup tool — a Velero backup restored with velero restore create
   veritas-netbackup:
     also: []
     class: backup
@@ -3101,6 +5737,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: Veritas NetBackup
     vendor: Veritas (Cohesity)
     what: the backup product — its image read as the source
@@ -3123,7 +5760,7 @@ providers:
           edition: enterprise
           load: builtin
           name: vmware
-          note: restore vm execute → restore/virt VMware driver via govc (GOVC_URL); self-described MVP — production restore needs VDDK/VADP, not implemented; tests check the command lines
+          note: 'restore vm execute → lib/restore/virt VMware driver via govc (GOVC_URL) — platforms vsphere, esxi, vmware-esxi, vcenter, vmware-vcsa; self-described MVP: production restore needs VDDK/VADP, not implemented; tests check the command lines'
           operations:
           - restore
           point: prot.restore-target@1
@@ -3133,6 +5770,13 @@ providers:
           tools:
           - govc
         state: partial
+        supports:
+        - vSphere 7.0 U3
+        - vSphere 8.0
+        - ESXi 7.0
+        - ESXi 8.0
+        - vCenter Server Appliance 7.0
+        - vCenter Server Appliance 8.0
         version: 0.1.0
       source: family
     - family: snap
@@ -3158,9 +5802,132 @@ providers:
       source: family
     scope: shared
     shareable: true
+    supports:
+    - vSphere 7.0 U3
+    - vSphere 8.0
+    - ESXi 7.0
+    - ESXi 8.0
+    - vCenter Server Appliance 7.0
+    - vCenter Server Appliance 8.0
     title: VMware vSphere
     vendor: Broadcom (VMware)
-    what: VMware's virtualization platform — a VM restored (defined, imported, powered on) through govc
+    what: VMware's virtualization platform — a VM restored (imported, powered on) through govc, onto a vCenter or a standalone ESXi host
+  vmware-workstation:
+    also: []
+    class: virtualization
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/vmware-workstation.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-virt
+          edition: enterprise
+          load: builtin
+          name: vmware-workstation
+          note: 'restore vm execute → lib/restore/virt FileVmRestoreDriver: a file-level copy of the VM''s files into <work>/<name>/, no hypervisor call; tests check the copy'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        supports:
+        - VMware Workstation Pro 17
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - VMware Workstation Pro 17
+    title: VMware Workstation Pro
+    vendor: Broadcom (VMware)
+    what: VMware's desktop hypervisor — a VM's directory (.vmx, .vmdk) copied back; the desktop client opens it
+  xcp-ng:
+    also: []
+    class: virtualization
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/xcp-ng.yaml
+      part:
+        contributes:
+        - crate: prot-lib-restore-virt
+          edition: enterprise
+          load: builtin
+          name: xcp-ng
+          note: 'restore vm execute → lib/restore/virt XenRestoreDriver: xe -s <pool master> [-pwf $AO_XE_PASSWORD_FILE] vm-import filename=<xva> [sr-uuid=] [preserve=true], vm-param-set name-label, vm-start; tests check the command lines'
+          operations:
+          - restore
+          point: prot.restore-target@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - xe
+        state: partial
+        supports:
+        - XCP-ng 8.2 LTS
+        - XCP-ng 8.3
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - XCP-ng 8.2 LTS
+    - XCP-ng 8.3
+    title: XCP-ng
+    vendor: Vates
+    what: the open-source Xen-based virtualization platform — an XVA export imported with xe vm-import, named and started
+  yara:
+    also: []
+    class: other
+    connections: []
+    families:
+    - prot
+    hosts:
+    - prot
+    parts:
+    - family: prot
+      file: ao-prot/specs/providers/yara.yaml
+      part:
+        contributes:
+        - crate: aoex-prot
+          edition: enterprise
+          load: builtin
+          name: yara
+          note: 'ao-prot cli/src/malware.rs --engine yara:<rules>: yara -r -w <rules> <tree>, each `<rule> <path>` a hit (quarantinable by file); output parsing tested, no yara on this host — not run'
+          operations:
+          - scan
+          - quarantine
+          point: prot.scanner@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - yara
+        state: partial
+        supports:
+        - YARA 4.3
+        - YARA 4.5
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports:
+    - YARA 4.3
+    - YARA 4.5
+    title: YARA
+    vendor: VirusTotal
+    what: the pattern-matching engine for malware research — a restore scanned with the operator's rules (IOCs, ransomware notes)
   zitadel:
     also: []
     class: identity
@@ -3196,6 +5963,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    supports: []
     title: Zitadel
     vendor: ZITADEL
     what: an open-source identity platform — organisations, projects with roles, OpenID Connect logins

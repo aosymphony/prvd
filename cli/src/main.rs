@@ -528,7 +528,7 @@ fn list(cli: &Cli, point: Option<&str>, state: Option<&str>, class: Option<&str>
                 }
                 rows.push(json!({
                     "provider": id, "class": pclass, "also": also, "point": c.point, "name": c.name, "load": c.load.as_str(), "state": st,
-                    "version": l.part.version, "family": l.family, "scope": scope, "file": rel(&l.path, &base),
+                    "version": l.part.version, "supports": l.part.supports, "family": l.family, "scope": scope, "file": rel(&l.path, &base),
                 }));
             }
         }
@@ -596,7 +596,7 @@ fn show(cli: &Cli, id: &str, json: bool) -> Result<(), Fail> {
             }
             contributions.push(json!({
                 "point": c.point, "name": c.name, "load": c.load.as_str(), "state": l.part.state_of(c).as_str(),
-                "version": l.part.version, "family": l.family, "crate": c.krate, "exec": c.exec,
+                "version": l.part.version, "supports": l.part.supports, "family": l.family, "crate": c.krate, "exec": c.exec,
                 "operations": c.operations, "edition": c.edition, "note": c.note, "file": rel(&l.path, &base),
             }));
         }
@@ -609,7 +609,7 @@ fn show(cli: &Cli, id: &str, json: bool) -> Result<(), Fail> {
         "provider": id, "title": p.title(), "vendor": p.vendor(), "what": p.what(),
         "class": p.class(), "class_title": p.class().and_then(|c| prvd_manifest::class(&c)).map(|c| c.title.clone()), "also": p.also(),
         "scope": p.scope().as_str(), "shareable": p.shareable(), "families": p.families(), "hosts": p.hosts(),
-        "licence": licences, "connection_types": p.connections(), "connections": conns,
+        "licence": licences, "supports": p.supports(), "connection_types": p.connections(), "connections": conns,
         "contributions": contributions, "certification": certs,
     });
     if json {
@@ -638,6 +638,10 @@ fn show(cli: &Cli, id: &str, json: bool) -> Result<(), Fail> {
         licences.into_iter().collect::<Vec<_>>().join(", "),
         p.families().into_iter().collect::<Vec<_>>().join(", ")
     );
+    if !p.supports().is_empty() {
+        // the outside product's versions — `version` below is the part's own
+        println!("  supports {}", p.supports().join(", "));
+    }
     if !p.connections().is_empty() {
         let names: Vec<String> = conns.iter().map(|c| format!("{}/{} ({})", c["type"].as_str().unwrap_or(""), c["name"].as_str().unwrap_or(""), c["scope"].as_str().unwrap_or(""))).collect();
         println!(
@@ -1093,7 +1097,12 @@ THE MANIFEST PART — specs/providers/<provider>.yaml, in the family that holds 
   class         REQUIRED: what kind of outside system — workflow · workload · database ·
                 identity · ai … (`aoex prvd help classes`); the parts of a provider agree
   also          further classes it is of too (kubernetes: class workload, also [container])
-  version       the provider's own semver (never a crate version)
+  version       the provider's own semver for the part (never a crate version,
+                never the product's version — that is `supports`)
+  supports      the product versions it is written and tested for, one entry per
+                line or range (PostgreSQL 16, vSphere 7.0–8.0); ` (tested)` at the
+                end = a real run proved it, the rest = written for (vendor docs).
+                A live part names a tested one; a planned or stub part none
   state         live · partial · planned · stub
   licence       MIT · Proprietary
   systems       ao-onto ids (ontos-prot-veeam)
@@ -1170,7 +1179,12 @@ VERSIONS
   cohort tag   vX.Y.Z — every repo; Cargo pins use only cohort tags
   crates       frozen at 1.0.0
   provider     the manifest's `version`, semver, bumped by hand; a certified
-               provider's parts share one version
+               provider's parts share one version. It is the PART's own
+               version (0.1.0 partial, 1.0.0 live) — never the product's
+  supports     the outside PRODUCT's versions the part is written for
+               (`PostgreSQL 16`, `vSphere 7.0–8.0`); an entry ending in
+               ` (tested)` was proven by a real run, the rest are written
+               for from the vendor's documentation
   protocol     one integer; describe lists what a program speaks, the host
                picks the highest common one
   contract     one integer per extension point (wfen.runner@1)

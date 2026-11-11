@@ -271,3 +271,59 @@ fn the_catalogue_carries_the_class() {
     let ct = cls.iter().find(|c| c["key"] == "container").unwrap();
     assert_eq!((ct["providers"].as_array().unwrap().len(), ct["also"][0].as_str()), (0, Some("kubernetes")));
 }
+
+#[test]
+fn supports_names_the_product_versions_and_what_was_tested() {
+    let t = SAP.replace("version: 1.0.0\n", "version: 1.0.0\nsupports: [\"S/4HANA 2022 (tested)\", \"S/4HANA 2023\", \"ECC 6.0 EhP8\"]\n");
+    let (p, f) = Part::load(&t, "sap.yaml", Some("sap"));
+    assert!(errors(&f).is_empty(), "{f:?}");
+    let p = p.unwrap();
+    assert_eq!(p.version, "1.0.0", "version stays the part's own");
+    assert_eq!(p.supports.len(), 3);
+    assert_eq!(p.tested(), ["S/4HANA 2022"]);
+    assert_eq!(supports_entry("ECC 6.0 EhP8"), ("ECC 6.0 EhP8", false));
+    // serialized (aoex prvd … --format json, the catalogue) as written
+    let v = serde_json::to_value(&p).unwrap();
+    assert_eq!(v["supports"][0], "S/4HANA 2022 (tested)");
+    // absent = not serialized
+    let v = serde_json::to_value(Part::parse(SAP, "t").unwrap()).unwrap();
+    assert!(v.get("supports").is_none());
+}
+
+#[test]
+fn the_rules_of_supports() {
+    let bad = |list: &str, state: &str| {
+        let t = SAP.replace("version: 1.0.0\n", &format!("version: 1.0.0\nsupports: {list}\n")).replace("state: partial", &format!("state: {state}"));
+        errors(&Part::load(&t, "sap.yaml", None).1)
+    };
+    assert!(bad("[\"\"]", "partial").iter().any(|m| m.contains("is not a product version")));
+    assert!(bad("[\" PG 16\"]", "partial").iter().any(|m| m.contains("is not a product version")));
+    assert!(bad("[\"PG 16(tested)\"]", "partial").iter().any(|m| m.contains("ends in exactly `(tested)`")));
+    assert!(bad("[\"PG 16 (Tested)\"]", "partial").iter().any(|m| m.contains("ends in exactly")));
+    assert!(bad("[\"PG 16\", \"PG 16 (tested)\"]", "partial").iter().any(|m| m.contains("listed twice")));
+    assert!(bad("[\"PG 16\"]", "live").iter().any(|m| m.contains("a live part names the versions its proof ran on")));
+    assert!(bad("[\"PG 16 (tested)\"]", "planned").iter().any(|m| m.contains("nothing of it ran")));
+    assert!(bad("[\"PG 16 (tested)\"]", "stub").iter().any(|m| m.contains("nothing of it ran")));
+    assert!(bad("[\"PG 16 (tested)\", \"PG 17\"]", "live").is_empty());
+    assert!(bad("[\"PG 16\"]", "partial").is_empty());
+}
+
+#[test]
+fn the_provider_joins_the_supports_of_its_parts() {
+    let d = tempfile::tempdir().unwrap();
+    let r = d.path();
+    write(&r.join("ao-wfen/specs/extension-points.yaml"), WFEN_POINTS);
+    write(
+        &r.join("ao-wfen/specs/providers/kubernetes.yaml"),
+        "provider: kubernetes\ntitle: Kubernetes\nvendor: CNCF\nwhat: jobs\nclass: workload\nversion: 0.1.0\nsupports: [\"Kubernetes 1.30\", \"Kubernetes 1.34\"]\nstate: partial\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: kubernetes, load: builtin, crate: c}\n",
+    );
+    write(
+        &r.join("ao-wfyy/specs/providers/kubernetes.yaml"),
+        "provider: kubernetes\nclass: workload\nversion: 1.0.0\nsupports: [\"Kubernetes 1.34 (tested)\", \"OpenShift 4.16\"]\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: kubernetes-two, load: builtin, crate: c}\n",
+    );
+    let cat = fleet(r);
+    let provs = cat.providers();
+    assert_eq!(provs["kubernetes"].supports(), ["Kubernetes 1.30", "Kubernetes 1.34 (tested)", "OpenShift 4.16"]);
+    let v = cat.to_value(Some(r));
+    assert_eq!(v["providers"]["kubernetes"]["supports"][1], "Kubernetes 1.34 (tested)");
+}
