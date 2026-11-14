@@ -33,11 +33,11 @@ const SLURM: &str = "provider: slurm\ntitle: Slurm\nvendor: SchedMD\nwhat: HPC\n
 const SAP: &str = "provider: sap\ntitle: SAP\nvendor: SAP SE\nwhat: XBP\nclass: erp\nversion: 1.0.0\nstate: partial\nlicence: Proprietary\nconnections: [sap]\nrequires: {protocol: [1]}\ncertification: [{by: SAP ICC, version: 1.0.0, status: planned}]\ncontributes:\n  - {point: wfen.runner, name: sap, load: external, exec: {program: aoex-sapi, args: [prvd]}}\n";
 
 fn fleet(root: &Path) {
-    write(&root.join("ao-wfen/Cargo.toml"), "", 0o644);
-    write(&root.join("ao-wfen/specs/extension-points.yaml"), POINTS, 0o644);
-    write(&root.join("ao-wfen/specs/providers/slurm.yaml"), SLURM, 0o644);
-    write(&root.join("ao-sapi/Cargo.toml"), "", 0o644);
-    write(&root.join("ao-sapi/specs/providers/sap.yaml"), SAP, 0o644);
+    write(&root.join("wfen/Cargo.toml"), "", 0o644);
+    write(&root.join("wfen/specs/extension-points.yaml"), POINTS, 0o644);
+    write(&root.join("wfen/specs/providers/slurm.yaml"), SLURM, 0o644);
+    write(&root.join("sapi/Cargo.toml"), "", 0o644);
+    write(&root.join("sapi/specs/providers/sap.yaml"), SAP, 0o644);
 }
 
 #[test]
@@ -110,7 +110,7 @@ fn check_fails_on_an_error_and_names_it() {
     // the external part on a host without an adapter: a warning; --strict fails it
     assert!(out(&o).contains("no external adapter"), "{}", out(&o));
     assert_eq!(run(&["check", "--strict", "--fleet", r]).status.code(), Some(1));
-    write(&d.path().join("ao-wfen/specs/providers/bad.yaml"), "provider: Bad\nversion: '1.0'\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.nope, name: x, load: builtin}\n", 0o644);
+    write(&d.path().join("wfen/specs/providers/bad.yaml"), "provider: Bad\nversion: '1.0'\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.nope, name: x, load: builtin}\n", 0o644);
     let o = run(&["check", "--fleet", r]);
     assert_eq!(o.status.code(), Some(1));
     let t = out(&o);
@@ -118,7 +118,7 @@ fn check_fails_on_an_error_and_names_it() {
         assert!(t.contains(want), "{want}: {t}");
     }
     // a family named like a verb
-    std::fs::create_dir_all(d.path().join("ao-points/specs")).unwrap();
+    std::fs::create_dir_all(d.path().join("points/specs")).unwrap();
     let t = out(&run(&["check", "slurm", "--fleet", r]));
     assert!(!t.contains("bad.yaml"), "filtered to slurm: {t}");
     let t = out(&run(&["check", "--fleet", r]));
@@ -135,9 +135,9 @@ fn the_catalogue_is_generated_and_checked() {
     assert!(run(&["catalogue", "--fleet", r, "--out", fs]).status.success());
     let text = std::fs::read_to_string(&f).unwrap();
     assert!(text.starts_with("# THE FLEET'S PROVIDER CATALOGUE — GENERATED"), "{text}");
-    assert!(text.contains("ao-sapi/specs/providers/sap.yaml"), "paths are relative: {text}");
+    assert!(text.contains("sapi/specs/providers/sap.yaml"), "paths are relative: {text}");
     assert!(run(&["catalogue", "--fleet", r, "--out", fs, "--check"]).status.success());
-    write(&d.path().join("ao-wfen/specs/providers/slurm.yaml"), &SLURM.replace("1.0.0", "1.1.0"), 0o644);
+    write(&d.path().join("wfen/specs/providers/slurm.yaml"), &SLURM.replace("1.0.0", "1.1.0"), 0o644);
     let o = run(&["catalogue", "--fleet", r, "--out", fs, "--check"]);
     assert_eq!(o.status.code(), Some(1));
     assert!(err(&o).contains("is stale"), "{}", err(&o));

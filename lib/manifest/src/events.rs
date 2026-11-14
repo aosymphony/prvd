@@ -229,13 +229,13 @@ pub struct EventsCatalogue {
     pub findings: Vec<Finding>,
 }
 
-/// Read every `ao-*` directory of a checkout.
+/// Read every family directory of a checkout.
 pub fn fleet(root: &Path) -> EventsCatalogue {
     let mut cat = EventsCatalogue::default();
     let mut dirs: Vec<PathBuf> = std::fs::read_dir(root).map(|r| r.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.is_dir()).collect()).unwrap_or_default();
     dirs.sort();
     for dir in dirs {
-        let Some(family) = dir.file_name().and_then(|n| n.to_str()).and_then(|n| n.strip_prefix("ao-")).map(str::to_string) else { continue };
+        let Some(family) = crate::catalogue::checkout_family(&dir).filter(|_| dir.join("specs").is_dir()) else { continue };
         let (types, f) = read_family(&family, &dir.join("specs"));
         cat.findings.extend(f);
         for (t, p) in types {
@@ -329,7 +329,7 @@ mod tests {
     fn the_committed_catalogue_is_current() {
         let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let root = repo.join("..");
-        if !root.join("ao-wfen/specs/events").is_dir() {
+        if !root.join("wfen/specs/events").is_dir() {
             eprintln!("SKIP: no sibling ao-wfen checkout with specs/events");
             return;
         }

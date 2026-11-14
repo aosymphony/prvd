@@ -367,15 +367,15 @@ pub struct ExitsCatalogue {
     pub findings: Vec<Finding>,
 }
 
-/// Read a checkout of the fleet: every `ao-*` directory under `root`
+/// Read a checkout of the fleet: every family directory under `root`
 /// that has a surface spec or declares exits.
 pub fn fleet(root: &Path) -> ExitsCatalogue {
-    let vocab = vocabulary(&root.join("ao-ao/specs/params/params.yaml"));
+    let vocab = vocabulary(&root.join("ao/specs/params/params.yaml"));
     let mut cat = ExitsCatalogue::default();
     let mut dirs: Vec<PathBuf> = std::fs::read_dir(root).map(|r| r.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.is_dir()).collect()).unwrap_or_default();
     dirs.sort();
     for dir in dirs {
-        let Some(family) = dir.file_name().and_then(|n| n.to_str()).and_then(|n| n.strip_prefix("ao-")).map(str::to_string) else { continue };
+        let Some(family) = crate::catalogue::checkout_family(&dir) else { continue };
         if !is_kebab(&family) {
             continue;
         }
@@ -501,7 +501,7 @@ mod tests {
     #[test]
     fn a_fleet_reads_and_generates() {
         let d = tempfile::tempdir().unwrap();
-        let fam = d.path().join("ao-prot/specs");
+        let fam = d.path().join("prot/specs");
         std::fs::create_dir_all(fam.join("run/cli")).unwrap();
         std::fs::create_dir_all(fam.join("exits")).unwrap();
         std::fs::write(fam.join("run/cli/cli.yaml"), SPEC).unwrap();
@@ -510,7 +510,7 @@ mod tests {
         assert!(cat.findings.is_empty(), "{:?}", cat.findings);
         let v = cat.to_value(Some(d.path()));
         assert_eq!(v["families"]["prot"]["points"][0]["id"], "prot.restore.before");
-        assert_eq!(v["families"]["prot"]["files"][0], "ao-prot/specs/exits/restore.yaml");
+        assert_eq!(v["families"]["prot"]["files"][0], "prot/specs/exits/restore.yaml");
         assert!(cat.family("prot").unwrap().point("prot.restore.before").unwrap().veto);
     }
 }

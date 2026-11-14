@@ -1,6 +1,6 @@
 //! Finding the parts and joining them (provider-concept §2.5, §2.8).
 //!
-//! `fleet(root)` reads a checkout: `ao-*/specs/providers/*.yaml` and
+//! `fleet(root)` reads a checkout: `<family>/specs/providers/*.yaml` and
 //! `ao-*/specs/extension-points.yaml`. `installed(home)` reads an
 //! installation: `$AO_HOME/<family>/specs/providers/*.yaml` (shipped with
 //! the family), `$AO_HOME/<family>/providers/<p>/provider.yaml` (a local
@@ -158,12 +158,26 @@ impl Provider<'_> {
     }
 }
 
-/// Read a checkout of the fleet: every `ao-*` directory under `root`.
+/// A fleet checkout's family: the directory's name (an older `ao-<family>`
+/// spelling stripped) — a real directory only, so a compatibility symlink
+/// `ao-<family> -> <family>` does not read the family twice.
+pub(crate) fn checkout_family(dir: &Path) -> Option<String> {
+    if !std::fs::symlink_metadata(dir).is_ok_and(|m| m.is_dir()) {
+        return None;
+    }
+    let name = dir.file_name()?.to_str()?;
+    if name.starts_with('.') {
+        return None;
+    }
+    Some(name.strip_prefix("ao-").unwrap_or(name).to_string())
+}
+
+/// Read a checkout of the fleet: every family directory under `root`.
 pub fn fleet(root: &Path) -> Catalogue {
     let mut cat = Catalogue::default();
     for dir in sorted_dirs(root) {
-        let Some(name) = dir.file_name().and_then(|n| n.to_str()) else { continue };
-        let Some(family) = name.strip_prefix("ao-") else { continue };
+        let Some(family) = checkout_family(&dir) else { continue };
+        let family = family.as_str();
         if !is_kebab(family) || !dir.join("Cargo.toml").is_file() && !dir.join("specs").is_dir() {
             continue;
         }

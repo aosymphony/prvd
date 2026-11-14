@@ -129,14 +129,14 @@ const WFEN_POINTS: &str = "family: wfen\npoints:\n  - {id: wfen.runner, contract
 fn the_fleet_is_joined_by_provider_id() {
     let d = tempfile::tempdir().unwrap();
     let r = d.path();
-    write(&r.join("ao-wfen/specs/extension-points.yaml"), WFEN_POINTS);
-    write(&r.join("ao-wfen/Cargo.toml"), "");
+    write(&r.join("wfen/specs/extension-points.yaml"), WFEN_POINTS);
+    write(&r.join("wfen/Cargo.toml"), "");
     write(
-        &r.join("ao-wfen/specs/providers/slurm.yaml"),
+        &r.join("wfen/specs/providers/slurm.yaml"),
         "provider: slurm\ntitle: Slurm\nvendor: SchedMD\nwhat: HPC\nclass: workload\nversion: 1.0.0\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: slurm, load: builtin, crate: wfen-lib-runner-slurm}\n",
     );
-    write(&r.join("ao-sapi/Cargo.toml"), "");
-    write(&r.join("ao-sapi/specs/providers/sap.yaml"), SAP);
+    write(&r.join("sapi/Cargo.toml"), "");
+    write(&r.join("sapi/specs/providers/sap.yaml"), SAP);
     let cat = fleet(r);
     assert_eq!(cat.parts.len(), 2);
     let provs = cat.providers();
@@ -151,7 +151,7 @@ fn the_fleet_is_joined_by_provider_id() {
     // sapi hosts no points file here: not checked, said so
     assert!(f.iter().any(|x| x.message.contains("family sapi declares no extension points")), "{f:?}");
     let v = cat.to_value(Some(r));
-    assert_eq!(v["providers"]["sap"]["parts"][0]["file"], "ao-sapi/specs/providers/sap.yaml");
+    assert_eq!(v["providers"]["sap"]["parts"][0]["file"], "sapi/specs/providers/sap.yaml");
     assert_eq!(v["points"]["wfen"]["points"][0]["id"], "wfen.runner");
 }
 
@@ -159,22 +159,22 @@ fn the_fleet_is_joined_by_provider_id() {
 fn the_joined_rules() {
     let d = tempfile::tempdir().unwrap();
     let r = d.path();
-    write(&r.join("ao-wfen/specs/extension-points.yaml"), WFEN_POINTS);
+    write(&r.join("wfen/specs/extension-points.yaml"), WFEN_POINTS);
     // an unknown point of a hosting family, a contract mismatch, a claim twice
     write(
-        &r.join("ao-wfen/specs/providers/a.yaml"),
+        &r.join("wfen/specs/providers/a.yaml"),
         "provider: a\nversion: 1.0.0\nstate: live\nlicence: MIT\nconnections: [nope]\ncontributes:\n  - {point: wfen.runer, name: a, load: builtin, crate: c}\n  - {point: wfen.runner@2, name: x, load: builtin, crate: c}\n",
     );
     write(
-        &r.join("ao-snap/specs/providers/b.yaml"),
+        &r.join("snap/specs/providers/b.yaml"),
         "provider: b\ntitle: B\nvendor: V\nwhat: w\nclass: workload\nversion: 1.0.0\nstate: live\nlicence: MIT\ncertification: [{by: X, version: 1.0.0, status: certified}]\ncontributes:\n  - {point: wfen.runner, name: x, load: builtin, crate: c}\n",
     );
     write(
-        &r.join("ao-wfen/specs/providers/b.yaml"),
+        &r.join("wfen/specs/providers/b.yaml"),
         "provider: b\nclass: database\nversion: 1.1.0\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: y, load: builtin, crate: c}\n",
     );
     // a family named like a prvd verb
-    std::fs::create_dir_all(r.join("ao-list/specs")).unwrap();
+    std::fs::create_dir_all(r.join("list/specs")).unwrap();
     let cat = fleet(r);
     let e = errors(&cat.check(Some(&Default::default())));
     for want in [
@@ -250,9 +250,9 @@ fn a_part_names_a_known_class_and_its_others_once() {
 fn the_catalogue_carries_the_class() {
     let d = tempfile::tempdir().unwrap();
     let r = d.path();
-    write(&r.join("ao-wfen/specs/extension-points.yaml"), WFEN_POINTS);
+    write(&r.join("wfen/specs/extension-points.yaml"), WFEN_POINTS);
     write(
-        &r.join("ao-wfen/specs/providers/kubernetes.yaml"),
+        &r.join("wfen/specs/providers/kubernetes.yaml"),
         "provider: kubernetes\ntitle: Kubernetes\nvendor: CNCF\nwhat: jobs\nclass: workload\nalso: [container]\nversion: 1.0.0\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: kubernetes, load: builtin, crate: c}\n",
     );
     let cat = fleet(r);
@@ -312,13 +312,13 @@ fn the_rules_of_supports() {
 fn the_provider_joins_the_supports_of_its_parts() {
     let d = tempfile::tempdir().unwrap();
     let r = d.path();
-    write(&r.join("ao-wfen/specs/extension-points.yaml"), WFEN_POINTS);
+    write(&r.join("wfen/specs/extension-points.yaml"), WFEN_POINTS);
     write(
-        &r.join("ao-wfen/specs/providers/kubernetes.yaml"),
+        &r.join("wfen/specs/providers/kubernetes.yaml"),
         "provider: kubernetes\ntitle: Kubernetes\nvendor: CNCF\nwhat: jobs\nclass: workload\nversion: 0.1.0\nsupports: [\"Kubernetes 1.30\", \"Kubernetes 1.34\"]\nstate: partial\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: kubernetes, load: builtin, crate: c}\n",
     );
     write(
-        &r.join("ao-wfyy/specs/providers/kubernetes.yaml"),
+        &r.join("wfyy/specs/providers/kubernetes.yaml"),
         "provider: kubernetes\nclass: workload\nversion: 1.0.0\nsupports: [\"Kubernetes 1.34 (tested)\", \"OpenShift 4.16\"]\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: kubernetes-two, load: builtin, crate: c}\n",
     );
     let cat = fleet(r);
