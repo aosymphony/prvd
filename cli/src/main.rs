@@ -468,7 +468,7 @@ fn types(cli: &Cli) -> Result<std::collections::BTreeMap<String, ConnType>, Fail
         dirs.push(h.join("prvd").join("specs").join("connections"));
     }
     if let Some(f) = &cli.fleet {
-        dirs.push(f.join("ao-prvd").join("specs").join("connections"));
+        dirs.push(f.join("prvd").join("specs").join("connections"));
     }
     for d in dirs.into_iter().filter(|d| d.is_dir()) {
         m.extend(ConnType::load_dir(&d).map_err(|e| e.to_string())?);
