@@ -5,7 +5,7 @@ topic: schedules
 
 # PRVD schedules
 
-*AO Providers ships no schedule, and no card of it carries `scheduled:`. Schedules, calendars and triggers are the workflow engine's ([`ao-wfen/docs/md/schedules.md`](../../../ao-wfen/docs/md/schedules.md)); PRVD decides whether a schedule that names a provider fires.*
+*AO Providers ships no schedule, and no card of it carries `scheduled:`. Schedules, calendars and triggers are the workflow engine's ([`wfen/docs/md/schedules.md`](../../../wfen/docs/md/schedules.md)); PRVD decides whether a schedule that names a provider fires.*
 
 ## A suspended provider holds its schedules
 

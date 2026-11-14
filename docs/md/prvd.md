@@ -12,7 +12,7 @@ kind: reference
 
 *Reference*
 
-*Companion documents: [README](../../README.md) · ao-ao [provider-concept](../../../ao-ao/docs/md/provider-concept.md) (the design and its rulings D1–D17)*
+*Companion documents: [README](../../README.md) · ao-ao [provider-concept](../../../ao/docs/md/provider-concept.md) (the design and its rulings D1–D17)*
 
 ## 1. The idea in one paragraph
 
@@ -123,7 +123,7 @@ worklist planes — stay code.
 
 ## 4. Connections and secrets
 
-A connection type, `ao-prvd/specs/connections/<type>.yaml`, holds the
+A connection type, `prvd/specs/connections/<type>.yaml`, holds the
 fields, the secret fields, variants (`sap`: `rfc`, `cloud`), the keys
 refused inline beyond the secrets, and legacy directories. The 21 types:
 

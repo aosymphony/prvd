@@ -9,12 +9,12 @@ topic: scripts
 
 ## The entry point
 
-- `scripts/aoex.sh` delegates every verb to the fleet driver: [the entry point](../../../ao-ao/docs/md/scripts.md#the-entry-point).
+- `scripts/aoex.sh` delegates every verb to the fleet driver: [the entry point](../../../ao/docs/md/scripts.md#the-entry-point).
 
 ## The shell forms of the cards
 
 - `scripts/wf/atomic/<command>.sh` — the standalone shell form of a generated card of `specs/run/wf/atomic/`, the compiled command as plain shell, for a host without the workflow engine.
-- They are written from the cards by `ao-ao/scripts/build/gen-wf-scripts.py` and are never edited by hand; the card is the source.
+- They are written from the cards by `ao/scripts/build/gen-wf-scripts.py` and are never edited by hand; the card is the source.
 - 12 of the 20 cards have one:
 
 | Script | Card |

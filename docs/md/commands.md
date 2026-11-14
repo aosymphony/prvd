@@ -59,5 +59,5 @@ Sources:
 ## The cards
 
 - `specs/run/wf/atomic/` — 20 generated atomic cards, one per compiled sub-command; PRVD has no `specs/run/wf/base/`.
-- They are written by `ao-ao/scripts/build/gen-atomic-cards.py` from `specs/run/cli/cli.yaml`; never edited by hand.
+- They are written by `ao/scripts/build/gen-atomic-cards.py` from `specs/run/cli/cli.yaml`; never edited by hand.
 - PRVD has no `policy` verb ([`policies.md`](policies.md)).

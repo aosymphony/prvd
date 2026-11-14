@@ -27,4 +27,4 @@ topic: policies
 
 ## Parameter policies elsewhere
 
-- The families that use providers keep their own parameter policies (for example [pkmg's](../../../ao-pkmg/docs/md/policies.md)).
+- The families that use providers keep their own parameter policies (for example [pkmg's](../../../pkmg/docs/md/policies.md)).

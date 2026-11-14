@@ -5,7 +5,7 @@ topic: plans
 
 # PRVD plans
 
-*AO Providers ships no plan and plans nothing of its own: its commands are quick reads and decisions, not scheduled work. Plans are the workflow engine's ([`ao-wfen/docs/md/plans.md`](../../../ao-wfen/docs/md/plans.md)); PRVD changes what stands in them through a provider's lifecycle.*
+*AO Providers ships no plan and plans nothing of its own: its commands are quick reads and decisions, not scheduled work. Plans are the workflow engine's ([`wfen/docs/md/plans.md`](../../../wfen/docs/md/plans.md)); PRVD changes what stands in them through a provider's lifecycle.*
 
 ## How a provider's lifecycle reaches the plan
 
