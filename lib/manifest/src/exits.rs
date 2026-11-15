@@ -370,11 +370,9 @@ pub struct ExitsCatalogue {
 /// Read a checkout of the fleet: every family directory under `root`
 /// that has a surface spec or declares exits.
 pub fn fleet(root: &Path) -> ExitsCatalogue {
-    let vocab = vocabulary(&root.join("ao/specs/params/params.yaml"));
+    let vocab = vocabulary(&crate::catalogue::ao_dir(root).join("specs/params/params.yaml"));
     let mut cat = ExitsCatalogue::default();
-    let mut dirs: Vec<PathBuf> = std::fs::read_dir(root).map(|r| r.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.is_dir()).collect()).unwrap_or_default();
-    dirs.sort();
-    for dir in dirs {
+    for dir in crate::catalogue::checkout_dirs(root) {
         let Some(family) = crate::catalogue::checkout_family(&dir) else { continue };
         if !is_kebab(&family) {
             continue;

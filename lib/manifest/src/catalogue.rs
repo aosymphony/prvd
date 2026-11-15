@@ -172,10 +172,54 @@ pub(crate) fn checkout_family(dir: &Path) -> Option<String> {
     Some(name.strip_prefix("ao-").unwrap_or(name).to_string())
 }
 
-/// Read a checkout of the fleet: every family directory under `root`.
+/// The sides of the fleet's layout: open, closed, internal.
+const SIDES: [&str; 3] = ["op", "cl", "in"];
+
+/// The fleet root a directory stands for: a side directory of the layout
+/// (op/, cl/, in/ with an op/ beside it) or a checkout inside one stands for
+/// the directory above it; any other directory (a flat fleet) is the root
+/// itself, returned as given.
+pub(crate) fn fleet_root(dir: &Path) -> PathBuf {
+    let real = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
+    let side = |d: &Path| d.file_name().and_then(|n| n.to_str()).is_some_and(|n| SIDES.contains(&n)) && d.parent().is_some_and(|r| r.join("op").is_dir());
+    if side(&real) {
+        return real.parent().map(Path::to_path_buf).unwrap_or(real);
+    }
+    match real.parent() {
+        Some(p) if side(p) => p.parent().map(Path::to_path_buf).unwrap_or(real),
+        _ => dir.to_path_buf(),
+    }
+}
+
+/// The checkouts of a fleet root, by family: every real directory under
+/// op/, cl/, in/ and the root itself (a flat fleet), the first per family —
+/// op before cl, so a split family is its open checkout, where its specs
+/// are.
+pub(crate) fn checkout_dirs(root: &Path) -> Vec<PathBuf> {
+    let mut seen: BTreeMap<String, PathBuf> = BTreeMap::new();
+    for base in SIDES.iter().map(|s| root.join(s)).chain([root.to_path_buf()]) {
+        for dir in sorted_dirs(&base) {
+            let side_dir = base == root && dir.file_name().and_then(|n| n.to_str()).is_some_and(|n| SIDES.contains(&n));
+            if let Some(family) = checkout_family(&dir).filter(|_| !side_dir) {
+                seen.entry(family).or_insert(dir);
+            }
+        }
+    }
+    seen.into_values().collect()
+}
+
+/// The ao checkout of a fleet root (the fleet vocabulary, REPOS.toml):
+/// `op/ao`, else `ao` (a flat fleet).
+pub(crate) fn ao_dir(root: &Path) -> PathBuf {
+    let op = root.join("op").join("ao");
+    if op.is_dir() { op } else { root.join("ao") }
+}
+
+/// Read a checkout of the fleet: every family checkout under `root`
+/// (`checkout_dirs`).
 pub fn fleet(root: &Path) -> Catalogue {
     let mut cat = Catalogue::default();
-    for dir in sorted_dirs(root) {
+    for dir in checkout_dirs(root) {
         let Some(family) = checkout_family(&dir) else { continue };
         let family = family.as_str();
         if !is_kebab(family) || !dir.join("Cargo.toml").is_file() && !dir.join("specs").is_dir() {
