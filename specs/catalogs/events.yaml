@@ -113,7 +113,7 @@ types:
     - aoaccount
     - aoseq
     family: wfen
-    file: ao-wfen/specs/events/wfen.yaml
+    file: op/wfen/specs/events/wfen.yaml
     shared: true
     source: the Alertmanager's external URL
     subject: the alert name
@@ -158,7 +158,7 @@ types:
     - aoaccount
     - aoseq
     family: wfen
-    file: ao-wfen/specs/events/wfen.yaml
+    file: op/wfen/specs/events/wfen.yaml
     shared: true
     source: the Alertmanager's external URL
     subject: the alert name
@@ -197,7 +197,7 @@ types:
     - aonode
     - aoseq
     family: wfen
-    file: ao-wfen/specs/events/wfen.yaml
+    file: op/wfen/specs/events/wfen.yaml
     shared: true
     source: /ao/{estate}/{host}/fs
     subject: the path
@@ -236,7 +236,7 @@ types:
     - aonode
     - aoseq
     family: wfen
-    file: ao-wfen/specs/events/wfen.yaml
+    file: op/wfen/specs/events/wfen.yaml
     shared: true
     source: /ao/{estate}/{host}/fs
     subject: the path
@@ -275,7 +275,7 @@ types:
     - aonode
     - aoseq
     family: wfen
-    file: ao-wfen/specs/events/wfen.yaml
+    file: op/wfen/specs/events/wfen.yaml
     shared: true
     source: /ao/{estate}/{host}/fs
     subject: the path
@@ -314,7 +314,7 @@ types:
     - aonode
     - aoseq
     family: wfen
-    file: ao-wfen/specs/events/wfen.yaml
+    file: op/wfen/specs/events/wfen.yaml
     shared: true
     source: /ao/{estate}/{host}/fs
     subject: the path
@@ -343,7 +343,7 @@ types:
     - aonode
     - aoseq
     family: wfen
-    file: ao-wfen/specs/events/wfen.yaml
+    file: op/wfen/specs/events/wfen.yaml
     publisher: mftr
     shared: true
     source: /ao/{estate}/{host}/mftr
@@ -373,7 +373,7 @@ types:
     - aonode
     - aoseq
     family: wfen
-    file: ao-wfen/specs/events/wfen.yaml
+    file: op/wfen/specs/events/wfen.yaml
     publisher: mftr
     shared: true
     source: /ao/{estate}/{host}/mftr
@@ -408,7 +408,7 @@ types:
     - aonode
     - aoseq
     family: wfen
-    file: ao-wfen/specs/events/wfen.yaml
+    file: op/wfen/specs/events/wfen.yaml
     shared: true
     source: s3://{endpoint}/{bucket}
     subject: the object key
@@ -442,7 +442,7 @@ types:
     - aonode
     - aoseq
     family: wfen
-    file: ao-wfen/specs/events/wfen.yaml
+    file: op/wfen/specs/events/wfen.yaml
     shared: true
     source: s3://{endpoint}/{bucket}
     subject: the object key
@@ -484,7 +484,7 @@ types:
     - aonode
     - aorun
     family: prot
-    file: ao-prot/specs/events/prot.yaml
+    file: op/prot/specs/events/prot.yaml
     source: /ao/{estate}/{host}/prot
     subject: the chain, vault or runbook it is about
   ao.prot.drill.rto-missed:
@@ -522,7 +522,7 @@ types:
     - aonode
     - aorun
     family: prot
-    file: ao-prot/specs/events/prot.yaml
+    file: op/prot/specs/events/prot.yaml
     source: /ao/{estate}/{host}/prot
     subject: the chain, vault or runbook it is about
   ao.prot.governance.violation:
@@ -563,7 +563,7 @@ types:
     - aonode
     - aorun
     family: prot
-    file: ao-prot/specs/events/prot.yaml
+    file: op/prot/specs/events/prot.yaml
     source: /ao/{estate}/{host}/prot
     subject: the chain, vault or runbook it is about
   ao.prot.legal-hold.placed:
@@ -604,7 +604,7 @@ types:
     - aonode
     - aorun
     family: prot
-    file: ao-prot/specs/events/prot.yaml
+    file: op/prot/specs/events/prot.yaml
     source: /ao/{estate}/{host}/prot
     subject: the chain, vault or runbook it is about
   ao.prot.legal-hold.released:
@@ -645,7 +645,7 @@ types:
     - aonode
     - aorun
     family: prot
-    file: ao-prot/specs/events/prot.yaml
+    file: op/prot/specs/events/prot.yaml
     source: /ao/{estate}/{host}/prot
     subject: the chain, vault or runbook it is about
   ao.prot.restore.refused:
@@ -686,7 +686,7 @@ types:
     - aonode
     - aorun
     family: prot
-    file: ao-prot/specs/events/prot.yaml
+    file: op/prot/specs/events/prot.yaml
     source: /ao/{estate}/{host}/prot
     subject: the chain, vault or runbook it is about
   ao.prot.runbook.rto-missed:
@@ -724,7 +724,7 @@ types:
     - aonode
     - aorun
     family: prot
-    file: ao-prot/specs/events/prot.yaml
+    file: op/prot/specs/events/prot.yaml
     source: /ao/{estate}/{host}/prot
     subject: the chain, vault or runbook it is about
   ao.prot.scan.alert:
@@ -765,7 +765,7 @@ types:
     - aonode
     - aorun
     family: prot
-    file: ao-prot/specs/events/prot.yaml
+    file: op/prot/specs/events/prot.yaml
     source: /ao/{estate}/{host}/prot
     subject: the chain, vault or runbook it is about
   ao.prot.scan.suspicious:
@@ -806,7 +806,7 @@ types:
     - aonode
     - aorun
     family: prot
-    file: ao-prot/specs/events/prot.yaml
+    file: op/prot/specs/events/prot.yaml
     source: /ao/{estate}/{host}/prot
     subject: the chain, vault or runbook it is about
   ao.prvd.provider.activated:
@@ -844,7 +844,7 @@ types:
     - aofamily
     - aonode
     family: prvd
-    file: ao-prvd/specs/events/provider.yaml
+    file: op/prvd/specs/events/provider.yaml
     source: /ao/{estate}/{host}/prvd/lifecycle
     subject: the provider id
   ao.prvd.provider.deactivated:
@@ -885,7 +885,7 @@ types:
     - aofamily
     - aonode
     family: prvd
-    file: ao-prvd/specs/events/provider.yaml
+    file: op/prvd/specs/events/provider.yaml
     source: /ao/{estate}/{host}/prvd/lifecycle
     subject: the provider id
   ao.prvd.provider.degraded:
@@ -925,7 +925,7 @@ types:
     - aofamily
     - aonode
     family: prvd
-    file: ao-prvd/specs/events/provider.yaml
+    file: op/prvd/specs/events/provider.yaml
     source: /ao/{estate}/{host}/prvd/lifecycle
     subject: the provider id
   ao.prvd.provider.ready:
@@ -961,7 +961,7 @@ types:
     - aofamily
     - aonode
     family: prvd
-    file: ao-prvd/specs/events/provider.yaml
+    file: op/prvd/specs/events/provider.yaml
     source: /ao/{estate}/{host}/prvd/lifecycle
     subject: the provider id
   ao.prvd.provider.resumed:
@@ -999,7 +999,7 @@ types:
     - aofamily
     - aonode
     family: prvd
-    file: ao-prvd/specs/events/provider.yaml
+    file: op/prvd/specs/events/provider.yaml
     source: /ao/{estate}/{host}/prvd/lifecycle
     subject: the provider id
   ao.prvd.provider.suspended:
@@ -1047,7 +1047,7 @@ types:
     - aofamily
     - aonode
     family: prvd
-    file: ao-prvd/specs/events/provider.yaml
+    file: op/prvd/specs/events/provider.yaml
     source: /ao/{estate}/{host}/prvd/lifecycle
     subject: the provider id
   ao.sdlc.gate-run.blocked:
@@ -1086,7 +1086,7 @@ types:
     - aonode
     - aorun
     family: sdlc
-    file: ao-sdlc/specs/events/gate.yaml
+    file: op/sdlc/specs/events/gate.yaml
     source: /ao/{estate}/{host}/sdlc/gates
     subject: the gate run id
   ao.sdlc.verdict.changed:
@@ -1124,7 +1124,7 @@ types:
     - aoestate
     - aonode
     family: sdlc
-    file: ao-sdlc/specs/events/gate.yaml
+    file: op/sdlc/specs/events/gate.yaml
     source: /ao/{estate}/{host}/sdlc/gates
     subject: the purpose (release)
   ao.webhook.received:
@@ -1165,7 +1165,7 @@ types:
     - aoaccount
     - aoseq
     family: wfen
-    file: ao-wfen/specs/events/wfen.yaml
+    file: op/wfen/specs/events/wfen.yaml
     shared: true
     source: /ao/{estate}/{host}/wfen/ingress/{path}
     subject: the path
@@ -1216,7 +1216,7 @@ types:
     - aoodate
     - aoseq
     family: wfen
-    file: ao-wfen/specs/events/wfen.yaml
+    file: op/wfen/specs/events/wfen.yaml
     source: /ao/{estate}/{host}/wfen/{run}
     subject: the asset name
   ao.wfen.message:
@@ -1245,7 +1245,7 @@ types:
     - aocorrelation
     - aoseq
     family: wfen
-    file: ao-wfen/specs/events/wfen.yaml
+    file: op/wfen/specs/events/wfen.yaml
     source: /ao/{estate}/{host}/wfen/cli
     subject: the message name
   ao.wfen.run.ended:
@@ -1303,7 +1303,7 @@ types:
     - aotrigger
     - aoseq
     family: wfen
-    file: ao-wfen/specs/events/wfen.yaml
+    file: op/wfen/specs/events/wfen.yaml
     source: /ao/{estate}/{host}/wfen/daemon
     subject: the run id
   ao.wfen.run.failed:
@@ -1361,7 +1361,7 @@ types:
     - aotrigger
     - aoseq
     family: wfen
-    file: ao-wfen/specs/events/wfen.yaml
+    file: op/wfen/specs/events/wfen.yaml
     source: /ao/{estate}/{host}/wfen/daemon
     subject: the run id
   ao.wfen.run.held:
@@ -1419,7 +1419,7 @@ types:
     - aotrigger
     - aoseq
     family: wfen
-    file: ao-wfen/specs/events/wfen.yaml
+    file: op/wfen/specs/events/wfen.yaml
     source: /ao/{estate}/{host}/wfen/daemon
     subject: the run id
   ao.wfen.run.queued:
@@ -1477,7 +1477,7 @@ types:
     - aotrigger
     - aoseq
     family: wfen
-    file: ao-wfen/specs/events/wfen.yaml
+    file: op/wfen/specs/events/wfen.yaml
     source: /ao/{estate}/{host}/wfen/daemon
     subject: the run id
   ao.wfen.run.started:
@@ -1535,7 +1535,7 @@ types:
     - aotrigger
     - aoseq
     family: wfen
-    file: ao-wfen/specs/events/wfen.yaml
+    file: op/wfen/specs/events/wfen.yaml
     source: /ao/{estate}/{host}/wfen/daemon
     subject: the run id
   ao.wfen.schedule.fired:
@@ -1583,7 +1583,7 @@ types:
     - aoodate
     - aoseq
     family: wfen
-    file: ao-wfen/specs/events/wfen.yaml
+    file: op/wfen/specs/events/wfen.yaml
     source: /ao/{estate}/{host}/wfen/daemon
     subject: the schedule
   ao.wfen.timeframe.closed:
@@ -1624,7 +1624,7 @@ types:
     - aoodate
     - aoseq
     family: wfen
-    file: ao-wfen/specs/events/wfen.yaml
+    file: op/wfen/specs/events/wfen.yaml
     source: /ao/{estate}/{host}/wfen/daemon
     subject: the timeframe
   ao.wfen.timeframe.opened:
@@ -1665,7 +1665,7 @@ types:
     - aoodate
     - aoseq
     family: wfen
-    file: ao-wfen/specs/events/wfen.yaml
+    file: op/wfen/specs/events/wfen.yaml
     source: /ao/{estate}/{host}/wfen/daemon
     subject: the timeframe
   ao.wfen.timeframe.overrun:
@@ -1706,7 +1706,7 @@ types:
     - aoodate
     - aoseq
     family: wfen
-    file: ao-wfen/specs/events/wfen.yaml
+    file: op/wfen/specs/events/wfen.yaml
     source: /ao/{estate}/{host}/wfen/daemon
     subject: the timeframe
   ao.wfen.trigger.fire:
@@ -1744,7 +1744,7 @@ types:
     - aoattempts
     - aoseq
     family: wfen
-    file: ao-wfen/specs/events/wfen.yaml
+    file: op/wfen/specs/events/wfen.yaml
     source: /ao/{estate}/{host}/wfen/daemon
     subject: the trigger
   ao.{family}.message:
@@ -1807,7 +1807,7 @@ types:
     - aoseq
     families: all
     family: wfen
-    file: ao-wfen/specs/events/wfen.yaml
+    file: op/wfen/specs/events/wfen.yaml
     shared: true
     source: /ao/{estate}/{host}/{family}
     subject: the message id (PKMG1042E)
