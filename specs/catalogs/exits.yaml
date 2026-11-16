@@ -2183,6 +2183,25 @@ families:
     - workflow validate
     files: []
     points: []
+  wffd:
+    activities:
+    - job
+    - job cancel
+    - job log
+    - job status
+    - job submit
+    - products
+    - run
+    - runs
+    - runs list
+    - runs show
+    - sense
+    - signal
+    - sites
+    - sites check
+    - sites list
+    files: []
+    points: []
   wlen:
     activities:
     - cluster
