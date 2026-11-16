@@ -1,0 +1,5 @@
+# The vault connection client is feature-gated (`vault`); a
+# default-features mutation run leaves that code compiled OUT — every
+# mutant there passes the suite untouched and reads as MISSED when no
+# test could ever reach it. Measure the surface consumers actually build.
+additional_cargo_args = ["--all-features"]

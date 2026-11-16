@@ -25,10 +25,12 @@ families:
     activities:
     - certification
     - certification list
+    - certification plan
     - certification show
     - check
     - curriculum
     - curriculum list
+    - curriculum outline
     - curriculum show
     - exam
     - exam draw
@@ -43,12 +45,16 @@ families:
   acse:
     activities:
     - battlecard
+    - battlecard document
     - battlecard list
     - battlecard show
     - check
     - curriculum
     - curriculum list
+    - curriculum outline
     - curriculum show
+    - family
+    - family document
     - lab
     - lab check
     - lab show
@@ -62,6 +68,7 @@ families:
     - check
     - curriculum
     - curriculum list
+    - curriculum outline
     - curriculum show
     - lab
     - lab check
@@ -88,10 +95,50 @@ families:
     - verify
     files: []
     points: []
+  arti:
+    activities:
+    - audit
+    - audit list
+    - audit verify
+    - compat
+    - curate
+    - curate allow
+    - curate deny
+    - curate list
+    - curate remove
+    - curate test
+    - fetch
+    - image
+    - image delete
+    - image list
+    - image tags
+    - owner
+    - owner add
+    - owner list
+    - owner remove
+    - provenance
+    - provenance record
+    - provenance show
+    - publish
+    - repo
+    - repo define
+    - repo list
+    - repo remove
+    - repo show
+    - search
+    - token
+    - token issue
+    - token list
+    - token revoke
+    - unyank
+    - yank
+    files: []
+    points: []
   cfgs:
     activities:
     - force
     - get
+    - history
     - list
     - reset
     - set
@@ -101,6 +148,122 @@ families:
     activities:
     - files
     - merge
+    files:
+    - op/crwl/specs/exits/exits.yaml
+    points:
+    - context:
+        code:
+          help: the crawl's exit code
+        outcome:
+          help: ok | failed | vetoed
+        source:
+          help: the tree or endpoint crawled
+      fires: when a crawl has ended, ok or not — e.g. attach a load of its files-meta into an index
+      id: crwl.files.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        code:
+          help: the crawl's exit code
+        source:
+          help: the tree or endpoint crawled
+      fires: when a crawl has failed
+      id: crwl.files.failed
+      modes:
+      - sync
+      veto: false
+  csmg:
+    activities:
+    - check
+    - config
+    - container
+    - container attach
+    - container checkpoint
+    - container create
+    - container delete
+    - container exec
+    - container kill
+    - container list
+    - container logs
+    - container pause
+    - container restart
+    - container restore
+    - container run
+    - container show
+    - container start
+    - container stats
+    - container status
+    - container stop
+    - container top
+    - container unpause
+    - container update
+    - docs
+    - engine
+    - engine check
+    - engine list
+    - engine probe
+    - engine show
+    - image
+    - image build
+    - image convert
+    - image copy
+    - image delete
+    - image list
+    - image prune
+    - image pull
+    - image push
+    - image sbom
+    - image scan
+    - image show
+    - image sign
+    - image tag
+    - image verify
+    - info
+    - network
+    - network create
+    - network delete
+    - network list
+    - network show
+    - pod
+    - pod create
+    - pod delete
+    - pod list
+    - pod show
+    - pod start
+    - pod stop
+    - registry
+    - registry add
+    - registry catalog
+    - registry list
+    - registry remove
+    - registry show
+    - registry tags
+    - registry update
+    - runtime
+    - runtime list
+    - runtime register
+    - runtime show
+    - runtime unregister
+    - snapshot
+    - snapshot create
+    - snapshot delete
+    - snapshot list
+    - snapshot revert
+    - stack
+    - stack apply
+    - stack delete
+    - stack down
+    - stack list
+    - stack show
+    - stats
+    - volume
+    - volume create
+    - volume delete
+    - volume export
+    - volume import
+    - volume list
+    - volume show
     files: []
     points: []
   ctnr:
@@ -112,6 +275,37 @@ families:
     - extract plan
     - extract work
     - place
+    files:
+    - op/ctnr/specs/exits/exits.yaml
+    points:
+    - context:
+        code:
+          help: the extract's exit code
+        outcome:
+          help: ok | failed | vetoed
+        target:
+          help: the restore target written
+      fires: when an extract has ended, ok or not
+      id: ctnr.extract.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        target:
+          help: the restore target written — existing content is overwritten
+      destructive: true
+      fires: before an extract writes the containers of a work list into a restore target — an attached activity that exits non-zero blocks it
+      id: ctnr.extract.before
+      modes:
+      - sync
+      veto: true
+  ctpl:
+    activities:
+    - audit-export
+    - migrate-users
+    - new-totp
+    - status
+    - totp-code
     files: []
     points: []
   disc:
@@ -202,8 +396,41 @@ families:
     - layer list
     - reachable
     - start
-    files: []
-    points: []
+    files:
+    - op/disc/specs/exits/exits.yaml
+    points:
+    - context:
+        code:
+          help: the discovery's exit code
+        kind:
+          help: 'what was discovered: storage | fs | network | … | registry'
+        outcome:
+          help: ok | failed | vetoed
+        product:
+          help: what within the kind
+        source:
+          help: what was discovered (endpoint, path, CIDR, host)
+        target:
+          help: where the discovered assets went (empty = the ONE store)
+      fires: when a discovery has ended, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed) — the moment to act on what it found (a CMDB push, a monitoring derive)
+      id: disc.discover.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        apply:
+          help: true when the records are pushed, not only planned
+        instance:
+          help: the ServiceNow instance the records are for
+        source:
+          help: the discovery_source recorded on each CI
+        sync-mode:
+          help: upsert | create | update
+      fires: before CMDB CI records are exported — with --apply pushed to the instance; an attached activity that exits non-zero blocks it
+      id: disc.export.cmdb.before
+      modes:
+      - sync
+      veto: true
   dmsp:
     activities:
     - audit
@@ -240,8 +467,68 @@ families:
     - type
     - type define
     - type list
-    files: []
-    points: []
+    files:
+    - cl/dmsp/specs/exits/exits.yaml
+    points:
+    - context:
+        document:
+          help: the document released
+        store:
+          help: the dmsp store
+      fires: when a document was released (AO_EXIT_OUTCOME ok | failed | vetoed)
+      id: dmsp.doc.approve.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        comment:
+          help: the approver's comment
+        document:
+          help: the document released
+        store:
+          help: the dmsp store
+      fires: before a document under review is released as its next major version — an attached activity that exits non-zero blocks it
+      id: dmsp.doc.approve.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        comment:
+          help: the check-in comment
+        document:
+          help: the document checked in
+        file:
+          help: the file that becomes the new version
+        store:
+          help: the dmsp store
+      fires: before a checked-out document is checked in as a new version — an attached activity that exits non-zero blocks it
+      id: dmsp.doc.checkin.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        comment:
+          help: the reason given
+        document:
+          help: the document rejected
+        store:
+          help: the dmsp store
+      fires: when a document under review was rejected back to draft (AO_EXIT_OUTCOME ok | failed | vetoed)
+      id: dmsp.doc.reject.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        document:
+          help: the document withdrawn
+        store:
+          help: the dmsp store
+      destructive: true
+      fires: before a document is withdrawn (no longer effective) — an attached activity that exits non-zero blocks it
+      id: dmsp.doc.withdraw.before
+      modes:
+      - sync
+      veto: true
   docs:
     activities:
     - audit
@@ -279,8 +566,30 @@ families:
     activities:
     - hold
     - release
-    files: []
-    points: []
+    - sweep
+    files:
+    - op/frze/specs/exits/exits.yaml
+    points:
+    - context:
+        code:
+          help: the hold's exit code
+        outcome:
+          help: ok | failed | vetoed
+        source:
+          help: the source frozen
+      fires: when a hold has ended, ok or not — the view is held (or not) for the next step
+      id: frze.hold.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        source:
+          help: the source to freeze
+      fires: before a hold freezes a source — an attached activity that exits non-zero blocks it (e.g. a change window closed)
+      id: frze.hold.before
+      modes:
+      - sync
+      veto: true
   iasf:
     activities:
     - asset
@@ -291,7 +600,7 @@ families:
     - functions
     - lifecycle
     files:
-    - ao-iasf/specs/exits/exits.yaml
+    - op/iasf/specs/exits/exits.yaml
     points:
     - context:
         name:
@@ -378,7 +687,7 @@ families:
     - software products
     - store-stats
     files:
-    - ao-iasm/specs/exits/exits.yaml
+    - cl/iasm/specs/exits/exits.yaml
     points:
     - context:
         file:
@@ -445,16 +754,31 @@ families:
     points: []
   isvf:
     activities:
+    - adoption
+    - adoption act
+    - adoption add
+    - adoption edit
+    - adoption feed
+    - adoption link
+    - adoption list
+    - adoption model
+    - adoption show
     - change
     - change approve
     - change begin
     - change blast
+    - change board
+    - change calendar
     - change complete
     - change draft
     - change fail
+    - change link
     - change list
+    - change plan
     - change reject
+    - change risk
     - change roll-back
+    - change run
     - change schedule
     - change show
     - change submit
@@ -463,48 +787,248 @@ families:
     - ci impact
     - ci list
     - ci relate
+    - ci show
+    - decision
+    - decision act
+    - decision add
+    - decision edit
+    - decision feed
+    - decision link
+    - decision list
+    - decision model
+    - decision show
+    - desk
+    - desk category-define
+    - desk category-list
+    - desk group-define
+    - desk group-list
+    - desk intake
+    - desk mine
+    - desk queue
+    - desk search
+    - improvement
+    - improvement act
+    - improvement add
+    - improvement edit
+    - improvement feed
+    - improvement link
+    - improvement list
+    - improvement model
+    - improvement show
     - incident
     - incident assign
+    - incident categorise
     - incident close
+    - incident escalate
+    - incident group
+    - incident known-errors
+    - incident link
     - incident list
+    - incident major
+    - incident major-review
+    - incident major-update
+    - incident matrix
+    - incident note
     - incident open
     - incident reopen
     - incident resolve
     - incident show
+    - incident stand-down
     - incident start
+    - knowledge
+    - knowledge archive
+    - knowledge draft
+    - knowledge edit
+    - knowledge link
+    - knowledge list
+    - knowledge publish
+    - knowledge return
+    - knowledge revise
+    - knowledge search
+    - knowledge show
+    - knowledge submit
+    - objective
+    - objective act
+    - objective add
+    - objective edit
+    - objective feed
+    - objective link
+    - objective list
+    - objective model
+    - objective show
+    - party
+    - party act
+    - party add
+    - party edit
+    - party feed
+    - party link
+    - party list
+    - party model
+    - party show
     - practices
     - problem
     - problem close
     - problem investigate
     - problem known-error
+    - problem known-errors
     - problem link
     - problem list
     - problem raise
     - problem resolve
     - problem show
+    - problem trend
     - relationships
     - request
     - request approve
     - request cancel
     - request fulfil
     - request list
+    - request portal
     - request reject
     - request show
     - request submit
+    - requirement
+    - requirement act
+    - requirement add
+    - requirement edit
+    - requirement feed
+    - requirement link
+    - requirement list
+    - requirement model
+    - requirement show
+    - risk
+    - risk act
+    - risk add
+    - risk edit
+    - risk feed
+    - risk link
+    - risk list
+    - risk model
+    - risk show
     - sla
+    - sla attainment
+    - sla availability
     - sla check
     - sla define
     - sla list
+    - sla measures
     - sla status
+    - sla target
+    - supplier
+    - supplier act
+    - supplier add
+    - supplier edit
+    - supplier feed
+    - supplier link
+    - supplier list
+    - supplier model
+    - supplier show
     files: []
     points: []
   isvm:
     activities:
     - mapping
+    - measures
+    - measures publish
+    - measures show
     - ontology
+    - service
+    - service define
+    - service list
+    - service retire
+    - service show
     - stages
     files: []
     points: []
+  lens:
+    activities:
+    - alert
+    - alert ack
+    - alert correlate
+    - alert evaluate
+    - alert list
+    - apply
+    - capacity
+    - capacity plan
+    - collect
+    - dashboards
+    - dashboards apply
+    - dashboards delete
+    - dashboards export
+    - dashboards get
+    - dashboards import
+    - dashboards list
+    - dashboards validate
+    - ingest
+    - ingest serve
+    - ingest write
+    - logs
+    - logs analyze
+    - logs read
+    - manifests
+    - manifests list
+    - metric
+    - metric list
+    - metric query
+    - metric read
+    - retention
+    - retention apply
+    - retention show
+    - rules
+    - rules apply
+    - rules delete
+    - rules get
+    - rules list
+    - rules validate
+    - runs
+    - runs explain
+    - runs report
+    - views
+    - views apply
+    - views delete
+    - views get
+    - views list
+    - views validate
+    files:
+    - op/lens/specs/exits/exits.yaml
+    points:
+    - context:
+        alert-id:
+          help: the fingerprint of the alert silenced
+        duration:
+          help: how long it is silenced
+        outcome:
+          help: ok | failed | vetoed
+        reason:
+          help: why, as recorded on the silence
+      fires: when an alert has been acknowledged (silenced for a bounded window), ok or not (AO_EXIT_OUTCOME ok | failed | vetoed)
+      id: lens.alert.ack.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        dry-run:
+          help: true when only validated
+        file:
+          help: the manifest file or directory applied
+      fires: before manifests (dashboards, rules, views) are applied to their stores — an attached activity that exits non-zero blocks it
+      id: lens.apply.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        greptime-db:
+          help: the database in that store
+        greptime-url:
+          help: the store the retention is applied to
+        retention:
+          help: the retention file applied (empty = the defaults)
+      destructive: true
+      fires: before the retention is applied (expired rows are removed from the store at once) — an attached activity that exits non-zero blocks it
+      id: lens.retention.apply.before
+      modes:
+      - sync
+      veto: true
   mftr:
     activities:
     - audit
@@ -580,7 +1104,7 @@ families:
     - plan list
     - plan status
     files:
-    - ao-micv/specs/exits/exits.yaml
+    - cl/micv/specs/exits/exits.yaml
     points:
     - context:
         plan:
@@ -638,15 +1162,42 @@ families:
     - plan get
     - plan list
     - plan risk
+    - plan set
     - plan validate
     - prepare
     - report
     - report runs
+    - run
     - slurm
     - slurm verify
     - validate
-    files: []
-    points: []
+    files:
+    - cl/migr/specs/exits/exits.yaml
+    points:
+    - context:
+        code:
+          help: the check's exit code
+        outcome:
+          help: ok | failed | vetoed
+        source:
+          help: the source of the migration cut over
+        target:
+          help: the target it is cut over to
+      fires: when the cutover gate has been checked (AO_EXIT_OUTCOME ok = ready to cut over, failed = not ready)
+      id: migr.cutover.check.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        source:
+          help: the source of the migration cut over
+        target:
+          help: the target it is cut over to
+      fires: before the cutover gate is checked, the first step of a cutover — an attached activity that exits non-zero blocks the cutover (a change ticket not approved, a freeze window)
+      id: migr.cutover.check.before
+      modes:
+      - sync
+      veto: true
   mntc:
     activities:
     - card
@@ -692,7 +1243,7 @@ families:
     - standing status
     - standing stop
     files:
-    - ao-moni/specs/exits/exits.yaml
+    - op/moni/specs/exits/exits.yaml
     points:
     - context:
         code:
@@ -769,54 +1320,6 @@ families:
     - test
     files: []
     points: []
-  obsv:
-    activities:
-    - alert
-    - alert ack
-    - alert correlate
-    - alert evaluate
-    - alert list
-    - apply
-    - capacity
-    - capacity plan
-    - dashboards
-    - dashboards apply
-    - dashboards delete
-    - dashboards export
-    - dashboards get
-    - dashboards import
-    - dashboards list
-    - dashboards validate
-    - ingest
-    - ingest serve
-    - ingest write
-    - logs
-    - logs read
-    - manifests
-    - manifests list
-    - metric
-    - metric list
-    - metric query
-    - metric read
-    - retention
-    - retention apply
-    - retention show
-    - rules
-    - rules apply
-    - rules delete
-    - rules get
-    - rules list
-    - rules validate
-    - runs
-    - runs report
-    - views
-    - views apply
-    - views delete
-    - views get
-    - views list
-    - views validate
-    files: []
-    points: []
   parq:
     activities:
     - count
@@ -859,12 +1362,48 @@ families:
     - scrub
     - seal
     - sign
+    - synthesize-due
     - verify
-    files: []
-    points: []
+    files:
+    - op/pkcm/specs/exits/exits.yaml
+    points:
+    - context:
+        source:
+          help: the chain
+        target:
+          help: the copy added
+      fires: before a copy is added to a chain's copy set — an attached activity that exits non-zero blocks it
+      id: pkcm.copies.add.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        target:
+          help: the restore target scrubbed
+      destructive: true
+      fires: before a scrub removes the paths of an aborted unpack from its target — an attached activity that exits non-zero blocks it
+      id: pkcm.scrub.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the verify's exit code
+        outcome:
+          help: ok | failed | vetoed
+        package-id:
+          help: the package verified; empty = every package
+        source:
+          help: the chain verified
+      fires: when a chain verify has ended, ok or not — e.g. attach a ticket on a failed verify
+      id: pkcm.verify.after
+      modes:
+      - sync
+      veto: false
   pkmg:
     activities:
     - chain
+    - chain dir
     - chain init
     - chain store
     - chain store add
@@ -879,12 +1418,14 @@ families:
     - pack
     - plan
     - report
+    - s3
+    - s3 profiles
     - select
     - synthesize
     - unpack
     - verify
     files:
-    - ao-pkmg/specs/exits/exits.yaml
+    - op/pkmg/specs/exits/exits.yaml
     points:
     - context:
         code:
@@ -899,6 +1440,75 @@ families:
           help: the chain the package was written to
       fires: when a pack has ended, ok or not — e.g. attach `aoex pkmg verify` or `aoex pkcm verify` of the chain it wrote
       id: pkmg.pack.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        mode:
+          help: full | delta | synthetic | auto
+        source:
+          help: the tree or endpoint to pack
+        target:
+          help: the chain the package will be written to
+      fires: before a pack reads its source — an attached activity that exits non-zero blocks it (nothing is written to the chain)
+      id: pkmg.pack.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the pack's exit code
+        mode:
+          help: full | delta | synthetic
+        source:
+          help: the tree or endpoint packed
+        target:
+          help: the chain the package was to be written to
+      fires: when a pack has failed — e.g. attach a ticket or a cleanup of the target
+      id: pkmg.pack.failed
+      modes:
+      - sync
+      veto: false
+    - context:
+        code:
+          help: the unpack's exit code
+        outcome:
+          help: ok | failed | vetoed
+        package-id:
+          help: the package unpacked
+        source:
+          help: the chain unpacked from
+        target:
+          help: the directory or endpoint written
+      fires: when an unpack has ended, ok or not — e.g. attach `aoex pkmg verify --target` of what it wrote
+      id: pkmg.unpack.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        package-id:
+          help: the package unpacked; empty = the chain head
+        source:
+          help: the chain unpacked from
+        target:
+          help: the directory or endpoint written — existing content is overwritten
+      destructive: true
+      fires: before an unpack writes anything — an attached activity that exits non-zero blocks it
+      id: pkmg.unpack.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the unpack's exit code
+        package-id:
+          help: the package unpacked
+        source:
+          help: the chain unpacked from
+        target:
+          help: the directory or endpoint written
+      fires: when an unpack has failed — the target may hold part of the package
+      id: pkmg.unpack.failed
       modes:
       - sync
       veto: false
@@ -928,6 +1538,11 @@ families:
   proj:
     activities:
     - compile
+    - import
+    - issue
+    - issue add
+    - issue close
+    - issue list
     - phase
     - phase add
     - phase list
@@ -935,6 +1550,7 @@ families:
     - plan
     - project
     - project archive
+    - project close
     - project define
     - project list
     - project show
@@ -949,8 +1565,45 @@ families:
     - template apply
     - template list
     - template show
-    files: []
-    points: []
+    files:
+    - cl/proj/specs/exits/exits.yaml
+    points:
+    - context:
+        by:
+          help: who archives it
+        project:
+          help: the project archived
+        store:
+          help: the project store, when the call names one
+      fires: before a project is archived — an attached activity that exits non-zero blocks it
+      id: proj.project.archive.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        outcome:
+          help: ok | failed | vetoed
+        project:
+          help: the project started
+      fires: when a start has ended, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed)
+      id: proj.start.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        by:
+          help: who starts it
+        project:
+          help: the project started
+        schedule:
+          help: the schedule it starts on, empty = now
+        store:
+          help: the project store, when the call names one
+      fires: before a project's compiled card is handed to wfen (run now or scheduled) — an attached activity that exits non-zero blocks the start (a budget not approved, a change freeze)
+      id: proj.start.before
+      modes:
+      - sync
+      veto: true
   prot:
     activities:
     - archive
@@ -983,7 +1636,6 @@ families:
     - recover
     - recovery
     - recovery list
-    - recovery verify
     - restore
     - restore db
     - restore db execute
@@ -1009,7 +1661,7 @@ families:
     - vault sync
     - vault verify
     files:
-    - ao-prot/specs/exits/exits.yaml
+    - op/prot/specs/exits/exits.yaml
     points:
     - context:
         code:
@@ -1044,6 +1696,9 @@ families:
       veto: true
   prvd:
     activities:
+    - activate
+    - admit
+    - audit
     - catalogue
     - check
     - connections
@@ -1051,12 +1706,17 @@ families:
     - connections list
     - connections show
     - connections types
+    - deactivate
     - list
     - points
+    - probe
+    - resume
     - secret
     - secret check
     - secret read
     - show
+    - status
+    - suspend
     files: []
     points: []
   sapi:
@@ -1096,6 +1756,7 @@ families:
     - job children
     - job copy
     - job delete
+    - job import
     - job list
     - job run
     - job show
@@ -1161,12 +1822,35 @@ families:
     - snapdiff-proof
     - supports-snapdiff
     - unhold
-    files: []
-    points: []
+    files:
+    - op/snap/specs/exits/exits.yaml
+    points:
+    - context:
+        code:
+          help: the create's exit code
+        outcome:
+          help: ok | failed | vetoed
+        source:
+          help: the source snapshotted
+      fires: when a snapshot create has ended, ok or not
+      id: snap.create.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        source:
+          help: the source the snapshot is of
+      destructive: true
+      fires: before a snapshot made by create is destroyed — an attached activity that exits non-zero blocks it (e.g. a forensic hold)
+      id: snap.release.before
+      modes:
+      - sync
+      veto: true
   stnd:
     activities:
     - check
     - conformance
+    - deadlines
     - evidence
     - list
     - prove
@@ -1183,6 +1867,19 @@ families:
     - transform
     files: []
     points: []
+  uasm:
+    activities:
+    - classes
+    - facet
+    - facet set
+    - ingest
+    - list
+    - merge
+    - migrate
+    - show
+    - stats
+    files: []
+    points: []
   user:
     activities:
     - access
@@ -1190,6 +1887,15 @@ families:
     - access compile
     - access review
     - access review confirm
+    - account
+    - account add
+    - account disable
+    - account drop
+    - account enable
+    - account list
+    - account passwd
+    - account reset-mfa
+    - account unlock
     - approval
     - approval grant
     - approval list
@@ -1236,17 +1942,113 @@ families:
   util:
     activities:
     - assert
+    - prvd-sbatch
+    - prvd-snap
     - testdata
+    - testdata chain
     - testdata change
     - testdata check
+    - testdata edit
     - testdata mark
+    - testdata policy
     - testdata report
     - testdata reset
+    - testdata source
+    - testdata steps
+    files: []
+    points: []
+  vmcs:
+    activities:
+    - capacity
+    - check
+    - config
+    - docs
+    - events
+    - host
+    - host add
+    - host check
+    - host list
+    - host remove
+    - host show
+    - host update
+    - info
+    - inventory
+    - members
+    - platform
+    - platform list
+    - platform show
+    - search
+    files: []
+    points: []
+  vmmg:
+    activities:
+    - check
+    - config
+    - docs
+    - image
+    - image delete
+    - image export
+    - image import
+    - image list
+    - image show
+    - info
+    - network
+    - network create
+    - network delete
+    - network list
+    - network show
+    - network update
+    - platform
+    - platform check
+    - platform list
+    - platform probe
+    - platform show
+    - snapshot
+    - snapshot create
+    - snapshot delete
+    - snapshot list
+    - snapshot revert
+    - snapshot show
+    - stats
+    - template
+    - template create
+    - template delete
+    - template list
+    - template show
+    - template update
+    - vm
+    - vm clone
+    - vm console
+    - vm create
+    - vm delete
+    - vm list
+    - vm migrate
+    - vm pause
+    - vm reset
+    - vm restart
+    - vm resume
+    - vm show
+    - vm start
+    - vm status
+    - vm stop
+    - vm update
+    - volume
+    - volume attach
+    - volume create
+    - volume delete
+    - volume detach
+    - volume list
+    - volume resize
+    - volume show
     files: []
     points: []
   wfen:
     activities:
     - api
+    - api key
+    - api key create
+    - api key list
+    - api key revoke
     - backfill
     - broker
     - broker define
@@ -1255,8 +2057,12 @@ families:
     - broker send
     - broker tail
     - calendar
+    - calendar days
     - calendar define
+    - calendar grid
     - calendar list
+    - calendar retire
+    - calendar years
     - credential
     - credential add
     - credential list
@@ -1282,6 +2088,13 @@ families:
     - operate release
     - operate rerun
     - operate skip
+    - plan
+    - project
+    - project activate
+    - project close
+    - project define
+    - project list
+    - project show
     - queue
     - queue cancel
     - queue list
@@ -1297,6 +2110,11 @@ families:
     - resource hold
     - resource list
     - resume
+    - risk
+    - risk confirm
+    - risk list
+    - risk sign
+    - risk withdraw
     - rulebook
     - rulebook lift
     - rulebook run
@@ -1305,6 +2123,12 @@ families:
     - schedule
     - schedule define
     - schedule list
+    - schedule map
+    - schedule map assign
+    - schedule map disable
+    - schedule map enable
+    - schedule map list
+    - schedule map unassign
     - schedule run
     - scheduler
     - scheduler list
@@ -1322,6 +2146,7 @@ families:
     - timeframe close
     - timeframe define
     - timeframe list
+    - timeframe migrate
     - timeframe open
     - trigger
     - trigger arm
@@ -1343,6 +2168,11 @@ families:
     - wfkind downgrade
     - wfkind soundness
     - wfkind store-form
+    - work
+    - work done
+    - work failed
+    - work list
+    - work take
     - workflow
     - workflow delete
     - workflow get
@@ -1357,12 +2187,15 @@ families:
     activities:
     - cluster
     - cluster config
+    - cluster down
+    - cluster drain
     - cluster history
     - cluster leader
     - cluster nodes
     - cluster partitions
     - cluster prio
     - cluster queue
+    - cluster resume
     - cluster usage
     - job
     - job cancel
@@ -1373,6 +2206,10 @@ families:
     - job update
     - jobs
     - jobs prune
+    - runs
+    - runs admit
+    - runs list
+    - runs release
     - sched
     - submit
     - worklist
@@ -1390,15 +2227,61 @@ families:
     - plan
     - resource
     - resource add
+    - resource history
     - resource list
     - resource remove
+    - resource set
     - work
     - work add
     - work done
     - work history
     - work list
-    files: []
-    points: []
+    - work set
+    files:
+    - cl/wlph/specs/exits/exits.yaml
+    points:
+    - context:
+        days:
+          help: how many days it covers
+        from:
+          help: the first day of the plan
+        store:
+          help: the board planned, when the call names one
+      fires: before a plan is computed over the board — an attached activity that exits non-zero blocks it (a site rule such as "no plan while the board is being reviewed")
+      id: wlph.plan.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the resource removed
+        store:
+          help: the board written, when the call names one
+      fires: before a resource leaves the board — an attached activity that exits non-zero blocks it
+      id: wlph.resource.remove.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the job done
+        outcome:
+          help: ok | failed | vetoed
+      fires: when a job was taken off the board as done, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed)
+      id: wlph.work.done.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        code:
+          help: the job done
+        store:
+          help: the board written, when the call names one
+      fires: before a job is taken off the board as done — an attached activity that exits non-zero blocks it (a sign-off, a permit not handed back)
+      id: wlph.work.done.before
+      modes:
+      - sync
+      veto: true
   work:
     activities:
     - order
@@ -1436,8 +2319,59 @@ families:
     - rate
     - rate define
     - rate list
-    files: []
-    points: []
+    files:
+    - cl/work/specs/exits/exits.yaml
+    points:
+    - context:
+        by:
+          help: who approves it
+        store:
+          help: the work store, when the call names one
+        work-order:
+          help: the work order approved
+      fires: before a work order is approved — an attached activity that exits non-zero blocks it (an approval limit, a missing estimate)
+      id: work.order.approve.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        outcome:
+          help: ok | failed | vetoed
+        work-order:
+          help: the work order closed
+      fires: when a close has ended, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed)
+      id: work.order.close.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        approved-by:
+          help: who approved the close
+        by:
+          help: who closes it
+        execution:
+          help: the execution record closed with it
+        store:
+          help: the work store, when the call names one
+        work-order:
+          help: the work order closed
+      fires: before a work order is closed — an attached activity that exits non-zero blocks it (a permit not handed back, a reading not recorded)
+      id: work.order.close.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        by:
+          help: who releases it
+        store:
+          help: the work store, when the call names one
+        work-order:
+          help: the work order released
+      fires: before a work order is released to the floor — an attached activity that exits non-zero blocks it (a permit not issued, parts not on hand)
+      id: work.order.release.before
+      modes:
+      - sync
+      veto: true
 moments:
 - before
 - after

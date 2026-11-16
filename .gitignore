@@ -3,4 +3,4 @@ target/
 target
 
 # local co-dev [patch] overrides (absolute sibling paths)
-.cargo/
+/.cargo/config.toml
