@@ -26,3 +26,14 @@ messages:
   3101:
     severity: E
     text: "provider {provider} is deactivated in {family}: {reason} — by {by}; `aoex prvd {family} activate {provider}` allows it again"
+  # ── the dry run (ao-clap command-spec dry_run; block 8120-8129 in
+  # every family) ──────────────────────────────────────────────────
+  8120:
+    severity: I
+    text: "DRY RUN: nothing changed — {command}: {summary}"
+  8121:
+    severity: I
+    text: "DRY RUN: would run {what}"
+  8122:
+    severity: E
+    text: "DRY RUN: the run would be refused — {reason}"
