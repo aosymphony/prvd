@@ -70,39 +70,80 @@ An unknown key is an error, naming it. A typo never passes as a new field.
 
 The class says what kind of outside system a provider is (user 2026-10-31). The list is `specs/catalogs/provider-classes.yaml`, written by hand and embedded in `prvd-manifest`:
 
+- The hierarchy is class › subclass › product (user 2026-11-18): storage › object › netapp-storagegrid.
 - A part without a class, or with a key not in the list, is refused by `aoex prvd check`, by the fleet test and by `aoex prvd catalogue`.
-- Two parts of one provider naming different classes are refused too. A provider with a second nature lists it in `also:`.
-- The generated catalogue carries `class` and `also` on each provider. Its `classes:` list holds every class in display order with its fabrics and its providers.
-- The GUI's Providers windows group their rows by class, in the order below. `aoex prvd list --class <key>` filters by class (the primary class or one in `also`). `aoex prvd help classes` prints the list.
-- `fabrics` maps discovered assets to classes. It lists the disc fabric families whose assets are of the class: the part of a fabric id before its first `-` (`db-pg` → `db`), the word before `#` in a moni watch identity (`stor#fas1` → `stor`).
-- A family is in one class at most; the crate refuses one listed in two. A family no class fits is in `other`'s, with the reason in the file.
-- The migr and obsv dashboards show one sub-window per class and place each discovered asset by its fabric (`prvd_manifest::class_of_fabric`).
+- A class with more than 4 products lists subclasses (key, title, what, fabrics). A class with 4 or fewer has none.
+- A part of a class with subclasses says `subclass: <key>`. A missing subclass, an unknown one, or one on a class without subclasses is refused.
+- Two parts of one provider naming different classes or different subclasses are refused too. A provider with a second nature lists it in `also:`.
+- The generated catalogue carries `class`, `subclass` and `also` on each provider. Its `classes:` list holds every class in display order with its fabrics and its providers, and each class's subclasses with their fabrics and providers.
+- The GUI's Providers windows group their rows by class › subclass, in the order below.
+- `aoex prvd list --class <key>` filters by class (the primary class or one in `also`); `--subclass <key>` narrows it to a subclass of the primary class. `aoex prvd show` names the subclass. `aoex prvd help classes` prints the list with the subclasses.
+- `fabrics` maps discovered assets to classes and subclasses. An entry is a disc fabric family (`db`) or a fabric id (`db-pg`, `net-f5`); it matches that fabric and every id that continues it after a `-`. A moni watch identity counts by the word before `#` (`stor#fas1` → `stor`).
+- A class's fabrics are families. A subclass's are more specific ids, or a family the whole of which is that subclass (`objstor`).
+- The longest matching entry decides: `objstor-ceph-rgw` → storage › object; `stor-sys-hpe-clusterstor` → filesystem › distributed, over storage's `stor`.
+- An asset matched only by its class's own fabrics gets the class's `default_subclass`; a class without one shows the asset as unspecified.
+- An entry is listed once in the whole file; the crate refuses a second. A family no class fits is in `other`'s, with the reason in the file.
+- The fabric is the discovery method, which several products may share. The product is an attribute of the discovered asset (its fingerprint), never the fabric.
+- The migr and obsv dashboards show one sub-window per class, grouped by subclass, and place each discovered asset by its fabric (`prvd_manifest::class_of_fabric`, `subclass_of_fabric`).
 
-One record per class, in display order. The providers column shows the fleet as the catalogue lists it.
+One record per class, in display order. The providers column shows the fleet as the catalogue lists it; a class with subclasses lists its providers in the subclass table.
 
-| key | icon | title | what it is | fabrics | providers |
-|---|---|---|---|---|---|
-| `workflow` | ⟳ | Workflow automation | an outside workflow or job scheduler a step is handed to and followed in | `wf`, `bpms`, `rpa` | anow, automic, hcl-workload-automation, redwood, stonebranch-uac |
-| `workload` | ▤ | Workload execution | where a task runs: a batch scheduler, an HPC or HTC pool, a cluster's jobs, a host by shell or ssh | `wl`, `host`, `inventory`, `connections` | altair-grid-engine, aws-batch, htcondor, kubernetes, linux, lsf, moab, openpbs, openssh, pbs-pro, slurm (also: ibm-code-engine, rancher-rke2, red-hat-openshift) |
-| `container` | ⬡ | Container platforms | a container runtime or orchestrator managed as a platform | `ctr`, `orc` | docker, podman, rancher-rke2, red-hat-openshift (also: kubernetes, kubevirt, openshift-virtualization, velero) |
-| `cloud` | ☁ | Cloud and serverless | a public cloud's compute services: functions, serverless containers | `cloud` | aws-ec2, aws-lambda, aws-s3-glacier, azure-functions, azure-virtual-machines, gcp-cloud-run, google-compute-engine, ibm-code-engine (also: azure-blob-storage, google-cloud-storage, morpheus, openstack, s3) |
-| `database` | ⛁ | Databases | a database a step runs SQL, a procedure or a command in | `db`, `cache` | apache-cassandra, clickhouse, cockroachdb, couchbase, edb-postgres-advanced-server, elasticsearch, greenplum, ibm-db2, ibm-informix, mariadb, microsoft-sql-server, mongodb, mysql, neo4j, opensearch, oracle-database, postgresql, redis, sap-ase, sap-hana, valkey |
-| `data-integration` | ⇶ | Data integration | an ETL or data-integration platform | `ipaas` | informatica |
-| `storage` | ▥ | Storage | an array, a NAS appliance, a distributed storage system, an object store, a tape library; a filesystem is its own class | `stor`, `blk` | azure-blob-storage, ceph, dell-powerscale, dell-powerstore, dell-unity, fujitsu-eternus, google-cloud-storage, hitachi-hnas, hpe-alletra, huawei-oceanstor-dorado, huawei-oceanstor-pacific, ibm-flashsystem, ibm-tape-library, linux-lvm, ltfs, netapp-ontap, nutanix-files, oracle-storagetek, pure-flasharray, pure-flashblade, qnap, quantum-scalar, qumulo, s3, spectra-logic (also: aws-s3-glacier, dell-ecs, netapp-storagegrid) |
-| `filesystem` | ◰ | Filesystems | a filesystem, local or shared: NFS, SMB, CephFS, Lustre, GPFS, ext4, xfs, btrfs, ZFS | `fs`, `filesystem` | btrfs, cephfs, ddn-lustre, ext4, fs-utilities, hpe-clusterstor, lustre, nfs, openzfs, smb, xfs, zfs |
-| `object-storage` | ◎ | Object storage | an S3 gateway and the S3 implementation behind it: one client, one profile per implementation | `objstor` | dell-ecs, netapp-storagegrid, nvidia-aistore, s3-gateway |
-| `backup` | ⛨ | Backup and protection | a backup or data-protection product (Veeam, Commvault) | `prot` | cohesity, commvault, dell-avamar, dell-networker, ibm-storage-protect, rubrik, veeam, velero, veritas-netbackup |
-| `virtualization` | ▣ | Virtualization | a hypervisor or virtualization manager | `virt` | citrix-xenserver, harvester, huawei-fusioncompute, kubevirt, libvirt, microsoft-hyper-v, morpheus, nutanix-ahv, opennebula, openshift-virt, openshift-virtualization, openstack, ovirt, proxmox-ve, vmware-vsphere, vmware-workstation, xcp-ng |
-| `network` | ⇄ | Network | a switch, a router, a firewall, a load balancer, an interconnect fabric | `net`, `fabric` | arista, cisco, cumulus, edge-core, f5, fortinet, huawei-network, juniper, palo-alto, sonicwall |
-| `erp` | ◫ | ERP | an enterprise application system reached through its own interfaces | — | sap |
-| `itsm` | ☰ | ITSM and CMDB | an IT service management system | — | servicenow |
-| `identity` | ⚿ | Identity and login | an identity provider or a directory of users and groups | `idp` | auth0, authentik, entra, gitlab, google, keycloak, okta, zitadel (also: vault-pki) |
-| `secrets` | ⚷ | Secrets and certificates | a secrets store or certificate authority | — | vault-pki |
-| `ai` | ✦ | AI and agents | a language-model API or an agent framework | — | anthropic, crewai, langgraph, openai |
-| `messaging` | ✉ | Messaging and notification | a message bus or a notification destination | `msg` | — |
-| `monitoring` | ◔ | Monitoring and observability | a monitoring, metrics, logging or tracing system | `obsv` | — |
-| `file-transfer` | ⇅ | File transfer | a managed file transfer system | `mftr` | — |
-| `other` | • | Other | none of the above (the part's `what` says why) | `saas`, `cm`, `iac`, `ao` | clamav, eset-endpoint-linux, microsoft-defender-endpoint, sophos-protection-linux, trellix-endpoint-linux, yara |
+| key | icon | title | what it is | fabrics | subclasses | providers |
+|---|---|---|---|---|---|---|
+| `workflow` | ⟳ | Workflow automation | an outside workflow or job scheduler a step is handed to and followed in | `wf`, `bpms`, `rpa` | — | anow, automic, hcl-workload-automation, redwood, stonebranch-uac |
+| `workload` | ▤ | Workload execution | where a task runs | — | `hpc-batch`, `hosts`, `clusters` | 11, by subclass below (also: ibm-code-engine, rancher-rke2, red-hat-openshift) |
+| `container` | ⬡ | Container platforms | a container runtime or orchestrator managed as a platform | `ctr`, `orc` | — | docker, podman, rancher-rke2, red-hat-openshift (also: kubernetes, kubevirt, openshift-virtualization, velero) |
+| `cloud` | ☁ | Cloud and serverless | a public cloud's compute services | `cloud` | `compute`, `functions` | 7, by subclass below (also: aws-s3-glacier, azure-blob-storage, google-cloud-storage, morpheus, openstack, s3) |
+| `database` | ⛁ | Databases | a database a step runs SQL, a procedure or a command in | `db` | `relational`, `document`, `key-value`, `search`, `analytics`, `graph` | 21, by subclass below |
+| `data-integration` | ⇶ | Data integration | an ETL or data-integration platform whose tasks and workflows are started and followed | `ipaas` | — | informatica |
+| `storage` | ▥ | Storage | a storage system | `stor` | `block`, `nas`, `object`, `tape`, `volume-manager` | 30, by subclass below |
+| `filesystem` | ◰ | Filesystems | a filesystem, local or shared | `fs`, `filesystem` | `local`, `network`, `distributed` | 11, by subclass below |
+| `backup` | ⛨ | Backup and protection | a backup or data-protection product whose jobs, copies and restores are driven | `prot` | `software`, `kubernetes` (default `software`) | 9, by subclass below |
+| `virtualization` | ▣ | Virtualization | a hypervisor or virtualization manager | `virt` | `hypervisors`, `managers`, `kubernetes-based` (default `hypervisors`) | 16, by subclass below |
+| `network` | ⇄ | Network | a network device | `net` | `switching`, `firewalls`, `load-balancers` | 10, by subclass below |
+| `erp` | ◫ | ERP | an enterprise application system reached through its own interfaces | — | — | sap |
+| `itsm` | ☰ | ITSM and CMDB | an IT service management system | — | — | servicenow |
+| `identity` | ⚿ | Identity and login | an identity provider an account logs in through, or a directory its users and groups are read from | `idp` | — | auth0, authentik, entra, gitlab, google, keycloak, okta, zitadel (also: vault-pki) |
+| `secrets` | ⚷ | Secrets and certificates | a secrets store or certificate authority | — | — | vault-pki |
+| `ai` | ✦ | AI and agents | a language-model API or an agent framework a step calls | — | — | anthropic, crewai, langgraph, openai |
+| `messaging` | ✉ | Messaging and notification | a message bus or a notification destination | `msg` | — | — |
+| `monitoring` | ◔ | Monitoring and observability | a monitoring, metrics, logging or tracing system events and measurements are sent to or read from | `obsv` | — | — |
+| `file-transfer` | ⇅ | File transfer | a managed file transfer system | `mftr` | — | — |
+| `security` | ☣ | Security scanning | a security scanner a package or a restore is checked by | — | `malware-scan` (default `malware-scan`) | 6, by subclass below |
+| `other` | • | Other | an outside system none of the classes above describes | `saas`, `cm`, `iac`, `ao` | — | — |
+
+One record per subclass, in display order.
+
+| class › subclass | title | fabrics | providers |
+|---|---|---|---|
+| `workload` › `hpc-batch` | HPC and batch schedulers | `wl` | altair-grid-engine, aws-batch, htcondor, lsf, moab, openpbs, pbs-pro, slurm |
+| `workload` › `hosts` | Hosts | `host`, `inventory`, `connections` | linux, openssh |
+| `workload` › `clusters` | Clusters | — | kubernetes |
+| `cloud` › `compute` | Cloud compute | — | aws-ec2, azure-virtual-machines, google-compute-engine |
+| `cloud` › `functions` | Functions and serverless | — | aws-lambda, azure-functions, gcp-cloud-run, ibm-code-engine |
+| `database` › `relational` | Relational | `db-pg`, `db-edb`, `db-ora`, `db-db2`, `db-mysql`, `db-mariadb`, `db-mssql`, `db-informix`, `db-ase`, `db-sap-hana` | cockroachdb, edb-postgres-advanced-server, ibm-db2, ibm-informix, mariadb, microsoft-sql-server, mysql, oracle-database, postgresql, sap-ase, sap-hana |
+| `database` › `document` | Document | `db-mongodb` | couchbase, mongodb |
+| `database` › `key-value` | Key-value and cache | `cache`, `db-cassandra` | apache-cassandra, redis, valkey |
+| `database` › `search` | Search | — | elasticsearch, opensearch |
+| `database` › `analytics` | Analytics | `db-greenplum` | clickhouse, greenplum |
+| `database` › `graph` | Graph | — | neo4j |
+| `storage` › `block` | Block arrays | `blk`, `stor-sys-pure-flasharray`, `stor-sys-huawei-oceanstor-dorado` | dell-powerstore, dell-unity, fujitsu-eternus, hpe-alletra, huawei-oceanstor-dorado, ibm-flashsystem, pure-flasharray |
+| `storage` › `nas` | NAS and scale-out file | `stor-ontap`, `stor-sys-netapp-ontap`, `stor-sys-dell-powerscale`, `stor-sys-hitachi-hnas`, `stor-sys-pure-flashblade`, `stor-sys-huawei-oceanstor-pacific` | dell-powerscale, hitachi-hnas, huawei-oceanstor-pacific, netapp-ontap, nutanix-files, pure-flashblade, qnap, qumulo |
+| `storage` › `object` | Object storage | `objstor`, `fs-lnx-clt-ceph-rados` | aws-s3-glacier, azure-blob-storage, ceph, dell-ecs, google-cloud-storage, netapp-storagegrid, nvidia-aistore, s3, s3-gateway |
+| `storage` › `tape` | Tape | — | ibm-tape-library, ltfs, oracle-storagetek, quantum-scalar, spectra-logic |
+| `storage` › `volume-manager` | Volume managers | — | linux-lvm |
+| `filesystem` › `local` | Local filesystems | — | btrfs, ext4, fs-utilities, openzfs, xfs |
+| `filesystem` › `network` | Network filesystems | `fs-nfs`, `fs-smb`, `fs-cifs`, `fs-lnx-clt-smb`, `fs-lnx-srv-smb` | nfs, smb |
+| `filesystem` › `distributed` | Distributed filesystems | `fs-cephfs`, `fs-lustre`, `fs-lnx-srv-ceph`, `stor-sys-hpe-clusterstor`, `stor-sys-ddn-lustre` | cephfs, ddn-lustre, hpe-clusterstor, lustre |
+| `backup` › `software` | Backup software | — | cohesity, commvault, dell-avamar, dell-networker, ibm-storage-protect, rubrik, veeam, veritas-netbackup |
+| `backup` › `kubernetes` | Kubernetes backup | — | velero |
+| `virtualization` › `hypervisors` | Hypervisors | `virt-vsphere`, `virt-hyperv`, `virt-nutanix`, `virt-proxmox`, `virt-libvirt` | citrix-xenserver, huawei-fusioncompute, libvirt, microsoft-hyper-v, nutanix-ahv, proxmox-ve, vmware-vsphere, vmware-workstation, xcp-ng |
+| `virtualization` › `managers` | Virtualization managers | `virt-opennebula` | morpheus, opennebula, openstack, ovirt |
+| `virtualization` › `kubernetes-based` | Kubernetes-based | `virt-kubevirt`, `virt-harvester`, `virt-openshift-virt`, `virt-ibm-ove` | harvester, kubevirt, openshift-virtualization |
+| `network` › `switching` | Switches and routers | `fabric`, `net-arista`, `net-cisco`, `net-cumulus`, `net-huawei`, `net-juniper`, `net-sonic` | arista, cisco, cumulus, edge-core, huawei-network, juniper |
+| `network` › `firewalls` | Firewalls | `net-fortinet`, `net-palo-alto`, `net-sonicwall` | fortinet, palo-alto, sonicwall |
+| `network` › `load-balancers` | Load balancers | `net-f5` | f5 |
+| `security` › `malware-scan` | Malware scanners | — | clamav, eset-endpoint-linux, microsoft-defender-endpoint, sophos-protection-linux, trellix-endpoint-linux, yara |
 
 A class with no provider yet stays in the list, so the next provider has its place. A new class is added to the file, with a reason.
 

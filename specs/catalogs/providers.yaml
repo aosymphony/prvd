@@ -23,11 +23,8 @@ classes:
   - ibm-code-engine
   - rancher-rke2
   - red-hat-openshift
-  fabrics:
-  - wl
-  - host
-  - inventory
-  - connections
+  default_subclass: null
+  fabrics: []
   icon: ▤
   key: workload
   providers:
@@ -42,6 +39,37 @@ classes:
   - openssh
   - pbs-pro
   - slurm
+  subclasses:
+  - fabrics:
+    - wl
+    key: hpc-batch
+    providers:
+    - altair-grid-engine
+    - aws-batch
+    - htcondor
+    - lsf
+    - moab
+    - openpbs
+    - pbs-pro
+    - slurm
+    title: HPC and batch schedulers
+    what: a batch or HPC/HTC workload manager whose queue a task is submitted to — Slurm, PBS, LSF, Grid Engine, HTCondor, Moab, AWS Batch
+  - fabrics:
+    - host
+    - inventory
+    - connections
+    key: hosts
+    providers:
+    - linux
+    - openssh
+    title: Hosts
+    what: a machine a task runs on, reached by its shell or by ssh — Linux, OpenSSH
+  - fabrics: []
+    key: clusters
+    providers:
+    - kubernetes
+    title: Clusters
+    what: a cluster whose jobs and pods a task runs as — Kubernetes
   title: Workload execution
   what: where a task runs — a batch scheduler, an HPC or HTC pool, a cluster's jobs, a host reached by its shell or by ssh
 - also:
@@ -62,11 +90,13 @@ classes:
   title: Container platforms
   what: a container runtime or orchestrator managed as a platform — Kubernetes, OpenShift, Podman, Docker
 - also:
+  - aws-s3-glacier
   - azure-blob-storage
   - google-cloud-storage
   - morpheus
   - openstack
   - s3
+  default_subclass: null
   fabrics:
   - cloud
   icon: ☁
@@ -74,18 +104,35 @@ classes:
   providers:
   - aws-ec2
   - aws-lambda
-  - aws-s3-glacier
   - azure-functions
   - azure-virtual-machines
   - gcp-cloud-run
   - google-compute-engine
   - ibm-code-engine
+  subclasses:
+  - fabrics: []
+    key: compute
+    providers:
+    - aws-ec2
+    - azure-virtual-machines
+    - google-compute-engine
+    title: Cloud compute
+    what: a public cloud's virtual machines — EC2, Azure Virtual Machines, Compute Engine
+  - fabrics: []
+    key: functions
+    providers:
+    - aws-lambda
+    - azure-functions
+    - gcp-cloud-run
+    - ibm-code-engine
+    title: Functions and serverless
+    what: functions and serverless containers — Lambda, Azure Functions, Cloud Run, Code Engine
   title: Cloud and serverless
-  what: a public cloud's compute services — functions and serverless containers invoked through the cloud's CLI or API
+  what: a public cloud's compute services — virtual machines, functions and serverless containers invoked through the cloud's CLI or API; its object storage is storage › object
 - also: []
+  default_subclass: null
   fabrics:
   - db
-  - cache
   icon: ⛁
   key: database
   providers:
@@ -110,6 +157,72 @@ classes:
   - sap-ase
   - sap-hana
   - valkey
+  subclasses:
+  - fabrics:
+    - db-pg
+    - db-edb
+    - db-ora
+    - db-db2
+    - db-mysql
+    - db-mariadb
+    - db-mssql
+    - db-informix
+    - db-ase
+    - db-sap-hana
+    key: relational
+    providers:
+    - cockroachdb
+    - edb-postgres-advanced-server
+    - ibm-db2
+    - ibm-informix
+    - mariadb
+    - microsoft-sql-server
+    - mysql
+    - oracle-database
+    - postgresql
+    - sap-ase
+    - sap-hana
+    title: Relational
+    what: a SQL database — PostgreSQL, Oracle, Db2, MySQL, MariaDB, SQL Server, SAP HANA, CockroachDB
+  - fabrics:
+    - db-mongodb
+    key: document
+    providers:
+    - couchbase
+    - mongodb
+    title: Document
+    what: a document database — MongoDB, Couchbase
+  - fabrics:
+    - cache
+    - db-cassandra
+    key: key-value
+    providers:
+    - apache-cassandra
+    - redis
+    - valkey
+    title: Key-value and cache
+    what: a key-value, in-memory or wide-column store — Redis, Valkey, Cassandra
+  - fabrics: []
+    key: search
+    providers:
+    - elasticsearch
+    - opensearch
+    title: Search
+    what: a search and analytics engine over documents — Elasticsearch, OpenSearch
+  - fabrics:
+    - db-greenplum
+    key: analytics
+    providers:
+    - clickhouse
+    - greenplum
+    title: Analytics
+    what: a columnar or massively parallel analytical database — ClickHouse, Greenplum
+  - fabrics: []
+    key: graph
+    providers:
+    - neo4j
+    title: Graph
+    what: a graph database — Neo4j
   title: Databases
   what: a database a step runs SQL, a procedure or a command in — PostgreSQL, Oracle, Db2, MySQL, MongoDB
 - also: []
@@ -121,18 +234,17 @@ classes:
   - informatica
   title: Data integration
   what: an ETL or data-integration platform whose tasks and workflows are started and followed — Informatica
-- also:
-  - aws-s3-glacier
-  - dell-ecs
-  - netapp-storagegrid
+- also: []
+  default_subclass: null
   fabrics:
   - stor
-  - blk
   icon: ▥
   key: storage
   providers:
+  - aws-s3-glacier
   - azure-blob-storage
   - ceph
+  - dell-ecs
   - dell-powerscale
   - dell-powerstore
   - dell-unity
@@ -147,7 +259,9 @@ classes:
   - linux-lvm
   - ltfs
   - netapp-ontap
+  - netapp-storagegrid
   - nutanix-files
+  - nvidia-aistore
   - oracle-storagetek
   - pure-flasharray
   - pure-flashblade
@@ -155,10 +269,79 @@ classes:
   - quantum-scalar
   - qumulo
   - s3
+  - s3-gateway
   - spectra-logic
+  subclasses:
+  - fabrics:
+    - blk
+    - stor-sys-pure-flasharray
+    - stor-sys-huawei-oceanstor-dorado
+    key: block
+    providers:
+    - dell-powerstore
+    - dell-unity
+    - fujitsu-eternus
+    - hpe-alletra
+    - huawei-oceanstor-dorado
+    - ibm-flashsystem
+    - pure-flasharray
+    title: Block arrays
+    what: a SAN or all-flash array serving volumes and LUNs — PowerStore, Unity, Alletra, FlashSystem, FlashArray, OceanStor Dorado, ETERNUS
+  - fabrics:
+    - stor-ontap
+    - stor-sys-netapp-ontap
+    - stor-sys-dell-powerscale
+    - stor-sys-hitachi-hnas
+    - stor-sys-pure-flashblade
+    - stor-sys-huawei-oceanstor-pacific
+    key: nas
+    providers:
+    - dell-powerscale
+    - hitachi-hnas
+    - huawei-oceanstor-pacific
+    - netapp-ontap
+    - nutanix-files
+    - pure-flashblade
+    - qnap
+    - qumulo
+    title: NAS and scale-out file
+    what: a NAS or scale-out file storage system — ONTAP, PowerScale, HNAS, FlashBlade, OceanStor Pacific, Nutanix Files, Qumulo, QNAP
+  - fabrics:
+    - objstor
+    - fs-lnx-clt-ceph-rados
+    key: object
+    providers:
+    - aws-s3-glacier
+    - azure-blob-storage
+    - ceph
+    - dell-ecs
+    - google-cloud-storage
+    - netapp-storagegrid
+    - nvidia-aistore
+    - s3
+    - s3-gateway
+    title: Object storage
+    what: 'an object store, its S3 gateway and the S3 implementation behind it — one client, one profile per implementation: AWS S3 and Glacier, Azure Blob, GCS, Ceph (RGW), StorageGRID, ECS, AIStore'
+  - fabrics: []
+    key: tape
+    providers:
+    - ibm-tape-library
+    - ltfs
+    - oracle-storagetek
+    - quantum-scalar
+    - spectra-logic
+    title: Tape
+    what: a tape library or tape filesystem — TS4500, StorageTek, Scalar, Spectra Logic, LTFS
+  - fabrics: []
+    key: volume-manager
+    providers:
+    - linux-lvm
+    title: Volume managers
+    what: a host's logical volume manager — LVM
   title: Storage
   what: a storage system — an array, a NAS appliance, a distributed storage system (Ceph), an object store, a tape library; a filesystem is its own class (filesystem)
 - also: []
+  default_subclass: null
   fabrics:
   - fs
   - filesystem
@@ -176,22 +359,47 @@ classes:
   - openzfs
   - smb
   - xfs
-  - zfs
+  subclasses:
+  - fabrics: []
+    key: local
+    providers:
+    - btrfs
+    - ext4
+    - fs-utilities
+    - openzfs
+    - xfs
+    title: Local filesystems
+    what: a host's own filesystem and its tools — ext4, xfs, Btrfs, OpenZFS
+  - fabrics:
+    - fs-nfs
+    - fs-smb
+    - fs-cifs
+    - fs-lnx-clt-smb
+    - fs-lnx-srv-smb
+    key: network
+    providers:
+    - nfs
+    - smb
+    title: Network filesystems
+    what: a filesystem shared over the network and mounted by its clients — NFS, SMB / CIFS
+  - fabrics:
+    - fs-cephfs
+    - fs-lustre
+    - fs-lnx-srv-ceph
+    - stor-sys-hpe-clusterstor
+    - stor-sys-ddn-lustre
+    key: distributed
+    providers:
+    - cephfs
+    - ddn-lustre
+    - hpe-clusterstor
+    - lustre
+    title: Distributed filesystems
+    what: a parallel or distributed filesystem and the appliances built on one — CephFS, Lustre, DDN EXAScaler, HPE ClusterStor
   title: Filesystems
   what: a filesystem, local or shared — NFS, SMB, CephFS, Lustre, GPFS / Spectrum Scale, ext4, xfs, btrfs, ZFS, and the products built on one (DDN EXAScaler, HPE ClusterStor)
 - also: []
-  fabrics:
-  - objstor
-  icon: ◎
-  key: object-storage
-  providers:
-  - dell-ecs
-  - netapp-storagegrid
-  - nvidia-aistore
-  - s3-gateway
-  title: Object storage
-  what: 'an S3 gateway and the S3 implementation behind it — one client, one profile per implementation: Ceph RGW, MinIO, StorageGRID, FlashBlade, OceanStor Pacific, AWS S3, Wasabi, B2, GCS'
-- also: []
+  default_subclass: software
   fabrics:
   - prot
   icon: ⛨
@@ -206,9 +414,30 @@ classes:
   - veeam
   - velero
   - veritas-netbackup
+  subclasses:
+  - fabrics: []
+    key: software
+    providers:
+    - cohesity
+    - commvault
+    - dell-avamar
+    - dell-networker
+    - ibm-storage-protect
+    - rubrik
+    - veeam
+    - veritas-netbackup
+    title: Backup software
+    what: an enterprise backup product — Veeam, Commvault, NetBackup, Rubrik, Cohesity, Avamar, NetWorker, Storage Protect
+  - fabrics: []
+    key: kubernetes
+    providers:
+    - velero
+    title: Kubernetes backup
+    what: the backup of a Kubernetes cluster's resources and volumes — Velero
   title: Backup and protection
   what: a backup or data-protection product whose jobs, copies and restores are driven — Veeam, Commvault
 - also: []
+  default_subclass: hypervisors
   fabrics:
   - virt
   icon: ▣
@@ -223,7 +452,6 @@ classes:
   - morpheus
   - nutanix-ahv
   - opennebula
-  - openshift-virt
   - openshift-virtualization
   - openstack
   - ovirt
@@ -231,12 +459,54 @@ classes:
   - vmware-vsphere
   - vmware-workstation
   - xcp-ng
+  subclasses:
+  - fabrics:
+    - virt-vsphere
+    - virt-hyperv
+    - virt-nutanix
+    - virt-proxmox
+    - virt-libvirt
+    key: hypervisors
+    providers:
+    - citrix-xenserver
+    - huawei-fusioncompute
+    - libvirt
+    - microsoft-hyper-v
+    - nutanix-ahv
+    - proxmox-ve
+    - vmware-vsphere
+    - vmware-workstation
+    - xcp-ng
+    title: Hypervisors
+    what: a hypervisor platform and its own manager — vSphere, Hyper-V, Nutanix AHV, Proxmox VE, libvirt / KVM, XenServer, XCP-ng, FusionCompute
+  - fabrics:
+    - virt-opennebula
+    key: managers
+    providers:
+    - morpheus
+    - opennebula
+    - openstack
+    - ovirt
+    title: Virtualization managers
+    what: a manager over several hypervisors or a private cloud — oVirt, OpenStack, OpenNebula, Morpheus
+  - fabrics:
+    - virt-kubevirt
+    - virt-harvester
+    - virt-openshift-virt
+    - virt-ibm-ove
+    key: kubernetes-based
+    providers:
+    - harvester
+    - kubevirt
+    - openshift-virtualization
+    title: Kubernetes-based
+    what: virtual machines on Kubernetes — KubeVirt, OpenShift Virtualization, Harvester
   title: Virtualization
   what: a hypervisor or virtualization manager — VMware vSphere, Proxmox, KVM, Hyper-V
 - also: []
+  default_subclass: null
   fabrics:
   - net
-  - fabric
   icon: ⇄
   key: network
   providers:
@@ -250,6 +520,43 @@ classes:
   - juniper
   - palo-alto
   - sonicwall
+  subclasses:
+  - fabrics:
+    - fabric
+    - net-arista
+    - net-cisco
+    - net-cumulus
+    - net-huawei
+    - net-juniper
+    - net-sonic
+    key: switching
+    providers:
+    - arista
+    - cisco
+    - cumulus
+    - edge-core
+    - huawei-network
+    - juniper
+    title: Switches and routers
+    what: a switch or router and the interconnect fabrics — Arista, Cisco, Juniper, Cumulus, Huawei, Edgecore, InfiniBand
+  - fabrics:
+    - net-fortinet
+    - net-palo-alto
+    - net-sonicwall
+    key: firewalls
+    providers:
+    - fortinet
+    - palo-alto
+    - sonicwall
+    title: Firewalls
+    what: a firewall — FortiGate, PAN-OS, SonicWall
+  - fabrics:
+    - net-f5
+    key: load-balancers
+    providers:
+    - f5
+    title: Load balancers
+    what: a load balancer or application delivery controller — F5 BIG-IP
   title: Network
   what: 'a network device — a switch, a router, a firewall, a load balancer — and the interconnect fabrics: Arista, Cisco, Juniper, Cumulus, F5, FortiGate, PAN-OS, InfiniBand'
 - also: []
@@ -329,13 +636,10 @@ classes:
   title: File transfer
   what: a managed file transfer system — SFTP servers, MFT products
 - also: []
-  fabrics:
-  - saas
-  - cm
-  - iac
-  - ao
-  icon: •
-  key: other
+  default_subclass: malware-scan
+  fabrics: []
+  icon: ☣
+  key: security
   providers:
   - clamav
   - eset-endpoint-linux
@@ -343,6 +647,29 @@ classes:
   - sophos-protection-linux
   - trellix-endpoint-linux
   - yara
+  subclasses:
+  - fabrics: []
+    key: malware-scan
+    providers:
+    - clamav
+    - eset-endpoint-linux
+    - microsoft-defender-endpoint
+    - sophos-protection-linux
+    - trellix-endpoint-linux
+    - yara
+    title: Malware scanners
+    what: an antivirus or malware scanner, or a rule engine matching malware — ClamAV, Defender, ESET, Sophos, Trellix, YARA
+  title: Security scanning
+  what: a security scanner a package or a restore is checked by — ClamAV, Microsoft Defender, ESET, Sophos, Trellix, YARA
+- also: []
+  fabrics:
+  - saas
+  - cm
+  - iac
+  - ao
+  icon: •
+  key: other
+  providers: []
   title: Other
   what: an outside system none of the classes above describes — say why in the part's what
 points:
@@ -617,6 +944,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: hpc-batch
     supports: []
     title: Altair Grid Engine
     vendor: Altair
@@ -658,6 +986,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: null
     supports: []
     title: Beta Systems ANOW! Automation
     vendor: Beta Systems
@@ -691,6 +1020,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: null
     supports: []
     title: Anthropic Claude
     vendor: Anthropic
@@ -731,6 +1061,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: key-value
     supports:
     - Cassandra 3.11
     - Cassandra 4.0
@@ -776,6 +1107,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: switching
     supports: []
     title: Arista EOS
     vendor: Arista Networks
@@ -817,6 +1149,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: null
     supports: []
     title: Auth0
     vendor: Okta, Inc. (Auth0)
@@ -856,6 +1189,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: null
     supports: []
     title: Authentik
     vendor: Authentik Security
@@ -897,6 +1231,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: null
     supports: []
     title: Broadcom Automic Automation
     vendor: Broadcom
@@ -938,6 +1273,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: hpc-batch
     supports: []
     title: AWS Batch
     vendor: Amazon Web Services
@@ -973,6 +1309,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: compute
     supports:
     - Amazon EC2 (VM Import/Export)
     - Amazon EBS direct APIs
@@ -1008,14 +1345,15 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: functions
     supports: []
     title: AWS Lambda
     vendor: Amazon Web Services
     what: a serverless function invoked with the aws CLI
   aws-s3-glacier:
     also:
-    - storage
-    class: cloud
+    - cloud
+    class: storage
     connections: []
     families:
     - prot
@@ -1045,6 +1383,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: object
     supports:
     - S3 Glacier Instant Retrieval
     - S3 Glacier Flexible Retrieval
@@ -1084,6 +1423,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: object
     supports:
     - Azure Blob Storage (REST API 2021-08-06 and later)
     title: Azure Blob Storage
@@ -1118,6 +1458,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: functions
     supports: []
     title: Azure Functions
     vendor: Microsoft
@@ -1153,6 +1494,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: compute
     supports:
     - Azure Managed Disks (direct upload)
     - Azure Virtual Machines
@@ -1211,6 +1553,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: local
     supports: []
     title: Btrfs
     vendor: the Btrfs project
@@ -1326,6 +1669,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: object
     supports:
     - Ceph 18 Reef
     - Ceph 19 Squid
@@ -1362,6 +1706,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: distributed
     supports: []
     title: CephFS
     vendor: the Ceph project
@@ -1403,6 +1748,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: switching
     supports: []
     title: Cisco IOS-XR / NX-OS
     vendor: Cisco
@@ -1441,6 +1787,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: hypervisors
     supports:
     - Citrix Hypervisor 8.2 CU1 LTSR
     - XenServer 8
@@ -1449,7 +1796,7 @@ providers:
     what: Citrix's Xen-based hypervisor — an XVA export imported with xe vm-import, named and started
   clamav:
     also: []
-    class: other
+    class: security
     connections: []
     families:
     - prot
@@ -1483,6 +1830,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: malware-scan
     supports:
     - ClamAV 1.5 (tested)
     - ClamAV 1.0 LTS
@@ -1526,6 +1874,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: analytics
     supports:
     - ClickHouse 23.8 LTS
     - ClickHouse 24.3 LTS
@@ -1566,6 +1915,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: relational
     supports:
     - CockroachDB 24.1
     - CockroachDB 24.3
@@ -1602,6 +1952,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: software
     supports: []
     title: Cohesity DataProtect
     vendor: Cohesity
@@ -1635,6 +1986,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: software
     supports: []
     title: Commvault
     vendor: Commvault
@@ -1674,6 +2026,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: document
     supports:
     - Couchbase Server 7.2
     - Couchbase Server 7.6 (tested)
@@ -1710,6 +2063,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: null
     supports: []
     title: CrewAI
     vendor: CrewAI
@@ -1751,6 +2105,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: switching
     supports: []
     title: NVIDIA Cumulus Linux
     vendor: NVIDIA
@@ -1792,6 +2147,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: distributed
     supports: []
     title: DDN EXAScaler (Lustre)
     vendor: DataDirect Networks
@@ -1828,14 +2184,14 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: software
     supports: []
     title: Dell Avamar
     vendor: Dell Technologies
     what: the backup product — its backup read as the source through mccli
   dell-ecs:
-    also:
-    - storage
-    class: object-storage
+    also: []
+    class: storage
     connections: []
     families:
     - prot
@@ -1865,6 +2221,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: object
     supports:
     - ECS 3.8
     - ObjectScale 4.0
@@ -1901,6 +2258,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: software
     supports: []
     title: Dell NetWorker
     vendor: Dell Technologies
@@ -1965,6 +2323,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: nas
     supports:
     - OneFS 9.5
     - OneFS 9.7
@@ -2004,6 +2363,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: block
     supports:
     - PowerStoreOS 3.6
     - PowerStoreOS 4.0
@@ -2043,6 +2403,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: block
     supports:
     - Unity OE 5.3
     - Unity OE 5.4
@@ -2089,6 +2450,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: null
     supports:
     - Docker Engine 24
     - Docker Engine 25
@@ -2162,6 +2524,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: relational
     supports:
     - EDB Postgres Advanced Server 14
     - EDB Postgres Advanced Server 15
@@ -2207,6 +2570,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: switching
     supports: []
     title: Edgecore Networks switches
     vendor: Edgecore Networks
@@ -2247,6 +2611,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: search
     supports:
     - Elasticsearch 7.17
     - Elasticsearch 8.15 (tested)
@@ -2292,13 +2657,14 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: null
     supports: []
     title: Microsoft Entra ID
     vendor: Microsoft
     what: Microsoft's cloud directory — tenants of accounts, groups and app roles, OpenID Connect logins
   eset-endpoint-linux:
     also: []
-    class: other
+    class: security
     connections: []
     families:
     - prot
@@ -2327,6 +2693,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: malware-scan
     supports:
     - ESET Endpoint Antivirus for Linux 10
     - ESET Endpoint Antivirus for Linux 11
@@ -2361,6 +2728,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: local
     supports: []
     title: ext4
     vendor: the Linux kernel
@@ -2402,6 +2770,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: load-balancers
     supports: []
     title: F5 BIG-IP
     vendor: F5
@@ -2443,6 +2812,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: firewalls
     supports: []
     title: Fortinet FortiGate
     vendor: Fortinet
@@ -2486,6 +2856,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: local
     supports:
     - e2fsprogs 1.46 (tested)
     - e2fsprogs 1.47
@@ -2547,6 +2918,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: block
     supports:
     - ETERNUS DX S6
     - ETERNUS AF S3
@@ -2582,6 +2954,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: functions
     supports: []
     title: Google Cloud Run
     vendor: Google
@@ -2621,6 +2994,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: null
     supports: []
     title: GitLab
     vendor: GitLab Inc.
@@ -2660,6 +3034,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: null
     supports: []
     title: Google
     vendor: Google LLC
@@ -2696,6 +3071,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: object
     supports:
     - Cloud Storage JSON API v1
     title: Google Cloud Storage
@@ -2732,6 +3108,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: compute
     supports:
     - Compute Engine persistent disks
     - Compute Engine image import
@@ -2769,6 +3146,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: analytics
     supports:
     - Greenplum 6
     - Greenplum 7
@@ -2838,6 +3216,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: kubernetes-based
     supports:
     - Harvester 1.3
     - Harvester 1.4
@@ -2883,6 +3262,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: null
     supports: []
     title: HCL Workload Automation (IBM Workload Automation)
     vendor: HCL Software
@@ -2966,6 +3346,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: nas
     supports:
     - Hitachi NAS Platform 14.x
     - Hitachi NAS Platform 15.x
@@ -3004,6 +3385,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: block
     supports:
     - HPE Alletra 9000 (OS 9.5, 9.6)
     - HPE Primera 4.x
@@ -3048,6 +3430,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: distributed
     supports: []
     title: HPE Cray ClusterStor
     vendor: Hewlett Packard Enterprise
@@ -3115,6 +3498,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: hpc-batch
     supports: []
     title: HTCondor
     vendor: Center for High Throughput Computing, University of Wisconsin–Madison
@@ -3149,6 +3533,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: hypervisors
     supports:
     - FusionCompute 8.x (DCS)
     title: Huawei FusionCompute (DCS)
@@ -3191,6 +3576,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: switching
     supports: []
     title: Huawei network devices
     vendor: Huawei
@@ -3274,6 +3660,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: block
     supports:
     - OceanStor Dorado 6.1
     - OceanStor Dorado V700R001
@@ -3360,6 +3747,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: nas
     supports:
     - OceanStor Pacific 8.1
     - OceanStor Pacific 8.2
@@ -3406,6 +3794,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: functions
     supports: []
     title: IBM Cloud Code Engine
     vendor: IBM
@@ -3495,6 +3884,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: relational
     supports:
     - Db2 11.5 for Linux, UNIX and Windows
     - Db2 12.1 for Linux, UNIX and Windows (tested)
@@ -3532,6 +3922,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: block
     supports:
     - IBM Storage Virtualize 8.6
     - IBM Storage Virtualize 8.7
@@ -3569,6 +3960,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: relational
     supports:
     - Informix 14.10
     - Informix 15
@@ -3604,6 +3996,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: software
     supports: []
     title: IBM Storage Protect (Spectrum Protect)
     vendor: IBM
@@ -3640,6 +4033,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: tape
     supports:
     - IBM TS4300
     - IBM TS4500
@@ -3679,6 +4073,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: null
     supports: []
     title: Informatica (IICS · PowerCenter)
     vendor: Informatica
@@ -3720,6 +4115,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: switching
     supports: []
     title: Juniper Junos
     vendor: Juniper Networks (HPE)
@@ -3779,6 +4175,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: null
     supports: []
     title: Keycloak
     vendor: the Keycloak project (CNCF)
@@ -3869,6 +4266,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: clusters
     supports:
     - Kubernetes 1.37 (tested)
     - Kubernetes 1.28–1.36
@@ -3963,6 +4361,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: kubernetes-based
     supports:
     - KubeVirt 1.2
     - KubeVirt 1.3
@@ -4000,6 +4399,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: null
     supports: []
     title: LangGraph
     vendor: LangChain
@@ -4064,6 +4464,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: hypervisors
     supports:
     - libvirt 11.10 with QEMU 10.1 (tested)
     - libvirt 8.0 (RHEL 9.0)
@@ -4124,6 +4525,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: hosts
     supports: []
     title: Linux (the local POSIX shell)
     vendor: the Linux and GNU projects
@@ -4184,6 +4586,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: volume-manager
     supports:
     - LVM2 2.03
     title: LVM (Linux)
@@ -4226,6 +4629,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: hpc-batch
     supports: []
     title: IBM Spectrum LSF
     vendor: IBM
@@ -4267,6 +4671,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: tape
     supports:
     - LTFS format 2.4
     - LTO-7
@@ -4303,6 +4708,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: distributed
     supports: []
     title: Lustre
     vendor: the Lustre project (OpenSFS)
@@ -4372,6 +4778,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: relational
     supports:
     - MariaDB 11.8 (tested)
     - MariaDB 10.6 LTS
@@ -4382,7 +4789,7 @@ providers:
     what: the relational database, MySQL's fork
   microsoft-defender-endpoint:
     also: []
-    class: other
+    class: security
     connections: []
     families:
     - prot
@@ -4414,6 +4821,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: malware-scan
     supports:
     - Defender for Endpoint on Linux 101.24
     - Defender for Endpoint on Linux 101.25
@@ -4479,6 +4887,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: hypervisors
     supports:
     - Hyper-V on Windows Server 2016
     - Hyper-V on Windows Server 2019
@@ -4551,6 +4960,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: relational
     supports:
     - SQL Server 2017
     - SQL Server 2019
@@ -4596,6 +5006,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: hpc-batch
     supports: []
     title: Moab HPC Suite
     vendor: Adaptive Computing
@@ -4686,6 +5097,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: document
     supports:
     - MongoDB 7.0 (tested)
     - MongoDB 5.0
@@ -4726,6 +5138,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: managers
     supports:
     - Morpheus 7.x
     - Morpheus 8.x (HPE VM Essentials)
@@ -4818,6 +5231,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: relational
     supports:
     - MySQL 8.4 LTS (tested)
     - MySQL 8.0
@@ -4859,6 +5273,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: graph
     supports:
     - Neo4j 5.26 LTS (tested)
     - Neo4j 5.x
@@ -4949,6 +5364,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: nas
     supports:
     - ONTAP 9.10
     - ONTAP 9.12
@@ -4959,9 +5375,8 @@ providers:
     vendor: NetApp
     what: the storage operating system of NetApp arrays
   netapp-storagegrid:
-    also:
-    - storage
-    class: object-storage
+    also: []
+    class: storage
     connections: []
     families:
     - prot
@@ -4991,6 +5406,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: object
     supports:
     - StorageGRID 11.8
     - StorageGRID 11.9
@@ -5035,6 +5451,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: network
     supports: []
     title: NFS
     vendor: the IETF (NFSv3, NFSv4) — knfsd, NAS servers
@@ -5123,6 +5540,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: hypervisors
     supports:
     - AOS 6.5 LTS (AHV)
     - AOS 6.10 (AHV)
@@ -5183,6 +5601,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: nas
     supports:
     - Nutanix Files 4.4
     - Nutanix Files 5.0
@@ -5192,7 +5611,7 @@ providers:
     what: the file service — a share snapshot
   nvidia-aistore:
     also: []
-    class: object-storage
+    class: storage
     connections: []
     families:
     - prot
@@ -5222,6 +5641,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: object
     supports:
     - AIStore 3.24
     - AIStore 3.28
@@ -5265,6 +5685,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: null
     supports: []
     title: Okta
     vendor: Okta, Inc.
@@ -5298,6 +5719,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: null
     supports: []
     title: OpenAI
     vendor: OpenAI
@@ -5337,6 +5759,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: managers
     supports:
     - OpenNebula 6.8 LTS (KVM)
     - OpenNebula 6.10 (KVM)
@@ -5381,6 +5804,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: hpc-batch
     supports: []
     title: OpenPBS
     vendor: Altair and the OpenPBS project
@@ -5421,6 +5845,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: search
     supports:
     - OpenSearch 1.3
     - OpenSearch 2.18 (tested)
@@ -5429,18 +5854,23 @@ providers:
     title: OpenSearch
     vendor: the OpenSearch Software Foundation
     what: the open-source search engine forked from Elasticsearch — a snapshot repository registered read-only and its snapshot restored
-  openshift-virt:
-    also: []
+  openshift-virtualization:
+    also:
+    - container
     class: virtualization
     connections: []
     families:
     - moni
+    - prot
     hosts:
     - moni
+    - prot
     parts:
     - family: moni
-      file: op/moni/specs/providers/openshift-virt.yaml
+      file: op/moni/specs/providers/openshift-virtualization.yaml
       part:
+        aliases:
+          moni: openshift-virt
         contributes:
         - crate: moni-lib-engine-check
           edition: tiny
@@ -5464,22 +5894,6 @@ providers:
         state: live
         version: 0.1.0
       source: family
-    scope: local
-    shareable: true
-    supports: []
-    title: Red Hat OpenShift Virtualization
-    vendor: Red Hat
-    what: KubeVirt on OpenShift
-  openshift-virtualization:
-    also:
-    - container
-    class: virtualization
-    connections: []
-    families:
-    - prot
-    hosts:
-    - prot
-    parts:
     - family: prot
       file: op/prot/specs/providers/openshift-virtualization.yaml
       part:
@@ -5504,15 +5918,16 @@ providers:
         - OpenShift Virtualization 4.18
         version: 0.1.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
+    subclass: kubernetes-based
     supports:
     - OpenShift Virtualization 4.14
     - OpenShift Virtualization 4.16
     - OpenShift Virtualization 4.18
     title: Red Hat OpenShift Virtualization
     vendor: Red Hat
-    what: KubeVirt on OpenShift — a VM restored from its manifests and disks with kubectl and virtctl
+    what: KubeVirt on OpenShift
   openssh:
     also: []
     class: workload
@@ -5551,6 +5966,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: hosts
     supports: []
     title: OpenSSH
     vendor: the OpenBSD project
@@ -5593,6 +6009,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: managers
     supports:
     - OpenStack 2023.1 Antelope
     - OpenStack 2023.2 Bobcat
@@ -5607,12 +6024,33 @@ providers:
     class: filesystem
     connections: []
     families:
+    - moni
     - prot
     - snap
     hosts:
+    - moni
     - prot
     - snap
     parts:
+    - family: moni
+      file: op/moni/specs/providers/openzfs.yaml
+      part:
+        aliases:
+          moni: zfs
+        contributes:
+        - crate: lens collect (host metrics)
+          edition: tiny
+          load: builtin
+          name: zfs-fill
+          note: the fill of every mount of this type on the monitored host — host_disk_used_ratio, host_disk_free_bytes per mount, every 5 minutes while lens collects; moni judges the used share (warning ≥ 80 %, critical ≥ 90 %)
+          operations:
+          - fill
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
       file: op/prot/specs/providers/openzfs.yaml
       part:
@@ -5660,13 +6098,14 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: local
     supports:
     - OpenZFS 2.1
     - OpenZFS 2.2
     - OpenZFS 2.3
     title: OpenZFS
     vendor: the OpenZFS project
-    what: the ZFS filesystem — a dataset snapshot, held while packed, diffed against the one before
+    what: the copy-on-write filesystem and volume manager
   oracle-database:
     also: []
     class: database
@@ -5753,6 +6192,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: relational
     supports:
     - Oracle Database 19c
     - Oracle Database 21c
@@ -5793,6 +6233,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: tape
     supports:
     - StorageTek SL150
     - StorageTek SL4000
@@ -5832,6 +6273,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: managers
     supports:
     - oVirt 4.5
     - Red Hat Virtualization 4.4
@@ -5876,6 +6318,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: firewalls
     supports: []
     title: Palo Alto Networks PAN-OS
     vendor: Palo Alto Networks
@@ -5917,6 +6360,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: hpc-batch
     supports: []
     title: Altair PBS Professional
     vendor: Altair
@@ -5958,6 +6402,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: null
     supports:
     - Podman 5.8 (tested)
     - Podman 4.9
@@ -6055,6 +6500,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: relational
     supports:
     - PostgreSQL 16 (tested)
     - PostgreSQL 12
@@ -6152,6 +6598,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: hypervisors
     supports:
     - Proxmox VE 7.4
     - Proxmox VE 8.x
@@ -6239,6 +6686,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: block
     supports:
     - Purity//FA 6.5
     - Purity//FA 6.7
@@ -6327,6 +6775,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: nas
     supports:
     - Purity//FB 4.4
     - Purity//FB 4.5
@@ -6366,6 +6815,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: nas
     supports:
     - QTS 5.1
     - QTS 5.2
@@ -6406,6 +6856,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: tape
     supports:
     - Quantum Scalar i3
     - Quantum Scalar i6
@@ -6443,6 +6894,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: nas
     supports: []
     title: Qumulo
     vendor: Qumulo
@@ -6485,6 +6937,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: null
     supports:
     - Rancher 2.9
     - Rancher 2.10
@@ -6531,6 +6984,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: null
     supports:
     - OpenShift 4.14
     - OpenShift 4.16
@@ -6604,6 +7058,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: key-value
     supports:
     - Redis 7.4 (tested)
     - Redis 6.2
@@ -6650,6 +7105,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: null
     supports: []
     title: Redwood RunMyJobs
     vendor: Redwood Software
@@ -6683,6 +7139,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: software
     supports: []
     title: Rubrik Security Cloud
     vendor: Rubrik
@@ -6754,6 +7211,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: object
     supports:
     - Ceph RGW 19 Squid (tested)
     - Amazon S3
@@ -6768,7 +7226,7 @@ providers:
     what: an S3 endpoint — AWS S3, Ceph RGW, MinIO …
   s3-gateway:
     also: []
-    class: object-storage
+    class: storage
     connections: []
     families:
     - pkmg
@@ -6797,6 +7255,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: object
     supports: []
     title: S3 gateway
     vendor: any S3 implementation
@@ -6890,6 +7349,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: null
     supports: []
     title: SAP S/4HANA · ECC · BW · S/4HANA Cloud
     vendor: SAP SE
@@ -6925,6 +7385,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: relational
     supports:
     - SAP ASE 16.0 SP04
     - SAP ASE 16.1
@@ -6967,6 +7428,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: relational
     supports:
     - SAP HANA 2.0 SPS05
     - SAP HANA 2.0 SPS06
@@ -7011,6 +7473,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: null
     supports: []
     title: ServiceNow
     vendor: ServiceNow
@@ -7078,6 +7541,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: hpc-batch
     supports: []
     title: Slurm Workload Manager
     vendor: SchedMD
@@ -7119,6 +7583,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: network
     supports: []
     title: SMB / CIFS
     vendor: Microsoft and the Samba project
@@ -7160,13 +7625,14 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: firewalls
     supports: []
     title: SonicWall
     vendor: SonicWall
     what: the firewall
   sophos-protection-linux:
     also: []
-    class: other
+    class: security
     connections: []
     families:
     - prot
@@ -7194,6 +7660,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: malware-scan
     supports:
     - Sophos Protection for Linux 1.x
     title: Sophos Protection for Linux
@@ -7232,6 +7699,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: tape
     supports:
     - Spectra TFinity
     - Spectra T950
@@ -7276,13 +7744,14 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: null
     supports: []
     title: Stonebranch Universal Automation Center
     vendor: Stonebranch
     what: an external workload-automation product — a task launched over the Universal Controller REST API and followed
   trellix-endpoint-linux:
     also: []
-    class: other
+    class: security
     connections: []
     families:
     - prot
@@ -7310,6 +7779,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: malware-scan
     supports:
     - Trellix Endpoint Security for Linux 10.7
     title: Trellix Endpoint Security for Linux
@@ -7350,6 +7820,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: key-value
     supports:
     - Valkey 7.2
     - Valkey 8.0
@@ -7391,6 +7862,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: null
     supports: []
     title: HashiCorp Vault PKI
     vendor: HashiCorp
@@ -7427,6 +7899,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: software
     supports: []
     title: Veeam Backup & Replication
     vendor: Veeam
@@ -7465,6 +7938,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: kubernetes
     supports:
     - Velero 1.13
     - Velero 1.14
@@ -7502,6 +7976,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: software
     supports: []
     title: Veritas NetBackup
     vendor: Veritas (Cohesity)
@@ -7595,6 +8070,7 @@ providers:
       source: family
     scope: shared
     shareable: true
+    subclass: hypervisors
     supports:
     - vSphere 7.0 U3
     - vSphere 8.0
@@ -7635,6 +8111,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: hypervisors
     supports:
     - VMware Workstation Pro 17
     title: VMware Workstation Pro
@@ -7674,6 +8151,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: hypervisors
     supports:
     - XCP-ng 8.2 LTS
     - XCP-ng 8.3
@@ -7708,13 +8186,14 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: local
     supports: []
     title: XFS
     vendor: the XFS project (Linux kernel)
     what: the Linux journaling filesystem
   yara:
     also: []
-    class: other
+    class: security
     connections: []
     families:
     - prot
@@ -7747,44 +8226,13 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: malware-scan
     supports:
     - YARA 4.3
     - YARA 4.5
     title: YARA
     vendor: VirusTotal
     what: the pattern-matching engine for malware research — a restore scanned with the operator's rules (IOCs, ransomware notes)
-  zfs:
-    also: []
-    class: filesystem
-    connections: []
-    families:
-    - moni
-    hosts:
-    - moni
-    parts:
-    - family: moni
-      file: op/moni/specs/providers/zfs.yaml
-      part:
-        contributes:
-        - crate: lens collect (host metrics)
-          edition: tiny
-          load: builtin
-          name: zfs-fill
-          note: the fill of every mount of this type on the monitored host — host_disk_used_ratio, host_disk_free_bytes per mount, every 5 minutes while lens collects; moni judges the used share (warning ≥ 80 %, critical ≥ 90 %)
-          operations:
-          - fill
-          point: moni.collector@1
-          state: live
-        licence: Proprietary
-        state: live
-        version: 0.1.0
-      source: family
-    scope: local
-    shareable: true
-    supports: []
-    title: OpenZFS
-    vendor: the OpenZFS project
-    what: the copy-on-write filesystem and volume manager
   zitadel:
     also: []
     class: identity
@@ -7820,6 +8268,7 @@ providers:
       source: family
     scope: local
     shareable: true
+    subclass: null
     supports: []
     title: Zitadel
     vendor: ZITADEL

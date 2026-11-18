@@ -84,7 +84,7 @@ commands:
     about_long: |-
       Check the provider parts and the rules that join them.
 
-      Check the parts: the schema, each part's rules (a class from the class list), the joined rules (one class per provider, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed once, connection types that exist, no family named like a prvd verb). Exit 1 on an error.
+      Check the parts: the schema, each part's rules (a class from the class list, a subclass of it when it has subclasses), the joined rules (one class and one subclass per provider, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed once, connection types that exist, no family named like a prvd verb). Exit 1 on an error.
     parameters:
       strict:
         help: A warning fails the check too
@@ -148,7 +148,7 @@ commands:
     about_long: |-
       List the provider contributions to each extension point.
 
-      The provider × extension-point matrix: one row per contribution — provider, class, point, name, load, state, version, family, scope.
+      The provider × extension-point matrix: one row per contribution — provider, class, subclass, point, name, load, state, version, family, scope.
     parameters:
       class:
         help: 'Only providers of this class — the primary one or one it is also of: workflow | workload | database | identity | ai … (`aoex prvd help classes` lists them)'
@@ -162,6 +162,10 @@ commands:
         help: 'Only contributions in this state: live | partial | planned | stub'
         type: string
         value: STATE
+      subclass:
+        help: 'Only providers of this subclass of --class (its primary class): storage › block | nas | object | tape … (`aoex prvd help classes` lists them)'
+        type: string
+        value: SUBCLASS
   points:
     about: 'The extension points the families host: id, contract, external adapter, what it is. `--exits`: the EXIT POINTS of the families'' activities instead (before · after · failed of every activity, and the declared stage points; user-exits.md §4.1)'
     parameters:

@@ -29,7 +29,7 @@ fn err(o: &Output) -> String {
 }
 
 const POINTS: &str = "family: wfen\npoints:\n  - {id: wfen.runner, contract: 1, what: runs one step, external: false}\n";
-const SLURM: &str = "provider: slurm\ntitle: Slurm\nvendor: SchedMD\nwhat: HPC\nclass: workload\nversion: 1.0.0\nstate: live\nlicence: Proprietary\ncontributes:\n  - {point: wfen.runner, name: slurm, load: builtin, crate: wfen-lib-runner-slurm}\n";
+const SLURM: &str = "provider: slurm\ntitle: Slurm\nvendor: SchedMD\nwhat: HPC\nclass: workload\nsubclass: hpc-batch\nversion: 1.0.0\nstate: live\nlicence: Proprietary\ncontributes:\n  - {point: wfen.runner, name: slurm, load: builtin, crate: wfen-lib-runner-slurm}\n";
 const SAP: &str = "provider: sap\ntitle: SAP\nvendor: SAP SE\nwhat: XBP\nclass: erp\nversion: 1.0.0\nstate: partial\nlicence: Proprietary\nconnections: [sap]\nrequires: {protocol: [1]}\ncertification: [{by: SAP ICC, version: 1.0.0, status: planned}]\ncontributes:\n  - {point: wfen.runner, name: sap, load: external, exec: {program: aoex-sapi, args: [prvd]}}\n";
 
 fn fleet(root: &Path) {
@@ -75,6 +75,24 @@ fn list_show_points_over_a_checkout() {
     assert!(err(&o).contains("not a provider class") && err(&o).contains("database"), "{}", err(&o));
     let t = out(&run(&["help", "classes"]));
     assert!(t.contains("workload") && t.contains("Workload execution"), "{t}");
+    assert!(t.contains("› object") && t.contains("› hpc-batch") && !t.contains("object-storage"), "the subclasses: {t}");
+    // the subclass: a column of the list, and its filter under --class
+    let o = run(&["--output", "json", "list", "--fleet", r, "--class", "workload", "--subclass", "hpc-batch"]);
+    let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+    assert_eq!((v[0]["provider"].as_str(), v[0]["subclass"].as_str()), (Some("slurm"), Some("hpc-batch")));
+    assert!(out(&run(&["list", "--fleet", r, "--class", "workload", "--subclass", "hosts"])).contains("0 contribution(s)"));
+    for (args, want) in [
+        (["--class", "workload", "--subclass", "object"], "not a subclass of `workload`"),
+        (["--class", "erp", "--subclass", "object"], "class `erp` has no subclasses"),
+    ] {
+        let o = run(&[&["list", "--fleet", r][..], &args[..]].concat());
+        assert_eq!(o.status.code(), Some(2));
+        assert!(err(&o).contains(want), "{}", err(&o));
+    }
+    let o = run(&["list", "--fleet", r, "--subclass", "hosts"]);
+    assert_eq!(o.status.code(), Some(2), "--subclass needs --class");
+    let t = out(&run(&["show", "slurm", "--fleet", r]));
+    assert!(t.contains("class workload (Workload execution) › hpc-batch (HPC and batch schedulers)"), "{t}");
     let o = run(&["show", "veeam", "--fleet", r]);
     assert_eq!(o.status.code(), Some(3));
     let o = run(&["points", "--fleet", r]);

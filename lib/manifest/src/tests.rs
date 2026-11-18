@@ -133,7 +133,7 @@ fn the_fleet_is_joined_by_provider_id() {
     write(&r.join("wfen/Cargo.toml"), "");
     write(
         &r.join("wfen/specs/providers/slurm.yaml"),
-        "provider: slurm\ntitle: Slurm\nvendor: SchedMD\nwhat: HPC\nclass: workload\nversion: 1.0.0\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: slurm, load: builtin, crate: wfen-lib-runner-slurm}\n",
+        "provider: slurm\ntitle: Slurm\nvendor: SchedMD\nwhat: HPC\nclass: workload\nsubclass: hpc-batch\nversion: 1.0.0\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: slurm, load: builtin, crate: wfen-lib-runner-slurm}\n",
     );
     write(&r.join("sapi/Cargo.toml"), "");
     write(&r.join("sapi/specs/providers/sap.yaml"), SAP);
@@ -167,11 +167,11 @@ fn the_joined_rules() {
     );
     write(
         &r.join("snap/specs/providers/b.yaml"),
-        "provider: b\ntitle: B\nvendor: V\nwhat: w\nclass: workload\nversion: 1.0.0\nstate: live\nlicence: MIT\ncertification: [{by: X, version: 1.0.0, status: certified}]\ncontributes:\n  - {point: wfen.runner, name: x, load: builtin, crate: c}\n",
+        "provider: b\ntitle: B\nvendor: V\nwhat: w\nclass: workload\nsubclass: hosts\nversion: 1.0.0\nstate: live\nlicence: MIT\ncertification: [{by: X, version: 1.0.0, status: certified}]\ncontributes:\n  - {point: wfen.runner, name: x, load: builtin, crate: c}\n",
     );
     write(
         &r.join("wfen/specs/providers/b.yaml"),
-        "provider: b\nclass: database\nversion: 1.1.0\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: y, load: builtin, crate: c}\n",
+        "provider: b\nclass: database\nsubclass: relational\nversion: 1.1.0\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: y, load: builtin, crate: c}\n",
     );
     // a family named like a prvd verb
     std::fs::create_dir_all(r.join("list/specs")).unwrap();
@@ -199,7 +199,7 @@ fn an_installation_reads_shipped_parts_and_drop_ins() {
     write(&h.join("wfen/specs/extension-points.yaml"), WFEN_POINTS);
     write(
         &h.join("wfen/specs/providers/slurm.yaml"),
-        "provider: slurm\ntitle: Slurm\nvendor: SchedMD\nwhat: HPC\nclass: workload\nversion: 1.0.0\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: slurm, load: builtin, crate: c}\n",
+        "provider: slurm\ntitle: Slurm\nvendor: SchedMD\nwhat: HPC\nclass: workload\nsubclass: hpc-batch\nversion: 1.0.0\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: slurm, load: builtin, crate: c}\n",
     );
     write(
         &h.join("wfen/providers/acme/provider.yaml"),
@@ -236,7 +236,7 @@ fn a_fabric_family_maps_to_one_class() {
     for (fabric, want) in [
         ("db-pg", "database"), ("fs-lnx-ext4", "filesystem"), ("filesystem-deep-scan", "filesystem"),
         ("net-arista", "network"), ("stor#fas1", "storage"), ("net#sw1", "network"), ("virt-vsphere", "virtualization"),
-        ("ctr-podman", "container"), ("objstor-minio", "object-storage"), ("host", "workload"), ("saas-jira", "other"),
+        ("ctr-podman", "container"), ("objstor-minio", "storage"), ("host", "workload"), ("saas-jira", "other"),
     ] {
         assert_eq!(class_of_fabric(fabric).map(|c| c.key.as_str()), Some(want), "{fabric}");
     }
@@ -246,11 +246,87 @@ fn a_fabric_family_maps_to_one_class() {
     }
     // a family in two classes, twice in one, or not a family: refused
     let two = "classes:\n  - {key: a, title: A, icon: x, fabrics: [db], what: w}\n  - {key: b, title: B, icon: y, fabrics: [fs, db], what: w}\n";
-    assert!(parse_classes(two).unwrap_err().contains("fabric `db` is in two classes, `a` and `b`"));
+    assert!(parse_classes(two).unwrap_err().contains("fabric `db` is in two places, `a` and `b`"));
     assert!(parse_classes("classes:\n  - {key: a, title: A, icon: x, fabrics: [db, db], what: w}\n").unwrap_err().contains("listed twice"));
     assert!(parse_classes("classes:\n  - {key: a, title: A, icon: x, fabrics: [db-pg], what: w}\n").unwrap_err().contains("not a fabric family"));
     // no fabrics: none (a class no disc fabric discovers)
     assert!(parse_classes("classes:\n  - {key: a, title: A, icon: x, what: w}\n").unwrap()[0].fabrics.is_empty());
+    // object storage is no class of its own: storage › object
+    assert!(class("object-storage").is_none());
+    assert!(class("security").is_some_and(|c| c.subclass("malware-scan").is_some()));
+}
+
+#[test]
+fn the_longest_fabric_entry_decides_class_and_subclass() {
+    let place = |f: &str| {
+        (
+            class_of_fabric(f).map(|c| c.key.as_str()),
+            subclass_of_fabric(f).map(|s| s.key.as_str()),
+        )
+    };
+    // a subclass's id beats its class's family
+    assert_eq!(place("db-pg"), (Some("database"), Some("relational")));
+    assert_eq!(place("db-pg-aurora"), (Some("database"), Some("relational")), "an id that continues the entry after a -");
+    assert_eq!(place("db-mongodb-sharded"), (Some("database"), Some("document")));
+    assert_eq!(place("cache-redis"), (Some("database"), Some("key-value")), "a whole family on a subclass");
+    assert_eq!(place("objstor-ceph-rgw"), (Some("storage"), Some("object")));
+    assert_eq!(place("net-f5-lb"), (Some("network"), Some("load-balancers")));
+    assert_eq!(place("net-sonicwall-fw"), (Some("network"), Some("firewalls")), "not net-sonic: an entry ends at a -");
+    assert_eq!(place("net-sonic-switch"), (Some("network"), Some("switching")));
+    // another class's longer entry beats the family's class
+    assert_eq!(place("stor-sys-hpe-clusterstor"), (Some("filesystem"), Some("distributed")));
+    assert_eq!(place("fs-lnx-clt-ceph-rados"), (Some("storage"), Some("object")), "the object side of Ceph");
+    // only the class's family: its default subclass, else unspecified
+    assert_eq!(place("virt-xen"), (Some("virtualization"), Some("hypervisors")));
+    assert_eq!(place("stor#fas1"), (Some("storage"), None));
+    assert_eq!(place("db"), (Some("database"), None));
+    assert_eq!(place("nope-x"), (None, None));
+    // in a list of one's own: a longer entry wins whichever comes first
+    let list = parse_classes(
+        "classes:\n  - {key: a, title: A, icon: x, fabrics: [st], what: w, default_subclass: p, subclasses: [{key: p, title: P, what: w}, {key: q, title: Q, fabrics: [st-q], what: w}]}\n  - {key: b, title: B, icon: y, fabrics: [], what: w, subclasses: [{key: r, title: R, fabrics: [st-q-r], what: w}]}\n",
+    )
+    .unwrap();
+    let at = |f: &str| place_of_fabric_in(&list, f).map(|(c, s)| (c.key.clone(), s.map(|s| s.key.clone())));
+    assert_eq!(at("st-x"), Some(("a".into(), Some("p".into()))), "the default subclass");
+    assert_eq!(at("st-q-1"), Some(("a".into(), Some("q".into()))));
+    assert_eq!(at("st-q-r-1"), Some(("b".into(), Some("r".into()))));
+    assert_eq!(at("stq"), None, "a prefix that does not end at a - is no match");
+}
+
+#[test]
+fn a_subclass_list_is_refused_when_malformed() {
+    let one = |subs: &str, extra: &str| parse_classes(&format!("classes:\n  - {{key: a, title: A, icon: x, fabrics: [st], what: w{extra}, subclasses: [{subs}]}}\n"));
+    assert!(one("{key: p, title: P, what: w}, {key: p, title: P, what: w}", "").unwrap_err().contains("subclass `p` is listed twice"));
+    assert!(one("{key: P_q, title: P, what: w}", "").unwrap_err().contains("not a lowercase kebab id"));
+    assert!(one("{key: p, title: '', what: w}", "").unwrap_err().contains("needs a title and a what"));
+    assert!(one("{key: p, title: P, fabrics: [st], what: w}", "").unwrap_err().contains("fabric `st` is in two places, `a` and `a › p`"));
+    assert!(one("{key: p, title: P, what: w}", ", default_subclass: z").unwrap_err().contains("default_subclass `z` is not one of its subclasses"));
+    assert!(parse_classes("classes:\n  - {key: a, title: A, icon: x, what: w, default_subclass: p}\n").unwrap_err().contains("has no subclasses"));
+    // the shipped file: every class with subclasses names them once; a class of 4 or fewer products has none
+    for c in classes() {
+        for s in &c.subclasses {
+            assert!(c.subclass(&s.key).is_some());
+        }
+    }
+    assert!(class("container").is_some_and(|c| c.subclasses.is_empty()));
+}
+
+#[test]
+fn a_part_names_a_known_subclass_of_its_class() {
+    let db = SAP.replace("class: erp", "class: database");
+    // missing on a class with subclasses
+    let (_, f) = Part::load(&db, "sap.yaml", None);
+    assert!(errors(&f).iter().any(|m| m.contains("`subclass` is required — class `database` has subclasses: relational")), "{f:?}");
+    // unknown
+    let (_, f) = Part::load(&db.replace("class: database", "class: database\nsubclass: object"), "sap.yaml", None);
+    assert!(errors(&f).iter().any(|m| m.contains("subclass `object` is not a subclass of `database`")), "{f:?}");
+    // on a class without subclasses
+    let (_, f) = Part::load(&SAP.replace("class: erp", "class: erp\nsubclass: relational"), "sap.yaml", None);
+    assert!(errors(&f).iter().any(|m| m.contains("subclass `relational`: class `erp` has no subclasses")), "{f:?}");
+    // known
+    let (p, f) = Part::load(&db.replace("class: database", "class: database\nsubclass: relational"), "sap.yaml", None);
+    assert!(errors(&f).is_empty(), "{f:?}");
+    assert_eq!(p.unwrap().subclass.as_deref(), Some("relational"));
 }
 
 #[test]
@@ -276,7 +352,7 @@ fn the_catalogue_carries_the_class() {
     write(&r.join("wfen/specs/extension-points.yaml"), WFEN_POINTS);
     write(
         &r.join("wfen/specs/providers/kubernetes.yaml"),
-        "provider: kubernetes\ntitle: Kubernetes\nvendor: CNCF\nwhat: jobs\nclass: workload\nalso: [container]\nversion: 1.0.0\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: kubernetes, load: builtin, crate: c}\n",
+        "provider: kubernetes\ntitle: Kubernetes\nvendor: CNCF\nwhat: jobs\nclass: workload\nsubclass: clusters\nalso: [container]\nversion: 1.0.0\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: kubernetes, load: builtin, crate: c}\n",
     );
     let cat = fleet(r);
     let provs = cat.providers();
@@ -294,6 +370,13 @@ fn the_catalogue_carries_the_class() {
     let ct = cls.iter().find(|c| c["key"] == "container").unwrap();
     assert_eq!((ct["providers"].as_array().unwrap().len(), ct["also"][0].as_str()), (0, Some("kubernetes")));
     assert_eq!(ct["fabrics"], serde_json::json!(["ctr", "orc"]), "the class carries its fabric families");
+    // class › subclass › product
+    assert_eq!(v["providers"]["kubernetes"]["subclass"], "clusters");
+    assert!(v["providers"]["kubernetes"]["parts"][0]["part"].get("subclass").is_none(), "said once, on the provider");
+    let subs = wl["subclasses"].as_array().unwrap();
+    let cl = subs.iter().find(|s| s["key"] == "clusters").unwrap();
+    assert_eq!(cl["providers"][0], "kubernetes");
+    assert!(ct.get("subclasses").is_none(), "a class without subclasses carries none");
 }
 
 #[test]
@@ -339,11 +422,11 @@ fn the_provider_joins_the_supports_of_its_parts() {
     write(&r.join("wfen/specs/extension-points.yaml"), WFEN_POINTS);
     write(
         &r.join("wfen/specs/providers/kubernetes.yaml"),
-        "provider: kubernetes\ntitle: Kubernetes\nvendor: CNCF\nwhat: jobs\nclass: workload\nversion: 0.1.0\nsupports: [\"Kubernetes 1.30\", \"Kubernetes 1.34\"]\nstate: partial\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: kubernetes, load: builtin, crate: c}\n",
+        "provider: kubernetes\ntitle: Kubernetes\nvendor: CNCF\nwhat: jobs\nclass: workload\nsubclass: clusters\nversion: 0.1.0\nsupports: [\"Kubernetes 1.30\", \"Kubernetes 1.34\"]\nstate: partial\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: kubernetes, load: builtin, crate: c}\n",
     );
     write(
         &r.join("wfyy/specs/providers/kubernetes.yaml"),
-        "provider: kubernetes\nclass: workload\nversion: 1.0.0\nsupports: [\"Kubernetes 1.34 (tested)\", \"OpenShift 4.16\"]\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: kubernetes-two, load: builtin, crate: c}\n",
+        "provider: kubernetes\nclass: workload\nsubclass: clusters\nversion: 1.0.0\nsupports: [\"Kubernetes 1.34 (tested)\", \"OpenShift 4.16\"]\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: kubernetes-two, load: builtin, crate: c}\n",
     );
     let cat = fleet(r);
     let provs = cat.providers();

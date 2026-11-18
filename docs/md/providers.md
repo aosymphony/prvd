@@ -32,34 +32,36 @@ The families that hold parts in the checkout:
 
 ## The provider classes
 
-- Every part says `class:` (and may add `also:`); the 21 classes are written by hand in `specs/catalogs/provider-classes.yaml`.
-- A part whose class is missing or not in the list is refused.
-- The GUI's Providers windows group by class in this order; `aoex prvd list --class <key>` filters by it.
-- Each class lists its `fabrics`: the disc fabric families whose discovered assets are of it (`db-pg` → `db` → database). A family is in one class only; the migr and obsv dashboards show one sub-window per class by it.
+- The hierarchy is class › subclass › product. Every part says `class:` (and may add `also:`); the 21 classes and their subclasses are written by hand in `specs/catalogs/provider-classes.yaml`.
+- A class with more than 4 products has subclasses; its every part says `subclass:` too.
+- A part whose class or subclass is missing or not in the list is refused.
+- The GUI's Providers windows group by class › subclass in this order; `aoex prvd list --class <key> [--subclass <key>]` filters by it.
+- Each class lists its `fabrics`, each subclass its more specific ones: disc's fabric ids or families (`db-pg` → database › relational, `objstor` → storage › object). The longest match decides; an entry is in one place only. The migr and obsv dashboards show one sub-window per class by it, grouped by subclass.
+- `aoex prvd help classes` lists the subclasses with their fabrics; `docs/md/prvd.md` §2 has the full table.
 
-| Key | Title | Fabrics |
-|---|---|---|
-| workflow | Workflow automation | wf, bpms, rpa |
-| workload | Workload execution | wl, host, inventory, connections |
-| container | Container platforms | ctr, orc |
-| cloud | Cloud and serverless | cloud |
-| database | Databases | db, cache |
-| data-integration | Data integration | ipaas |
-| storage | Storage | stor, blk |
-| filesystem | Filesystems | fs, filesystem |
-| object-storage | Object storage | objstor |
-| backup | Backup and protection | prot |
-| virtualization | Virtualization | virt |
-| network | Network | net, fabric |
-| erp | ERP | — |
-| itsm | ITSM and CMDB | — |
-| identity | Identity and login | idp |
-| secrets | Secrets and certificates | — |
-| ai | AI and agents | — |
-| messaging | Messaging and notification | msg |
-| monitoring | Monitoring and observability | obsv |
-| file-transfer | File transfer | mftr |
-| other | Other | saas, cm, iac, ao |
+| Key | Title | Fabrics | Subclasses |
+|---|---|---|---|
+| workflow | Workflow automation | wf, bpms, rpa | — |
+| workload | Workload execution | — | hpc-batch, hosts, clusters |
+| container | Container platforms | ctr, orc | — |
+| cloud | Cloud and serverless | cloud | compute, functions |
+| database | Databases | db | relational, document, key-value, search, analytics, graph |
+| data-integration | Data integration | ipaas | — |
+| storage | Storage | stor | block, nas, object, tape, volume-manager |
+| filesystem | Filesystems | fs, filesystem | local, network, distributed |
+| backup | Backup and protection | prot | software, kubernetes |
+| virtualization | Virtualization | virt | hypervisors, managers, kubernetes-based |
+| network | Network | net | switching, firewalls, load-balancers |
+| erp | ERP | — | — |
+| itsm | ITSM and CMDB | — | — |
+| identity | Identity and login | idp | — |
+| secrets | Secrets and certificates | — | — |
+| ai | AI and agents | — | — |
+| messaging | Messaging and notification | msg | — |
+| monitoring | Monitoring and observability | obsv | — |
+| file-transfer | File transfer | mftr | — |
+| security | Security scanning | — | malware-scan |
+| other | Other | saas, cm, iac, ao | — |
 
 ## The connection types
 

@@ -87,7 +87,8 @@ enum Top {
     /// List the provider contributions to each extension point.
     ///
     /// The provider × extension-point matrix: one row per contribution —
-    /// provider, class, point, name, load, state, version, family, scope.
+    /// provider, class, subclass, point, name, load, state, version, family,
+    /// scope.
     List {
         /// Only this point (`wfen.runner`), or a family's points (`snap.*`).
         #[arg(long, value_name = "POINT")]
@@ -100,6 +101,11 @@ enum Top {
         /// help classes` lists them).
         #[arg(long, value_name = "CLASS")]
         class: Option<String>,
+        /// Only providers of this subclass of --class (its primary class):
+        /// storage › block | nas | object | tape … (`aoex prvd help
+        /// classes` lists them).
+        #[arg(long, value_name = "SUBCLASS", requires = "class")]
+        subclass: Option<String>,
     },
     /// Show one provider with its connections, contributions and certification.
     ///
@@ -113,7 +119,7 @@ enum Top {
     /// Check the provider parts and the rules that join them.
     ///
     /// Check the parts: the schema, each part's rules (a class from the
-    /// class list), the joined rules (one class per provider, one title, certified parts share one version, points that exist,
+    /// class list, a subclass of it when it has subclasses), the joined rules (one class and one subclass per provider, one title, certified parts share one version, points that exist,
     /// contracts that match, a selection key claimed once, connection
     /// types that exist, no family named like a prvd verb). Exit 1 on an
     /// error.
@@ -389,7 +395,9 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
             eprintln!("wrote {}", out.display());
             Ok(())
         }
-        Top::List { point, state, class } => list(cli, point.as_deref(), state.as_deref(), class.as_deref(), json),
+        Top::List { point, state, class, subclass } => {
+            list(cli, point.as_deref(), state.as_deref(), class.as_deref(), subclass.as_deref(), json)
+        }
         Top::Show { provider } => show(cli, provider, json),
         Top::Status { provider } => life::status(cli, provider.as_deref(), json),
         Top::Activate { provider } => life::change(cli, prvd_lifecycle::Verb::Activate, provider, None, None, json),
@@ -501,10 +509,18 @@ fn point_matches(filter: Option<&str>, point: &str) -> bool {
     }
 }
 
-fn list(cli: &Cli, point: Option<&str>, state: Option<&str>, class: Option<&str>, json: bool) -> Result<(), Fail> {
+fn list(cli: &Cli, point: Option<&str>, state: Option<&str>, class: Option<&str>, subclass: Option<&str>, json: bool) -> Result<(), Fail> {
     if let Some(c) = class {
-        if prvd_manifest::class(c).is_none() {
+        let Some(cls) = prvd_manifest::class(c) else {
             return Err(usage(format!("--class {c}: not a provider class — one of {}", prvd_manifest::class_keys())));
+        };
+        if let Some(s) = subclass {
+            if cls.subclasses.is_empty() {
+                return Err(usage(format!("--subclass {s}: class `{c}` has no subclasses")));
+            }
+            if cls.subclass(s).is_none() {
+                return Err(usage(format!("--subclass {s}: not a subclass of `{c}` — one of {}", cls.subclass_keys())));
+            }
         }
     }
     let (cat, base) = load(cli)?;
@@ -517,8 +533,13 @@ fn list(cli: &Cli, point: Option<&str>, state: Option<&str>, class: Option<&str>
         if class.is_some_and(|c| !p.in_class(c)) {
             continue;
         }
+        // a subclass is of the primary class
+        if subclass.is_some_and(|s| p.class().as_deref() != class || !p.in_subclass(s)) {
+            continue;
+        }
         let scope = p.scope().as_str();
         let pclass = p.class().unwrap_or_default();
+        let psub = p.subclass().unwrap_or_default();
         let also: Vec<String> = p.also().into_iter().collect();
         for l in &p.parts {
             for c in &l.part.contributes {
@@ -527,7 +548,7 @@ fn list(cli: &Cli, point: Option<&str>, state: Option<&str>, class: Option<&str>
                     continue;
                 }
                 rows.push(json!({
-                    "provider": id, "class": pclass, "also": also, "point": c.point, "name": c.name, "load": c.load.as_str(), "state": st,
+                    "provider": id, "class": pclass, "subclass": psub, "also": also, "point": c.point, "name": c.name, "load": c.load.as_str(), "state": st,
                     "version": l.part.version, "supports": l.part.supports, "family": l.family, "scope": scope, "file": rel(&l.path, &base),
                 }));
             }
@@ -536,7 +557,7 @@ fn list(cli: &Cli, point: Option<&str>, state: Option<&str>, class: Option<&str>
     if json {
         return emit(&Value::Array(rows));
     }
-    let cols = ["provider", "class", "point", "name", "load", "state", "version", "family", "scope"];
+    let cols = ["provider", "class", "subclass", "point", "name", "load", "state", "version", "family", "scope"];
     print!("{}", table(&cols, &rows));
     println!("{} contribution(s)", rows.len());
     Ok(())
@@ -607,7 +628,10 @@ fn show(cli: &Cli, id: &str, json: bool) -> Result<(), Fail> {
     let licences: BTreeSet<&str> = p.parts.iter().map(|l| l.part.licence.as_str()).collect();
     let v = json!({
         "provider": id, "title": p.title(), "vendor": p.vendor(), "what": p.what(),
-        "class": p.class(), "class_title": p.class().and_then(|c| prvd_manifest::class(&c)).map(|c| c.title.clone()), "also": p.also(),
+        "class": p.class(), "class_title": p.class().and_then(|c| prvd_manifest::class(&c)).map(|c| c.title.clone()),
+        "subclass": p.subclass(),
+        "subclass_title": p.class().and_then(|c| prvd_manifest::class(&c)).zip(p.subclass()).and_then(|(c, s)| c.subclass(&s)).map(|s| s.title.clone()),
+        "also": p.also(),
         "scope": p.scope().as_str(), "shareable": p.shareable(), "families": p.families(), "hosts": p.hosts(),
         "licence": licences, "supports": p.supports(), "connection_types": p.connections(), "connections": conns,
         "contributions": contributions, "certification": certs,
@@ -627,7 +651,14 @@ fn show(cli: &Cli, id: &str, json: bool) -> Result<(), Fail> {
     match p.class() {
         Some(c) => {
             let also: Vec<String> = p.also().iter().map(|a| class_line(a)).collect();
-            println!("  class {}{}", class_line(&c), if also.is_empty() { String::new() } else { format!(" · also {}", also.join(", ")) });
+            let sub = p
+                .subclass()
+                .map(|s| match prvd_manifest::class(&c).and_then(|cl| cl.subclass(&s)) {
+                    Some(x) => format!(" › {s} ({})", x.title),
+                    None => format!(" › {s} (not a subclass of it)"),
+                })
+                .unwrap_or_default();
+            println!("  class {}{sub}{}", class_line(&c), if also.is_empty() { String::new() } else { format!(" · also {}", also.join(", ")) });
         }
         None => println!("  class — none named (`aoex prvd check` refuses it)"),
     }
@@ -1096,6 +1127,9 @@ THE MANIFEST PART — specs/providers/<provider>.yaml, in the family that holds 
   title vendor what   display; one part of a provider carries them
   class         REQUIRED: what kind of outside system — workflow · workload · database ·
                 identity · ai … (`aoex prvd help classes`); the parts of a provider agree
+  subclass      REQUIRED when the class has subclasses, refused when it has none: one of
+                the class's (storage › block · nas · object · tape · volume-manager);
+                the parts of a provider agree
   also          further classes it is of too (kubernetes: class workload, also [container])
   version       the provider's own semver for the part (never a crate version,
                 never the product's version — that is `supports`)
@@ -1204,7 +1238,7 @@ CONNECTION is a named instance of a connection type; its secrets are only
 referenced. An EXTERNAL contribution is a program speaking the provider
 protocol.
 
-  aoex prvd list [--point P] [--state S] [--class C]   the provider × point matrix
+  aoex prvd list [--point P] [--state S] [--class C [--subclass S]]   the provider × point matrix
   aoex prvd show <provider>                one provider, joined from its parts
   aoex prvd check [<provider>] [--strict]  the parts, each and joined
   aoex prvd connections [list|types|show|check]
@@ -1221,13 +1255,27 @@ Topics: aoex prvd help <topic>");
         }
         Some("classes") => {
             println!("THE PROVIDER CLASSES — what kind of outside system a provider is (ao-prvd specs/catalogs/provider-classes.yaml)");
-            println!("A part says `class: <key>` (required) and may add `also: [<key>, …]`; `aoex prvd list --class <key>` filters.");
-            println!("A discovered asset is of the class whose fabric families hold its fabric's (disc's `db-pg` → db → database).");
-            let w = prvd_manifest::classes().iter().map(|c| c.key.len()).max().unwrap_or(0);
+            println!("The hierarchy is class › subclass › product. A part says `class: <key>` (required), `subclass: <key>` when");
+            println!("its class has subclasses, and may add `also: [<key>, …]`; `aoex prvd list --class <key> [--subclass <key>]` filters.");
+            println!("A discovered asset is placed by its fabric (disc's discovery type `<family>-<method>`): the longest matching");
+            println!("entry decides (`db-pg` → database › relational, `objstor-ceph-rgw` → storage › object); a class's own entry");
+            println!("gives its default subclass, else unspecified. The product is the asset's own attribute, never the fabric.");
+            let w = prvd_manifest::classes()
+                .iter()
+                .flat_map(|c| std::iter::once(c.key.len()).chain(c.subclasses.iter().map(|s| s.key.len() + 2)))
+                .max()
+                .unwrap_or(0);
             for c in prvd_manifest::classes() {
                 println!("  {} {:<w$}  {} — {}", c.icon, c.key, c.title, c.what);
                 if !c.fabrics.is_empty() {
                     println!("    {:<w$}  discovered as: {}", "", c.fabrics.join(", "));
+                }
+                for s in &c.subclasses {
+                    let dflt = if c.default_subclass.as_deref() == Some(s.key.as_str()) { " (the default)" } else { "" };
+                    println!("    › {:<w2$}  {}{dflt} — {}", s.key, s.title, s.what, w2 = w.saturating_sub(2));
+                    if !s.fabrics.is_empty() {
+                        println!("    {:<w$}  discovered as: {}", "", s.fabrics.join(", "));
+                    }
                 }
             }
             Ok(())

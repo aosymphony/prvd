@@ -90,6 +90,15 @@ impl Provider<'_> {
     pub fn class(&self) -> Option<String> {
         self.first(|p| p.class.as_ref())
     }
+    /// THE SUBCLASS: the first part's that names one (the parts agree —
+    /// `Catalogue::check` refuses them when not).
+    pub fn subclass(&self) -> Option<String> {
+        self.first(|p| p.subclass.as_ref())
+    }
+    /// Is it of this subclass (of its primary class)?
+    pub fn in_subclass(&self, key: &str) -> bool {
+        self.subclass().as_deref() == Some(key)
+    }
     /// The further classes any part lists (never the primary one).
     pub fn also(&self) -> BTreeSet<String> {
         let primary = self.class();
@@ -354,6 +363,10 @@ impl Catalogue {
             if classes.len() > 1 {
                 f.push(Finding::error(&at, format!("its parts name different classes ({}) — one provider is of one primary class; a second nature goes in `also:`", classes.into_iter().collect::<Vec<_>>().join(", "))));
             }
+            let subclasses: BTreeSet<&str> = p.parts.iter().filter_map(|l| l.part.subclass.as_deref()).collect();
+            if subclasses.len() > 1 {
+                f.push(Finding::error(&at, format!("its parts name different subclasses ({}) — one provider is of one subclass", subclasses.into_iter().collect::<Vec<_>>().join(", "))));
+            }
             if p.certified() {
                 let versions: BTreeSet<&str> = p.parts.iter().map(|l| l.part.version.as_str()).collect();
                 if versions.len() > 1 {
@@ -429,7 +442,7 @@ impl Catalogue {
                 .map(|l| {
                     let mut v = serde_json::to_value(&l.part).unwrap_or(Value::Null);
                     if let Some(m) = v.as_object_mut() {
-                        for k in ["provider", "title", "vendor", "what", "class", "also"] {
+                        for k in ["provider", "title", "vendor", "what", "class", "subclass", "also"] {
                             m.remove(k);
                         }
                     }
@@ -440,7 +453,7 @@ impl Catalogue {
                 id.clone(),
                 json!({
                     "title": p.title(), "vendor": p.vendor(), "what": p.what(),
-                    "class": p.class(), "also": p.also(), "supports": p.supports(),
+                    "class": p.class(), "subclass": p.subclass(), "also": p.also(), "supports": p.supports(),
                     "scope": p.scope().as_str(), "shareable": p.shareable(),
                     "families": p.families(), "hosts": p.hosts(), "connections": p.connections(),
                     "parts": parts,
@@ -453,14 +466,32 @@ impl Catalogue {
         }
         // THE CLASSES, in their display order, each with its fabrics and its
         // providers (by primary class; `also` lists the others that are of
-        // it too)
+        // it too), and its subclasses with theirs (class › subclass ›
+        // product)
         let provs = self.providers();
         let classes: Vec<Value> = crate::classes()
             .iter()
             .map(|c| {
                 let primary: Vec<&str> = provs.values().filter(|p| p.class().as_deref() == Some(c.key.as_str())).map(|p| p.id.as_str()).collect();
                 let also: Vec<&str> = provs.values().filter(|p| p.also().contains(&c.key)).map(|p| p.id.as_str()).collect();
-                json!({ "key": c.key, "title": c.title, "icon": c.icon, "fabrics": c.fabrics, "what": c.what, "providers": primary, "also": also })
+                let subs: Vec<Value> = c
+                    .subclasses
+                    .iter()
+                    .map(|s| {
+                        let of: Vec<&str> = provs
+                            .values()
+                            .filter(|p| p.class().as_deref() == Some(c.key.as_str()) && p.in_subclass(&s.key))
+                            .map(|p| p.id.as_str())
+                            .collect();
+                        json!({ "key": s.key, "title": s.title, "fabrics": s.fabrics, "what": s.what, "providers": of })
+                    })
+                    .collect();
+                let mut v = json!({ "key": c.key, "title": c.title, "icon": c.icon, "fabrics": c.fabrics, "what": c.what, "providers": primary, "also": also });
+                if !subs.is_empty() {
+                    v["subclasses"] = Value::Array(subs);
+                    v["default_subclass"] = json!(c.default_subclass);
+                }
+                v
             })
             .collect();
         json!({ "classes": classes, "providers": providers, "points": points })

@@ -10,49 +10,147 @@
 # list --class <key>` filters by it.
 #
 # A record: key (lowercase kebab, what a part writes), title, icon (one
-# glyph, the group header's), fabrics, what (one line). A new class is
-# added here, with a reason; a class no provider has yet stays so a new one
-# has its place.
+# glyph, the group header's), fabrics, what (one line), and optionally
+# subclasses and default_subclass. A new class is added here, with a
+# reason; a class no provider has yet stays so a new one has its place.
 #
-# FABRICS — the mapping from discovered assets to classes (user 2026-11-18:
-# "every asset is discovered first; discovery is disc's job"; the migr and
-# obsv dashboards show one sub-window per class). An entry is a disc fabric
-# family: the part of disc's fabric id before the first `-` (`db-pg` → db,
-# `stor-ontap` → stor), the same word that prefixes an asset identity in
-# moni's watch (`stor#fas1`, `net#sw1`). An asset is of the class whose
-# fabrics hold its fabric's family. A family is in one class at most (the
-# crate refuses a second); one that fits no class is in other's, with the
-# reason beside it. `[]` = no disc fabric discovers this kind yet.
+# THE HIERARCHY IS CLASS › SUBCLASS › PRODUCT (user 2026-11-18). A class with
+# more than 4 products lists SUBCLASSES (key · title · what · fabrics); its
+# every part then says `subclass: <key>` too (the crate refuses a missing or
+# unknown one). A class with 4 or fewer products has none. DEFAULT_SUBCLASS
+# names the subclass of an asset whose discovery method gives none; a class
+# without one shows such an asset as unspecified.
+#
+# FABRICS — the mapping from discovered assets to classes and subclasses
+# (user 2026-11-18: "every asset is discovered first; discovery is disc's
+# job"; the migr and obsv dashboards show one sub-window per class). A
+# fabric is the DISCOVERY TYPE: disc's fabric id `<family>-<method>`
+# (`db-pg`, `objstor-ceph-rgw`, `net-f5-lb`), whose family is the same word
+# that prefixes an asset identity in moni's watch (`stor#fas1`, `net#sw1`).
+# It identifies the discovery METHOD, which several products may share (the
+# S3 API, NFS, SQL); the PRODUCT is an attribute of each discovered asset,
+# from its fingerprint (version banner, API answer), never the fabric. An
+# entry is a family (`db`) or a fabric id (`db-pg`, `stor-ontap`); it
+# matches the fabric itself and every id that continues it after a `-`. A
+# class's fabrics are families; a subclass's are more specific ids, or a
+# family the whole of which is that subclass (`objstor`). THE LONGEST MATCH
+# WINS: `objstor-ceph-rgw` → storage › object, `stor-sys-hpe-clusterstor` →
+# filesystem › distributed over storage's `stor`; a class's own fabrics are
+# the fallback (its default subclass, else unspecified). An entry is listed
+# once in the whole file (the crate refuses a second); a family that fits
+# no class is in other's, with the reason beside it. `[]` = no disc fabric
+# discovers this kind yet.
 classes:
   # wf: the workflow platforms; bpms (Camunda, Pega) and rpa (UiPath, Blue
   # Prism): processes and bots a step starts and follows
   - {key: workflow, title: Workflow automation, icon: "⟳", fabrics: [wf, bpms, rpa], what: "an outside workflow or job scheduler a step is handed to and followed in — Control-M, Automic, ANOW!, Stonebranch, Redwood, HCL Workload Automation, Airflow"}
   # wl: the batch schedulers; host: a machine (moni's `host#…`); inventory
   # and connections: disc's host collectors, whose assets are hosts
-  - {key: workload, title: Workload execution, icon: "▤", fabrics: [wl, host, inventory, connections], what: "where a task runs — a batch scheduler, an HPC or HTC pool, a cluster's jobs, a host reached by its shell or by ssh"}
+  - key: workload
+    title: Workload execution
+    icon: "▤"
+    fabrics: []
+    what: "where a task runs — a batch scheduler, an HPC or HTC pool, a cluster's jobs, a host reached by its shell or by ssh"
+    subclasses:
+      - {key: hpc-batch, title: HPC and batch schedulers, fabrics: [wl], what: "a batch or HPC/HTC workload manager whose queue a task is submitted to — Slurm, PBS, LSF, Grid Engine, HTCondor, Moab, AWS Batch"}
+      - {key: hosts, title: Hosts, fabrics: [host, inventory, connections], what: "a machine a task runs on, reached by its shell or by ssh — Linux, OpenSSH"}
+      - {key: clusters, title: Clusters, fabrics: [], what: "a cluster whose jobs and pods a task runs as — Kubernetes"}
   # orc: the orchestrators (Kubernetes, OpenShift, Nomad)
   - {key: container, title: Container platforms, icon: "⬡", fabrics: [ctr, orc], what: "a container runtime or orchestrator managed as a platform — Kubernetes, OpenShift, Podman, Docker"}
-  - {key: cloud, title: Cloud and serverless, icon: "☁", fabrics: [cloud], what: "a public cloud's compute services — functions and serverless containers invoked through the cloud's CLI or API"}
+  # no default subclass: a cloud account (`cloud-aws`) holds both kinds
+  - key: cloud
+    title: Cloud and serverless
+    icon: "☁"
+    fabrics: [cloud]
+    what: "a public cloud's compute services — virtual machines, functions and serverless containers invoked through the cloud's CLI or API; its object storage is storage › object"
+    subclasses:
+      - {key: compute, title: Cloud compute, fabrics: [], what: "a public cloud's virtual machines — EC2, Azure Virtual Machines, Compute Engine"}
+      - {key: functions, title: Functions and serverless, fabrics: [], what: "functions and serverless containers — Lambda, Azure Functions, Cloud Run, Code Engine"}
   # cache: the in-memory stores (Redis, Memcached, Hazelcast), databases here
-  # as Redis already is
-  - {key: database, title: Databases, icon: "⛁", fabrics: [db, cache], what: "a database a step runs SQL, a procedure or a command in — PostgreSQL, Oracle, Db2, MySQL, MongoDB"}
+  # as Redis already is — key-value. No default subclass: a bare `db#…`
+  # names no engine
+  - key: database
+    title: Databases
+    icon: "⛁"
+    fabrics: [db]
+    what: "a database a step runs SQL, a procedure or a command in — PostgreSQL, Oracle, Db2, MySQL, MongoDB"
+    subclasses:
+      - {key: relational, title: Relational, fabrics: [db-pg, db-edb, db-ora, db-db2, db-mysql, db-mariadb, db-mssql, db-informix, db-ase, db-sap-hana], what: "a SQL database — PostgreSQL, Oracle, Db2, MySQL, MariaDB, SQL Server, SAP HANA, CockroachDB"}
+      - {key: document, title: Document, fabrics: [db-mongodb], what: "a document database — MongoDB, Couchbase"}
+      - {key: key-value, title: Key-value and cache, fabrics: [cache, db-cassandra], what: "a key-value, in-memory or wide-column store — Redis, Valkey, Cassandra"}
+      - {key: search, title: Search, fabrics: [], what: "a search and analytics engine over documents — Elasticsearch, OpenSearch"}
+      - {key: analytics, title: Analytics, fabrics: [db-greenplum], what: "a columnar or massively parallel analytical database — ClickHouse, Greenplum"}
+      - {key: graph, title: Graph, fabrics: [], what: "a graph database — Neo4j"}
   # ipaas: the integration platforms (Logic Apps, n8n, Zapier, ServiceNow Flow)
   - {key: data-integration, title: Data integration, icon: "⇶", fabrics: [ipaas], what: "an ETL or data-integration platform whose tasks and workflows are started and followed — Informatica"}
-  # stor: the arrays (`aoex disc stor <vendor>`); blk: the block devices
-  - {key: storage, title: Storage, icon: "▥", fabrics: [stor, blk], what: "a storage system — an array, a NAS appliance, a distributed storage system (Ceph), an object store, a tape library; a filesystem is its own class (filesystem)"}
+  # stor: the arrays (`aoex disc stor <vendor>`, stor-sys-<vendor>-<product>);
+  # blk: the block devices; objstor: the object stores (OBJECT STORAGE IS A
+  # SUBCLASS OF STORAGE, user 2026-11-18 — no class of its own). Ceph is
+  # object: RADOS is an object store, RBD and RGW are built on it; its
+  # filesystem (CephFS) is filesystem › distributed. No default subclass: a
+  # bare `stor#…` names no kind of array
+  - key: storage
+    title: Storage
+    icon: "▥"
+    fabrics: [stor]
+    what: "a storage system — an array, a NAS appliance, a distributed storage system (Ceph), an object store, a tape library; a filesystem is its own class (filesystem)"
+    subclasses:
+      - {key: block, title: Block arrays, fabrics: [blk, stor-sys-pure-flasharray, stor-sys-huawei-oceanstor-dorado], what: "a SAN or all-flash array serving volumes and LUNs — PowerStore, Unity, Alletra, FlashSystem, FlashArray, OceanStor Dorado, ETERNUS"}
+      - {key: nas, title: NAS and scale-out file, fabrics: [stor-ontap, stor-sys-netapp-ontap, stor-sys-dell-powerscale, stor-sys-hitachi-hnas, stor-sys-pure-flashblade, stor-sys-huawei-oceanstor-pacific], what: "a NAS or scale-out file storage system — ONTAP, PowerScale, HNAS, FlashBlade, OceanStor Pacific, Nutanix Files, Qumulo, QNAP"}
+      - {key: object, title: Object storage, fabrics: [objstor, fs-lnx-clt-ceph-rados], what: "an object store, its S3 gateway and the S3 implementation behind it — one client, one profile per implementation: AWS S3 and Glacier, Azure Blob, GCS, Ceph (RGW), StorageGRID, ECS, AIStore"}
+      - {key: tape, title: Tape, fabrics: [], what: "a tape library or tape filesystem — TS4500, StorageTek, Scalar, Spectra Logic, LTFS"}
+      - {key: volume-manager, title: Volume managers, fabrics: [], what: "a host's logical volume manager — LVM"}
   # FILESYSTEM (user 2026-11-18): a filesystem is watched, protected and
   # migrated as a filesystem whatever storage holds it — its own sub-window.
   # fs: the ontology's filesystems (fs-lnx-ext4); filesystem: the name disc's
   # fs walk sights under (filesystem, filesystem-deep-scan)
-  - {key: filesystem, title: Filesystems, icon: "◰", fabrics: [fs, filesystem], what: "a filesystem, local or shared — NFS, SMB, CephFS, Lustre, GPFS / Spectrum Scale, ext4, xfs, btrfs, ZFS, and the products built on one (DDN EXAScaler, HPE ClusterStor)"}
-  - {key: object-storage, title: Object storage, icon: "◎", fabrics: [objstor], what: "an S3 gateway and the S3 implementation behind it — one client, one profile per implementation: Ceph RGW, MinIO, StorageGRID, FlashBlade, OceanStor Pacific, AWS S3, Wasabi, B2, GCS"}
-  - {key: backup, title: Backup and protection, icon: "⛨", fabrics: [prot], what: "a backup or data-protection product whose jobs, copies and restores are driven — Veeam, Commvault"}
-  - {key: virtualization, title: Virtualization, icon: "▣", fabrics: [virt], what: "a hypervisor or virtualization manager — VMware vSphere, Proxmox, KVM, Hyper-V"}
+  # No default subclass: a walk's `fs-…` sighting names no kind of
+  # filesystem
+  - key: filesystem
+    title: Filesystems
+    icon: "◰"
+    fabrics: [fs, filesystem]
+    what: "a filesystem, local or shared — NFS, SMB, CephFS, Lustre, GPFS / Spectrum Scale, ext4, xfs, btrfs, ZFS, and the products built on one (DDN EXAScaler, HPE ClusterStor)"
+    subclasses:
+      - {key: local, title: Local filesystems, fabrics: [], what: "a host's own filesystem and its tools — ext4, xfs, Btrfs, OpenZFS"}
+      - {key: network, title: Network filesystems, fabrics: [fs-nfs, fs-smb, fs-cifs, fs-lnx-clt-smb, fs-lnx-srv-smb], what: "a filesystem shared over the network and mounted by its clients — NFS, SMB / CIFS"}
+      - {key: distributed, title: Distributed filesystems, fabrics: [fs-cephfs, fs-lustre, fs-lnx-srv-ceph, stor-sys-hpe-clusterstor, stor-sys-ddn-lustre], what: "a parallel or distributed filesystem and the appliances built on one — CephFS, Lustre, DDN EXAScaler, HPE ClusterStor"}
+  # velero: Kubernetes backup (a cluster's resources and volumes)
+  - key: backup
+    title: Backup and protection
+    icon: "⛨"
+    fabrics: [prot]
+    default_subclass: software
+    what: "a backup or data-protection product whose jobs, copies and restores are driven — Veeam, Commvault"
+    subclasses:
+      - {key: software, title: Backup software, fabrics: [], what: "an enterprise backup product — Veeam, Commvault, NetBackup, Rubrik, Cohesity, Avamar, NetWorker, Storage Protect"}
+      - {key: kubernetes, title: Kubernetes backup, fabrics: [], what: "the backup of a Kubernetes cluster's resources and volumes — Velero"}
+  # a bare `virt-…` asset is a hypervisor (disc's system kind)
+  - key: virtualization
+    title: Virtualization
+    icon: "▣"
+    fabrics: [virt]
+    default_subclass: hypervisors
+    what: "a hypervisor or virtualization manager — VMware vSphere, Proxmox, KVM, Hyper-V"
+    subclasses:
+      - {key: hypervisors, title: Hypervisors, fabrics: [virt-vsphere, virt-hyperv, virt-nutanix, virt-proxmox, virt-libvirt], what: "a hypervisor platform and its own manager — vSphere, Hyper-V, Nutanix AHV, Proxmox VE, libvirt / KVM, XenServer, XCP-ng, FusionCompute"}
+      - {key: managers, title: Virtualization managers, fabrics: [virt-opennebula], what: "a manager over several hypervisors or a private cloud — oVirt, OpenStack, OpenNebula, Morpheus"}
+      - {key: kubernetes-based, title: Kubernetes-based, fabrics: [virt-kubevirt, virt-harvester, virt-openshift-virt, virt-ibm-ove], what: "virtual machines on Kubernetes — KubeVirt, OpenShift Virtualization, Harvester"}
   # NETWORK (user 2026-11-18): a switch, a router, a firewall, a load balancer
   # is watched as a network device — its own sub-window. net: the network
   # devices; fabric: the high-performance interconnects (InfiniBand, RoCE,
   # NVLink, Slingshot)
-  - {key: network, title: Network, icon: "⇄", fabrics: [net, fabric], what: "a network device — a switch, a router, a firewall, a load balancer — and the interconnect fabrics: Arista, Cisco, Juniper, Cumulus, F5, FortiGate, PAN-OS, InfiniBand"}
+  # No default subclass: a scan's `net-snmp` or `net-lldp` names no kind of
+  # device
+  - key: network
+    title: Network
+    icon: "⇄"
+    fabrics: [net]
+    what: "a network device — a switch, a router, a firewall, a load balancer — and the interconnect fabrics: Arista, Cisco, Juniper, Cumulus, F5, FortiGate, PAN-OS, InfiniBand"
+    subclasses:
+      - {key: switching, title: Switches and routers, fabrics: [fabric, net-arista, net-cisco, net-cumulus, net-huawei, net-juniper, net-sonic], what: "a switch or router and the interconnect fabrics — Arista, Cisco, Juniper, Cumulus, Huawei, Edgecore, InfiniBand"}
+      - {key: firewalls, title: Firewalls, fabrics: [net-fortinet, net-palo-alto, net-sonicwall], what: "a firewall — FortiGate, PAN-OS, SonicWall"}
+      - {key: load-balancers, title: Load balancers, fabrics: [net-f5], what: "a load balancer or application delivery controller — F5 BIG-IP"}
   - {key: erp, title: ERP, icon: "◫", fabrics: [], what: "an enterprise application system reached through its own interfaces — SAP S/4HANA, ECC, BW"}
   - {key: itsm, title: ITSM and CMDB, icon: "☰", fabrics: [], what: "an IT service management system — incidents, changes, requests, flows, the CMDB — ServiceNow"}
   - {key: identity, title: Identity and login, icon: "⚿", fabrics: [idp], what: "an identity provider an account logs in through, or a directory its users and groups are read from — Keycloak, Entra ID, Okta, LDAP"}
@@ -61,6 +159,16 @@ classes:
   - {key: messaging, title: Messaging and notification, icon: "✉", fabrics: [msg], what: "a message bus or a notification destination — Kafka, MQ, mail, chat"}
   - {key: monitoring, title: Monitoring and observability, icon: "◔", fabrics: [obsv], what: "a monitoring, metrics, logging or tracing system events and measurements are sent to or read from"}
   - {key: file-transfer, title: File transfer, icon: "⇅", fabrics: [mftr], what: "a managed file transfer system — SFTP servers, MFT products"}
+  # SECURITY (user 2026-11-18): the malware scanners a protection run hands
+  # a package to — a kind of their own, no longer under other
+  - key: security
+    title: Security scanning
+    icon: "☣"
+    fabrics: []
+    default_subclass: malware-scan
+    what: "a security scanner a package or a restore is checked by — ClamAV, Microsoft Defender, ESET, Sophos, Trellix, YARA"
+    subclasses:
+      - {key: malware-scan, title: Malware scanners, fabrics: [], what: "an antivirus or malware scanner, or a rule engine matching malware — ClamAV, Defender, ESET, Sophos, Trellix, YARA"}
   # saas: business applications (Jira, Confluence, M365, Salesforce, Slack), no
   # class of their own; cm and iac: configuration management and
   # infrastructure as code (Ansible, Puppet, Terraform), no class of their

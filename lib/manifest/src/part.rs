@@ -25,6 +25,12 @@ pub struct Part {
     /// required of every part, the parts of one provider agree on it
     #[serde(skip_serializing_if = "Option::is_none")]
     pub class: Option<String>,
+    /// THE SUBCLASS within the class (class › subclass › product, user
+    /// 2026-11-18: storage › object): one of the class's `subclasses` —
+    /// required when the class has subclasses, refused when it has none;
+    /// the parts of one provider agree on it
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub subclass: Option<String>,
     /// further classes a provider also belongs to (Kubernetes: workload,
     /// also container) — never the primary one, each once
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -281,7 +287,7 @@ impl Contribution {
 }
 
 const PART_KEYS: &[&str] = &[
-    "provider", "title", "vendor", "what", "class", "also", "version", "supports", "state", "licence", "systems", "aliases", "connections",
+    "provider", "title", "vendor", "what", "class", "subclass", "also", "version", "supports", "state", "licence", "systems", "aliases", "connections",
     "requires", "certification", "contributes", "docs", "gui", "install",
 ];
 const CONTRIBUTION_KEYS: &[&str] = &[
@@ -334,6 +340,20 @@ impl Part {
             None => err(format!("`class` is required — what kind of outside system the provider is, one of {} (ao-prvd specs/catalogs/provider-classes.yaml)", crate::class_keys())),
             Some(c) if crate::class(c).is_none() => err(format!("class `{c}` is not a provider class (one of {})", crate::class_keys())),
             Some(_) => {}
+        }
+        if let Some(cls) = self.class.as_deref().and_then(crate::class) {
+            match self.subclass.as_deref() {
+                None if !cls.subclasses.is_empty() => err(format!(
+                    "`subclass` is required — class `{}` has subclasses: {} (ao-prvd specs/catalogs/provider-classes.yaml)",
+                    cls.key,
+                    cls.subclass_keys()
+                )),
+                Some(s) if cls.subclasses.is_empty() => err(format!("subclass `{s}`: class `{}` has no subclasses", cls.key)),
+                Some(s) if cls.subclass(s).is_none() => {
+                    err(format!("subclass `{s}` is not a subclass of `{}` (one of {})", cls.key, cls.subclass_keys()))
+                }
+                _ => {}
+            }
         }
         let mut also_seen = std::collections::BTreeSet::new();
         for a in &self.also {

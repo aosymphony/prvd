@@ -10,7 +10,9 @@
 //! joins the parts of one provider id into the [`Catalogue`].
 //!
 //! Every part names its provider's CLASS ([`classes`]: workflow, workload,
-//! database, identity …), the one list in specs/catalogs/provider-classes.yaml.
+//! database, identity …), the one list in specs/catalogs/provider-classes.yaml,
+//! and its SUBCLASS when the class has subclasses (class › subclass ›
+//! product: storage › object › netapp-storagegrid).
 //!
 //! The EXIT POINTS of the families' activities (user-exits.md §4.1) are
 //! read and gathered by [`exits`] into the fleet's exits catalogue.
@@ -25,7 +27,10 @@ pub mod exits;
 mod part;
 mod points;
 
-pub use classes::{class, class_keys, class_of_fabric, classes, parse_classes, ProviderClass, CLASSES_YAML};
+pub use classes::{
+    class, class_keys, class_of_fabric, classes, parse_classes, place_of_fabric_in, subclass_of_fabric, ProviderClass,
+    ProviderSubclass, CLASSES_YAML,
+};
 pub use catalogue::{fleet, installed, Catalogue, Located, LocatedPoints, Provider, Source};
 pub use part::{
     supports_entry, Certification, Contribution, Edition, Exec, Install, Licence, Load, Part, Requires, Scope, State,
