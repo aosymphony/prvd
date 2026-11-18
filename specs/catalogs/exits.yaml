@@ -1402,22 +1402,30 @@ families:
       veto: false
   pkmg:
     activities:
-    - chain
-    - chain dir
-    - chain init
-    - chain store
-    - chain store add
-    - chain store list
-    - chain store remove
-    - chain verify
+    - add
+    - add chain-store
+    - check
+    - check chain
+    - delete
+    - delete chain
     - deliver
     - diff
     - endpoints
     - finalize
     - hold
+    - init
+    - init chain
+    - list
+    - list chain-stores
+    - locate
+    - locate chain
     - pack
     - plan
+    - remove
+    - remove chain-store
     - report
+    - restore
+    - restore chain
     - s3
     - s3 profiles
     - select
@@ -2071,14 +2079,18 @@ families:
     - credential test
     - daemons
     - decide
+    - delete
+    - delete history
+    - delete results
     - forecast
     - history
-    - history forget
     - history get
     - history list
     - history logs
     - history report
     - lineage
+    - list
+    - list recycle
     - message
     - message send
     - migrate
@@ -2095,6 +2107,8 @@ families:
     - project define
     - project list
     - project show
+    - purge
+    - purge recycle
     - queue
     - queue cancel
     - queue list
@@ -2109,6 +2123,8 @@ families:
     - resource define
     - resource hold
     - resource list
+    - restore
+    - restore recycle
     - resume
     - risk
     - risk confirm
@@ -2137,6 +2153,8 @@ families:
     - service-account drop
     - service-account list
     - service-account rotate
+    - show
+    - show recycle
     - sla
     - sla define
     - sla list
