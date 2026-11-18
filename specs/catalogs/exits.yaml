@@ -173,7 +173,7 @@ families:
       modes:
       - sync
       veto: false
-  csmg:
+  vcft:
     activities:
     - check
     - config
@@ -590,7 +590,7 @@ families:
       modes:
       - sync
       veto: true
-  iasf:
+  ifas:
     activities:
     - asset
     - asset add
@@ -600,22 +600,22 @@ families:
     - functions
     - lifecycle
     files:
-    - op/iasf/specs/exits/exits.yaml
+    - op/ifas/specs/exits/exits.yaml
     points:
     - context:
         name:
           help: the asset's display name, when given
       fires: before an asset is registered — an attached activity that exits non-zero blocks it
-      id: iasf.asset.add.before
+      id: ifas.asset.add.before
       modes:
       - sync
       veto: true
     - fires: before an asset moves to another lifecycle state (retired, disposed …; the id and the state are in AO_EXIT_COMMAND) — an attached activity that exits non-zero blocks it
-      id: iasf.asset.transition.before
+      id: ifas.asset.transition.before
       modes:
       - sync
       veto: true
-  iasm:
+  icas:
     activities:
     - dc
     - dc cable
@@ -687,7 +687,7 @@ families:
     - software products
     - store-stats
     files:
-    - cl/iasm/specs/exits/exits.yaml
+    - cl/icas/specs/exits/exits.yaml
     points:
     - context:
         file:
@@ -701,7 +701,7 @@ families:
         strict:
           help: 'true: a bad row refuses the whole import'
       fires: before a DCIM import writes sites, rooms, racks or devices into the store — an attached activity that exits non-zero blocks it
-      id: iasm.dc.import.before
+      id: icas.dc.import.before
       modes:
       - sync
       veto: true
@@ -713,7 +713,7 @@ families:
         store:
           help: the asset store written, when the call names one
       fires: when an ingest has ended, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed)
-      id: iasm.ingest.after
+      id: icas.ingest.after
       modes:
       - sync
       veto: false
@@ -721,11 +721,11 @@ families:
         store:
           help: the asset store written, when the call names one
       fires: before asset and relationship files are written into the store (one transaction; the files are in AO_EXIT_COMMAND) — an attached activity that exits non-zero blocks it
-      id: iasm.ingest.before
+      id: icas.ingest.before
       modes:
       - sync
       veto: true
-  ilcm:
+  iclc:
     activities:
     - access
     - access define
@@ -752,7 +752,7 @@ families:
     - patch plan
     files: []
     points: []
-  isvf:
+  ifsv:
     activities:
     - adoption
     - adoption act
@@ -925,7 +925,7 @@ families:
     - supplier show
     files: []
     points: []
-  isvm:
+  icsv:
     activities:
     - mapping
     - measures
@@ -1965,7 +1965,7 @@ families:
     - testdata steps
     files: []
     points: []
-  vmcs:
+  vift:
     activities:
     - capacity
     - check
@@ -1988,7 +1988,7 @@ families:
     - search
     files: []
     points: []
-  vmmg:
+  vvft:
     activities:
     - check
     - config
