@@ -1222,9 +1222,13 @@ Topics: aoex prvd help <topic>");
         Some("classes") => {
             println!("THE PROVIDER CLASSES — what kind of outside system a provider is (ao-prvd specs/catalogs/provider-classes.yaml)");
             println!("A part says `class: <key>` (required) and may add `also: [<key>, …]`; `aoex prvd list --class <key>` filters.");
+            println!("A discovered asset is of the class whose fabric families hold its fabric's (disc's `db-pg` → db → database).");
             let w = prvd_manifest::classes().iter().map(|c| c.key.len()).max().unwrap_or(0);
             for c in prvd_manifest::classes() {
                 println!("  {} {:<w$}  {} — {}", c.icon, c.key, c.title, c.what);
+                if !c.fabrics.is_empty() {
+                    println!("    {:<w$}  discovered as: {}", "", c.fabrics.join(", "));
+                }
             }
             Ok(())
         }

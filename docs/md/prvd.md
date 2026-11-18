@@ -72,32 +72,37 @@ The class says what kind of outside system a provider is (user 2026-10-31). The 
 
 - A part without a class, or with a key not in the list, is refused by `aoex prvd check`, by the fleet test and by `aoex prvd catalogue`.
 - Two parts of one provider naming different classes are refused too. A provider with a second nature lists it in `also:`.
-- The generated catalogue carries `class` and `also` on each provider. Its `classes:` list holds every class in display order with its providers.
+- The generated catalogue carries `class` and `also` on each provider. Its `classes:` list holds every class in display order with its fabrics and its providers.
 - The GUI's Providers windows group their rows by class, in the order below. `aoex prvd list --class <key>` filters by class (the primary class or one in `also`). `aoex prvd help classes` prints the list.
+- `fabrics` maps discovered assets to classes. It lists the disc fabric families whose assets are of the class: the part of a fabric id before its first `-` (`db-pg` → `db`), the word before `#` in a moni watch identity (`stor#fas1` → `stor`).
+- A family is in one class at most; the crate refuses one listed in two. A family no class fits is in `other`'s, with the reason in the file.
+- The migr and obsv dashboards show one sub-window per class and place each discovered asset by its fabric (`prvd_manifest::class_of_fabric`).
 
 One record per class, in display order. The providers column shows the fleet as the catalogue lists it.
 
-| key | icon | title | what it is | providers |
-|---|---|---|---|---|
-| `workflow` | ⟳ | Workflow automation | an outside workflow or job scheduler a step is handed to and followed in | anow, automic, hcl-workload-automation, redwood, stonebranch-uac |
-| `workload` | ▤ | Workload execution | where a task runs: a batch scheduler, an HPC or HTC pool, a cluster's jobs, a host by shell or ssh | htcondor, kubernetes, linux, openssh, slurm (ibm-code-engine, via also) |
-| `container` | ⬡ | Container platforms | a container runtime or orchestrator managed as a platform | (kubernetes, via also) |
-| `cloud` | ☁ | Cloud and serverless | a public cloud's compute services: functions, serverless containers | aws-lambda, azure-functions, gcp-cloud-run, ibm-code-engine |
-| `database` | ⛁ | Databases | a database a step runs SQL, a procedure or a command in | ibm-db2, mongodb, mysql, oracle-database, postgresql |
-| `data-integration` | ⇶ | Data integration | an ETL or data-integration platform | informatica |
-| `storage` | ▥ | Storage | an array, a NAS, an object store (S3, Ceph RGW), a distributed filesystem | — |
-| `object-storage` | ◎ | Object storage | an S3 gateway and the S3 implementation behind it: one client, one profile per implementation | s3-gateway |
-| `backup` | ⛨ | Backup and protection | a backup or data-protection product (Veeam, Commvault) | — |
-| `virtualization` | ▣ | Virtualization | a hypervisor or virtualization manager | — |
-| `erp` | ◫ | ERP | an enterprise application system reached through its own interfaces | sap |
-| `itsm` | ☰ | ITSM and CMDB | an IT service management system | servicenow |
-| `identity` | ⚿ | Identity and login | an identity provider or a directory of users and groups | auth0, authentik, entra, gitlab, google, keycloak, okta, zitadel |
-| `secrets` | ⚷ | Secrets and certificates | a secrets store or certificate authority | vault-pki (also identity) |
-| `ai` | ✦ | AI and agents | a language-model API or an agent framework | anthropic, crewai, langgraph, openai |
-| `messaging` | ✉ | Messaging and notification | a message bus or a notification destination | — |
-| `monitoring` | ◔ | Monitoring and observability | a monitoring, metrics, logging or tracing system | — |
-| `file-transfer` | ⇅ | File transfer | a managed file transfer system | — |
-| `other` | • | Other | none of the above (the part's `what` says why) | — |
+| key | icon | title | what it is | fabrics | providers |
+|---|---|---|---|---|---|
+| `workflow` | ⟳ | Workflow automation | an outside workflow or job scheduler a step is handed to and followed in | `wf`, `bpms`, `rpa` | anow, automic, hcl-workload-automation, redwood, stonebranch-uac |
+| `workload` | ▤ | Workload execution | where a task runs: a batch scheduler, an HPC or HTC pool, a cluster's jobs, a host by shell or ssh | `wl`, `host`, `inventory`, `connections` | altair-grid-engine, aws-batch, htcondor, kubernetes, linux, lsf, moab, openpbs, openssh, pbs-pro, slurm (also: ibm-code-engine, rancher-rke2, red-hat-openshift) |
+| `container` | ⬡ | Container platforms | a container runtime or orchestrator managed as a platform | `ctr`, `orc` | docker, podman, rancher-rke2, red-hat-openshift (also: kubernetes, kubevirt, openshift-virtualization, velero) |
+| `cloud` | ☁ | Cloud and serverless | a public cloud's compute services: functions, serverless containers | `cloud` | aws-ec2, aws-lambda, aws-s3-glacier, azure-functions, azure-virtual-machines, gcp-cloud-run, google-compute-engine, ibm-code-engine (also: azure-blob-storage, google-cloud-storage, morpheus, openstack, s3) |
+| `database` | ⛁ | Databases | a database a step runs SQL, a procedure or a command in | `db`, `cache` | apache-cassandra, clickhouse, cockroachdb, couchbase, edb-postgres-advanced-server, elasticsearch, greenplum, ibm-db2, ibm-informix, mariadb, microsoft-sql-server, mongodb, mysql, neo4j, opensearch, oracle-database, postgresql, redis, sap-ase, sap-hana, valkey |
+| `data-integration` | ⇶ | Data integration | an ETL or data-integration platform | `ipaas` | informatica |
+| `storage` | ▥ | Storage | an array, a NAS appliance, a distributed storage system, an object store, a tape library; a filesystem is its own class | `stor`, `blk` | azure-blob-storage, ceph, dell-powerscale, dell-powerstore, dell-unity, fujitsu-eternus, google-cloud-storage, hitachi-hnas, hpe-alletra, huawei-oceanstor-dorado, huawei-oceanstor-pacific, ibm-flashsystem, ibm-tape-library, linux-lvm, ltfs, netapp-ontap, nutanix-files, oracle-storagetek, pure-flasharray, pure-flashblade, qnap, quantum-scalar, qumulo, s3, spectra-logic (also: aws-s3-glacier, dell-ecs, netapp-storagegrid) |
+| `filesystem` | ◰ | Filesystems | a filesystem, local or shared: NFS, SMB, CephFS, Lustre, GPFS, ext4, xfs, btrfs, ZFS | `fs`, `filesystem` | btrfs, cephfs, ddn-lustre, ext4, fs-utilities, hpe-clusterstor, lustre, nfs, openzfs, smb, xfs, zfs |
+| `object-storage` | ◎ | Object storage | an S3 gateway and the S3 implementation behind it: one client, one profile per implementation | `objstor` | dell-ecs, netapp-storagegrid, nvidia-aistore, s3-gateway |
+| `backup` | ⛨ | Backup and protection | a backup or data-protection product (Veeam, Commvault) | `prot` | cohesity, commvault, dell-avamar, dell-networker, ibm-storage-protect, rubrik, veeam, velero, veritas-netbackup |
+| `virtualization` | ▣ | Virtualization | a hypervisor or virtualization manager | `virt` | citrix-xenserver, harvester, huawei-fusioncompute, kubevirt, libvirt, microsoft-hyper-v, morpheus, nutanix-ahv, opennebula, openshift-virt, openshift-virtualization, openstack, ovirt, proxmox-ve, vmware-vsphere, vmware-workstation, xcp-ng |
+| `network` | ⇄ | Network | a switch, a router, a firewall, a load balancer, an interconnect fabric | `net`, `fabric` | arista, cisco, cumulus, edge-core, f5, fortinet, huawei-network, juniper, palo-alto, sonicwall |
+| `erp` | ◫ | ERP | an enterprise application system reached through its own interfaces | — | sap |
+| `itsm` | ☰ | ITSM and CMDB | an IT service management system | — | servicenow |
+| `identity` | ⚿ | Identity and login | an identity provider or a directory of users and groups | `idp` | auth0, authentik, entra, gitlab, google, keycloak, okta, zitadel (also: vault-pki) |
+| `secrets` | ⚷ | Secrets and certificates | a secrets store or certificate authority | — | vault-pki |
+| `ai` | ✦ | AI and agents | a language-model API or an agent framework | — | anthropic, crewai, langgraph, openai |
+| `messaging` | ✉ | Messaging and notification | a message bus or a notification destination | `msg` | — |
+| `monitoring` | ◔ | Monitoring and observability | a monitoring, metrics, logging or tracing system | `obsv` | — |
+| `file-transfer` | ⇅ | File transfer | a managed file transfer system | `mftr` | — |
+| `other` | • | Other | none of the above (the part's `what` says why) | `saas`, `cm`, `iac`, `ao` | clamav, eset-endpoint-linux, microsoft-defender-endpoint, sophos-protection-linux, trellix-endpoint-linux, yara |
 
 A class with no provider yet stays in the list, so the next provider has its place. A new class is added to the file, with a reason.
 

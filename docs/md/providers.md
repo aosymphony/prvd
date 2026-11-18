@@ -32,31 +32,34 @@ The families that hold parts in the checkout:
 
 ## The provider classes
 
-- Every part says `class:` (and may add `also:`); the 18 classes are written by hand in `specs/catalogs/provider-classes.yaml`.
+- Every part says `class:` (and may add `also:`); the 21 classes are written by hand in `specs/catalogs/provider-classes.yaml`.
 - A part whose class is missing or not in the list is refused.
 - The GUI's Providers windows group by class in this order; `aoex prvd list --class <key>` filters by it.
+- Each class lists its `fabrics`: the disc fabric families whose discovered assets are of it (`db-pg` → `db` → database). A family is in one class only; the migr and obsv dashboards show one sub-window per class by it.
 
-| Key | Title |
-|---|---|
-| workflow | Workflow automation |
-| workload | Workload execution |
-| container | Container platforms |
-| cloud | Cloud and serverless |
-| database | Databases |
-| data-integration | Data integration |
-| storage | Storage |
-| object-storage | Object storage |
-| backup | Backup and protection |
-| virtualization | Virtualization |
-| erp | ERP |
-| itsm | ITSM and CMDB |
-| identity | Identity and login |
-| secrets | Secrets and certificates |
-| ai | AI and agents |
-| messaging | Messaging and notification |
-| monitoring | Monitoring and observability |
-| file-transfer | File transfer |
-| other | Other |
+| Key | Title | Fabrics |
+|---|---|---|
+| workflow | Workflow automation | wf, bpms, rpa |
+| workload | Workload execution | wl, host, inventory, connections |
+| container | Container platforms | ctr, orc |
+| cloud | Cloud and serverless | cloud |
+| database | Databases | db, cache |
+| data-integration | Data integration | ipaas |
+| storage | Storage | stor, blk |
+| filesystem | Filesystems | fs, filesystem |
+| object-storage | Object storage | objstor |
+| backup | Backup and protection | prot |
+| virtualization | Virtualization | virt |
+| network | Network | net, fabric |
+| erp | ERP | — |
+| itsm | ITSM and CMDB | — |
+| identity | Identity and login | idp |
+| secrets | Secrets and certificates | — |
+| ai | AI and agents | — |
+| messaging | Messaging and notification | msg |
+| monitoring | Monitoring and observability | obsv |
+| file-transfer | File transfer | mftr |
+| other | Other | saas, cm, iac, ao |
 
 ## The connection types
 

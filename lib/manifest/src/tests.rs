@@ -231,6 +231,29 @@ fn the_class_list_is_the_shipped_file() {
 }
 
 #[test]
+fn a_fabric_family_maps_to_one_class() {
+    // the shipped mapping: a fabric id, a family, a moni watch identity
+    for (fabric, want) in [
+        ("db-pg", "database"), ("fs-lnx-ext4", "filesystem"), ("filesystem-deep-scan", "filesystem"),
+        ("net-arista", "network"), ("stor#fas1", "storage"), ("net#sw1", "network"), ("virt-vsphere", "virtualization"),
+        ("ctr-podman", "container"), ("objstor-minio", "object-storage"), ("host", "workload"), ("saas-jira", "other"),
+    ] {
+        assert_eq!(class_of_fabric(fabric).map(|c| c.key.as_str()), Some(want), "{fabric}");
+    }
+    assert!(class_of_fabric("nope-x").is_none());
+    for k in ["filesystem", "network"] {
+        assert!(class(k).is_some_and(|c| !c.fabrics.is_empty()), "{k}");
+    }
+    // a family in two classes, twice in one, or not a family: refused
+    let two = "classes:\n  - {key: a, title: A, icon: x, fabrics: [db], what: w}\n  - {key: b, title: B, icon: y, fabrics: [fs, db], what: w}\n";
+    assert!(parse_classes(two).unwrap_err().contains("fabric `db` is in two classes, `a` and `b`"));
+    assert!(parse_classes("classes:\n  - {key: a, title: A, icon: x, fabrics: [db, db], what: w}\n").unwrap_err().contains("listed twice"));
+    assert!(parse_classes("classes:\n  - {key: a, title: A, icon: x, fabrics: [db-pg], what: w}\n").unwrap_err().contains("not a fabric family"));
+    // no fabrics: none (a class no disc fabric discovers)
+    assert!(parse_classes("classes:\n  - {key: a, title: A, icon: x, what: w}\n").unwrap()[0].fabrics.is_empty());
+}
+
+#[test]
 fn a_part_names_a_known_class_and_its_others_once() {
     let (_, f) = Part::load(&SAP.replace("class: erp\n", ""), "sap.yaml", None);
     assert!(errors(&f).iter().any(|m| m.contains("`class` is required")), "{f:?}");
@@ -270,6 +293,7 @@ fn the_catalogue_carries_the_class() {
     assert_eq!(wl["providers"][0], "kubernetes");
     let ct = cls.iter().find(|c| c["key"] == "container").unwrap();
     assert_eq!((ct["providers"].as_array().unwrap().len(), ct["also"][0].as_str()), (0, Some("kubernetes")));
+    assert_eq!(ct["fabrics"], serde_json::json!(["ctr", "orc"]), "the class carries its fabric families");
 }
 
 #[test]

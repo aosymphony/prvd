@@ -451,15 +451,16 @@ impl Catalogue {
         for h in &self.hosts {
             points.insert(h.family.clone(), json!({ "file": rel(&h.path), "points": h.host.points }));
         }
-        // THE CLASSES, in their display order, each with its providers (by
-        // primary class; `also` lists the others that are of it too)
+        // THE CLASSES, in their display order, each with its fabrics and its
+        // providers (by primary class; `also` lists the others that are of
+        // it too)
         let provs = self.providers();
         let classes: Vec<Value> = crate::classes()
             .iter()
             .map(|c| {
                 let primary: Vec<&str> = provs.values().filter(|p| p.class().as_deref() == Some(c.key.as_str())).map(|p| p.id.as_str()).collect();
                 let also: Vec<&str> = provs.values().filter(|p| p.also().contains(&c.key)).map(|p| p.id.as_str()).collect();
-                json!({ "key": c.key, "title": c.title, "icon": c.icon, "what": c.what, "providers": primary, "also": also })
+                json!({ "key": c.key, "title": c.title, "icon": c.icon, "fabrics": c.fabrics, "what": c.what, "providers": primary, "also": also })
             })
             .collect();
         json!({ "classes": classes, "providers": providers, "points": points })

@@ -10,26 +10,59 @@
 # list --class <key>` filters by it.
 #
 # A record: key (lowercase kebab, what a part writes), title, icon (one
-# glyph, the group header's), what (one line). A new class is added here,
-# with a reason; a class no provider has yet stays so a new one has its
-# place.
+# glyph, the group header's), fabrics, what (one line). A new class is
+# added here, with a reason; a class no provider has yet stays so a new one
+# has its place.
+#
+# FABRICS — the mapping from discovered assets to classes (user 2026-11-18:
+# "every asset is discovered first; discovery is disc's job"; the migr and
+# obsv dashboards show one sub-window per class). An entry is a disc fabric
+# family: the part of disc's fabric id before the first `-` (`db-pg` → db,
+# `stor-ontap` → stor), the same word that prefixes an asset identity in
+# moni's watch (`stor#fas1`, `net#sw1`). An asset is of the class whose
+# fabrics hold its fabric's family. A family is in one class at most (the
+# crate refuses a second); one that fits no class is in other's, with the
+# reason beside it. `[]` = no disc fabric discovers this kind yet.
 classes:
-  - {key: workflow, title: Workflow automation, icon: "⟳", what: "an outside workflow or job scheduler a step is handed to and followed in — Control-M, Automic, ANOW!, Stonebranch, Redwood, HCL Workload Automation, Airflow"}
-  - {key: workload, title: Workload execution, icon: "▤", what: "where a task runs — a batch scheduler, an HPC or HTC pool, a cluster's jobs, a host reached by its shell or by ssh"}
-  - {key: container, title: Container platforms, icon: "⬡", what: "a container runtime or orchestrator managed as a platform — Kubernetes, OpenShift, Podman, Docker"}
-  - {key: cloud, title: Cloud and serverless, icon: "☁", what: "a public cloud's compute services — functions and serverless containers invoked through the cloud's CLI or API"}
-  - {key: database, title: Databases, icon: "⛁", what: "a database a step runs SQL, a procedure or a command in — PostgreSQL, Oracle, Db2, MySQL, MongoDB"}
-  - {key: data-integration, title: Data integration, icon: "⇶", what: "an ETL or data-integration platform whose tasks and workflows are started and followed — Informatica"}
-  - {key: storage, title: Storage, icon: "▥", what: "a storage system — an array, a NAS, an object store (S3, Ceph RGW), a distributed filesystem"}
-  - {key: object-storage, title: Object storage, icon: "◎", what: "an S3 gateway and the S3 implementation behind it — one client, one profile per implementation: Ceph RGW, MinIO, StorageGRID, FlashBlade, OceanStor Pacific, AWS S3, Wasabi, B2, GCS"}
-  - {key: backup, title: Backup and protection, icon: "⛨", what: "a backup or data-protection product whose jobs, copies and restores are driven — Veeam, Commvault"}
-  - {key: virtualization, title: Virtualization, icon: "▣", what: "a hypervisor or virtualization manager — VMware vSphere, Proxmox, KVM, Hyper-V"}
-  - {key: erp, title: ERP, icon: "◫", what: "an enterprise application system reached through its own interfaces — SAP S/4HANA, ECC, BW"}
-  - {key: itsm, title: ITSM and CMDB, icon: "☰", what: "an IT service management system — incidents, changes, requests, flows, the CMDB — ServiceNow"}
-  - {key: identity, title: Identity and login, icon: "⚿", what: "an identity provider an account logs in through, or a directory its users and groups are read from — Keycloak, Entra ID, Okta, LDAP"}
-  - {key: secrets, title: Secrets and certificates, icon: "⚷", what: "a secrets store or certificate authority — Vault KV, Vault PKI, a key manager"}
-  - {key: ai, title: AI and agents, icon: "✦", what: "a language-model API or an agent framework a step calls — Anthropic, OpenAI, LangGraph, CrewAI"}
-  - {key: messaging, title: Messaging and notification, icon: "✉", what: "a message bus or a notification destination — Kafka, MQ, mail, chat"}
-  - {key: monitoring, title: Monitoring and observability, icon: "◔", what: "a monitoring, metrics, logging or tracing system events and measurements are sent to or read from"}
-  - {key: file-transfer, title: File transfer, icon: "⇅", what: "a managed file transfer system — SFTP servers, MFT products"}
-  - {key: other, title: Other, icon: "•", what: "an outside system none of the classes above describes — say why in the part's what"}
+  # wf: the workflow platforms; bpms (Camunda, Pega) and rpa (UiPath, Blue
+  # Prism): processes and bots a step starts and follows
+  - {key: workflow, title: Workflow automation, icon: "⟳", fabrics: [wf, bpms, rpa], what: "an outside workflow or job scheduler a step is handed to and followed in — Control-M, Automic, ANOW!, Stonebranch, Redwood, HCL Workload Automation, Airflow"}
+  # wl: the batch schedulers; host: a machine (moni's `host#…`); inventory
+  # and connections: disc's host collectors, whose assets are hosts
+  - {key: workload, title: Workload execution, icon: "▤", fabrics: [wl, host, inventory, connections], what: "where a task runs — a batch scheduler, an HPC or HTC pool, a cluster's jobs, a host reached by its shell or by ssh"}
+  # orc: the orchestrators (Kubernetes, OpenShift, Nomad)
+  - {key: container, title: Container platforms, icon: "⬡", fabrics: [ctr, orc], what: "a container runtime or orchestrator managed as a platform — Kubernetes, OpenShift, Podman, Docker"}
+  - {key: cloud, title: Cloud and serverless, icon: "☁", fabrics: [cloud], what: "a public cloud's compute services — functions and serverless containers invoked through the cloud's CLI or API"}
+  # cache: the in-memory stores (Redis, Memcached, Hazelcast), databases here
+  # as Redis already is
+  - {key: database, title: Databases, icon: "⛁", fabrics: [db, cache], what: "a database a step runs SQL, a procedure or a command in — PostgreSQL, Oracle, Db2, MySQL, MongoDB"}
+  # ipaas: the integration platforms (Logic Apps, n8n, Zapier, ServiceNow Flow)
+  - {key: data-integration, title: Data integration, icon: "⇶", fabrics: [ipaas], what: "an ETL or data-integration platform whose tasks and workflows are started and followed — Informatica"}
+  # stor: the arrays (`aoex disc stor <vendor>`); blk: the block devices
+  - {key: storage, title: Storage, icon: "▥", fabrics: [stor, blk], what: "a storage system — an array, a NAS appliance, a distributed storage system (Ceph), an object store, a tape library; a filesystem is its own class (filesystem)"}
+  # FILESYSTEM (user 2026-11-18): a filesystem is watched, protected and
+  # migrated as a filesystem whatever storage holds it — its own sub-window.
+  # fs: the ontology's filesystems (fs-lnx-ext4); filesystem: the name disc's
+  # fs walk sights under (filesystem, filesystem-deep-scan)
+  - {key: filesystem, title: Filesystems, icon: "◰", fabrics: [fs, filesystem], what: "a filesystem, local or shared — NFS, SMB, CephFS, Lustre, GPFS / Spectrum Scale, ext4, xfs, btrfs, ZFS, and the products built on one (DDN EXAScaler, HPE ClusterStor)"}
+  - {key: object-storage, title: Object storage, icon: "◎", fabrics: [objstor], what: "an S3 gateway and the S3 implementation behind it — one client, one profile per implementation: Ceph RGW, MinIO, StorageGRID, FlashBlade, OceanStor Pacific, AWS S3, Wasabi, B2, GCS"}
+  - {key: backup, title: Backup and protection, icon: "⛨", fabrics: [prot], what: "a backup or data-protection product whose jobs, copies and restores are driven — Veeam, Commvault"}
+  - {key: virtualization, title: Virtualization, icon: "▣", fabrics: [virt], what: "a hypervisor or virtualization manager — VMware vSphere, Proxmox, KVM, Hyper-V"}
+  # NETWORK (user 2026-11-18): a switch, a router, a firewall, a load balancer
+  # is watched as a network device — its own sub-window. net: the network
+  # devices; fabric: the high-performance interconnects (InfiniBand, RoCE,
+  # NVLink, Slingshot)
+  - {key: network, title: Network, icon: "⇄", fabrics: [net, fabric], what: "a network device — a switch, a router, a firewall, a load balancer — and the interconnect fabrics: Arista, Cisco, Juniper, Cumulus, F5, FortiGate, PAN-OS, InfiniBand"}
+  - {key: erp, title: ERP, icon: "◫", fabrics: [], what: "an enterprise application system reached through its own interfaces — SAP S/4HANA, ECC, BW"}
+  - {key: itsm, title: ITSM and CMDB, icon: "☰", fabrics: [], what: "an IT service management system — incidents, changes, requests, flows, the CMDB — ServiceNow"}
+  - {key: identity, title: Identity and login, icon: "⚿", fabrics: [idp], what: "an identity provider an account logs in through, or a directory its users and groups are read from — Keycloak, Entra ID, Okta, LDAP"}
+  - {key: secrets, title: Secrets and certificates, icon: "⚷", fabrics: [], what: "a secrets store or certificate authority — Vault KV, Vault PKI, a key manager"}
+  - {key: ai, title: AI and agents, icon: "✦", fabrics: [], what: "a language-model API or an agent framework a step calls — Anthropic, OpenAI, LangGraph, CrewAI"}
+  - {key: messaging, title: Messaging and notification, icon: "✉", fabrics: [msg], what: "a message bus or a notification destination — Kafka, MQ, mail, chat"}
+  - {key: monitoring, title: Monitoring and observability, icon: "◔", fabrics: [obsv], what: "a monitoring, metrics, logging or tracing system events and measurements are sent to or read from"}
+  - {key: file-transfer, title: File transfer, icon: "⇅", fabrics: [mftr], what: "a managed file transfer system — SFTP servers, MFT products"}
+  # saas: business applications (Jira, Confluence, M365, Salesforce, Slack), no
+  # class of their own; cm and iac: configuration management and
+  # infrastructure as code (Ansible, Puppet, Terraform), no class of their
+  # own; ao: AO's own configuration and workspace (ao-config, ao-workspace)
+  - {key: other, title: Other, icon: "•", fabrics: [saas, cm, iac, ao], what: "an outside system none of the classes above describes — say why in the part's what"}

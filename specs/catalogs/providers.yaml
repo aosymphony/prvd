@@ -5,6 +5,10 @@
 # at run time `aoex prvd` joins the INSTALLED parts instead.
 classes:
 - also: []
+  fabrics:
+  - wf
+  - bpms
+  - rpa
   icon: ⟳
   key: workflow
   providers:
@@ -19,13 +23,24 @@ classes:
   - ibm-code-engine
   - rancher-rke2
   - red-hat-openshift
+  fabrics:
+  - wl
+  - host
+  - inventory
+  - connections
   icon: ▤
   key: workload
   providers:
+  - altair-grid-engine
+  - aws-batch
   - htcondor
   - kubernetes
   - linux
+  - lsf
+  - moab
+  - openpbs
   - openssh
+  - pbs-pro
   - slurm
   title: Workload execution
   what: where a task runs — a batch scheduler, an HPC or HTC pool, a cluster's jobs, a host reached by its shell or by ssh
@@ -34,6 +49,9 @@ classes:
   - kubevirt
   - openshift-virtualization
   - velero
+  fabrics:
+  - ctr
+  - orc
   icon: ⬡
   key: container
   providers:
@@ -49,6 +67,8 @@ classes:
   - morpheus
   - openstack
   - s3
+  fabrics:
+  - cloud
   icon: ☁
   key: cloud
   providers:
@@ -63,6 +83,9 @@ classes:
   title: Cloud and serverless
   what: a public cloud's compute services — functions and serverless containers invoked through the cloud's CLI or API
 - also: []
+  fabrics:
+  - db
+  - cache
   icon: ⛁
   key: database
   providers:
@@ -90,6 +113,8 @@ classes:
   title: Databases
   what: a database a step runs SQL, a procedure or a command in — PostgreSQL, Oracle, Db2, MySQL, MongoDB
 - also: []
+  fabrics:
+  - ipaas
   icon: ⇶
   key: data-integration
   providers:
@@ -100,11 +125,13 @@ classes:
   - aws-s3-glacier
   - dell-ecs
   - netapp-storagegrid
+  fabrics:
+  - stor
+  - blk
   icon: ▥
   key: storage
   providers:
   - azure-blob-storage
-  - btrfs
   - ceph
   - dell-powerscale
   - dell-powerstore
@@ -121,7 +148,6 @@ classes:
   - ltfs
   - netapp-ontap
   - nutanix-files
-  - openzfs
   - oracle-storagetek
   - pure-flasharray
   - pure-flashblade
@@ -131,8 +157,31 @@ classes:
   - s3
   - spectra-logic
   title: Storage
-  what: a storage system — an array, a NAS, an object store (S3, Ceph RGW), a distributed filesystem
+  what: a storage system — an array, a NAS appliance, a distributed storage system (Ceph), an object store, a tape library; a filesystem is its own class (filesystem)
 - also: []
+  fabrics:
+  - fs
+  - filesystem
+  icon: ◰
+  key: filesystem
+  providers:
+  - btrfs
+  - cephfs
+  - ddn-lustre
+  - ext4
+  - fs-utilities
+  - hpe-clusterstor
+  - lustre
+  - nfs
+  - openzfs
+  - smb
+  - xfs
+  - zfs
+  title: Filesystems
+  what: a filesystem, local or shared — NFS, SMB, CephFS, Lustre, GPFS / Spectrum Scale, ext4, xfs, btrfs, ZFS, and the products built on one (DDN EXAScaler, HPE ClusterStor)
+- also: []
+  fabrics:
+  - objstor
   icon: ◎
   key: object-storage
   providers:
@@ -143,6 +192,8 @@ classes:
   title: Object storage
   what: 'an S3 gateway and the S3 implementation behind it — one client, one profile per implementation: Ceph RGW, MinIO, StorageGRID, FlashBlade, OceanStor Pacific, AWS S3, Wasabi, B2, GCS'
 - also: []
+  fabrics:
+  - prot
   icon: ⛨
   key: backup
   providers:
@@ -158,6 +209,8 @@ classes:
   title: Backup and protection
   what: a backup or data-protection product whose jobs, copies and restores are driven — Veeam, Commvault
 - also: []
+  fabrics:
+  - virt
   icon: ▣
   key: virtualization
   providers:
@@ -170,6 +223,7 @@ classes:
   - morpheus
   - nutanix-ahv
   - opennebula
+  - openshift-virt
   - openshift-virtualization
   - openstack
   - ovirt
@@ -180,6 +234,26 @@ classes:
   title: Virtualization
   what: a hypervisor or virtualization manager — VMware vSphere, Proxmox, KVM, Hyper-V
 - also: []
+  fabrics:
+  - net
+  - fabric
+  icon: ⇄
+  key: network
+  providers:
+  - arista
+  - cisco
+  - cumulus
+  - edge-core
+  - f5
+  - fortinet
+  - huawei-network
+  - juniper
+  - palo-alto
+  - sonicwall
+  title: Network
+  what: 'a network device — a switch, a router, a firewall, a load balancer — and the interconnect fabrics: Arista, Cisco, Juniper, Cumulus, F5, FortiGate, PAN-OS, InfiniBand'
+- also: []
+  fabrics: []
   icon: ◫
   key: erp
   providers:
@@ -187,6 +261,7 @@ classes:
   title: ERP
   what: an enterprise application system reached through its own interfaces — SAP S/4HANA, ECC, BW
 - also: []
+  fabrics: []
   icon: ☰
   key: itsm
   providers:
@@ -195,6 +270,8 @@ classes:
   what: an IT service management system — incidents, changes, requests, flows, the CMDB — ServiceNow
 - also:
   - vault-pki
+  fabrics:
+  - idp
   icon: ⚿
   key: identity
   providers:
@@ -209,6 +286,7 @@ classes:
   title: Identity and login
   what: an identity provider an account logs in through, or a directory its users and groups are read from — Keycloak, Entra ID, Okta, LDAP
 - also: []
+  fabrics: []
   icon: ⚷
   key: secrets
   providers:
@@ -216,6 +294,7 @@ classes:
   title: Secrets and certificates
   what: a secrets store or certificate authority — Vault KV, Vault PKI, a key manager
 - also: []
+  fabrics: []
   icon: ✦
   key: ai
   providers:
@@ -226,30 +305,40 @@ classes:
   title: AI and agents
   what: a language-model API or an agent framework a step calls — Anthropic, OpenAI, LangGraph, CrewAI
 - also: []
+  fabrics:
+  - msg
   icon: ✉
   key: messaging
   providers: []
   title: Messaging and notification
   what: a message bus or a notification destination — Kafka, MQ, mail, chat
 - also: []
+  fabrics:
+  - obsv
   icon: ◔
   key: monitoring
   providers: []
   title: Monitoring and observability
   what: a monitoring, metrics, logging or tracing system events and measurements are sent to or read from
 - also: []
+  fabrics:
+  - mftr
   icon: ⇅
   key: file-transfer
   providers: []
   title: File transfer
   what: a managed file transfer system — SFTP servers, MFT products
 - also: []
+  fabrics:
+  - saas
+  - cm
+  - iac
+  - ao
   icon: •
   key: other
   providers:
   - clamav
   - eset-endpoint-linux
-  - fs-utilities
   - microsoft-defender-endpoint
   - sophos-protection-linux
   - trellix-endpoint-linux
@@ -257,8 +346,30 @@ classes:
   title: Other
   what: an outside system none of the classes above describes — say why in the part's what
 points:
+  moni:
+    file: op/moni/specs/extension-points.yaml
+    points:
+    - contract: 1
+      external: false
+      id: moni.probe
+      protocol:
+        operations:
+        - availability
+      rust: moni_lib_engine_check::CheckKind::{Tcp, Http}
+      selection: 'a check of `kind: tcp` (addr) or `kind: http` (url, expect_status, contains, measure) in the estate'
+      what: the availability of an outside system — a TCP connect or an HTTP request within a timeout, up or down and the round trip
+    - contract: 1
+      external: false
+      id: moni.collector
+      protocol:
+        operations:
+        - poll
+        - fill
+      rust: obsv_lib_systems_core (the collectors of lens lib/systems)
+      selection: 'a check of `kind: collector` (metric) and the collector bindings (`check run --collectors`); a mount''s fill from lens''s host collection'
+      what: an outside system's own gauges — capacity, health, load, queue depth — read by a collector, and a filesystem's fill per mount
   pkmg:
-    file: ao-pkmg/specs/extension-points.yaml
+    file: op/pkmg/specs/extension-points.yaml
     points:
     - contract: 1
       external: false
@@ -274,7 +385,7 @@ points:
       selection: an endpoint's `?profile=<name>` (an alias answers too), else $AWS_S3_PROFILE, else generic — `aoex pkmg s3 profiles` lists them
       what: the S3 gateway a chain lives in or a source is read from — one client, its profile chosen by what the endpoint is
   prot:
-    file: ao-prot/specs/extension-points.yaml
+    file: op/prot/specs/extension-points.yaml
     points:
     - contract: 1
       external: false
@@ -327,7 +438,7 @@ points:
       selection: '`recover --type fs --target-fs <ext4|xfs|btrfs|vfat|ntfs>`'
       what: checks (and where asked repairs) a recovered filesystem offline or online before it is handed back
   sapi:
-    file: ao-sapi/specs/extension-points.yaml
+    file: cl/sapi/specs/extension-points.yaml
     points:
     - contract: 1
       external: false
@@ -336,7 +447,7 @@ points:
       selection: '`aoex sapi <verb>`'
       what: the SAP interface family's own command surface — logon, BC-XBP jobs, value help, variants, criteria profiles, interception, events, application jobs, BW chains, the conformance catalogue
   snap:
-    file: ao-snap/specs/extension-points.yaml
+    file: op/snap/specs/extension-points.yaml
     points:
     - contract: 1
       external: false
@@ -362,7 +473,7 @@ points:
       selection: '`aoex snap create --provider <product> -c <toml> -o <manifest>`'
       what: reads a backup product's own recovery point (its catalogue's cut-off) instead of taking a snapshot
   user:
-    file: ao-user/specs/extension-points.yaml
+    file: op/user/specs/extension-points.yaml
     points:
     - contract: 1
       external: false
@@ -409,7 +520,7 @@ points:
       selection: 'planned: a provider of kind <provider> in $AO_HOME/config/certificates.yaml; `aoex user cert issue --provider <name>` asks it (today a certificate is issued by the estate CA of the GUI''s account window, or brought as a file: `aoex user cert bind --file`)'
       what: 'manages the CLIENT CERTIFICATES the accounts log in with (the possession factor a browser presents in the TLS handshake) at an outside certificate management system: issue one for an account (CSR signed by the system''s CA), renew it before it ends, revoke it, and say its status — the binding itself stays the account plane''s (`aoex user cert`, users.toml) (user-asked 2026-10-28: "add certificate to user management; add external certificate management provider")'
   wfen:
-    file: ao-wfen/specs/extension-points.yaml
+    file: op/wfen/specs/extension-points.yaml
     points:
     - contract: 1
       external: false
@@ -454,7 +565,7 @@ points:
       selection: the exporter's constructor
       what: exports the engine's run telemetry to an outside monitoring system
   wlen:
-    file: ao-wlen/specs/extension-points.yaml
+    file: op/wlen/specs/extension-points.yaml
     points:
     - contract: 1
       external: false
@@ -469,6 +580,47 @@ points:
       selection: a partition's `backend` in the cluster config; a step's `runner:` handed over by wfen picks the first partition placing on it (`aoex-wlen run --runner`); a runner wlen has no backend for is refused by name
       what: places a job's tasks on an outside system and follows them to their end (this cluster's nodes, hosts reached by ssh, a Slurm cluster, an HTCondor pool, an IBM Cloud Code Engine project)
 providers:
+  altair-grid-engine:
+    also: []
+    class: workload
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/altair-grid-engine.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: altair-grid-engine
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 6444) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-wl-altair-grid-engine
+          edition: enterprise
+          load: builtin
+          name: altair-grid-engine
+          note: 'its own gauges — queue depth, host states: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports: []
+    title: Altair Grid Engine
+    vendor: Altair
+    what: the grid batch scheduler
   anow:
     also: []
     class: workflow
@@ -480,7 +632,7 @@ providers:
     - wfen
     parts:
     - family: wfen
-      file: ao-wfen/specs/providers/anow.yaml
+      file: op/wfen/specs/providers/anow.yaml
       part:
         aliases:
           wfen: anow
@@ -520,7 +672,7 @@ providers:
     - wfen
     parts:
     - family: wfen
-      file: ao-wfen/specs/providers/anthropic.yaml
+      file: op/wfen/specs/providers/anthropic.yaml
       part:
         aliases:
           wfen: llm/claude
@@ -553,14 +705,14 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/apache-cassandra.yaml
+      file: op/prot/specs/providers/apache-cassandra.yaml
       part:
         contributes:
         - crate: prot-lib-restore-db
           edition: enterprise
           load: builtin
           name: cassandra
-          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): sstableloader -d <host> -p <port> per <keyspace>/<table> directory; the schema must exist on the target; no commit-log replay; a password-protected ring is not supported (sstableloader takes the password on its command line only); tests check the command lines'
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): sstableloader -d <host> -p <port> per <keyspace>/<table> directory (the DSN''s host is a node''s own address: sstableloader streams to the storage port of the nodes the ring reports); the schema must exist on the target; no commit-log replay; a password-protected ring is not supported (sstableloader takes the password on its command line only); `aoex prot restore --target-type db/cassandra` takes this way. Live: Cassandra 4.1.12 in podman — a nodetool snapshot''s SSTables packed with pkmg pack, streamed into a fresh node holding the schema, rows compared (specs/test/cli/wf/restore-db-live-cassandra.yaml)'
           operations:
           - restore
           point: prot.restore-target@1
@@ -573,20 +725,61 @@ providers:
         supports:
         - Cassandra 3.11
         - Cassandra 4.0
-        - Cassandra 4.1
+        - Cassandra 4.1 (tested)
         - Cassandra 5.0
-        version: 0.1.0
+        version: 0.2.0
       source: family
     scope: local
     shareable: true
     supports:
     - Cassandra 3.11
     - Cassandra 4.0
-    - Cassandra 4.1
+    - Cassandra 4.1 (tested)
     - Cassandra 5.0
     title: Apache Cassandra
     vendor: the Apache Software Foundation
     what: the wide-column distributed database — a snapshot's SSTables streamed into the ring with sstableloader
+  arista:
+    also: []
+    class: network
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/arista.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: arista
+          note: 'its availability: a check of kind tcp or http against its endpoint (gNMI 6030) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-net-arista
+          edition: enterprise
+          load: builtin
+          name: arista
+          note: 'its own gauges — interfaces, errors, BGP sessions: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports: []
+    title: Arista EOS
+    vendor: Arista Networks
+    what: network switches
   auth0:
     also: []
     class: identity
@@ -598,7 +791,7 @@ providers:
     - user
     parts:
     - family: user
-      file: ao-user/specs/providers/auth0.yaml
+      file: op/user/specs/providers/auth0.yaml
       part:
         aliases:
           user: auth0
@@ -639,7 +832,7 @@ providers:
     - user
     parts:
     - family: user
-      file: ao-user/specs/providers/authentik.yaml
+      file: op/user/specs/providers/authentik.yaml
       part:
         aliases:
           user: authentik
@@ -678,7 +871,7 @@ providers:
     - wfen
     parts:
     - family: wfen
-      file: ao-wfen/specs/providers/automic.yaml
+      file: op/wfen/specs/providers/automic.yaml
       part:
         aliases:
           wfen: automic
@@ -708,6 +901,47 @@ providers:
     title: Broadcom Automic Automation
     vendor: Broadcom
     what: an external workload-automation product — an object executed over the Automation Engine REST API and followed
+  aws-batch:
+    also: []
+    class: workload
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/aws-batch.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: aws-batch
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 443) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-wl-aws-batch
+          edition: enterprise
+          load: builtin
+          name: aws-batch
+          note: 'its own gauges — jobs by state, compute environments: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports: []
+    title: AWS Batch
+    vendor: Amazon Web Services
+    what: the managed batch service
   aws-ec2:
     also: []
     class: cloud
@@ -718,7 +952,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/aws-ec2.yaml
+      file: op/prot/specs/providers/aws-ec2.yaml
       part:
         contributes:
         - crate: prot-lib-restore-virt
@@ -755,7 +989,7 @@ providers:
     - wfen
     parts:
     - family: wfen
-      file: ao-wfen/specs/providers/aws-lambda.yaml
+      file: op/wfen/specs/providers/aws-lambda.yaml
       part:
         aliases:
           wfen: serverless/lambda
@@ -789,7 +1023,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/aws-s3-glacier.yaml
+      file: op/prot/specs/providers/aws-s3-glacier.yaml
       part:
         contributes:
         - crate: prot-lib-archive-retention-object
@@ -829,7 +1063,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/azure-blob-storage.yaml
+      file: op/prot/specs/providers/azure-blob-storage.yaml
       part:
         contributes:
         - crate: prot-lib-archive-retention-object
@@ -865,7 +1099,7 @@ providers:
     - wfen
     parts:
     - family: wfen
-      file: ao-wfen/specs/providers/azure-functions.yaml
+      file: op/wfen/specs/providers/azure-functions.yaml
       part:
         aliases:
           wfen: serverless/azure
@@ -898,7 +1132,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/azure-virtual-machines.yaml
+      file: op/prot/specs/providers/azure-virtual-machines.yaml
       part:
         contributes:
         - crate: prot-lib-restore-virt
@@ -927,15 +1161,34 @@ providers:
     what: Microsoft's cloud compute — a VM restored from an uploaded managed disk
   btrfs:
     also: []
-    class: storage
+    class: filesystem
     connections: []
     families:
+    - moni
     - snap
     hosts:
+    - moni
     - snap
     parts:
+    - family: moni
+      file: op/moni/specs/providers/btrfs.yaml
+      part:
+        contributes:
+        - crate: lens collect (host metrics)
+          edition: tiny
+          load: builtin
+          name: btrfs-fill
+          note: the fill of every mount of this type on the monitored host — host_disk_used_ratio, host_disk_free_bytes per mount, every 5 minutes while lens collects; moni judges the used share (warning ≥ 80 %, critical ≥ 90 %)
+          operations:
+          - fill
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: snap
-      file: ao-snap/specs/providers/btrfs.yaml
+      file: op/snap/specs/providers/btrfs.yaml
       part:
         contributes:
         - crate: snap-lib-fs-btrfs
@@ -956,25 +1209,53 @@ providers:
         state: partial
         version: 0.1.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
     supports: []
     title: Btrfs
     vendor: the Btrfs project
-    what: the Linux copy-on-write filesystem — a read-only subvolume snapshot
+    what: the Linux copy-on-write filesystem
   ceph:
     also: []
     class: storage
     connections: []
     families:
+    - moni
     - prot
     - snap
     hosts:
+    - moni
     - prot
     - snap
     parts:
+    - family: moni
+      file: op/moni/specs/providers/ceph.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: ceph
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 8443 (mgr)) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: moni-lib-engine-check
+          edition: enterprise
+          load: builtin
+          name: ceph
+          note: 'its own gauges — health, capacity, placement groups, OSDs: no collector yet'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: planned
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
-      file: ao-prot/specs/providers/ceph.yaml
+      file: op/prot/specs/providers/ceph.yaml
       part:
         contributes:
         - crate: pkmg-unpack
@@ -1014,7 +1295,7 @@ providers:
         version: 0.1.0
       source: family
     - family: snap
-      file: ao-snap/specs/providers/ceph.yaml
+      file: op/snap/specs/providers/ceph.yaml
       part:
         contributes:
         - crate: snap-lib-fs-cephfs
@@ -1052,7 +1333,80 @@ providers:
     - IBM Storage Ceph 8
     title: Ceph
     vendor: the Ceph project
-    what: the distributed storage system — a CephFS directory snapshot (.snap) or an RBD image snapshot
+    what: the distributed storage system (RADOS, RBD, RGW, CephFS)
+  cephfs:
+    also: []
+    class: filesystem
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/cephfs.yaml
+      part:
+        contributes:
+        - crate: lens collect (host metrics)
+          edition: tiny
+          load: builtin
+          name: cephfs-fill
+          note: the fill of every mount of this type on the monitored host — host_disk_used_ratio, host_disk_free_bytes per mount, every 5 minutes while lens collects; moni judges the used share (warning ≥ 80 %, critical ≥ 90 %)
+          operations:
+          - fill
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports: []
+    title: CephFS
+    vendor: the Ceph project
+    what: Ceph's distributed filesystem, a mount on the monitored host
+  cisco:
+    also: []
+    class: network
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/cisco.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: cisco
+          note: 'its availability: a check of kind tcp or http against its endpoint (gNMI 57400) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-net-cisco
+          edition: enterprise
+          load: builtin
+          name: cisco
+          note: 'its own gauges — interfaces, errors, BGP sessions: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports: []
+    title: Cisco IOS-XR / NX-OS
+    vendor: Cisco
+    what: routers and switches
   citrix-xenserver:
     also: []
     class: virtualization
@@ -1063,7 +1417,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/citrix-xenserver.yaml
+      file: op/prot/specs/providers/citrix-xenserver.yaml
       part:
         contributes:
         - crate: prot-lib-restore-virt
@@ -1103,7 +1457,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/clamav.yaml
+      file: op/prot/specs/providers/clamav.yaml
       part:
         contributes:
         - crate: aoex-prot
@@ -1146,14 +1500,14 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/clickhouse.yaml
+      file: op/prot/specs/providers/clickhouse.yaml
       part:
         contributes:
         - crate: prot-lib-restore-db
           edition: enterprise
           load: builtin
           name: clickhouse
-          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): clickhouse-client --query "RESTORE DATABASE <db> FROM File(''<view>'')" (the view under the server''s backups.allowed_path; CLICKHOUSE_PASSWORD); tests check the command line'
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): clickhouse-client --query "RESTORE DATABASE <db> FROM File(''<view>'')" (the view under the server''s backups.allowed_path; CLICKHOUSE_PASSWORD); `aoex prot restore --target-type db/clickhouse` takes this way. Live: ClickHouse 24.8.14 in podman — a BACKUP DATABASE … TO File() packed with pkmg pack, restored into a fresh server, rows compared (specs/test/cli/wf/restore-db-live-clickhouse.yaml)'
           operations:
           - restore
           point: prot.restore-target@1
@@ -1166,16 +1520,16 @@ providers:
         supports:
         - ClickHouse 23.8 LTS
         - ClickHouse 24.3 LTS
-        - ClickHouse 24.8 LTS
+        - ClickHouse 24.8 LTS (tested)
         - ClickHouse 25.3 LTS
-        version: 0.1.0
+        version: 0.2.0
       source: family
     scope: local
     shareable: true
     supports:
     - ClickHouse 23.8 LTS
     - ClickHouse 24.3 LTS
-    - ClickHouse 24.8 LTS
+    - ClickHouse 24.8 LTS (tested)
     - ClickHouse 25.3 LTS
     title: ClickHouse
     vendor: ClickHouse Inc.
@@ -1190,7 +1544,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/cockroachdb.yaml
+      file: op/prot/specs/providers/cockroachdb.yaml
       part:
         contributes:
         - crate: prot-lib-restore-db
@@ -1229,7 +1583,7 @@ providers:
     - snap
     parts:
     - family: snap
-      file: ao-snap/specs/providers/cohesity.yaml
+      file: op/snap/specs/providers/cohesity.yaml
       part:
         contributes:
         - crate: snap-lib-prot-cohesity
@@ -1262,7 +1616,7 @@ providers:
     - snap
     parts:
     - family: snap
-      file: ao-snap/specs/providers/commvault.yaml
+      file: op/snap/specs/providers/commvault.yaml
       part:
         contributes:
         - crate: snap-lib-prot-commvault
@@ -1295,14 +1649,14 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/couchbase.yaml
+      file: op/prot/specs/providers/couchbase.yaml
       part:
         contributes:
         - crate: prot-lib-restore-db
           edition: enterprise
           load: builtin
           name: couchbase
-          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): cbbackupmgr restore --archive <view> --repo <repo> --cluster couchbase://<host> --force-updates [--include-data <bucket>] (CB_PASSWORD); tests check the command line'
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): cbbackupmgr restore --archive <view> --repo <repo> --cluster couchbase://<host> --force-updates [--include-data <bucket>] (CB_PASSWORD); the bucket exists on the target; `aoex prot restore --target-type db/couchbase` takes this way. Live: Couchbase Server Community 7.6.2 in podman — a cbbackupmgr backup archive packed with pkmg pack, restored into a fresh cluster''s bucket, documents compared (specs/test/cli/wf/restore-db-live-couchbase.yaml)'
           operations:
           - restore
           point: prot.restore-target@1
@@ -1314,15 +1668,15 @@ providers:
         state: partial
         supports:
         - Couchbase Server 7.2
-        - Couchbase Server 7.6
+        - Couchbase Server 7.6 (tested)
         - Couchbase Server 8.0
-        version: 0.1.0
+        version: 0.2.0
       source: family
     scope: local
     shareable: true
     supports:
     - Couchbase Server 7.2
-    - Couchbase Server 7.6
+    - Couchbase Server 7.6 (tested)
     - Couchbase Server 8.0
     title: Couchbase Server
     vendor: Couchbase Inc.
@@ -1337,7 +1691,7 @@ providers:
     - wfen
     parts:
     - family: wfen
-      file: ao-wfen/specs/providers/crewai.yaml
+      file: op/wfen/specs/providers/crewai.yaml
       part:
         aliases:
           wfen: llm/crewai
@@ -1360,6 +1714,88 @@ providers:
     title: CrewAI
     vendor: CrewAI
     what: an agent framework — a crew run with crewai run
+  cumulus:
+    also: []
+    class: network
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/cumulus.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: cumulus
+          note: 'its availability: a check of kind tcp or http against its endpoint (gNMI 9339) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-net-cumulus
+          edition: enterprise
+          load: builtin
+          name: cumulus
+          note: 'its own gauges — interfaces, errors: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports: []
+    title: NVIDIA Cumulus Linux
+    vendor: NVIDIA
+    what: the network operating system for switches
+  ddn-lustre:
+    also: []
+    class: filesystem
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/ddn-lustre.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: ddn-lustre
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 443) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-stor-sys-ddn-lustre
+          edition: enterprise
+          load: builtin
+          name: ddn-lustre
+          note: 'its own gauges — capacity, OSTs, health: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports: []
+    title: DDN EXAScaler (Lustre)
+    vendor: DataDirect Networks
+    what: DDN's Lustre-based parallel filesystem appliance
   dell-avamar:
     also: []
     class: backup
@@ -1370,7 +1806,7 @@ providers:
     - snap
     parts:
     - family: snap
-      file: ao-snap/specs/providers/dell-avamar.yaml
+      file: op/snap/specs/providers/dell-avamar.yaml
       part:
         contributes:
         - crate: snap-lib-prot-avamar
@@ -1407,7 +1843,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/dell-ecs.yaml
+      file: op/prot/specs/providers/dell-ecs.yaml
       part:
         contributes:
         - crate: pkmg-unpack
@@ -1446,7 +1882,7 @@ providers:
     - snap
     parts:
     - family: snap
-      file: ao-snap/specs/providers/dell-networker.yaml
+      file: op/snap/specs/providers/dell-networker.yaml
       part:
         contributes:
         - crate: snap-lib-prot-networker
@@ -1474,12 +1910,40 @@ providers:
     class: storage
     connections: []
     families:
+    - moni
     - prot
     hosts:
+    - moni
     - prot
     parts:
+    - family: moni
+      file: op/moni/specs/providers/dell-powerscale.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: dell-powerscale
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 8080) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-stor-sys-dell-powerscale
+          edition: enterprise
+          load: builtin
+          name: dell-powerscale
+          note: 'its own gauges — capacity, nodes, protocol load: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
-      file: ao-prot/specs/providers/dell-powerscale.yaml
+      file: op/prot/specs/providers/dell-powerscale.yaml
       part:
         contributes:
         - crate: pkmg-unpack
@@ -1499,7 +1963,7 @@ providers:
         - OneFS 9.10
         version: 0.1.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
     supports:
     - OneFS 9.5
@@ -1507,7 +1971,7 @@ providers:
     - OneFS 9.10
     title: Dell PowerScale (Isilon)
     vendor: Dell Technologies
-    what: Dell's scale-out NAS (OneFS) — a restore unpacked onto a share or its S3 endpoint
+    what: the scale-out NAS
   dell-powerstore:
     also: []
     class: storage
@@ -1518,7 +1982,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/dell-powerstore.yaml
+      file: op/prot/specs/providers/dell-powerstore.yaml
       part:
         contributes:
         - crate: pkmg-unpack
@@ -1557,7 +2021,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/dell-unity.yaml
+      file: op/prot/specs/providers/dell-unity.yaml
       part:
         contributes:
         - crate: pkmg-unpack
@@ -1596,7 +2060,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/docker.yaml
+      file: op/prot/specs/providers/docker.yaml
       part:
         contributes:
         - crate: aoex-prot
@@ -1639,12 +2103,40 @@ providers:
     class: database
     connections: []
     families:
+    - moni
     - prot
     hosts:
+    - moni
     - prot
     parts:
+    - family: moni
+      file: op/moni/specs/providers/edb-postgres-advanced-server.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: edb-postgres-advanced-server
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 5444) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: moni-lib-engine-check
+          edition: enterprise
+          load: builtin
+          name: edb-postgres-advanced-server
+          note: 'its own gauges — connections, transactions, replication lag: no collector yet'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: planned
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
-      file: ao-prot/specs/providers/edb-postgres-advanced-server.yaml
+      file: op/prot/specs/providers/edb-postgres-advanced-server.yaml
       part:
         contributes:
         - crate: prot-lib-restore-db
@@ -1668,7 +2160,7 @@ providers:
         - EDB Postgres Advanced Server 17
         version: 0.1.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
     supports:
     - EDB Postgres Advanced Server 14
@@ -1677,7 +2169,48 @@ providers:
     - EDB Postgres Advanced Server 17
     title: EDB Postgres Advanced Server
     vendor: EnterpriseDB
-    what: EDB's PostgreSQL distribution with Oracle compatibility — restored with the PostgreSQL tools (wire- and file-compatible)
+    what: PostgreSQL with Oracle compatibility
+  edge-core:
+    also: []
+    class: network
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/edge-core.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: edge-core
+          note: 'its availability: a check of kind tcp or http against its endpoint (gNMI) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-net-edge-core
+          edition: enterprise
+          load: builtin
+          name: edge-core
+          note: 'its own gauges — interfaces, errors: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports: []
+    title: Edgecore Networks switches
+    vendor: Edgecore Networks
+    what: open network switches
   elasticsearch:
     also: []
     class: database
@@ -1688,14 +2221,14 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/elasticsearch.yaml
+      file: op/prot/specs/providers/elasticsearch.yaml
       part:
         contributes:
         - crate: prot-lib-restore-db
           edition: enterprise
           load: builtin
           name: elasticsearch
-          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): the view registered as an fs repository (readonly; it must lie under the nodes'' path.repo), the newest snapshot restored with wait_for_completion, the repository removed; curl reads URL, body and account from stdin (ELASTIC_PASSWORD); tests check the calls'
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): the view registered as an fs repository (readonly; it must lie under the nodes'' path.repo), the newest snapshot restored with wait_for_completion, the repository removed; curl reads URL, body and account from stdin (ELASTIC_PASSWORD); `aoex prot restore --target-type db/elasticsearch` takes this way. Live: Elasticsearch 8.15.3 in podman — an fs-repository snapshot packed with pkmg pack, restored into a fresh single node, documents compared (specs/test/cli/wf/restore-db-live-search.yaml, ENGINE=elasticsearch)'
           operations:
           - restore
           point: prot.restore-target@1
@@ -1707,14 +2240,16 @@ providers:
         state: partial
         supports:
         - Elasticsearch 7.17
+        - Elasticsearch 8.15 (tested)
         - Elasticsearch 8.x
         - Elasticsearch 9.x
-        version: 0.1.0
+        version: 0.2.0
       source: family
     scope: local
     shareable: true
     supports:
     - Elasticsearch 7.17
+    - Elasticsearch 8.15 (tested)
     - Elasticsearch 8.x
     - Elasticsearch 9.x
     title: Elasticsearch
@@ -1731,7 +2266,7 @@ providers:
     - user
     parts:
     - family: user
-      file: ao-user/specs/providers/entra.yaml
+      file: op/user/specs/providers/entra.yaml
       part:
         aliases:
           user: entra
@@ -1771,7 +2306,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/eset-endpoint-linux.yaml
+      file: op/prot/specs/providers/eset-endpoint-linux.yaml
       part:
         contributes:
         - crate: aoex-prot
@@ -1798,9 +2333,123 @@ providers:
     title: ESET Endpoint Antivirus for Linux
     vendor: ESET
     what: ESET's endpoint antivirus for Linux — a restore scanned with its on-demand scanner (odscan)
+  ext4:
+    also: []
+    class: filesystem
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/ext4.yaml
+      part:
+        contributes:
+        - crate: lens collect (host metrics)
+          edition: tiny
+          load: builtin
+          name: ext4-fill
+          note: the fill of every mount of this type on the monitored host — host_disk_used_ratio, host_disk_free_bytes per mount, every 5 minutes while lens collects; moni judges the used share (warning ≥ 80 %, critical ≥ 90 %)
+          operations:
+          - fill
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports: []
+    title: ext4
+    vendor: the Linux kernel
+    what: the Linux journaling filesystem
+  f5:
+    also: []
+    class: network
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/f5.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: f5
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 443) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-net-f5
+          edition: enterprise
+          load: builtin
+          name: f5
+          note: 'its own gauges — virtual servers, pool members, connections: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports: []
+    title: F5 BIG-IP
+    vendor: F5
+    what: the application delivery controller (load balancer)
+  fortinet:
+    also: []
+    class: network
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/fortinet.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: fortinet
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 443) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-net-fortinet
+          edition: enterprise
+          load: builtin
+          name: fortinet
+          note: 'its own gauges — sessions, interfaces, HA state: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports: []
+    title: Fortinet FortiGate
+    vendor: Fortinet
+    what: the firewall
   fs-utilities:
     also: []
-    class: other
+    class: filesystem
     connections: []
     families:
     - prot
@@ -1808,7 +2457,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/fs-utilities.yaml
+      file: op/prot/specs/providers/fs-utilities.yaml
       part:
         contributes:
         - crate: aoex-prot
@@ -1859,7 +2508,7 @@ providers:
     - snap
     parts:
     - family: prot
-      file: ao-prot/specs/providers/fujitsu-eternus.yaml
+      file: op/prot/specs/providers/fujitsu-eternus.yaml
       part:
         contributes:
         - crate: pkmg-unpack
@@ -1879,7 +2528,7 @@ providers:
         version: 0.1.0
       source: family
     - family: snap
-      file: ao-snap/specs/providers/fujitsu-eternus.yaml
+      file: op/snap/specs/providers/fujitsu-eternus.yaml
       part:
         contributes:
         - crate: snap-lib-stor-sys-fujitsu-eternus
@@ -1914,7 +2563,7 @@ providers:
     - wfen
     parts:
     - family: wfen
-      file: ao-wfen/specs/providers/gcp-cloud-run.yaml
+      file: op/wfen/specs/providers/gcp-cloud-run.yaml
       part:
         aliases:
           wfen: serverless/cloud_run
@@ -1948,7 +2597,7 @@ providers:
     - user
     parts:
     - family: user
-      file: ao-user/specs/providers/gitlab.yaml
+      file: op/user/specs/providers/gitlab.yaml
       part:
         aliases:
           user: gitlab
@@ -1987,7 +2636,7 @@ providers:
     - user
     parts:
     - family: user
-      file: ao-user/specs/providers/google.yaml
+      file: op/user/specs/providers/google.yaml
       part:
         aliases:
           user: google
@@ -2026,7 +2675,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/google-cloud-storage.yaml
+      file: op/prot/specs/providers/google-cloud-storage.yaml
       part:
         contributes:
         - crate: prot-lib-archive-retention-object
@@ -2062,7 +2711,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/google-compute-engine.yaml
+      file: op/prot/specs/providers/google-compute-engine.yaml
       part:
         contributes:
         - crate: prot-lib-restore-virt
@@ -2099,7 +2748,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/greenplum.yaml
+      file: op/prot/specs/providers/greenplum.yaml
       part:
         contributes:
         - crate: prot-lib-restore-db
@@ -2131,12 +2780,40 @@ providers:
     class: virtualization
     connections: []
     families:
+    - moni
     - prot
     hosts:
+    - moni
     - prot
     parts:
+    - family: moni
+      file: op/moni/specs/providers/harvester.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: harvester
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 443) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-virt-harvester
+          edition: enterprise
+          load: builtin
+          name: harvester
+          note: 'its own gauges — VMs by state, volumes: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
-      file: ao-prot/specs/providers/harvester.yaml
+      file: op/prot/specs/providers/harvester.yaml
       part:
         contributes:
         - crate: prot-lib-restore-virt
@@ -2159,7 +2836,7 @@ providers:
         - Harvester 1.5
         version: 0.1.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
     supports:
     - Harvester 1.3
@@ -2167,7 +2844,7 @@ providers:
     - Harvester 1.5
     title: Harvester HCI
     vendor: SUSE
-    what: SUSE's hyperconverged platform on KubeVirt — a VM restored with kubectl and virtctl
+    what: the hyperconverged platform on Kubernetes and KubeVirt
   hcl-workload-automation:
     also: []
     class: workflow
@@ -2179,7 +2856,7 @@ providers:
     - wfen
     parts:
     - family: wfen
-      file: ao-wfen/specs/providers/hcl-workload-automation.yaml
+      file: op/wfen/specs/providers/hcl-workload-automation.yaml
       part:
         aliases:
           wfen: iwa
@@ -2215,14 +2892,42 @@ providers:
     class: storage
     connections: []
     families:
+    - moni
     - prot
     - snap
     hosts:
+    - moni
     - prot
     - snap
     parts:
+    - family: moni
+      file: op/moni/specs/providers/hitachi-hnas.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: hitachi-hnas
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 443) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-stor-sys-hitachi-hnas
+          edition: enterprise
+          load: builtin
+          name: hitachi-hnas
+          note: 'its own gauges — capacity, filesystems, health: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
-      file: ao-prot/specs/providers/hitachi-hnas.yaml
+      file: op/prot/specs/providers/hitachi-hnas.yaml
       part:
         contributes:
         - crate: pkmg-unpack
@@ -2242,7 +2947,7 @@ providers:
         version: 0.1.0
       source: family
     - family: snap
-      file: ao-snap/specs/providers/hitachi-hnas.yaml
+      file: op/snap/specs/providers/hitachi-hnas.yaml
       part:
         contributes:
         - crate: snap-lib-stor-sys-hitachi-hnas
@@ -2266,7 +2971,7 @@ providers:
     - Hitachi NAS Platform 15.x
     title: Hitachi NAS (HNAS)
     vendor: Hitachi Vantara
-    what: the NAS platform — a filesystem snapshot over the SMU REST API or the SSC over ssh
+    what: the NAS platform
   hpe-alletra:
     also: []
     class: storage
@@ -2277,7 +2982,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/hpe-alletra.yaml
+      file: op/prot/specs/providers/hpe-alletra.yaml
       part:
         contributes:
         - crate: aoex-prot
@@ -2306,17 +3011,86 @@ providers:
     title: HPE Alletra / Primera / 3PAR
     vendor: Hewlett Packard Enterprise
     what: HPE's block arrays — a restored volume written back through the WSAPI
+  hpe-clusterstor:
+    also: []
+    class: filesystem
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/hpe-clusterstor.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: hpe-clusterstor
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 443) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-stor-sys-hpe-clusterstor
+          edition: enterprise
+          load: builtin
+          name: hpe-clusterstor
+          note: 'its own gauges — capacity, OSTs, health: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports: []
+    title: HPE Cray ClusterStor
+    vendor: Hewlett Packard Enterprise
+    what: the Lustre-based parallel filesystem appliance
   htcondor:
     also: []
     class: workload
     connections: []
     families:
+    - moni
     - wlen
     hosts:
+    - moni
     - wlen
     parts:
+    - family: moni
+      file: op/moni/specs/providers/htcondor.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: htcondor
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 9618) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-wl-htcondor
+          edition: enterprise
+          load: builtin
+          name: htcondor
+          note: 'its own gauges — queue depth, slots: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: wlen
-      file: ao-wlen/specs/providers/htcondor.yaml
+      file: op/wlen/specs/providers/htcondor.yaml
       part:
         aliases:
           wfen: htcondor
@@ -2339,12 +3113,12 @@ providers:
         - ontos-wl-htcondor
         version: 1.1.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
     supports: []
     title: HTCondor
     vendor: Center for High Throughput Computing, University of Wisconsin–Madison
-    what: a high-throughput computing pool — a job's task submitted with condor_submit and followed to its end
+    what: the high-throughput computing scheduler
   huawei-fusioncompute:
     also: []
     class: virtualization
@@ -2355,7 +3129,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/huawei-fusioncompute.yaml
+      file: op/prot/specs/providers/huawei-fusioncompute.yaml
       part:
         contributes:
         - crate: prot-lib-restore-virt
@@ -2380,19 +3154,88 @@ providers:
     title: Huawei FusionCompute (DCS)
     vendor: Huawei
     what: Huawei's virtualization platform of the Datacenter Virtualization Solution — a VM restored through the FusionCompute REST API
+  huawei-network:
+    also: []
+    class: network
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/huawei-network.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: huawei-network
+          note: 'its availability: a check of kind tcp or http against its endpoint (gNMI) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-net-huawei
+          edition: enterprise
+          load: builtin
+          name: huawei-network
+          note: 'its own gauges — interfaces, errors: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports: []
+    title: Huawei network devices
+    vendor: Huawei
+    what: routers and switches
   huawei-oceanstor-dorado:
     also: []
     class: storage
     connections: []
     families:
+    - moni
     - prot
     - snap
     hosts:
+    - moni
     - prot
     - snap
     parts:
+    - family: moni
+      file: op/moni/specs/providers/huawei-oceanstor-dorado.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: huawei-oceanstor-dorado
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 8088) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-stor-sys-huawei-oceanstor-dorado
+          edition: enterprise
+          load: builtin
+          name: huawei-oceanstor-dorado
+          note: 'its own gauges — capacity, LUNs, latency: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
-      file: ao-prot/specs/providers/huawei-oceanstor-dorado.yaml
+      file: op/prot/specs/providers/huawei-oceanstor-dorado.yaml
       part:
         contributes:
         - crate: pkmg-unpack
@@ -2412,7 +3255,7 @@ providers:
         version: 0.1.0
       source: family
     - family: snap
-      file: ao-snap/specs/providers/huawei-oceanstor-dorado.yaml
+      file: op/snap/specs/providers/huawei-oceanstor-dorado.yaml
       part:
         contributes:
         - crate: snap-lib-stor-sys-huawei-oceanstor-dorado
@@ -2436,20 +3279,48 @@ providers:
     - OceanStor Dorado V700R001
     title: Huawei OceanStor Dorado
     vendor: Huawei
-    what: the all-flash array — a LUN snapshot (no diff)
+    what: the all-flash block array
   huawei-oceanstor-pacific:
     also: []
     class: storage
     connections: []
     families:
+    - moni
     - prot
     - snap
     hosts:
+    - moni
     - prot
     - snap
     parts:
+    - family: moni
+      file: op/moni/specs/providers/huawei-oceanstor-pacific.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: huawei-oceanstor-pacific
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 8088) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-stor-sys-huawei-oceanstor-pacific
+          edition: enterprise
+          load: builtin
+          name: huawei-oceanstor-pacific
+          note: 'its own gauges — capacity, file systems, health: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
-      file: ao-prot/specs/providers/huawei-oceanstor-pacific.yaml
+      file: op/prot/specs/providers/huawei-oceanstor-pacific.yaml
       part:
         contributes:
         - crate: pkmg-unpack
@@ -2469,7 +3340,7 @@ providers:
         version: 0.1.0
       source: family
     - family: snap
-      file: ao-snap/specs/providers/huawei-oceanstor-pacific.yaml
+      file: op/snap/specs/providers/huawei-oceanstor-pacific.yaml
       part:
         contributes:
         - crate: snap-lib-stor-sys-huawei-oceanstor-pacific
@@ -2494,7 +3365,7 @@ providers:
     - OceanStor Pacific 8.2
     title: Huawei OceanStor Pacific
     vendor: Huawei
-    what: the scale-out storage — a filesystem snapshot with diff
+    what: the scale-out file and object storage
   ibm-code-engine:
     also:
     - workload
@@ -2507,7 +3378,7 @@ providers:
     - wlen
     parts:
     - family: wlen
-      file: ao-wlen/specs/providers/ibm-code-engine.yaml
+      file: op/wlen/specs/providers/ibm-code-engine.yaml
       part:
         aliases:
           wlen: code-engine
@@ -2544,21 +3415,49 @@ providers:
     class: database
     connections: []
     families:
+    - moni
     - prot
     - wfen
     hosts:
+    - moni
     - prot
     - wfen
     parts:
+    - family: moni
+      file: op/moni/specs/providers/ibm-db2.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: ibm-db2
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 50000) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: moni-lib-engine-check
+          edition: enterprise
+          load: builtin
+          name: ibm-db2
+          note: 'its own gauges — connections, buffer pools, HADR state: no collector yet'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: planned
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
-      file: ao-prot/specs/providers/ibm-db2.yaml
+      file: op/prot/specs/providers/ibm-db2.yaml
       part:
         contributes:
         - crate: prot-lib-restore-db
           edition: enterprise
           load: builtin
           name: db2
-          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): db2 RESTORE DATABASE … TAKEN AT … REPLACE EXISTING WITHOUT ROLLING FORWARD; no rollforward; the scenario restore-db-live-db2 exists but was not run for this part'
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): db2 RESTORE DATABASE … TAKEN AT … REPLACE EXISTING WITHOUT ROLLING FORWARD; no rollforward; `aoex prot restore --target-type db/db2` takes this way. Live: Db2 Community (icr.io/db2_community/db2) in podman — an offline BACKUP DATABASE through extr | pkmg pack, the database dropped, restored, content compared (specs/test/cli/wf/restore-db-live-db2.yaml)'
           operations:
           - restore
           point: prot.restore-target@1
@@ -2570,11 +3469,11 @@ providers:
         state: partial
         supports:
         - Db2 11.5 for Linux, UNIX and Windows
-        - Db2 12.1 for Linux, UNIX and Windows
-        version: 0.1.0
+        - Db2 12.1 for Linux, UNIX and Windows (tested)
+        version: 0.2.0
       source: family
     - family: wfen
-      file: ao-wfen/specs/providers/ibm-db2.yaml
+      file: op/wfen/specs/providers/ibm-db2.yaml
       part:
         aliases:
           wfen: db/db2
@@ -2598,10 +3497,10 @@ providers:
     shareable: true
     supports:
     - Db2 11.5 for Linux, UNIX and Windows
-    - Db2 12.1 for Linux, UNIX and Windows
+    - Db2 12.1 for Linux, UNIX and Windows (tested)
     title: IBM Db2
     vendor: IBM
-    what: IBM's relational database — an offline backup image restored with the db2 command line
+    what: the relational database
   ibm-flashsystem:
     also: []
     class: storage
@@ -2612,7 +3511,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/ibm-flashsystem.yaml
+      file: op/prot/specs/providers/ibm-flashsystem.yaml
       part:
         contributes:
         - crate: aoex-prot
@@ -2649,7 +3548,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/ibm-informix.yaml
+      file: op/prot/specs/providers/ibm-informix.yaml
       part:
         contributes:
         - crate: prot-lib-restore-db
@@ -2686,7 +3585,7 @@ providers:
     - snap
     parts:
     - family: snap
-      file: ao-snap/specs/providers/ibm-storage-protect.yaml
+      file: op/snap/specs/providers/ibm-storage-protect.yaml
       part:
         contributes:
         - crate: snap-lib-prot-spectrum-protect
@@ -2719,7 +3618,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/ibm-tape-library.yaml
+      file: op/prot/specs/providers/ibm-tape-library.yaml
       part:
         contributes:
         - crate: prot-lib-archive-tape-ibmts
@@ -2758,7 +3657,7 @@ providers:
     - wfen
     parts:
     - family: wfen
-      file: ao-wfen/specs/providers/informatica.yaml
+      file: op/wfen/specs/providers/informatica.yaml
       part:
         aliases:
           wfen: informatica
@@ -2784,6 +3683,47 @@ providers:
     title: Informatica (IICS · PowerCenter)
     vendor: Informatica
     what: an ETL platform — an IICS task or a PowerCenter workflow started over REST and followed
+  juniper:
+    also: []
+    class: network
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/juniper.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: juniper
+          note: 'its availability: a check of kind tcp or http against its endpoint (gNMI 32767) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-net-juniper
+          edition: enterprise
+          load: builtin
+          name: juniper
+          note: 'its own gauges — interfaces, errors, BGP sessions: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports: []
+    title: Juniper Junos
+    vendor: Juniper Networks (HPE)
+    what: routers, switches, firewalls
   keycloak:
     also: []
     class: identity
@@ -2795,7 +3735,7 @@ providers:
     - user
     parts:
     - family: user
-      file: ao-user/specs/providers/keycloak.yaml
+      file: op/user/specs/providers/keycloak.yaml
       part:
         aliases:
           user: keycloak
@@ -2859,7 +3799,7 @@ providers:
     - wfen
     parts:
     - family: prot
-      file: ao-prot/specs/providers/kubernetes.yaml
+      file: op/prot/specs/providers/kubernetes.yaml
       part:
         contributes:
         - crate: prot-lib-restore-k8s
@@ -2882,7 +3822,7 @@ providers:
         version: 1.0.0
       source: family
     - family: snap
-      file: ao-snap/specs/providers/kubernetes.yaml
+      file: op/snap/specs/providers/kubernetes.yaml
       part:
         contributes:
         - crate: snap-lib-k8s-csi
@@ -2903,7 +3843,7 @@ providers:
         version: 0.1.0
       source: family
     - family: wfen
-      file: ao-wfen/specs/providers/kubernetes.yaml
+      file: op/wfen/specs/providers/kubernetes.yaml
       part:
         aliases:
           wfen: k8s
@@ -2941,14 +3881,42 @@ providers:
     class: virtualization
     connections: []
     families:
+    - moni
     - prot
     - snap
     hosts:
+    - moni
     - prot
     - snap
     parts:
+    - family: moni
+      file: op/moni/specs/providers/kubevirt.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: kubevirt
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 6443) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-virt-kubevirt
+          edition: enterprise
+          load: builtin
+          name: kubevirt
+          note: 'its own gauges — VMs by phase: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
-      file: ao-prot/specs/providers/kubevirt.yaml
+      file: op/prot/specs/providers/kubevirt.yaml
       part:
         contributes:
         - crate: prot-lib-restore-virt
@@ -2973,7 +3941,7 @@ providers:
         version: 0.1.0
       source: family
     - family: snap
-      file: ao-snap/specs/providers/kubevirt.yaml
+      file: op/snap/specs/providers/kubevirt.yaml
       part:
         contributes:
         - crate: snap-lib-vm-kubevirt
@@ -3001,8 +3969,8 @@ providers:
     - KubeVirt 1.4
     - KubeVirt 1.5
     title: KubeVirt
-    vendor: CNCF
-    what: virtual machines on Kubernetes — a VM restored from its manifests and disks with kubectl and virtctl
+    vendor: the KubeVirt project (CNCF)
+    what: virtual machines on Kubernetes
   langgraph:
     also: []
     class: ai
@@ -3013,7 +3981,7 @@ providers:
     - wfen
     parts:
     - family: wfen
-      file: ao-wfen/specs/providers/langgraph.yaml
+      file: op/wfen/specs/providers/langgraph.yaml
       part:
         aliases:
           wfen: llm/langgraph
@@ -3048,7 +4016,7 @@ providers:
     - snap
     parts:
     - family: prot
-      file: ao-prot/specs/providers/libvirt.yaml
+      file: op/prot/specs/providers/libvirt.yaml
       part:
         contributes:
         - crate: prot-lib-restore-virt
@@ -3074,7 +4042,7 @@ providers:
         version: 1.0.0
       source: family
     - family: snap
-      file: ao-snap/specs/providers/libvirt.yaml
+      file: op/snap/specs/providers/libvirt.yaml
       part:
         contributes:
         - crate: snap-lib-vm-libvirt
@@ -3117,7 +4085,7 @@ providers:
     - wlen
     parts:
     - family: wfen
-      file: ao-wfen/specs/providers/linux.yaml
+      file: op/wfen/specs/providers/linux.yaml
       part:
         aliases:
           wfen: shell
@@ -3135,7 +4103,7 @@ providers:
         version: 1.0.0
       source: family
     - family: wlen
-      file: ao-wlen/specs/providers/linux.yaml
+      file: op/wlen/specs/providers/linux.yaml
       part:
         aliases:
           wlen: local
@@ -3172,7 +4140,7 @@ providers:
     - snap
     parts:
     - family: prot
-      file: ao-prot/specs/providers/linux-lvm.yaml
+      file: op/prot/specs/providers/linux-lvm.yaml
       part:
         contributes:
         - crate: aoex-prot
@@ -3191,7 +4159,7 @@ providers:
         version: 0.1.0
       source: family
     - family: snap
-      file: ao-snap/specs/providers/linux-lvm.yaml
+      file: op/snap/specs/providers/linux-lvm.yaml
       part:
         contributes:
         - crate: snap-lib-fs-lvm
@@ -3221,6 +4189,47 @@ providers:
     title: LVM (Linux)
     vendor: the LVM2 project
     what: the Linux logical volume manager — a thick snapshot of the volume a source lives on
+  lsf:
+    also: []
+    class: workload
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/lsf.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: lsf
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 6878) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-wl-lsf
+          edition: enterprise
+          load: builtin
+          name: lsf
+          note: 'its own gauges — queue depth, host states: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports: []
+    title: IBM Spectrum LSF
+    vendor: IBM
+    what: the HPC workload manager
   ltfs:
     also: []
     class: storage
@@ -3231,7 +4240,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/ltfs.yaml
+      file: op/prot/specs/providers/ltfs.yaml
       part:
         contributes:
         - crate: prot-lib-archive-tape
@@ -3266,17 +4275,77 @@ providers:
     title: LTFS (Linear Tape File System)
     vendor: SNIA (LTFS format); IBM, HPE, Quantum implementations
     what: the self-describing tape format — packages written to LTO tapes as files, read back and verified
+  lustre:
+    also: []
+    class: filesystem
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/lustre.yaml
+      part:
+        contributes:
+        - crate: lens collect (host metrics)
+          edition: tiny
+          load: builtin
+          name: lustre-fill
+          note: the fill of every mount of this type on the monitored host — host_disk_used_ratio, host_disk_free_bytes per mount, every 5 minutes while lens collects; moni judges the used share (warning ≥ 80 %, critical ≥ 90 %)
+          operations:
+          - fill
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports: []
+    title: Lustre
+    vendor: the Lustre project (OpenSFS)
+    what: the parallel distributed filesystem, a mount on the monitored host
   mariadb:
     also: []
     class: database
     connections: []
     families:
+    - moni
     - prot
     hosts:
+    - moni
     - prot
     parts:
+    - family: moni
+      file: op/moni/specs/providers/mariadb.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: mariadb
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 3306) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: moni-lib-engine-check
+          edition: enterprise
+          load: builtin
+          name: mariadb
+          note: 'its own gauges — connections, queries, Galera cluster state: no collector yet'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: planned
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
-      file: ao-prot/specs/providers/mariadb.yaml
+      file: op/prot/specs/providers/mariadb.yaml
       part:
         contributes:
         - crate: prot-lib-restore-db
@@ -3301,7 +4370,7 @@ providers:
         - MariaDB 11.4 LTS
         version: 1.0.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
     supports:
     - MariaDB 11.8 (tested)
@@ -3310,7 +4379,7 @@ providers:
     - MariaDB 11.4 LTS
     title: MariaDB Server
     vendor: MariaDB Foundation and MariaDB plc
-    what: the MySQL-derived relational database — a dump sourced with the mariadb client, then the binary logs replayed with mariadb-binlog
+    what: the relational database, MySQL's fork
   microsoft-defender-endpoint:
     also: []
     class: other
@@ -3321,7 +4390,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/microsoft-defender-endpoint.yaml
+      file: op/prot/specs/providers/microsoft-defender-endpoint.yaml
       part:
         contributes:
         - crate: aoex-prot
@@ -3363,7 +4432,7 @@ providers:
     - snap
     parts:
     - family: prot
-      file: ao-prot/specs/providers/microsoft-hyper-v.yaml
+      file: op/prot/specs/providers/microsoft-hyper-v.yaml
       part:
         contributes:
         - crate: prot-lib-restore-virt
@@ -3388,7 +4457,7 @@ providers:
         version: 0.1.0
       source: family
     - family: snap
-      file: ao-snap/specs/providers/microsoft-hyper-v.yaml
+      file: op/snap/specs/providers/microsoft-hyper-v.yaml
       part:
         contributes:
         - crate: snap-lib-vm-hyperv
@@ -3423,19 +4492,47 @@ providers:
     class: database
     connections: []
     families:
+    - moni
     - prot
     hosts:
+    - moni
     - prot
     parts:
+    - family: moni
+      file: op/moni/specs/providers/microsoft-sql-server.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: microsoft-sql-server
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 1433) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: moni-lib-engine-check
+          edition: enterprise
+          load: builtin
+          name: microsoft-sql-server
+          note: 'its own gauges — connections, waits, Always On state, database size: no collector yet'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: planned
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
-      file: ao-prot/specs/providers/microsoft-sql-server.yaml
+      file: op/prot/specs/providers/microsoft-sql-server.yaml
       part:
         contributes:
         - crate: prot-lib-restore-db
           edition: enterprise
           load: builtin
           name: mssql
-          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): sqlcmd RESTORE DATABASE … FROM DISK … WITH REPLACE (the server reads the .bak at the view''s path); no point in time (log backups not replayed); the scenario restore-db-live-mssql exists but was not run for this part'
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): sqlcmd RESTORE DATABASE … FROM DISK … WITH REPLACE (the server reads the .bak at the view''s path); no point in time (log backups not replayed); `aoex prot restore --target-type db/mssql` takes this way. Live: SQL Server 2022 Developer in podman — a BACKUP DATABASE full through extr | pkmg pack, restored into a fresh server, content compared (specs/test/cli/wf/restore-db-live-full.yaml, ENGINE=mssql)'
           operations:
           - restore
           point: prot.restore-target@1
@@ -3448,40 +4545,109 @@ providers:
         supports:
         - SQL Server 2017
         - SQL Server 2019
-        - SQL Server 2022
+        - SQL Server 2022 (tested)
         - Azure SQL Managed Instance
-        version: 0.1.0
+        version: 0.2.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
     supports:
     - SQL Server 2017
     - SQL Server 2019
-    - SQL Server 2022
+    - SQL Server 2022 (tested)
     - Azure SQL Managed Instance
     title: Microsoft SQL Server
     vendor: Microsoft
-    what: Microsoft's relational database — a .bak restored with sqlcmd (RESTORE DATABASE … WITH REPLACE)
+    what: the relational database
+  moab:
+    also: []
+    class: workload
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/moab.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: moab
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 42559) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-wl-moab
+          edition: enterprise
+          load: builtin
+          name: moab
+          note: 'its own gauges — queue depth, reservations: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports: []
+    title: Moab HPC Suite
+    vendor: Adaptive Computing
+    what: the HPC workload scheduler
   mongodb:
     also: []
     class: database
     connections: []
     families:
+    - moni
     - prot
     - wfen
     hosts:
+    - moni
     - prot
     - wfen
     parts:
+    - family: moni
+      file: op/moni/specs/providers/mongodb.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: mongodb
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 27017) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: moni-lib-engine-check
+          edition: enterprise
+          load: builtin
+          name: mongodb
+          note: 'its own gauges — connections, operations, replica set state: no collector yet'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: planned
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
-      file: ao-prot/specs/providers/mongodb.yaml
+      file: op/prot/specs/providers/mongodb.yaml
       part:
         contributes:
         - crate: prot-lib-restore-db
           edition: enterprise
           load: builtin
           name: mongodb
-          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): mongorestore --drop [--gzip] [--oplogReplay --oplogLimit]. Live: MongoDB 7.0 in podman — a gzipped mongodump restored into a fresh server, count and sum compared (lib/restore/db/tests/live_engines.rs (AO_PROT_LIVE_DB=…))'
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): mongorestore --drop [--gzip] [--oplogReplay --oplogLimit], an archive with --archive=<file> [--gzip]; the account from the DSN with MONGODB_PASSWORD in a 0600 --config file; `aoex prot restore --target-type db/mongodb` takes this way. Live: MongoDB 7.0 in podman — a gzipped mongodump restored into a fresh server, count and sum compared (lib/restore/db/tests/live_engines.rs (AO_PROT_LIVE_DB=…)); end to end through extr | pkmg pack and prot restore (specs/test/cli/wf/restore-db-live-full.yaml, ENGINE=mongodb)'
           operations:
           - restore
           point: prot.restore-target@1
@@ -3496,10 +4662,10 @@ providers:
         - MongoDB 5.0
         - MongoDB 6.0
         - MongoDB 8.0
-        version: 1.0.0
+        version: 1.1.0
       source: family
     - family: wfen
-      file: ao-wfen/specs/providers/mongodb.yaml
+      file: op/wfen/specs/providers/mongodb.yaml
       part:
         aliases:
           wfen: db/mongodb
@@ -3527,7 +4693,7 @@ providers:
     - MongoDB 8.0
     title: MongoDB
     vendor: MongoDB Inc.
-    what: the document database — a mongodump tree restored with mongorestore --drop (oplog replay to a time when the dump has one)
+    what: the document database
   morpheus:
     also:
     - cloud
@@ -3539,7 +4705,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/morpheus.yaml
+      file: op/prot/specs/providers/morpheus.yaml
       part:
         contributes:
         - crate: prot-lib-restore-virt
@@ -3571,14 +4737,42 @@ providers:
     class: database
     connections: []
     families:
+    - moni
     - prot
     - wfen
     hosts:
+    - moni
     - prot
     - wfen
     parts:
+    - family: moni
+      file: op/moni/specs/providers/mysql.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: mysql
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 3306) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: moni-lib-engine-check
+          edition: enterprise
+          load: builtin
+          name: mysql
+          note: 'its own gauges — connections, queries, replication lag, InnoDB buffer pool: no collector yet'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: planned
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
-      file: ao-prot/specs/providers/mysql.yaml
+      file: op/prot/specs/providers/mysql.yaml
       part:
         contributes:
         - crate: prot-lib-restore-db
@@ -3602,7 +4796,7 @@ providers:
         version: 1.0.0
       source: family
     - family: wfen
-      file: ao-wfen/specs/providers/mysql.yaml
+      file: op/wfen/specs/providers/mysql.yaml
       part:
         aliases:
           wfen: db/mysql
@@ -3629,7 +4823,7 @@ providers:
     - MySQL 8.0
     title: MySQL
     vendor: Oracle
-    what: the relational database — a dump replayed with the mysql client, then the binary logs from the dump's position with mysqlbinlog
+    what: the relational database
   neo4j:
     also: []
     class: database
@@ -3640,14 +4834,14 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/neo4j.yaml
+      file: op/prot/specs/providers/neo4j.yaml
       part:
         contributes:
         - crate: prot-lib-restore-db
           edition: enterprise
           load: builtin
           name: neo4j
-          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): neo4j-admin database load --from-path=<view> --overwrite-destination=true <db> on the database host; Neo4j 4.4''s `neo4j-admin load` is not spoken; tests check the command line'
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): neo4j-admin database load --from-path=<view> --overwrite-destination=true <db> on the database host (the DBMS stopped); Neo4j 4.4''s `neo4j-admin load` is not spoken; `aoex prot restore --target-type db/neo4j` takes this way. Live: Neo4j 5.26 Community in podman — a neo4j-admin database dump packed with pkmg pack, loaded into a fresh stopped instance, started, nodes compared (specs/test/cli/wf/restore-db-live-neo4j.yaml)'
           operations:
           - restore
           point: prot.restore-target@1
@@ -3658,13 +4852,15 @@ providers:
           - neo4j-admin
         state: partial
         supports:
+        - Neo4j 5.26 LTS (tested)
         - Neo4j 5.x
         - Neo4j 2025.x
-        version: 0.1.0
+        version: 0.2.0
       source: family
     scope: local
     shareable: true
     supports:
+    - Neo4j 5.26 LTS (tested)
     - Neo4j 5.x
     - Neo4j 2025.x
     title: Neo4j
@@ -3675,14 +4871,42 @@ providers:
     class: storage
     connections: []
     families:
+    - moni
     - prot
     - snap
     hosts:
+    - moni
     - prot
     - snap
     parts:
+    - family: moni
+      file: op/moni/specs/providers/netapp-ontap.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: netapp-ontap
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 443) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-stor-sys-netapp-ontap
+          edition: enterprise
+          load: builtin
+          name: netapp-ontap
+          note: 'its own gauges — capacity, aggregates, volumes, health: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
-      file: ao-prot/specs/providers/netapp-ontap.yaml
+      file: op/prot/specs/providers/netapp-ontap.yaml
       part:
         contributes:
         - crate: extr-lib-stor-sys-netapp-ontap
@@ -3705,7 +4929,7 @@ providers:
         version: 0.1.0
       source: family
     - family: snap
-      file: ao-snap/specs/providers/netapp-ontap.yaml
+      file: op/snap/specs/providers/netapp-ontap.yaml
       part:
         contributes:
         - crate: snap-lib-stor-sys-netapp-ontap
@@ -3733,7 +4957,7 @@ providers:
     - ONTAP REST API (9.6 and later)
     title: NetApp ONTAP
     vendor: NetApp
-    what: NetApp's storage OS — an unpacked restore stream written back into a volume over the ONTAP REST API
+    what: the storage operating system of NetApp arrays
   netapp-storagegrid:
     also:
     - storage
@@ -3745,7 +4969,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/netapp-storagegrid.yaml
+      file: op/prot/specs/providers/netapp-storagegrid.yaml
       part:
         contributes:
         - crate: pkmg-unpack
@@ -3774,19 +4998,88 @@ providers:
     title: NetApp StorageGRID
     vendor: NetApp
     what: NetApp's object storage — a restore unpacked into a bucket over its S3 API
+  nfs:
+    also: []
+    class: filesystem
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/nfs.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: nfs
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 2049) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens collect (host metrics)
+          edition: tiny
+          load: builtin
+          name: nfs-fill
+          note: the fill of every mount of this type on the monitored host — host_disk_used_ratio, host_disk_free_bytes per mount, every 5 minutes while lens collects; moni judges the used share (warning ≥ 80 %, critical ≥ 90 %)
+          operations:
+          - fill
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports: []
+    title: NFS
+    vendor: the IETF (NFSv3, NFSv4) — knfsd, NAS servers
+    what: the network filesystem, a mount on the monitored host
   nutanix-ahv:
     also: []
     class: virtualization
     connections: []
     families:
+    - moni
     - prot
     - snap
     hosts:
+    - moni
     - prot
     - snap
     parts:
+    - family: moni
+      file: op/moni/specs/providers/nutanix-ahv.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: nutanix-ahv
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 9440) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-virt-nutanix
+          edition: enterprise
+          load: builtin
+          name: nutanix-ahv
+          note: 'its own gauges — VMs by power state, cluster health: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
-      file: ao-prot/specs/providers/nutanix-ahv.yaml
+      file: op/prot/specs/providers/nutanix-ahv.yaml
       part:
         contributes:
         - crate: prot-lib-restore-virt
@@ -3808,7 +5101,7 @@ providers:
         version: 0.1.0
       source: family
     - family: snap
-      file: ao-snap/specs/providers/nutanix-ahv.yaml
+      file: op/snap/specs/providers/nutanix-ahv.yaml
       part:
         contributes:
         - crate: snap-lib-vm-nutanix
@@ -3837,7 +5130,7 @@ providers:
     - Prism Element v2.0 REST API
     title: Nutanix AHV
     vendor: Nutanix
-    what: Nutanix's hypervisor — a VM restored with acli on the CVM or over the Prism v2 REST API
+    what: the hyperconverged hypervisor and its Prism
   nutanix-files:
     also: []
     class: storage
@@ -3850,7 +5143,7 @@ providers:
     - snap
     parts:
     - family: prot
-      file: ao-prot/specs/providers/nutanix-files.yaml
+      file: op/prot/specs/providers/nutanix-files.yaml
       part:
         contributes:
         - crate: pkmg-unpack
@@ -3871,7 +5164,7 @@ providers:
         version: 0.1.0
       source: family
     - family: snap
-      file: ao-snap/specs/providers/nutanix-files.yaml
+      file: op/snap/specs/providers/nutanix-files.yaml
       part:
         contributes:
         - crate: snap-lib-stor-sys-nutanix-files
@@ -3907,7 +5200,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/nvidia-aistore.yaml
+      file: op/prot/specs/providers/nvidia-aistore.yaml
       part:
         contributes:
         - crate: prot-lib-archive-retention-object
@@ -3946,7 +5239,7 @@ providers:
     - user
     parts:
     - family: user
-      file: ao-user/specs/providers/okta.yaml
+      file: op/user/specs/providers/okta.yaml
       part:
         aliases:
           user: okta
@@ -3986,7 +5279,7 @@ providers:
     - wfen
     parts:
     - family: wfen
-      file: ao-wfen/specs/providers/openai.yaml
+      file: op/wfen/specs/providers/openai.yaml
       part:
         aliases:
           wfen: llm/openai
@@ -4019,7 +5312,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/opennebula.yaml
+      file: op/prot/specs/providers/opennebula.yaml
       part:
         contributes:
         - crate: prot-lib-restore-virt
@@ -4051,6 +5344,47 @@ providers:
     title: OpenNebula
     vendor: OpenNebula Systems
     what: the open-source cloud and virtualization manager — a KVM VM restored onto a host through libvirt
+  openpbs:
+    also: []
+    class: workload
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/openpbs.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: openpbs
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 15001) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-wl-openpbs
+          edition: enterprise
+          load: builtin
+          name: openpbs
+          note: 'its own gauges — queue depth, node states: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports: []
+    title: OpenPBS
+    vendor: Altair and the OpenPBS project
+    what: the open-source PBS batch scheduler
   opensearch:
     also: []
     class: database
@@ -4061,14 +5395,14 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/opensearch.yaml
+      file: op/prot/specs/providers/opensearch.yaml
       part:
         contributes:
         - crate: prot-lib-restore-db
           edition: enterprise
           load: builtin
           name: opensearch
-          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): as Elasticsearch''s (the same snapshot API), OPENSEARCH_PASSWORD; tests check the calls'
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): as Elasticsearch''s (the same snapshot API), OPENSEARCH_PASSWORD; `aoex prot restore --target-type db/opensearch` takes this way. Live: OpenSearch 2.18.0 in podman — an fs-repository snapshot packed with pkmg pack, restored into a fresh single node, documents compared (specs/test/cli/wf/restore-db-live-search.yaml, ENGINE=opensearch)'
           operations:
           - restore
           point: prot.restore-target@1
@@ -4080,19 +5414,62 @@ providers:
         state: partial
         supports:
         - OpenSearch 1.3
+        - OpenSearch 2.18 (tested)
         - OpenSearch 2.x
         - OpenSearch 3.x
-        version: 0.1.0
+        version: 0.2.0
       source: family
     scope: local
     shareable: true
     supports:
     - OpenSearch 1.3
+    - OpenSearch 2.18 (tested)
     - OpenSearch 2.x
     - OpenSearch 3.x
     title: OpenSearch
     vendor: the OpenSearch Software Foundation
     what: the open-source search engine forked from Elasticsearch — a snapshot repository registered read-only and its snapshot restored
+  openshift-virt:
+    also: []
+    class: virtualization
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/openshift-virt.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: openshift-virt
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 6443) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-virt-openshift-virt
+          edition: enterprise
+          load: builtin
+          name: openshift-virt
+          note: 'its own gauges — VMs by phase: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports: []
+    title: Red Hat OpenShift Virtualization
+    vendor: Red Hat
+    what: KubeVirt on OpenShift
   openshift-virtualization:
     also:
     - container
@@ -4104,7 +5481,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/openshift-virtualization.yaml
+      file: op/prot/specs/providers/openshift-virtualization.yaml
       part:
         contributes:
         - crate: prot-lib-restore-virt
@@ -4147,7 +5524,7 @@ providers:
     - wlen
     parts:
     - family: wlen
-      file: ao-wlen/specs/providers/openssh.yaml
+      file: op/wlen/specs/providers/openssh.yaml
       part:
         aliases:
           wfen: ssh
@@ -4189,7 +5566,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/openstack.yaml
+      file: op/prot/specs/providers/openstack.yaml
       part:
         contributes:
         - crate: prot-lib-restore-virt
@@ -4227,7 +5604,7 @@ providers:
     what: the open-source cloud platform — an instance's disk uploaded to Glance and a server booted from it with its flavor and networks
   openzfs:
     also: []
-    class: storage
+    class: filesystem
     connections: []
     families:
     - prot
@@ -4237,7 +5614,7 @@ providers:
     - snap
     parts:
     - family: prot
-      file: ao-prot/specs/providers/openzfs.yaml
+      file: op/prot/specs/providers/openzfs.yaml
       part:
         contributes:
         - crate: aoex-prot
@@ -4258,7 +5635,7 @@ providers:
         version: 0.1.0
       source: family
     - family: snap
-      file: ao-snap/specs/providers/openzfs.yaml
+      file: op/snap/specs/providers/openzfs.yaml
       part:
         contributes:
         - crate: snap-lib-fs-zfs
@@ -4295,14 +5672,42 @@ providers:
     class: database
     connections: []
     families:
+    - moni
     - prot
     - wfen
     hosts:
+    - moni
     - prot
     - wfen
     parts:
+    - family: moni
+      file: op/moni/specs/providers/oracle-database.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: oracle-database
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 1521) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: moni-lib-engine-check
+          edition: enterprise
+          load: builtin
+          name: oracle-database
+          note: 'its own gauges — sessions, tablespace use, Data Guard lag: no collector yet'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: planned
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
-      file: ao-prot/specs/providers/oracle-database.yaml
+      file: op/prot/specs/providers/oracle-database.yaml
       part:
         contributes:
         - crate: prot-lib-restore-db
@@ -4326,7 +5731,7 @@ providers:
         version: 0.1.0
       source: family
     - family: wfen
-      file: ao-wfen/specs/providers/oracle-database.yaml
+      file: op/wfen/specs/providers/oracle-database.yaml
       part:
         aliases:
           wfen: db/oracle
@@ -4354,7 +5759,7 @@ providers:
     - Oracle Database 23ai
     title: Oracle Database
     vendor: Oracle
-    what: Oracle's relational database — restored and recovered with RMAN
+    what: the relational database
   oracle-storagetek:
     also: []
     class: storage
@@ -4365,7 +5770,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/oracle-storagetek.yaml
+      file: op/prot/specs/providers/oracle-storagetek.yaml
       part:
         contributes:
         - crate: prot-lib-archive-tape-storagetek
@@ -4405,7 +5810,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/ovirt.yaml
+      file: op/prot/specs/providers/ovirt.yaml
       part:
         contributes:
         - crate: prot-lib-restore-virt
@@ -4434,6 +5839,88 @@ providers:
     title: oVirt / Red Hat Virtualization
     vendor: the oVirt project, Red Hat, Oracle (OLVM)
     what: the KVM virtualization manager — a VM's disks uploaded (imageio) and the VM imported from its OVF through the engine's REST API
+  palo-alto:
+    also: []
+    class: network
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/palo-alto.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: palo-alto
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 443) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-net-palo-alto
+          edition: enterprise
+          load: builtin
+          name: palo-alto
+          note: 'its own gauges — sessions, interfaces, HA state: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports: []
+    title: Palo Alto Networks PAN-OS
+    vendor: Palo Alto Networks
+    what: the firewall
+  pbs-pro:
+    also: []
+    class: workload
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/pbs-pro.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: pbs-pro
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 15001) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-wl-pbs-pro
+          edition: enterprise
+          load: builtin
+          name: pbs-pro
+          note: 'its own gauges — queue depth, node states: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports: []
+    title: Altair PBS Professional
+    vendor: Altair
+    what: the commercial PBS batch scheduler
   podman:
     also: []
     class: container
@@ -4444,7 +5931,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/podman.yaml
+      file: op/prot/specs/providers/podman.yaml
       part:
         contributes:
         - crate: aoex-prot
@@ -4483,14 +5970,42 @@ providers:
     class: database
     connections: []
     families:
+    - moni
     - prot
     - wfen
     hosts:
+    - moni
     - prot
     - wfen
     parts:
+    - family: moni
+      file: op/moni/specs/providers/postgresql.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: postgresql
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 5432) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: moni-lib-engine-check
+          edition: enterprise
+          load: builtin
+          name: postgresql
+          note: 'its own gauges — connections, transactions, replication lag, database size: no collector yet'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: planned
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
-      file: ao-prot/specs/providers/postgresql.yaml
+      file: op/prot/specs/providers/postgresql.yaml
       part:
         contributes:
         - crate: prot-lib-restore-db
@@ -4518,7 +6033,7 @@ providers:
         version: 1.0.0
       source: family
     - family: wfen
-      file: ao-wfen/specs/providers/postgresql.yaml
+      file: op/wfen/specs/providers/postgresql.yaml
       part:
         aliases:
           wfen: db/postgresql
@@ -4549,20 +6064,48 @@ providers:
     - PostgreSQL 17
     title: PostgreSQL
     vendor: PostgreSQL Global Development Group
-    what: the open-source relational database — a pg_dump restored with pg_restore, a base backup (+ WAL) laid into a stopped cluster's data directory
+    what: the open-source relational database
   proxmox-ve:
     also: []
     class: virtualization
     connections: []
     families:
+    - moni
     - prot
     - snap
     hosts:
+    - moni
     - prot
     - snap
     parts:
+    - family: moni
+      file: op/moni/specs/providers/proxmox-ve.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: proxmox-ve
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 8006) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-virt-proxmox
+          edition: enterprise
+          load: builtin
+          name: proxmox-ve
+          note: 'its own gauges — VMs by state, nodes, storage: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
-      file: ao-prot/specs/providers/proxmox-ve.yaml
+      file: op/prot/specs/providers/proxmox-ve.yaml
       part:
         contributes:
         - crate: prot-lib-restore-virt
@@ -4587,7 +6130,7 @@ providers:
         version: 0.1.0
       source: family
     - family: snap
-      file: ao-snap/specs/providers/proxmox-ve.yaml
+      file: op/snap/specs/providers/proxmox-ve.yaml
       part:
         contributes:
         - crate: snap-lib-vm-proxmox
@@ -4615,20 +6158,48 @@ providers:
     - Proxmox VE 9.0
     title: Proxmox VE
     vendor: Proxmox Server Solutions
-    what: the Proxmox virtualization platform — a vzdump archive restored with qmrestore, started with qm
+    what: the KVM and container virtualization platform
   pure-flasharray:
     also: []
     class: storage
     connections: []
     families:
+    - moni
     - prot
     - snap
     hosts:
+    - moni
     - prot
     - snap
     parts:
+    - family: moni
+      file: op/moni/specs/providers/pure-flasharray.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: pure-flasharray
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 443) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-stor-sys-pure-flasharray
+          edition: enterprise
+          load: builtin
+          name: pure-flasharray
+          note: 'its own gauges — capacity, volumes, latency, IOPS: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
-      file: ao-prot/specs/providers/pure-flasharray.yaml
+      file: op/prot/specs/providers/pure-flasharray.yaml
       part:
         contributes:
         - crate: pkmg-unpack
@@ -4649,7 +6220,7 @@ providers:
         version: 0.1.0
       source: family
     - family: snap
-      file: ao-snap/specs/providers/pure-flasharray.yaml
+      file: op/snap/specs/providers/pure-flasharray.yaml
       part:
         contributes:
         - crate: snap-lib-stor-sys-pure-flasharray
@@ -4674,20 +6245,48 @@ providers:
     - Purity//FA 6.9
     title: Pure Storage FlashArray
     vendor: Pure Storage
-    what: the block array — a volume snapshot, destroyed and eradicated on release
+    what: the all-flash block array
   pure-flashblade:
     also: []
     class: storage
     connections: []
     families:
+    - moni
     - prot
     - snap
     hosts:
+    - moni
     - prot
     - snap
     parts:
+    - family: moni
+      file: op/moni/specs/providers/pure-flashblade.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: pure-flashblade
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 443) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-stor-sys-pure-flashblade
+          edition: enterprise
+          load: builtin
+          name: pure-flashblade
+          note: 'its own gauges — capacity, filesystems, buckets, throughput: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
-      file: ao-prot/specs/providers/pure-flashblade.yaml
+      file: op/prot/specs/providers/pure-flashblade.yaml
       part:
         contributes:
         - crate: pkmg-unpack
@@ -4708,7 +6307,7 @@ providers:
         version: 0.1.0
       source: family
     - family: snap
-      file: ao-snap/specs/providers/pure-flashblade.yaml
+      file: op/snap/specs/providers/pure-flashblade.yaml
       part:
         contributes:
         - crate: snap-lib-stor-sys-pure-flashblade
@@ -4734,7 +6333,7 @@ providers:
     - Purity//FB 4.6
     title: Pure Storage FlashBlade
     vendor: Pure Storage
-    what: the file and object array — a filesystem snapshot, diffed best effort
+    what: the file and object array
   qnap:
     also: []
     class: storage
@@ -4745,7 +6344,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/qnap.yaml
+      file: op/prot/specs/providers/qnap.yaml
       part:
         contributes:
         - crate: pkmg-unpack
@@ -4784,7 +6383,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/quantum-scalar.yaml
+      file: op/prot/specs/providers/quantum-scalar.yaml
       part:
         contributes:
         - crate: prot-lib-archive-tape-quantum
@@ -4824,7 +6423,7 @@ providers:
     - snap
     parts:
     - family: snap
-      file: ao-snap/specs/providers/qumulo.yaml
+      file: op/snap/specs/providers/qumulo.yaml
       part:
         contributes:
         - crate: snap-lib-stor-sys-qumulo
@@ -4859,7 +6458,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/rancher-rke2.yaml
+      file: op/prot/specs/providers/rancher-rke2.yaml
       part:
         contributes:
         - crate: prot-lib-restore-k8s
@@ -4906,7 +6505,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/red-hat-openshift.yaml
+      file: op/prot/specs/providers/red-hat-openshift.yaml
       part:
         contributes:
         - crate: prot-lib-restore-k8s
@@ -4945,19 +6544,47 @@ providers:
     class: database
     connections: []
     families:
+    - moni
     - prot
     hosts:
+    - moni
     - prot
     parts:
+    - family: moni
+      file: op/moni/specs/providers/redis.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: redis
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 6379) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: moni-lib-engine-check
+          edition: enterprise
+          load: builtin
+          name: redis
+          note: 'its own gauges — memory, clients, keyspace, replication: no collector yet'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: planned
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
-      file: ao-prot/specs/providers/redis.yaml
+      file: op/prot/specs/providers/redis.yaml
       part:
         contributes:
         - crate: prot-lib-restore-db
           edition: enterprise
           load: builtin
           name: redis
-          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): dump.rdb copied into --data-dir (the stopped target''s dir, appendonly off), or a plain RESP *.aof through redis-cli --pipe (REDISCLI_AUTH). Live: Redis 7.4.12 in podman — redis-cli --rdb into a stopped target started on it, and a BGREWRITEAOF file piped into a running one, keys compared (lib/restore/db/tests/live_engines.rs (AO_PROT_LIVE_DB=…))'
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): dump.rdb copied into --data-dir (the stopped target''s dir, appendonly off), or a plain RESP *.aof through redis-cli --pipe (REDISCLI_AUTH); `aoex prot restore --target-type db/redis` takes this way. Live: Redis 7.4.12 in podman — a redis-cli --rdb snapshot and a BGREWRITEAOF file (no RDB preamble) packed with pkmg pack, the snapshot laid into a stopped target started on it, the append-only file piped into a running one, keys compared (specs/test/cli/wf/restore-db-live-redis.yaml, ENGINE=redis; lib/restore/db/tests/live_engines.rs (AO_PROT_LIVE_DB=…))'
           operations:
           - restore
           point: prot.restore-target@1
@@ -4973,9 +6600,9 @@ providers:
         - Redis 7.0
         - Redis 7.2
         - Redis 8.0
-        version: 1.0.0
+        version: 1.1.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
     supports:
     - Redis 7.4 (tested)
@@ -4985,7 +6612,7 @@ providers:
     - Redis 8.0
     title: Redis
     vendor: Redis Ltd.
-    what: the in-memory key-value store — an RDB snapshot laid into a stopped instance's dir, or a plain append-only file piped in with redis-cli
+    what: the in-memory key-value store
   redwood:
     also: []
     class: workflow
@@ -4997,7 +6624,7 @@ providers:
     - wfen
     parts:
     - family: wfen
-      file: ao-wfen/specs/providers/redwood.yaml
+      file: op/wfen/specs/providers/redwood.yaml
       part:
         aliases:
           wfen: redwood
@@ -5037,7 +6664,7 @@ providers:
     - snap
     parts:
     - family: snap
-      file: ao-snap/specs/providers/rubrik.yaml
+      file: op/snap/specs/providers/rubrik.yaml
       part:
         contributes:
         - crate: snap-lib-prot-rubrik
@@ -5066,12 +6693,40 @@ providers:
     class: storage
     connections: []
     families:
+    - moni
     - prot
     hosts:
+    - moni
     - prot
     parts:
+    - family: moni
+      file: op/moni/specs/providers/s3.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: s3
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 443) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: moni-lib-engine-check
+          edition: enterprise
+          load: builtin
+          name: s3
+          note: 'its own gauges — buckets, objects, requests: no collector yet'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: planned
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
-      file: ao-prot/specs/providers/s3.yaml
+      file: op/prot/specs/providers/s3.yaml
       part:
         contributes:
         - crate: prot-lib-archive-retention-object
@@ -5097,7 +6752,7 @@ providers:
         - Google Cloud Storage XML API (S3 interoperability)
         version: 1.0.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
     supports:
     - Ceph RGW 19 Squid (tested)
@@ -5110,7 +6765,7 @@ providers:
     - Google Cloud Storage XML API (S3 interoperability)
     title: S3-compatible object storage
     vendor: Amazon Web Services and S3-compatible vendors
-    what: an S3 API object store — packages copied in place to a colder storage class or to a cold bucket
+    what: an S3 endpoint — AWS S3, Ceph RGW, MinIO …
   s3-gateway:
     also: []
     class: object-storage
@@ -5121,7 +6776,7 @@ providers:
     - pkmg
     parts:
     - family: pkmg
-      file: ao-pkmg/specs/providers/s3-gateway.yaml
+      file: op/pkmg/specs/providers/s3-gateway.yaml
       part:
         contributes:
         - crate: base-stor-read
@@ -5160,7 +6815,7 @@ providers:
     - wfen
     parts:
     - family: sapi
-      file: ao-sapi/specs/providers/sap.yaml
+      file: cl/sapi/specs/providers/sap.yaml
       part:
         certification:
         - by: SAP ICC
@@ -5212,7 +6867,7 @@ providers:
         version: 1.0.0
       source: family
     - family: wfen
-      file: ao-wfen/specs/providers/sap.yaml
+      file: op/wfen/specs/providers/sap.yaml
       part:
         aliases:
           wfen: sap
@@ -5249,7 +6904,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/sap-ase.yaml
+      file: op/prot/specs/providers/sap-ase.yaml
       part:
         contributes:
         - crate: prot-lib-restore-db
@@ -5286,14 +6941,14 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/sap-hana.yaml
+      file: op/prot/specs/providers/sap-hana.yaml
       part:
         contributes:
         - crate: prot-lib-restore-db
           edition: enterprise
           load: builtin
           name: sap-hana
-          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): hdbsql -U <hdbuserstore key> -d SYSTEMDB: ALTER SYSTEM STOP DATABASE <tenant>, RECOVER DATA FOR <tenant> USING FILE (''<prefix>'') CLEAR LOG; no log recovery to a time; tests check the command lines'
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): hdbsql -U <hdbuserstore key> -d SYSTEMDB: ALTER SYSTEM STOP DATABASE <tenant>, RECOVER DATA FOR <tenant> USING FILE (''<prefix>'') CLEAR LOG (the server reads the view: readable by <sid>adm); no log recovery to a time; `aoex prot restore --target-type db/sap-hana` takes this way. Live: SAP HANA, express edition 2.00.088 (SPS08) in podman — a BACKUP DATA FOR HXE USING FILE packed with pkmg pack, the table dropped, the tenant recovered, rows compared (specs/test/cli/wf/restore-db-live-hana.yaml)'
           operations:
           - restore
           point: prot.restore-target@1
@@ -5307,8 +6962,8 @@ providers:
         - SAP HANA 2.0 SPS05
         - SAP HANA 2.0 SPS06
         - SAP HANA 2.0 SPS07
-        - SAP HANA 2.0 SPS08
-        version: 0.1.0
+        - SAP HANA 2.0 SPS08 (tested)
+        version: 0.2.0
       source: family
     scope: local
     shareable: true
@@ -5316,7 +6971,7 @@ providers:
     - SAP HANA 2.0 SPS05
     - SAP HANA 2.0 SPS06
     - SAP HANA 2.0 SPS07
-    - SAP HANA 2.0 SPS08
+    - SAP HANA 2.0 SPS08 (tested)
     title: SAP HANA
     vendor: SAP SE
     what: SAP's in-memory database — a data backup recovered into a tenant with hdbsql (RECOVER DATA … USING FILE … CLEAR LOG)
@@ -5331,7 +6986,7 @@ providers:
     - wfen
     parts:
     - family: wfen
-      file: ao-wfen/specs/providers/servicenow.yaml
+      file: op/wfen/specs/providers/servicenow.yaml
       part:
         aliases:
           wfen: servicenow
@@ -5365,12 +7020,40 @@ providers:
     class: workload
     connections: []
     families:
+    - moni
     - wlen
     hosts:
+    - moni
     - wlen
     parts:
+    - family: moni
+      file: op/moni/specs/providers/slurm.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: slurm
+          note: 'its availability: a check of kind tcp or http against its endpoint (http 6820 (slurmrestd)) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-wl-slurm
+          edition: enterprise
+          load: builtin
+          name: slurm
+          note: 'its own gauges — queue depth by job state, node states, CPU allocation: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: wlen
-      file: ao-wlen/specs/providers/slurm.yaml
+      file: op/wlen/specs/providers/slurm.yaml
       part:
         aliases:
           wfen: slurm
@@ -5393,12 +7076,94 @@ providers:
         - ontos-wl-slurm
         version: 1.1.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
     supports: []
     title: Slurm Workload Manager
     vendor: SchedMD
-    what: an HPC cluster's batch scheduler — a job's task submitted with sbatch and followed to its end
+    what: the HPC workload manager
+  smb:
+    also: []
+    class: filesystem
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/smb.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: smb
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 445) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens collect (host metrics)
+          edition: tiny
+          load: builtin
+          name: smb-fill
+          note: the fill of every mount of this type on the monitored host — host_disk_used_ratio, host_disk_free_bytes per mount, every 5 minutes while lens collects; moni judges the used share (warning ≥ 80 %, critical ≥ 90 %)
+          operations:
+          - fill
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports: []
+    title: SMB / CIFS
+    vendor: Microsoft and the Samba project
+    what: the network filesystem, a mount on the monitored host
+  sonicwall:
+    also: []
+    class: network
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/sonicwall.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: sonicwall
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 443) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-net-sonicwall
+          edition: enterprise
+          load: builtin
+          name: sonicwall
+          note: 'its own gauges — sessions, interfaces: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports: []
+    title: SonicWall
+    vendor: SonicWall
+    what: the firewall
   sophos-protection-linux:
     also: []
     class: other
@@ -5409,7 +7174,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/sophos-protection-linux.yaml
+      file: op/prot/specs/providers/sophos-protection-linux.yaml
       part:
         contributes:
         - crate: aoex-prot
@@ -5444,7 +7209,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/spectra-logic.yaml
+      file: op/prot/specs/providers/spectra-logic.yaml
       part:
         contributes:
         - crate: prot-lib-archive-tape-spectra
@@ -5485,7 +7250,7 @@ providers:
     - wfen
     parts:
     - family: wfen
-      file: ao-wfen/specs/providers/stonebranch-uac.yaml
+      file: op/wfen/specs/providers/stonebranch-uac.yaml
       part:
         aliases:
           wfen: stonebranch
@@ -5525,7 +7290,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/trellix-endpoint-linux.yaml
+      file: op/prot/specs/providers/trellix-endpoint-linux.yaml
       part:
         contributes:
         - crate: aoex-prot
@@ -5560,14 +7325,14 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/valkey.yaml
+      file: op/prot/specs/providers/valkey.yaml
       part:
         contributes:
         - crate: prot-lib-restore-db
           edition: enterprise
           load: builtin
           name: valkey
-          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): a valkey:// target takes the Redis path (the same RDB and RESP formats); not run against Valkey here (the Redis path is live-tested)'
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): a valkey:// target takes the Redis path (the same RDB and RESP formats; the tool is redis-cli, which Valkey''s images carry beside valkey-cli); `aoex prot restore --target-type db/valkey` takes this way. Live: Valkey 8.1.11 in podman — an RDB snapshot into a stopped target''s dir and a plain append-only file into a running one, keys compared (specs/test/cli/wf/restore-db-live-redis.yaml, ENGINE=valkey)'
           operations:
           - restore
           point: prot.restore-target@1
@@ -5580,15 +7345,15 @@ providers:
         supports:
         - Valkey 7.2
         - Valkey 8.0
-        - Valkey 8.1
-        version: 0.1.0
+        - Valkey 8.1 (tested)
+        version: 0.2.0
       source: family
     scope: local
     shareable: true
     supports:
     - Valkey 7.2
     - Valkey 8.0
-    - Valkey 8.1
+    - Valkey 8.1 (tested)
     title: Valkey
     vendor: the Linux Foundation
     what: the open-source Redis fork — restored the Redis way (RDB into the stopped instance's dir, or an append-only file through redis-cli)
@@ -5604,7 +7369,7 @@ providers:
     - user
     parts:
     - family: user
-      file: ao-user/specs/providers/vault-pki.yaml
+      file: op/user/specs/providers/vault-pki.yaml
       part:
         connections:
         - vault
@@ -5641,7 +7406,7 @@ providers:
     - snap
     parts:
     - family: snap
-      file: ao-snap/specs/providers/veeam.yaml
+      file: op/snap/specs/providers/veeam.yaml
       part:
         connections:
         - veeam
@@ -5677,7 +7442,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/velero.yaml
+      file: op/prot/specs/providers/velero.yaml
       part:
         contributes:
         - crate: prot-lib-restore-k8s
@@ -5718,7 +7483,7 @@ providers:
     - snap
     parts:
     - family: snap
-      file: ao-snap/specs/providers/veritas-netbackup.yaml
+      file: op/snap/specs/providers/veritas-netbackup.yaml
       part:
         contributes:
         - crate: snap-lib-prot-netbackup
@@ -5746,14 +7511,42 @@ providers:
     class: virtualization
     connections: []
     families:
+    - moni
     - prot
     - snap
     hosts:
+    - moni
     - prot
     - snap
     parts:
+    - family: moni
+      file: op/moni/specs/providers/vmware-vsphere.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: vmware-vsphere
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 443) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: lens-lib-systems-virt-vsphere
+          edition: enterprise
+          load: builtin
+          name: vmware-vsphere
+          note: 'its own gauges — VMs by power state, hosts, datastores: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: partial
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
-      file: ao-prot/specs/providers/vmware-vsphere.yaml
+      file: op/prot/specs/providers/vmware-vsphere.yaml
       part:
         contributes:
         - crate: prot-lib-restore-virt
@@ -5780,7 +7573,7 @@ providers:
         version: 0.1.0
       source: family
     - family: snap
-      file: ao-snap/specs/providers/vmware-vsphere.yaml
+      file: op/snap/specs/providers/vmware-vsphere.yaml
       part:
         contributes:
         - crate: snap-lib-vm-vsphere
@@ -5811,7 +7604,7 @@ providers:
     - vCenter Server Appliance 8.0
     title: VMware vSphere
     vendor: Broadcom (VMware)
-    what: VMware's virtualization platform — a VM restored (imported, powered on) through govc, onto a vCenter or a standalone ESXi host
+    what: the hypervisor platform and its vCenter
   vmware-workstation:
     also: []
     class: virtualization
@@ -5822,7 +7615,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/vmware-workstation.yaml
+      file: op/prot/specs/providers/vmware-workstation.yaml
       part:
         contributes:
         - crate: prot-lib-restore-virt
@@ -5857,7 +7650,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/xcp-ng.yaml
+      file: op/prot/specs/providers/xcp-ng.yaml
       part:
         contributes:
         - crate: prot-lib-restore-virt
@@ -5887,6 +7680,38 @@ providers:
     title: XCP-ng
     vendor: Vates
     what: the open-source Xen-based virtualization platform — an XVA export imported with xe vm-import, named and started
+  xfs:
+    also: []
+    class: filesystem
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/xfs.yaml
+      part:
+        contributes:
+        - crate: lens collect (host metrics)
+          edition: tiny
+          load: builtin
+          name: xfs-fill
+          note: the fill of every mount of this type on the monitored host — host_disk_used_ratio, host_disk_free_bytes per mount, every 5 minutes while lens collects; moni judges the used share (warning ≥ 80 %, critical ≥ 90 %)
+          operations:
+          - fill
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports: []
+    title: XFS
+    vendor: the XFS project (Linux kernel)
+    what: the Linux journaling filesystem
   yara:
     also: []
     class: other
@@ -5897,7 +7722,7 @@ providers:
     - prot
     parts:
     - family: prot
-      file: ao-prot/specs/providers/yara.yaml
+      file: op/prot/specs/providers/yara.yaml
       part:
         contributes:
         - crate: aoex-prot
@@ -5928,6 +7753,38 @@ providers:
     title: YARA
     vendor: VirusTotal
     what: the pattern-matching engine for malware research — a restore scanned with the operator's rules (IOCs, ransomware notes)
+  zfs:
+    also: []
+    class: filesystem
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/zfs.yaml
+      part:
+        contributes:
+        - crate: lens collect (host metrics)
+          edition: tiny
+          load: builtin
+          name: zfs-fill
+          note: the fill of every mount of this type on the monitored host — host_disk_used_ratio, host_disk_free_bytes per mount, every 5 minutes while lens collects; moni judges the used share (warning ≥ 80 %, critical ≥ 90 %)
+          operations:
+          - fill
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    supports: []
+    title: OpenZFS
+    vendor: the OpenZFS project
+    what: the copy-on-write filesystem and volume manager
   zitadel:
     also: []
     class: identity
@@ -5939,7 +7796,7 @@ providers:
     - user
     parts:
     - family: user
-      file: ao-user/specs/providers/zitadel.yaml
+      file: op/user/specs/providers/zitadel.yaml
       part:
         aliases:
           user: zitadel

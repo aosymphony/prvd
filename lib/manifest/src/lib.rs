@@ -25,7 +25,7 @@ pub mod exits;
 mod part;
 mod points;
 
-pub use classes::{class, class_keys, classes, parse_classes, ProviderClass, CLASSES_YAML};
+pub use classes::{class, class_keys, class_of_fabric, classes, parse_classes, ProviderClass, CLASSES_YAML};
 pub use catalogue::{fleet, installed, Catalogue, Located, LocatedPoints, Provider, Source};
 pub use part::{
     supports_entry, Certification, Contribution, Edition, Exec, Install, Licence, Load, Part, Requires, Scope, State,
