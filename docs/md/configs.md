@@ -14,7 +14,7 @@ topic: configs
 | `prvd.connections.dir` | `AO_CONNECTIONS_DIR` | empty = `$AO_HOME/config/connections` | the directory of the shared connections, `<dir>/<type>/<name>.yaml` |
 
 - Declared in `specs/configs/settings.yaml` (group `connections`, scope estate, store `ao-env`).
-- Changed with `aoex cfgs set prvd.connections.dir <dir>` or in the GUI's Configuration window.
+- Changed with `aoex cfgs set kv prvd.connections.dir <dir>` or in the GUI's Configuration window.
 
 ## The environment variables
 
