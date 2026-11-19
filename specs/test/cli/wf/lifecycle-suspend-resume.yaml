@@ -25,7 +25,7 @@ tasks:
     mkdir -p "${WORK}" "${AO_DATA}" "${AO_HOME}/wfen/specs/providers";
     printf '%s\n' 'family: wfen' 'points:' '  - {id: wfen.runner, contract: 1, what: runs one step, external: false}'
     > "${AO_HOME}/wfen/specs/extension-points.yaml";
-    printf '%s\n' 'provider: slurm' 'title: Slurm' 'vendor: SchedMD' 'what: HPC' 'class: workload' 'version: 1.0.0' 'state: live' 'licence: Proprietary' 'contributes:' '  - {point: wfen.runner, name: slurm, load: builtin, crate: wfen-lib-runner-slurm}'
+    printf '%s\n' 'provider: slurm' 'title: Slurm' 'vendor: SchedMD' 'what: HPC' 'class: workload' 'subclass: hpc-batch' 'version: 1.0.0' 'state: live' 'licence: Proprietary' 'contributes:' '  - {point: wfen.runner, name: slurm, load: builtin, crate: wfen-lib-runner-slurm}'
     > "${AO_HOME}/wfen/specs/providers/slurm.yaml";
     aoex prvd wfen status > "${WORK}/status0.txt";
     grep -q 'slurm .* active' "${WORK}/status0.txt";
