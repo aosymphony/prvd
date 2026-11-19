@@ -23,7 +23,7 @@ clap_mangen.workspace = true
 # shared parse hook, and the cli spec + man pages through the clap bridge,
 # as every family's. Only the CLI links it — the leaf crates the families
 # depend on stay fleet-free.
-command-spec = { git = "https://github.com/aosymphony/clap.git", tag = "v1.0.75", features = ["clap-bridge"] }
+command-spec = { git = "https://github.com/aosymphony/clap.git", tag = "v1.0.76", features = ["clap-bridge"] }
 serde_json.workspace = true
 serde_yaml.workspace = true
 
