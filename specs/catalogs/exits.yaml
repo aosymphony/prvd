@@ -1250,7 +1250,6 @@ families:
     activities:
     - channels
     - config
-    - config migrate
     - config show
     - events
     - routes
