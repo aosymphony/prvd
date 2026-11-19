@@ -33,6 +33,7 @@ Sources:
 | `probe [<provider>]` | | prove | provider-operator | the vendor tools on PATH, the connections and their secrets; exit 1 when one failed |
 | `admit <name>` | | survey | read | the host's question before it uses a provider: exit 0 yes, 4 refused |
 | `audit [<provider>]` | | survey | read | the lifecycle's transitions: when, who, family, provider, from → to, why |
+| `policy` | `set` · `get` | govern | — | a parameter policy of one command, as its next version; the stored policies, or one ([`policies.md`](policies.md)) |
 
 ## Global flags
 
@@ -58,6 +59,6 @@ Sources:
 
 ## The cards
 
-- `specs/run/wf/atomic/` — 20 generated atomic cards, one per compiled sub-command; PRVD has no `specs/run/wf/base/`.
+- `specs/run/wf/atomic/` — 22 generated atomic cards, one per compiled sub-command (`policy.set` and `policy.get` among them); PRVD has no `specs/run/wf/base/`.
 - They are written by `ao/scripts/build/gen-atomic-cards.py` from `specs/run/cli/cli.yaml`; never edited by hand.
-- PRVD has no `policy` verb ([`policies.md`](policies.md)).
+- `policy` is added by the fleet's parse hook: it is not a clap verb of `aoex-prvd`, `aoex prvd policy --help` shows it ([`policies.md`](policies.md)).

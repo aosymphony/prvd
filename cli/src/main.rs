@@ -323,12 +323,18 @@ fn verbs() -> Vec<String> {
     Cli::command().get_subcommands().map(|s| s.get_name().to_string()).collect()
 }
 
+/// The verbs the fleet's parse hook answers before clap
+/// (`command_spec::clap_bridge::policy_args`): the policy, the results and
+/// their deletion, the user exits — never read as a family by D17.
+const HOOK_VERBS: &[&str] = &["policy", "results", "delete", "exits"];
+
 /// D17: `aoex-prvd <family> <verb> …` → `aoex-prvd --family <family> <verb> …`
 /// (a family alone means `list`). The first word that is no option (nor an
 /// option's value) is a verb or a family.
 fn rewrite(argv: Vec<String>) -> Vec<String> {
     const WITH_VALUE: &[&str] = &["--output", "--fleet", "--home", "--family", "--package"];
-    let known = verbs();
+    let mut known = verbs();
+    known.extend(HOOK_VERBS.iter().map(|v| v.to_string()));
     let mut i = 0;
     while i < argv.len() {
         let a = &argv[i];
@@ -361,10 +367,14 @@ fn rewrite(argv: Vec<String>) -> Vec<String> {
 }
 
 fn main() -> ExitCode {
-    let argv: Vec<String> = std::env::args().collect();
-    let mut args = vec![argv.first().cloned().unwrap_or_else(|| "aoex-prvd".into())];
-    args.extend(rewrite(argv.into_iter().skip(1).collect()));
-    let cli = Cli::parse_from(args);
+    let argv: Vec<String> = std::env::args().skip(1).collect();
+    let cmd = Cli::command().no_binary_name(true);
+    // the fleet policy: policy set | get | seed, --policy P | none, the
+    // default policy (command_spec::clap_bridge::policy_args) — after D17's
+    // rewrite, so `aoex prvd <family> <verb> --policy P` is one call too
+    let argv = command_spec::clap_bridge::policy_args(&cmd, rewrite(argv));
+    let mut matches = command_spec::clap_bridge::policy_defaults(cmd, &argv).get_matches_from(argv);
+    let cli = <Cli as clap::FromArgMatches>::from_arg_matches_mut(&mut matches).unwrap_or_else(|e| e.exit());
     let json = match cli.output {
         Some(o) => o == Output::Json,
         None => std::env::var("AO_MODE").is_ok_and(|m| m.eq_ignore_ascii_case("agent")),
@@ -1303,7 +1313,8 @@ fn gen_man(out: &Path) -> Result<(), Fail> {
         Ok(())
     }
     let mut n = 0;
-    render(&Cli::command(), "aoex-prvd", out, &mut n)?;
+    // the fleet policy's pages (`aoex-prvd-policy{,-set,-get}.1`) beside its own
+    render(&command_spec::clap_bridge::with_policy(Cli::command(), "prvd"), "aoex-prvd", out, &mut n)?;
     eprintln!("wrote {n} man page(s) to {}", out.display());
     Ok(())
 }
@@ -1342,6 +1353,30 @@ mod tests {
         assert_eq!(rewrite(s(&["wfen", "--help"])), s(&["--family", "wfen", "--help"]));
         let c = Cli::try_parse_from(["aoex-prvd", "--package", "snap", "points"]).unwrap();
         assert_eq!(c.family.as_deref(), Some("snap"));
+    }
+
+    /// THE FLEET POLICY (user-ruled 2026-10-23: "policies can be defined
+    /// for all families which have a cli"): the parse hook's words are no
+    /// family to D17, and the cli spec carries `policy set | get` with the
+    /// commands a policy may be set for — what the installer's `policy
+    /// seed` and the GUI read — and the lifecycle's permissions.
+    #[test]
+    fn the_fleet_policy_is_a_prvd_command() {
+        assert_eq!(rewrite(s(&["policy", "seed", "--spec", "/x/cli.yaml"])), s(&["policy", "seed", "--spec", "/x/cli.yaml"]));
+        assert_eq!(rewrite(s(&["policy", "get"])), s(&["policy", "get"]));
+        assert_eq!(rewrite(s(&["results"])), s(&["results"]));
+        let y = spec::yaml(&Cli::command(), "prvd", "aoex-prvd").unwrap();
+        let spec = command_spec::CommandSpec::load_str(&y).unwrap();
+        let policy = &spec.commands.subcommands["policy"];
+        let set = &policy.subcommands["set"];
+        assert!(set.by_command.contains_key("list") && set.by_command.contains_key("activate"), "{:?}", set.by_command.keys());
+        assert!(!set.by_command.contains_key("policy") && !set.by_command.contains_key("gen-man"));
+        assert!(policy.subcommands["get"].params.contains_key("command"));
+        assert_eq!(spec.commands.subcommands["activate"].permission.as_deref(), Some("provider-admin"));
+        assert_eq!(spec.commands.subcommands["status"].permission.as_deref(), Some("read"));
+        let man = command_spec::clap_bridge::with_policy(Cli::command(), "prvd");
+        let p = man.find_subcommand("policy").expect("the policy's man pages");
+        assert!(p.find_subcommand("set").is_some() && p.find_subcommand("get").is_some());
     }
 
     #[test]

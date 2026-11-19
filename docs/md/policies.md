@@ -5,7 +5,24 @@ topic: policies
 
 # PRVD policies
 
-*AO Providers has no parameter policies: `aoex prvd` has no `policy` verb and its calls take no `--policy`. What governs a provider here is its lifecycle decision per family, the rights that guard it, and the rules `aoex prvd check` holds the parts to.*
+*The stored, named parameters of `aoex prvd`, and what governs a provider. prvd's parameter policies are the fleet policy (ao-clap `policy-lib`), the same model, store and precedence as in [every family](../../../ao/docs/md/policies.md#parameter-policies-in-every-family). What governs a provider is its lifecycle decision per family, the rights that guard it, and the rules `aoex prvd check` holds the parts to.*
+
+## Parameter policies
+
+- The commands a policy may be set for: every verb of `aoex prvd` (`list`, `show`, `check`, `connections`, `secret`, `points`, `catalogue`, `status`, the lifecycle verbs, `probe`, `admit`, `audit`).
+- Each command's default policy holds its parameters' defaults; the installer seeds it (`aoex-prvd policy seed`).
+
+```sh
+# the contributions of one class in one state, under a name
+aoex prvd policy set --command list --name storage-live --class storage --state live
+aoex prvd list --policy storage-live
+
+aoex prvd policy get --command list --name storage-live
+```
+
+## Storage
+
+- `$AO_DATA/prvd/policies/<command>/versions/` — every version set, kept.
 
 ## The lifecycle decisions
 
@@ -24,7 +41,3 @@ topic: policies
 - `aoex prvd check`: one class per provider, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed by one provider, connection types that exist, no family named like a prvd verb.
 - A secret is never inline in a connection: a key that looks like a secret is refused by name ([`prvd.md`](prvd.md) §4).
 - `shareable: false` in a part forbids sharing it ([`prvd.md`](prvd.md) §6).
-
-## Parameter policies elsewhere
-
-- The families that use providers keep their own parameter policies (for example [pkmg's](../../../pkmg/docs/md/policies.md)).

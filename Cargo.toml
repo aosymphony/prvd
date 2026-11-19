@@ -3,8 +3,9 @@
 # leave the providers where they are"). The manifest schema of a family's
 # provider parts, the shared connection types and secret references, the
 # out-of-process provider protocol, the fleet catalogue and `aoex prvd`.
-# ao-prvd depends on NO family (crates.io only): families depend on its
-# leaf crates, never the other way round — no tag-pin cycles.
+# ao-prvd's LIBRARIES depend on no family (crates.io only): families depend
+# on its leaf crates, never the other way round. Only the CLI (`aoex prvd`)
+# links ao-clap's command-spec for the fleet policy, as every family CLI.
 [workspace]
 resolver = "2"
 members = ["lib/manifest", "lib/conn", "lib/protocol", "lib/lifecycle", "cli"]
