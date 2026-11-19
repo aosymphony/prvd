@@ -173,99 +173,6 @@ families:
       modes:
       - sync
       veto: false
-  vcft:
-    activities:
-    - check
-    - config
-    - container
-    - container attach
-    - container checkpoint
-    - container create
-    - container delete
-    - container exec
-    - container kill
-    - container list
-    - container logs
-    - container pause
-    - container restart
-    - container restore
-    - container run
-    - container show
-    - container start
-    - container stats
-    - container status
-    - container stop
-    - container top
-    - container unpause
-    - container update
-    - docs
-    - engine
-    - engine check
-    - engine list
-    - engine probe
-    - engine show
-    - image
-    - image build
-    - image convert
-    - image copy
-    - image delete
-    - image list
-    - image prune
-    - image pull
-    - image push
-    - image sbom
-    - image scan
-    - image show
-    - image sign
-    - image tag
-    - image verify
-    - info
-    - network
-    - network create
-    - network delete
-    - network list
-    - network show
-    - pod
-    - pod create
-    - pod delete
-    - pod list
-    - pod show
-    - pod start
-    - pod stop
-    - registry
-    - registry add
-    - registry catalog
-    - registry list
-    - registry remove
-    - registry show
-    - registry tags
-    - registry update
-    - runtime
-    - runtime list
-    - runtime register
-    - runtime show
-    - runtime unregister
-    - snapshot
-    - snapshot create
-    - snapshot delete
-    - snapshot list
-    - snapshot revert
-    - stack
-    - stack apply
-    - stack delete
-    - stack down
-    - stack list
-    - stack show
-    - stats
-    - volume
-    - volume create
-    - volume delete
-    - volume export
-    - volume import
-    - volume list
-    - volume show
-    files: []
-    points: []
   ctnr:
     activities:
     - build
@@ -590,31 +497,6 @@ families:
       modes:
       - sync
       veto: true
-  ifas:
-    activities:
-    - asset
-    - asset add
-    - asset list
-    - asset show
-    - asset transition
-    - functions
-    - lifecycle
-    files:
-    - op/ifas/specs/exits/exits.yaml
-    points:
-    - context:
-        name:
-          help: the asset's display name, when given
-      fires: before an asset is registered — an attached activity that exits non-zero blocks it
-      id: ifas.asset.add.before
-      modes:
-      - sync
-      veto: true
-    - fires: before an asset moves to another lifecycle state (retired, disposed …; the id and the state are in AO_EXIT_COMMAND) — an attached activity that exits non-zero blocks it
-      id: ifas.asset.transition.before
-      modes:
-      - sync
-      veto: true
   icas:
     activities:
     - dc
@@ -752,6 +634,46 @@ families:
     - patch plan
     files: []
     points: []
+  icsv:
+    activities:
+    - mapping
+    - measures
+    - measures publish
+    - measures show
+    - ontology
+    - service
+    - service define
+    - service list
+    - service retire
+    - service show
+    - stages
+    files: []
+    points: []
+  ifas:
+    activities:
+    - asset
+    - asset add
+    - asset list
+    - asset show
+    - asset transition
+    - functions
+    - lifecycle
+    files:
+    - op/ifas/specs/exits/exits.yaml
+    points:
+    - context:
+        name:
+          help: the asset's display name, when given
+      fires: before an asset is registered — an attached activity that exits non-zero blocks it
+      id: ifas.asset.add.before
+      modes:
+      - sync
+      veto: true
+    - fires: before an asset moves to another lifecycle state (retired, disposed …; the id and the state are in AO_EXIT_COMMAND) — an attached activity that exits non-zero blocks it
+      id: ifas.asset.transition.before
+      modes:
+      - sync
+      veto: true
   ifsv:
     activities:
     - adoption
@@ -925,21 +847,6 @@ families:
     - supplier show
     files: []
     points: []
-  icsv:
-    activities:
-    - mapping
-    - measures
-    - measures publish
-    - measures show
-    - ontology
-    - service
-    - service define
-    - service list
-    - service retire
-    - service show
-    - stages
-    files: []
-    points: []
   lens:
     activities:
     - alert
@@ -959,18 +866,28 @@ families:
     - dashboards import
     - dashboards list
     - dashboards validate
+    - detect
+    - detect anomalies
     - ingest
     - ingest serve
     - ingest write
+    - list
+    - list traces
     - logs
     - logs analyze
     - logs read
     - manifests
     - manifests list
+    - map
+    - map services
     - metric
     - metric list
     - metric query
     - metric read
+    - record
+    - record slos
+    - report
+    - report slos
     - retention
     - retention apply
     - retention show
@@ -983,6 +900,9 @@ families:
     - runs
     - runs explain
     - runs report
+    - show
+    - show service
+    - show trace
     - views
     - views apply
     - views delete
@@ -1220,6 +1140,11 @@ families:
     points: []
   moni:
     activities:
+    - acknowledge
+    - acknowledge problem
+    - add
+    - add maintenance-window
+    - add sla-agreement
     - check
     - check derive
     - check list
@@ -1231,17 +1156,30 @@ families:
     - daemon start
     - daemon status
     - daemon stop
+    - list
+    - list assets
+    - list maintenance-windows
+    - list problems
+    - list sla-agreements
     - platform
     - problem
     - problem ack
     - problem groups
     - problem list
+    - remove
+    - remove maintenance-window
+    - remove sla-agreement
+    - show
+    - show problem
+    - show topology
     - sla
     - standing
     - standing auto
     - standing start
     - standing status
     - standing stop
+    - unacknowledge
+    - unacknowledge problem
     files:
     - op/moni/specs/exits/exits.yaml
     points:
@@ -1627,6 +1565,8 @@ families:
     - backup
     - backup asset
     - backup asset execute
+    - backup vm
+    - backup vm execute
     - evidence
     - evidence export
     - governance
@@ -1655,6 +1595,8 @@ families:
     - restore storage execute
     - restore vm
     - restore vm execute
+    - restore vm-files
+    - restore vm-files execute
     - runbook
     - runbook run
     - runbook show
@@ -1965,6 +1907,147 @@ families:
     - testdata steps
     files: []
     points: []
+  vcft:
+    activities:
+    - add
+    - add engine
+    - add registry
+    - apply
+    - apply stack
+    - attach
+    - attach container
+    - backup
+    - backup container
+    - backup pod
+    - backup volume
+    - build
+    - build image
+    - check
+    - commit
+    - commit container
+    - config
+    - convert
+    - convert image
+    - copy
+    - copy image
+    - create
+    - create container
+    - create image
+    - create network
+    - create pod
+    - create snapshot
+    - create volume
+    - delete
+    - delete container
+    - delete image
+    - delete network
+    - delete pod
+    - delete snapshot
+    - delete stack
+    - delete volume
+    - docs
+    - down
+    - down stack
+    - exec
+    - exec container
+    - export
+    - export volume
+    - import
+    - import volume
+    - info
+    - kill
+    - kill container
+    - list
+    - list backups
+    - list base-images
+    - list containers
+    - list engines
+    - list events
+    - list images
+    - list networks
+    - list pods
+    - list registries
+    - list repositories
+    - list runtimes
+    - list snapshots
+    - list stacks
+    - list tags
+    - list volumes
+    - load
+    - load image
+    - logs
+    - logs container
+    - pause
+    - pause container
+    - probe
+    - probe engine
+    - prune
+    - prune images
+    - pull
+    - pull image
+    - push
+    - push image
+    - register
+    - register runtime
+    - remove
+    - remove engine
+    - remove registry
+    - restart
+    - restart container
+    - restart pod
+    - restore
+    - restore container
+    - restore pod
+    - restore volume
+    - revert
+    - revert snapshot
+    - run
+    - run container
+    - save
+    - save image
+    - scan
+    - scan image
+    - show
+    - show container
+    - show engine
+    - show image
+    - show network
+    - show pod
+    - show registry
+    - show runtime
+    - show sbom
+    - show snapshot
+    - show stack
+    - show volume
+    - sign
+    - sign image
+    - start
+    - start container
+    - start pod
+    - stats
+    - stats container
+    - stats engine
+    - status
+    - status container
+    - stop
+    - stop container
+    - stop pod
+    - tag
+    - tag image
+    - top
+    - top container
+    - unpause
+    - unpause container
+    - unregister
+    - unregister runtime
+    - update
+    - update container
+    - update registry
+    - verify
+    - verify engine
+    - verify image
+    files: []
+    points: []
   vift:
     activities:
     - capacity
@@ -1990,64 +2073,96 @@ families:
     points: []
   vvft:
     activities:
+    - add
+    - add platform
+    - attach
+    - attach volume
     - check
+    - clone
+    - clone vm
+    - close
+    - close console
     - config
+    - convert
+    - convert image
+    - create
+    - create image
+    - create network
+    - create snapshot
+    - create template
+    - create vm
+    - create volume
+    - delete
+    - delete image
+    - delete network
+    - delete snapshot
+    - delete template
+    - delete vm
+    - delete volume
+    - detach
+    - detach volume
     - docs
-    - image
-    - image delete
-    - image export
-    - image import
-    - image list
-    - image show
+    - evacuate
+    - evacuate host
+    - export
+    - export image
+    - import
+    - import image
     - info
-    - network
-    - network create
-    - network delete
-    - network list
-    - network show
-    - network update
-    - platform
-    - platform check
-    - platform list
-    - platform probe
-    - platform show
-    - snapshot
-    - snapshot create
-    - snapshot delete
-    - snapshot list
-    - snapshot revert
-    - snapshot show
+    - list
+    - list catalog
+    - list events
+    - list hosts
+    - list images
+    - list networks
+    - list platforms
+    - list snapshots
+    - list templates
+    - list vms
+    - list volumes
+    - migrate
+    - migrate vm
+    - open
+    - open console
+    - pause
+    - pause vm
+    - probe
+    - probe platform
+    - remove
+    - remove platform
+    - reset
+    - reset vm
+    - resize
+    - resize image
+    - resize volume
+    - restart
+    - restart vm
+    - resume
+    - resume vm
+    - revert
+    - revert snapshot
+    - show
+    - show host
+    - show image
+    - show network
+    - show platform
+    - show snapshot
+    - show template
+    - show vm
+    - show volume
+    - start
+    - start vm
     - stats
-    - template
-    - template create
-    - template delete
-    - template list
-    - template show
-    - template update
-    - vm
-    - vm clone
-    - vm console
-    - vm create
-    - vm delete
-    - vm list
-    - vm migrate
-    - vm pause
-    - vm reset
-    - vm restart
-    - vm resume
-    - vm show
-    - vm start
-    - vm status
-    - vm stop
-    - vm update
-    - volume
-    - volume attach
-    - volume create
-    - volume delete
-    - volume detach
-    - volume list
-    - volume resize
-    - volume show
+    - status
+    - status vm
+    - stop
+    - stop vm
+    - update
+    - update network
+    - update template
+    - update vm
+    - verify
+    - verify platform
     files: []
     points: []
   wfen:
