@@ -16,8 +16,15 @@ fn write(p: &Path, text: &str, mode: u32) {
     }
 }
 
+/// A scratch AO_DATA for every call (one per test process): a binary run
+/// without one writes to the live default /dat/ao.
+fn scratch_data() -> &'static std::path::Path {
+    static D: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
+    D.get_or_init(|| tempfile::tempdir().unwrap()).path()
+}
+
 fn run(args: &[&str]) -> Output {
-    Command::new(BIN).args(args).env_remove("AO_HOME").env_remove("AO_OUTPUT").env_remove("AO_MODE").env_remove("AO_CONNECTIONS_DIR").output().unwrap()
+    Command::new(BIN).args(args).env("AO_DATA", scratch_data()).env_remove("AO_HOME").env_remove("AO_OUTPUT").env_remove("AO_MODE").env_remove("AO_CONNECTIONS_DIR").output().unwrap()
 }
 
 fn out(o: &Output) -> String {
@@ -242,7 +249,7 @@ fn secret_references_check_and_read() {
     assert!(o.status.success() && out(&o).contains("ok") && !out(&o).contains("file-secret-1"), "{}", out(&o));
     let o = run(&["--home", home, "secret", "check", &format!("file:{}", loose.display())]);
     assert!(!o.status.success() && err(&o).contains("chmod 600"), "{}", err(&o));
-    let o = Command::new(BIN).args(["secret", "read", "env:WP3_T_SECRET"]).env("WP3_T_SECRET", "env-secret-2").env_remove("AO_HOME").output().unwrap();
+    let o = Command::new(BIN).args(["secret", "read", "env:WP3_T_SECRET"]).env("AO_DATA", scratch_data()).env("WP3_T_SECRET", "env-secret-2").env_remove("AO_HOME").output().unwrap();
     assert_eq!(out(&o), "env-secret-2");
     let o = run(&["secret", "check", "env:WP3_T_UNSET_XYZ"]);
     assert!(!o.status.success() && err(&o).contains("WP3_T_UNSET_XYZ is not set"), "{}", err(&o));
@@ -265,7 +272,7 @@ fn vault_kv_v2_live_when_given() {
     let d = tempfile::tempdir().unwrap();
     let h = d.path();
     write(&h.join("config/connections/vault/dev.yaml"), &format!("address: {addr}\nkv_mount: secret\nauth: token\ntoken_env: WP3_T_VAULT_TOKEN\n"), 0o644);
-    let call = |args: &[&str], tok: &str| Command::new(BIN).args(args).env("AO_HOME", h).env("WP3_T_VAULT_TOKEN", tok).env_remove("AO_CONNECTIONS_DIR").output().unwrap();
+    let call = |args: &[&str], tok: &str| Command::new(BIN).args(args).env("AO_HOME", h).env("AO_DATA", scratch_data()).env("WP3_T_VAULT_TOKEN", tok).env_remove("AO_CONNECTIONS_DIR").output().unwrap();
     let o = call(&["secret", "read", "vault:dev/app/db#password"], &token);
     assert!(o.status.success(), "{}", err(&o));
     assert!(!out(&o).is_empty());
