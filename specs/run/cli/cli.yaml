@@ -6,32 +6,50 @@
 # surface change (like gen-man).
 family: prvd
 binary: aoex-prvd
-about: 'The providers of the fleet: manifests, connections, extension points'
+about: |-
+  The providers of the fleet: manifests, connections, extension
+  points
 about_long: |-
-  The providers of the fleet: manifests, connections, extension points.
+  The providers of the fleet: manifests, connections, extension
+  points.
 
-  A family hosts extension points; a provider (one outside system) fills them with contributions declared in manifest parts beside the code. `aoex prvd help` explains it in full.
+  A family hosts extension points; a provider (one outside system)
+  fills them with contributions declared in manifest parts beside
+  the code. `aoex prvd help` explains it in full.
 parameters:
   family:
-    help: 'Only this family: the parts it holds and the providers of the points it hosts; its own connections are found first. `aoex prvd <family> …` and `aoex <family> prvd …` set it'
+    help: |-
+      Only this family: the parts it holds and the providers
+      of the points it hosts; its own connections are found
+      first. `aoex prvd <family> …` and `aoex <family> prvd
+      …` set it
     type: string
     value: FAMILY
     aliases:
     - package
     global: true
   fleet:
-    help: 'Read a checkout of the fleet: the directory holding the ao-* repositories (their specs/providers/*.yaml and specs/extension-points.yaml). Not given: the installation'
+    help: |-
+      Read a checkout of the fleet: the directory holding the
+      ao-* repositories (their specs/providers/*.yaml and
+      specs/extension-points.yaml). Not given: the
+      installation
     type: path
     value: DIR
     global: true
   home:
-    help: 'The installation to read ($AO_HOME): every family''s specs/providers/, the drop-ins <family>/providers/ and prvd/providers/, the connections under config/'
+    help: |-
+      The installation to read ($AO_HOME): every family's
+      specs/providers/, the drop-ins <family>/providers/ and
+      prvd/providers/, the connections under config/
     type: path
     value: DIR
     env: AO_HOME
     global: true
   output:
-    help: text (a person) or json (an agent); default text, or json when AO_MODE=agent
+    help: |-
+      text (a person) or json (an agent); default text, or
+      json when AO_MODE=agent
     type: enum
     value: OUTPUT
     env: AO_OUTPUT
@@ -42,41 +60,82 @@ parameters:
 commands:
   activate:
     about: Let a family use a provider (an external one starts inactive)
+    permission: provider-admin
     positionals:
     - name: provider
-      help: The provider id or a word that selects it in the family
+      help: |-
+        The provider id or a word that selects it in the family
       type: string
       required: true
-    permission: provider-admin
   admit:
-    about: May the family use the provider this word selects now? Exit 0 yes, 4 refused
+    about: |-
+      May the family use the provider this word selects now? Exit 0
+      yes, 4 refused
     about_long: |-
-      May the family use the provider this word selects now? Exit 0 yes, 4 refused.
+      May the family use the provider this word selects now? Exit 0
+      yes, 4 refused.
 
-      The host's question before it uses a provider (a card's `runner:`, a `--vendor`, a scan engine): refused when the provider is suspended or deactivated for the family, the reason on stderr.
+      The host's question before it uses a provider (a card's
+      `runner:`, a `--vendor`, a scan engine): refused when the
+      provider is suspended or deactivated for the family, the reason
+      on stderr.
+    permission: read
     positionals:
     - name: name
-      help: The word the host selects the provider by (`htcondor`, `ontap`, `clamav`)
+      help: |-
+        The word the host selects the provider by (`htcondor`,
+        `ontap`, `clamav`)
       type: string
       required: true
-    permission: read
   audit:
-    about: 'The lifecycle''s transitions: when, who, family, provider, from → to, why'
+    about: |-
+      The lifecycle's transitions: when, who, family, provider, from
+      → to, why
+    permission: read
     positionals:
     - name: provider
       type: string
-    permission: read
   catalogue:
-    about: 'The fleet catalogue: every family''s parts and points joined, as YAML (`--fleet` required). `--out` writes it; `--check` compares it with `--out` and fails when it is stale — regenerate it, never edit it'
+    about: |-
+      The fleet catalogue: every family's parts and points joined, as
+      YAML (`--fleet` required). `--out` writes it; `--check` compares
+      it with `--out` and fails when it is stale — regenerate it,
+      never edit it
     parameters:
       check:
-        help: Compare with --out instead of writing; exit 1 when it differs
+        help: |-
+          Compare with --out instead of writing; exit 1 when it
+          differs
+        value: CHECK
+        possible_values:
+        - 'true'
+        - 'false'
       events:
-        help: 'The EVENT-TYPE catalogue instead (`specs/catalogs/events.yaml`): every family''s declared CloudEvents types (`specs/events/*.yaml`), checked (the type ao.<family>.<noun>.<verb>, the extensions, the example against its declaration), and the rule that every exit point is the type ao.<point id> (D20)'
+        help: |-
+          The EVENT-TYPE catalogue instead
+          (`specs/catalogs/events.yaml`): every family's declared
+          CloudEvents types (`specs/events/*.yaml`), checked (the
+          type ao.<family>.<noun>.<verb>, the extensions, the
+          example against its declaration), and the rule that
+          every exit point is the type ao.<point id> (D20)
+        value: EVENTS
+        possible_values:
+        - 'true'
+        - 'false'
       exits:
-        help: 'The EXIT-POINT catalogue instead (`specs/catalogs/exits.yaml`): every family''s activities and its declared `specs/exits/*.yaml` points, checked (ids of activities the surface has, veto only before the action, context fields in the parameter vocabulary)'
+        help: |-
+          The EXIT-POINT catalogue instead
+          (`specs/catalogs/exits.yaml`): every family's activities
+          and its declared `specs/exits/*.yaml` points, checked
+          (ids of activities the surface has, veto only before the
+          action, context fields in the parameter vocabulary)
+        value: EXITS
+        possible_values:
+        - 'true'
+        - 'false'
       out:
-        help: The file to write (or, with --check, to compare)
+        help: |-
+          The file to write (or, with --check, to compare)
         type: path
         value: FILE
   check:
@@ -84,62 +143,88 @@ commands:
     about_long: |-
       Check the provider parts and the rules that join them.
 
-      Check the parts: the schema, each part's rules (a class from the class list, a subclass of it when it has subclasses), the joined rules (one class and one subclass per provider, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed once, connection types that exist, no family named like a prvd verb). Exit 1 on an error.
+      Check the parts: the schema, each part's rules (a class from the
+      class list, a subclass of it when it has subclasses), the joined
+      rules (one class and one subclass per provider, one title,
+      certified parts share one version, points that exist, contracts
+      that match, a selection key claimed once, connection types that
+      exist, no family named like a prvd verb). Exit 1 on an error.
     parameters:
       strict:
-        help: A warning fails the check too
+        help: |-
+          A warning fails the check too
+        value: STRICT
+        possible_values:
+        - 'true'
+        - 'false'
     positionals:
     - name: provider
-      help: Only this provider's findings
+      help: |-
+        Only this provider's findings
       type: string
   connections:
-    about: 'The connections of the installation — list, types, show, check. Never prints a secret. No sub-verb: list'
+    about: |-
+      The connections of the installation — list, types, show,
+      check. Never prints a secret. No sub-verb: list
+    compiled: true
     commands:
       check:
         about: Check that one connection can be read and its secrets resolved
         about_long: |-
           Check that one connection can be read and its secrets resolved.
 
-          Check one connection: it reads, nothing is inline, every secret reference can be read now (the file private, the variable set). The value is dropped unseen.
+          Check one connection: it reads, nothing is inline, every secret
+          reference can be read now (the file private, the variable set).
+          The value is dropped unseen.
         positionals:
         - name: connection
-          help: '`<type>/<name>` (`sap/PRD`)'
+          help: |-
+            `<type>/<name>` (`sap/PRD`)
           type: string
           required: true
       list:
-        about: 'The connections: type, name, scope (local · shared · legacy), file'
+        about: |-
+          The connections: type, name, scope (local · shared · legacy),
+          file
         parameters:
           type:
-            help: Only connections of this type
+            help: |-
+              Only connections of this type
             type: string
             value: TYPE
       show:
-        about: 'One connection: its fields and how each secret is referenced (a file, a variable, a store) — never the secret'
+        about: |-
+          One connection: its fields and how each secret is referenced (a
+          file, a variable, a store) — never the secret
         positionals:
         - name: connection
-          help: '`<type>/<name>` (`sap/PRD`)'
+          help: |-
+            `<type>/<name>` (`sap/PRD`)
           type: string
           required: true
       types:
         about: 'The connection types: id, title, secret fields, variants'
   deactivate:
     about: Stop a family using a provider until it is activated again
+    permission: provider-admin
     parameters:
       reason:
-        help: Why (kept with the decision and in the audit trail)
+        help: |-
+          Why (kept with the decision and in the audit trail)
         type: string
         value: REASON
     positionals:
     - name: provider
       type: string
       required: true
-    permission: provider-admin
   help:
     about: Explain providers, or one topic in full
     about_long: |-
       Explain providers, or one topic in full.
 
-      Explain providers: with no topic the whole of it; with a topic (forms, manifest, points, connections, secrets, protocol, scope, versions, classes) that part in full.
+      Explain providers: with no topic the whole of it; with a topic
+      (forms, manifest, points, connections, secrets, protocol, scope,
+      versions, classes) that part in full.
     positionals:
     - name: topic
       type: string
@@ -148,62 +233,272 @@ commands:
     about_long: |-
       List the provider contributions to each extension point.
 
-      The provider × extension-point matrix: one row per contribution — provider, class, subclass, point, name, load, state, version, family, scope.
+      The provider × extension-point matrix: one row per contribution
+      — provider, class, subclass, point, name, load, state,
+      version, family, scope.
     parameters:
       class:
-        help: 'Only providers of this class — the primary one or one it is also of: workflow | workload | database | identity | ai … (`aoex prvd help classes` lists them)'
+        help: |-
+          Only providers of this class — the primary one or one
+          it is also of: workflow | workload | database | identity
+          | ai … (`aoex prvd help classes` lists them)
         type: string
         value: CLASS
       point:
-        help: Only this point (`wfen.runner`), or a family's points (`snap.*`)
+        help: |-
+          Only this point (`wfen.runner`), or a family's points
+          (`snap.*`)
         type: string
         value: POINT
       state:
-        help: 'Only contributions in this state: live | partial | planned | stub'
+        help: |-
+          Only contributions in this state: live | partial |
+          planned | stub
         type: string
         value: STATE
       subclass:
-        help: 'Only providers of this subclass of --class (its primary class): storage › block | nas | object | tape … (`aoex prvd help classes` lists them)'
+        help: |-
+          Only providers of this subclass of --class (its primary
+          class): storage › block | nas | object | tape …
+          (`aoex prvd help classes` lists them)
         type: string
         value: SUBCLASS
   points:
-    about: 'The extension points the families host: id, contract, external adapter, what it is. `--exits`: the EXIT POINTS of the families'' activities instead (before · after · failed of every activity, and the declared stage points; user-exits.md §4.1)'
+    about: |-
+      The extension points the families host: id, contract, external
+      adapter, what it is. `--exits`: the EXIT POINTS of the families'
+      activities instead (before · after · failed of every activity,
+      and the declared stage points; user-exits.md §4.1)
     parameters:
       exits:
-        help: The exit points instead of the extension points
-  probe:
-    about: 'Probe a family''s providers: their tools on PATH, their connections'
-    about_long: |-
-      Probe a family's providers: their tools on PATH, their connections.
+        help: |-
+          The exit points instead of the extension points
+        value: EXITS
+        possible_values:
+        - 'true'
+        - 'false'
+  policy:
+    about: |-
+      Set a parameter policy (one command's parameters with their
+      values), or get the stored ones
+    compiled: true
+    commands:
+      get:
+        about: Show the stored policies, or one of them by name
+        about_long: |-
+          Show the stored policies, or one of them by name.
 
-      The probe (§2.1a): the vendor tools the part requires on PATH, its connections configured and their secrets readable. The result is kept (an active provider whose probe fails reads degraded) and a change of result is audited. No PROVIDER: every part of the family (no --family: of the installation). Exit 1 when one failed.
+          Show the stored policies — every one (name, command, version,
+          the parameters it sets), or one with --name (`name`, or
+          `name@version` for a kept version). None stored is an error.
+        parameters:
+          command:
+            help: |-
+              One command's policies (a policy is keyed by command and
+              name): with --name the one policy, alone every policy of
+              the command
+            type: string
+            value: COMMAND
+          json:
+            help: |-
+              Machine-readable: one JSON object (`{family, policies:
+              […]}`)
+            value: JSON
+            possible_values:
+            - 'true'
+            - 'false'
+          name:
+            help: |-
+              One policy: `name`, or `name@version` for a kept version
+              (none = every stored policy; without --command every
+              command's of that name — `--name default` shows every
+              command's default policy, each named like its command)
+            type: string
+            value: NAME
+      set:
+        about: Set a parameter policy as its next version
+        about_long: |-
+          Set a parameter policy as its next version.
+
+          Set a parameter policy — its next version: the command
+          (--command) and every parameter of it given a value; a parameter
+          left out or given empty is not stored. `--help` lists every
+          parameter a policy of each command may hold.
+        parameters:
+          command:
+            help: |-
+              The command whose parameters the policy holds — the
+              parameters after it are that command's own flags (listed
+              below per command)
+            type: enum
+            value: COMMAND
+            required: true
+            possible_values:
+            - list
+            - show
+            - check
+            - connections
+            - secret
+            - points
+            - catalogue
+            - status
+            - activate
+            - deactivate
+            - suspend
+            - resume
+            - probe
+            - admit
+            - audit
+          description:
+            help: |-
+              What the policy is for — kept with it, shown by
+              `policy get`
+            type: string
+            value: DESCRIPTION
+          dry-run:
+            help: |-
+              true = a DRY RUN: the policy checked as a set checks it,
+              the version it would write and every parameter it would
+              change reported — nothing written (`--dry-run`,
+              `--dry-run true|false`)
+            type: enum
+            value: DRY_RUN
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
+          name:
+            help: |-
+              The policy's name (the next version is written; a set
+              replaces it). The command's own name (`pack`, `restore
+              drill`) is its default policy — changed, never
+              replaced: the parameters given are merged into it
+              (`--<param> ""` takes one back to its built-in default);
+              `default` is an alias of it. `none` is reserved
+              (`--policy none` uses no stored policy)
+            type: string
+            value: NAME
+            required: true
+        by_command:
+          activate:
+            about: Let a family use a provider (an external one starts inactive)
+          admit:
+            about: |-
+              May the family use the provider this word selects now? Exit 0
+              yes, 4 refused
+          audit:
+            about: |-
+              The lifecycle's transitions: when, who, family, provider, from
+              → to, why
+          catalogue:
+            about: |-
+              The fleet catalogue: every family's parts and points joined, as
+              YAML (`--fleet` required). `--out` writes it; `--check` compares
+              it with `--out` and fails when it is stale — regenerate it,
+              never edit it
+            parameters:
+            - check
+            - events
+            - exits
+            - out
+          check:
+            about: Check the provider parts and the rules that join them
+            parameters:
+            - strict
+          connections:
+            about: |-
+              The connections of the installation — list, types, show,
+              check. Never prints a secret. No sub-verb: list
+          deactivate:
+            about: Stop a family using a provider until it is activated again
+            parameters:
+            - reason
+          list:
+            about: List the provider contributions to each extension point
+            parameters:
+            - class
+            - point
+            - state
+            - subclass
+          points:
+            about: |-
+              The extension points the families host: id, contract, external
+              adapter, what it is. `--exits`: the EXIT POINTS of the families'
+              activities instead (before · after · failed of every activity,
+              and the declared stage points; user-exits.md §4.1)
+            parameters:
+            - exits
+          probe:
+            about: |-
+              Probe a family's providers: their tools on PATH, their
+              connections
+          resume:
+            about: Resume a suspended provider for a family
+          secret:
+            about: Check or read one secret reference
+          show:
+            about: |-
+              Show one provider with its connections, contributions and
+              certification
+          status:
+            about: Each provider's state at this installation, per family
+          suspend:
+            about: |-
+              Suspend a provider for a family: a run naming it is refused, a
+              schedule naming it holds, until resumed (or --until)
+            parameters:
+            - reason
+            - until
+  probe:
+    about: |-
+      Probe a family's providers: their tools on PATH, their
+      connections
+    about_long: |-
+      Probe a family's providers: their tools on PATH, their
+      connections.
+
+      The probe (§2.1a): the vendor tools the part requires on PATH,
+      its connections configured and their secrets readable. The
+      result is kept (an active provider whose probe fails reads
+      degraded) and a change of result is audited. No PROVIDER: every
+      part of the family (no --family: of the installation). Exit 1
+      when one failed.
+    permission: provider-operator
     positionals:
     - name: provider
       type: string
-    permission: provider-operator
   resume:
     about: Resume a suspended provider for a family
+    permission: provider-operator
     positionals:
     - name: provider
       type: string
       required: true
-    permission: provider-operator
   secret:
     about: Check or read one secret reference
     about_long: |-
       Check or read one secret reference.
 
-      One secret reference — `env:NAME`, `file:/path` (0600) or `vault:<connection>/<path>#<field>` (a HashiCorp Vault KV v2 field, through the `vault` connection named): check that it can be read now, or read it into a pipe (a host engine resolving a credential).
+      One secret reference — `env:NAME`, `file:/path` (0600) or
+      `vault:<connection>/<path>#<field>` (a HashiCorp Vault KV v2
+      field, through the `vault` connection named): check that it can
+      be read now, or read it into a pipe (a host engine resolving a
+      credential).
+    compiled: true
     commands:
       check:
         about: Check that a secret can be read now, without showing it
         about_long: |-
           Check that a secret can be read now, without showing it.
 
-          Can it be read now? The value is read and dropped unseen; `ok` or why not (the variable unset, the file loose, the Vault answer).
+          Can it be read now? The value is read and dropped unseen; `ok`
+          or why not (the variable unset, the file loose, the Vault
+          answer).
         positionals:
         - name: reference
-          help: env:NAME · file:/path · vault:<connection>/<path>#<field>
+          help: |-
+            env:NAME · file:/path ·
+            vault:<connection>/<path>#<field>
           type: string
           required: true
       read:
@@ -211,21 +506,31 @@ commands:
         about_long: |-
           Write a secret to a pipe for a host that needs it.
 
-          Write the secret to stdout — no newline, never onto a terminal: for a host that reads it through a pipe and hands it to its step by environment or a private file.
+          Write the secret to stdout — no newline, never onto a
+          terminal: for a host that reads it through a pipe and hands it
+          to its step by environment or a private file.
         positionals:
         - name: reference
-          help: env:NAME · file:/path · vault:<connection>/<path>#<field>
+          help: |-
+            env:NAME · file:/path ·
+            vault:<connection>/<path>#<field>
           type: string
           required: true
   show:
-    about: Show one provider with its connections, contributions and certification
+    about: |-
+      Show one provider with its connections, contributions and
+      certification
     about_long: |-
-      Show one provider with its connections, contributions and certification.
+      Show one provider with its connections, contributions and
+      certification.
 
-      One provider joined from its parts: what it is, its scope, the connection types and connections, every contribution with its family and version, its certification.
+      One provider joined from its parts: what it is, its scope, the
+      connection types and connections, every contribution with its
+      family and version, its certification.
     positionals:
     - name: provider
-      help: The provider id (`sap`, `slurm`, `veeam`)
+      help: |-
+        The provider id (`sap`, `slurm`, `veeam`)
       type: string
       required: true
   status:
@@ -233,25 +538,36 @@ commands:
     about_long: |-
       Each provider's state at this installation, per family.
 
-      THE LIFECYCLE (provider-concept §2.1c): one row per (provider, family) — its state here (available · installed · configured · ready · active · suspended · degraded · deactivated · uninstalled), the code's maturity (live · partial · planned · stub), the last probe and why it is not active. `--family` one family's; a PROVIDER one's.
+      THE LIFECYCLE (provider-concept §2.1c): one row per (provider,
+      family) — its state here (available · installed · configured
+      · ready · active · suspended · degraded · deactivated ·
+      uninstalled), the code's maturity (live · partial · planned ·
+      stub), the last probe and why it is not active. `--family` one
+      family's; a PROVIDER one's.
+    permission: read
     positionals:
     - name: provider
-      help: Only this provider
+      help: |-
+        Only this provider
       type: string
-    permission: read
   suspend:
-    about: 'Suspend a provider for a family: a run naming it is refused, a schedule naming it holds, until resumed (or --until)'
+    about: |-
+      Suspend a provider for a family: a run naming it is refused, a
+      schedule naming it holds, until resumed (or --until)
+    permission: provider-admin
     parameters:
       reason:
-        help: Why — required
+        help: |-
+          Why — required
         type: string
         value: REASON
       until:
-        help: 'When it ends by itself: 30m, 2h, 3d, 1w, epoch seconds or 2026-11-07T06:00:00Z'
+        help: |-
+          When it ends by itself: 30m, 2h, 3d, 1w, epoch seconds
+          or 2026-11-07T06:00:00Z
         type: string
         value: UNTIL
     positionals:
     - name: provider
       type: string
       required: true
-    permission: provider-admin
