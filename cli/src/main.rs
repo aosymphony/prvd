@@ -328,11 +328,50 @@ fn verbs() -> Vec<String> {
 /// their deletion, the user exits — never read as a family by D17.
 const HOOK_VERBS: &[&str] = &["policy", "results", "delete", "exits"];
 
+/// The global options that take a value (the next word, unless `--x=v`).
+const WITH_VALUE: &[&str] = &["--output", "--fleet", "--home", "--family", "--package"];
+
+/// Where the command's words start: after the leading options and their
+/// values (the family-first form's `--family F` among them).
+fn command_start(argv: &[String]) -> usize {
+    let mut i = 0;
+    while i < argv.len() && argv[i].starts_with('-') && argv[i] != "--" {
+        i += if WITH_VALUE.contains(&argv[i].as_str()) { 2 } else { 1 };
+    }
+    i.min(argv.len())
+}
+
+/// `path` is a command (or a group of commands) of prvd's clap tree, by
+/// name or alias.
+fn is_command_node(cmd: &clap::Command, path: &[&str]) -> bool {
+    let mut cur = cmd;
+    for w in path {
+        match cur.get_subcommands().find(|s| s.get_name() == *w || s.get_all_aliases().any(|a| a == *w)) {
+            Some(s) => cur = s,
+            None => return false,
+        }
+    }
+    !path.is_empty()
+}
+
+/// TWO SYNTAX ORDERS (ao-clap command_spec::syntax_order): a call typed in
+/// the other order (`list connections`, `check secret`) is the command
+/// (`connections list`, `secret check`) — the words after the leading
+/// options normalized, with the process's own arguments. Two commands in the
+/// other order: PRVD8130E, exit 2.
+fn in_order(argv: Vec<String>) -> Vec<String> {
+    let cmd = Cli::command();
+    let off = command_start(&argv);
+    match command_spec::syntax_order::normalize_or_exit("prvd", &argv[off..], &|p| is_command_node(&cmd, p)) {
+        Ok(tail) => argv[..off].iter().cloned().chain(tail).collect(),
+        Err(_) => argv,
+    }
+}
+
 /// D17: `aoex-prvd <family> <verb> …` → `aoex-prvd --family <family> <verb> …`
 /// (a family alone means `list`). The first word that is no option (nor an
 /// option's value) is a verb or a family.
 fn rewrite(argv: Vec<String>) -> Vec<String> {
-    const WITH_VALUE: &[&str] = &["--output", "--fleet", "--home", "--family", "--package"];
     let mut known = verbs();
     known.extend(HOOK_VERBS.iter().map(|v| v.to_string()));
     let mut i = 0;
@@ -369,10 +408,11 @@ fn rewrite(argv: Vec<String>) -> Vec<String> {
 fn main() -> ExitCode {
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let cmd = Cli::command().no_binary_name(true);
+    // both orders: the plain form, then the family-first form's words; then
     // the fleet policy: policy set | get | seed, --policy P | none, the
     // default policy (command_spec::clap_bridge::policy_args) — after D17's
     // rewrite, so `aoex prvd <family> <verb> --policy P` is one call too
-    let argv = command_spec::clap_bridge::policy_args(&cmd, rewrite(argv));
+    let argv = command_spec::clap_bridge::policy_args(&cmd, in_order(rewrite(in_order(argv))));
     let mut matches = command_spec::clap_bridge::policy_defaults(cmd, &argv).get_matches_from(argv);
     let cli = <Cli as clap::FromArgMatches>::from_arg_matches_mut(&mut matches).unwrap_or_else(|e| e.exit());
     let json = match cli.output {
@@ -1377,6 +1417,32 @@ mod tests {
         let man = command_spec::clap_bridge::with_policy(Cli::command(), "prvd");
         let p = man.find_subcommand("policy").expect("the policy's man pages");
         assert!(p.find_subcommand("set").is_some() && p.find_subcommand("get").is_some());
+    }
+
+    #[test]
+    fn the_other_order_is_the_command_in_both_forms() {
+        let cmd = Cli::command();
+        let canonical = |a: &[&str]| {
+            let a = s(a);
+            let off = command_start(&a);
+            command_spec::syntax_order::canonical("prvd", &a[off..], &|p| is_command_node(&cmd, p)).map(|t| a[..off].iter().cloned().chain(t).collect::<Vec<_>>())
+        };
+        assert_eq!(canonical(&["list", "connections", "--type", "sap"]).unwrap(), s(&["connections", "list", "--type", "sap"]));
+        assert_eq!(canonical(&["types", "connections"]).unwrap(), s(&["connections", "types"]));
+        assert_eq!(canonical(&["check", "secret", "env:X"]).unwrap(), s(&["secret", "check", "env:X"]));
+        // the object in its other number
+        assert_eq!(canonical(&["show", "connection", "sap/PRD"]).unwrap(), s(&["connections", "show", "sap/PRD"]));
+        // after the leading options: the family-first form's words too
+        assert_eq!(canonical(&["--output", "json", "--family", "wfen", "list", "connections"]).unwrap(), s(&["--output", "json", "--family", "wfen", "connections", "list"]));
+        assert_eq!(rewrite(s(&["wfen", "list", "connections"])), s(&["--family", "wfen", "list", "connections"]));
+        // the canonical order, a provider, a family: as typed
+        for a in [&["connections", "list"][..], &["show", "sap"], &["check", "slurm"], &["wfen", "list"], &["help", "connections"]] {
+            assert_eq!(canonical(a).unwrap(), s(a), "{a:?}");
+        }
+        assert_eq!(command_start(&s(&["--fleet=/x", "list"])), 1);
+        assert_eq!(command_start(&s(&["--home"])), 1);
+        // in_order over a call that is not this process's: the same words
+        assert_eq!(in_order(s(&["read", "secret", "env:X"])), s(&["secret", "read", "env:X"]));
     }
 
     #[test]

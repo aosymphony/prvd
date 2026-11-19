@@ -4,8 +4,10 @@
 # provider parts, the shared connection types and secret references, the
 # out-of-process provider protocol, the fleet catalogue and `aoex prvd`.
 # ao-prvd's LIBRARIES depend on no family (crates.io only): families depend
-# on its leaf crates, never the other way round. Only the CLI (`aoex prvd`)
-# links ao-clap's command-spec for the fleet policy, as every family CLI.
+# on its leaf crates, never the other way round — no tag-pin cycles. Only
+# the CLI (`aoex prvd`) links ao-clap's command-spec — for the fleet policy
+# and the two syntax orders, as every family CLI — without its `exits`
+# feature (the one that links prvd-manifest): no cycle.
 [workspace]
 resolver = "2"
 members = ["lib/manifest", "lib/conn", "lib/protocol", "lib/lifecycle", "cli"]
@@ -28,4 +30,7 @@ zeroize = "1"
 ureq = { version = "2", features = ["json"] }
 clap = { version = "4", features = ["derive", "env", "string"] }
 clap_mangen = "0.2"
+# THE TWO SYNTAX ORDERS (command_spec::syntax_order): the CLI only; no
+# features — `exits` would link prvd-manifest back
+command-spec = { git = "https://github.com/aosymphony/clap.git", tag = "v1.0.77" }
 tempfile = "3"

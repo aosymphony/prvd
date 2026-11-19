@@ -22,7 +22,8 @@ the code that does it.**
 
 **Dependency direction.**
 
-- ao-prvd depends on no family — crates.io only.
+- ao-prvd depends on no family: its leaf crates are crates.io only.
+- `aoex-prvd` links ao-clap's `command-spec` for the two syntax orders, without its `exits` feature (the one that links `prvd-manifest`).
 - Families depend on its leaf crates, as on ao-base.
 - The contracts stay with their hosts (`TaskRunner` in wfen, `SnapshotProvider` in fndn).
 - No tag-pin cycle can form.
@@ -51,6 +52,7 @@ What it reads:
 - `aoex prvd <family> list` and `aoex <family> prvd list` are one command; the `aoex` dispatcher rewrites the second into the first.
 - `--package <family>` is the third spelling.
 - The first word after `prvd` is a family id or a verb, so no family may be named like a verb: `check` and the dispatcher refuse one.
+- A two-word command may be typed in the other order (`list connections` is `connections list`), in every form.
 
 Exit codes: 0 done · 1 failed (a check with errors, a secret that cannot be
 read) · 2 usage · 3 no such provider, family or connection.

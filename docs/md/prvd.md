@@ -288,6 +288,7 @@ Both command forms (D17):
 
 - `aoex prvd <family> <verb>` and `aoex <family> prvd <verb>` are one command; the dispatcher rewrites the second form.
 - `--package <family>` is the third form.
+- Each two-word command may be typed in the other order (`list connections` is `connections list`), in every form (ao-clap `command_spec::syntax_order`).
 - With a family, `list` shows the parts it holds and the providers of the points it hosts, and connections are found in its local directory first.
 
 ## 8. What exists
