@@ -1856,7 +1856,18 @@ families:
     - cert list
     - cert unbind
     - deny
+    - directory-account
+    - directory-account change
+    - directory-account create
+    - directory-account delete
+    - directory-account disable
+    - directory-account enable
+    - directory-account list
+    - directory-account passwd
+    - directory-account reset-mfa
+    - directory-account show
     - grant
+    - handover
     - identity
     - identity check
     - identity directory
