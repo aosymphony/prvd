@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # show.sh — standalone shell form of ../../../specs/run/wf/atomic/show.yaml.
 # Show one provider with its connections, contributions and
-# certification
+# certification; `show connection`: one connection
 # 1 step(s).
 # Required (export as environment variables): PROVIDER
 # Optional (--flag, or environment variable): --workflow, --workload,

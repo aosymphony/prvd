@@ -2,11 +2,11 @@
 # — do not edit; regenerate. An ATOMIC command's card (user-ruled 2026-10-01):
 # one step, the compiled command itself, so it runs under a workflow engine
 # (and a workload engine's resource control) like every other command.
-name: connections check
+name: show connection
 kind: atomic
 group: execute
 description: |-
-  Check that one connection can be read and its secrets resolved
+  One connection: its fields and how each secret is referenced (a file, a variable, a store) — never the secret
 runner: shell
 parameters:
   CONNECTION: {required: true}
@@ -17,7 +17,7 @@ variables:
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
   MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
-- name: check
+- name: connection
   command: >-
-    aoex prvd connections check "${CONNECTION}"
+    aoex prvd show connection "${CONNECTION}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

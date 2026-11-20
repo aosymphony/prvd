@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# secret check.sh — standalone shell form of ../../../specs/run/wf/atomic/secret.check.yaml.
-# Check that a secret can be read now, without showing it
+# show connection.sh — standalone shell form of ../../../specs/run/wf/atomic/show.connection.yaml.
+# One connection: its fields and how each secret is referenced (a
+# file, a variable, a store) — never the secret
 # 1 step(s).
-# Required (export as environment variables): REFERENCE
+# Required (export as environment variables): CONNECTION
 # Optional (--flag, or environment variable): --workflow, --workload,
 # --time-limit, --memory-limit
 # Generated from the wfen workflow by ao/gen-wf-scripts.py — edit the yaml.
 
 set -euo pipefail
 
-: "${REFERENCE:?required — set the REFERENCE environment variable}"
+: "${CONNECTION:?required — set the CONNECTION environment variable}"
 
 WORKFLOW="${WORKFLOW:-wfen}"
 WORKLOAD="${WORKLOAD:-wlen}"
@@ -29,7 +30,7 @@ done
 
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
-log "Step 1/1: check"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd secret check "${REFERENCE}"
+log "Step 1/1: connection"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd show connection "${CONNECTION}"
 
-log "secret check complete."
+log "show connection complete."

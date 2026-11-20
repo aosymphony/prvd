@@ -6,7 +6,7 @@ name: show
 kind: atomic
 group: execute
 description: |-
-  Show one provider with its connections, contributions and certification
+  Show one provider with its connections, contributions and certification; `show connection`: one connection
 runner: shell
 parameters:
   PROVIDER: {required: true}

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # list.sh — standalone shell form of ../../../specs/run/wf/atomic/list.yaml.
-# List the provider contributions to each extension point
+# List the provider contributions to each extension point; `list
+# connections`: the connections of the installation
 # 1 step(s).
 # Optional (--flag, or environment variable): --workflow, --workload,
 # --class, --point, --state, --subclass, --time-limit, --memory-limit

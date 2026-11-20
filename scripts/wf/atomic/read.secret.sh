@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# secret read.sh — standalone shell form of ../../../specs/run/wf/atomic/secret.read.yaml.
+# read secret.sh — standalone shell form of ../../../specs/run/wf/atomic/read.secret.yaml.
 # Write a secret to a pipe for a host that needs it
 # 1 step(s).
 # Required (export as environment variables): REFERENCE
@@ -29,7 +29,7 @@ done
 
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
-log "Step 1/1: read"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd secret read "${REFERENCE}"
+log "Step 1/1: secret"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd read secret "${REFERENCE}"
 
-log "secret read complete."
+log "read secret complete."

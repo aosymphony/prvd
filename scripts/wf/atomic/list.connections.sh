@@ -1,18 +1,16 @@
 #!/usr/bin/env bash
-# connections check.sh — standalone shell form of ../../../specs/run/wf/atomic/connections.check.yaml.
-# Check that one connection can be read and its secrets resolved
+# list connections.sh — standalone shell form of ../../../specs/run/wf/atomic/list.connections.yaml.
+# The connections: type, name, scope (local · shared · legacy), file
 # 1 step(s).
-# Required (export as environment variables): CONNECTION
 # Optional (--flag, or environment variable): --workflow, --workload,
-# --time-limit, --memory-limit
+# --type, --time-limit, --memory-limit
 # Generated from the wfen workflow by ao/gen-wf-scripts.py — edit the yaml.
 
 set -euo pipefail
 
-: "${CONNECTION:?required — set the CONNECTION environment variable}"
-
 WORKFLOW="${WORKFLOW:-wfen}"
 WORKLOAD="${WORKLOAD:-wlen}"
+TYPE="${TYPE:-}"
 TIME_LIMIT="${TIME_LIMIT:-}"
 MEMORY_LIMIT="${MEMORY_LIMIT:-}"
 
@@ -20,6 +18,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --workflow) WORKFLOW="$2"; shift 2 ;;
     --workload) WORKLOAD="$2"; shift 2 ;;
+    --type) TYPE="$2"; shift 2 ;;
     --time-limit) TIME_LIMIT="$2"; shift 2 ;;
     --memory-limit) MEMORY_LIMIT="$2"; shift 2 ;;
     -h | --help) grep "^# " "$0" | sed "s/^# //"; exit 0 ;;
@@ -29,7 +28,7 @@ done
 
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
-log "Step 1/1: check"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd connections check "${CONNECTION}"
+log "Step 1/1: connections"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd list connections --type "${TYPE}"
 
-log "connections check complete."
+log "list connections complete."
