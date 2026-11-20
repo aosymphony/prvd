@@ -1223,7 +1223,7 @@ types:
     data:
       description: the message's variables
       type: object
-    description: '`aoex wfen message send`: a message for a net''s message place'
+    description: '`aoex wfen send message`: a message for a net''s message place'
     example:
       aoestate: prod
       aofamily: wfen

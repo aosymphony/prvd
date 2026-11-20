@@ -692,7 +692,7 @@ points:
         operations:
         - poll
         - fill
-      rust: obsv_lib_systems_core (the collectors of lens lib/systems)
+      rust: lens_lib_systems_core (the collectors of lens lib/systems)
       selection: 'a check of `kind: collector` (metric) and the collector bindings (`check run --collectors`); a mount''s fill from lens''s host collection'
       what: an outside system's own gauges — capacity, health, load, queue depth — read by a collector, and a filesystem's fill per mount
   pkmg:
@@ -824,7 +824,7 @@ points:
         - sync
       rust: user_lib::identity::DirectoryProvider
       selection: 'the identity file''s provider by name: `aoex user sync --provider <name>`, `aoex user identity directory --provider <name>`'
-      what: reads an outside directory's accounts, groups and roles with the provider's own service account (no password is read or stored), and keeps the estate's external accounts in step with it — enrol, refresh groups, disable, enable
+      what: reads an outside directory's accounts, groups and roles with the provider's own service account (no password is read or stored), and keeps the estate's external accounts in step with it — enrol, refresh groups, disable, enable; a keycloak directory also takes the people an administrator creates and keeps from AO (`aoex user directory-account`)
     - contract: 1
       external: false
       id: user.token
@@ -833,7 +833,7 @@ points:
         - validate
         - introspect
       rust: user_lib::Auth::bearer_at
-      selection: 'the token''s issuer: a provider of the identity file with `bearer: true` (`Auth::session_or_bearer`); `aoex user identity validate --provider <name>` names one'
+      selection: 'the token''s issuer: a provider of the identity file with `bearer: true` (`Auth::session_or_bearer`); `aoex user validate identity --provider <name>` names one'
       what: accepts an outside provider's access token as a bearer credential — its signature against the provider's published keys, issuer, expiry, audience, or the provider's introspection — and maps it to an account and its roles
     - contract: 1
       external: false
@@ -844,7 +844,7 @@ points:
         - renew
         - revoke
         - status
-      selection: 'planned: a provider of kind <provider> in $AO_HOME/config/certificates.yaml; `aoex user cert issue --provider <name>` asks it (today a certificate is issued by the estate CA of the GUI''s account window, or brought as a file: `aoex user cert bind --file`)'
+      selection: 'planned: a provider of kind <provider> in $AO_HOME/config/certificates.yaml; `aoex user cert issue --provider <name>` asks it (today a certificate is issued by the estate CA of the GUI''s account window, or brought as a file: `aoex user bind cert --file`)'
       what: 'manages the CLIENT CERTIFICATES the accounts log in with (the possession factor a browser presents in the TLS handshake) at an outside certificate management system: issue one for an account (CSR signed by the system''s CA), renew it before it ends, revoke it, and say its status — the binding itself stays the account plane''s (`aoex user cert`, users.toml) (user-asked 2026-10-28: "add certificate to user management; add external certificate management provider")'
   wfen:
     file: op/wfen/specs/extension-points.yaml
@@ -4150,7 +4150,7 @@ providers:
         - crate: user-lib
           load: builtin
           name: keycloak
-          note: 'the Admin REST API through a service account (client credentials; realm-management view-users, query-groups, view-clients): `aoex user sync --provider <name> [--dry-run]` enrols (sync.enrol: mapped · all · none), refreshes groups, disables an account disabled or gone at the realm and ends its sessions; `aoex user identity directory` lists the groups and roles with the AO roles they map to'
+          note: 'the Admin REST API through a service account (client credentials; realm-management view-users, query-groups, view-clients — and manage-users, query-users for the people AO keeps): `aoex user sync --provider <name> [--dry-run]` enrols (sync.enrol: mapped · all · none), refreshes groups, disables an account disabled, gone at the realm or past its end and ends its sessions; `aoex user identity directory` lists the groups and roles with the AO roles they map to; `aoex user create | show | change | disable | enable | reset-mfa | passwd | delete directory-account`, `list directory-accounts` creates and keeps the realm''s people from AO (Keycloak''s enrolment e-mail, or a temporary password handed over once)'
           operations:
           - users
           - groups
@@ -4160,7 +4160,7 @@ providers:
         - crate: user-lib
           load: builtin
           name: keycloak
-          note: '`bearer: true`: a realm access token (typ Bearer) checked against the realm''s keys (cached 5 min, refetched on an unknown kid) — issuer, expiry, audience or azp — and optionally introspected (`introspect: true`); `Auth::session_or_bearer` for daemons, `aoex user identity validate --provider <name>` (token on stdin) for an administrator'
+          note: '`bearer: true`: a realm access token (typ Bearer) checked against the realm''s keys (cached 5 min, refetched on an unknown kid) — issuer, expiry, audience or azp — and optionally introspected (`introspect: true`); `Auth::session_or_bearer` for daemons, `aoex user validate identity --provider <name>` (token on stdin) for an administrator'
           operations:
           - validate
           - introspect
