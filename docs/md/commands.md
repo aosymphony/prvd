@@ -46,7 +46,7 @@ Sources:
 
 - `aoex prvd <family> <verb>` and `aoex <family> prvd <verb>` are one command: the dispatcher rewrites the second form.
 - The lifecycle verbs act on one family's use of a provider: they need `--family` (or a family word).
-- A two-word command may be typed in the other order: `list connections` is `connections list`, `check secret` is `secret check`, `show connection` is `connections show` (the object in its other number) — the family-first form too (`aoex prvd wfen list connections`).
+- A two-word command may be typed in the other order: `connections list` is `list connections`, `secret check` is `check secret`, `connections show` is `show connection` (the object in its other number) — the family-first form too (`aoex prvd wfen list connections`).
 - Two commands in the other order are refused: PRVD8130E, exit 2.
 
 ## Exit codes

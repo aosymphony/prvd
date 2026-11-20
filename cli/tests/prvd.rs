@@ -186,11 +186,14 @@ fn connections_never_print_a_secret() {
     let o = run(&["connections", "--home", hs]);
     let t = out(&o);
     assert!(t.contains("PRD") && t.contains("BAD") && t.contains("shared"), "{t}");
-    let o = run(&["connections", "check", "sap/PRD", "--home", hs]);
+    assert_eq!(out(&run(&["list", "connections", "--home", hs])), t, "list connections");
+    // the other order is the same command
+    assert!(run(&["connections", "check", "sap/PRD", "--home", hs]).status.success());
+    let o = run(&["check", "connection", "sap/PRD", "--home", hs]);
     assert!(o.status.success(), "{}", all(&o));
     assert!(out(&o).contains("secret password by file") && !all(&o).contains("hunter2"), "{}", all(&o));
     // inline: refused by name, the value not repeated
-    let o = run(&["connections", "show", "sap/BAD", "--home", hs]);
+    let o = run(&["show", "connection", "sap/BAD", "--home", hs]);
     assert_eq!(o.status.code(), Some(1));
     assert!(err(&o).contains("`rfc.passwd` is a secret written inline") && !all(&o).contains("hunter2"), "{}", all(&o));
     // loose: refused
@@ -198,16 +201,16 @@ fn connections_never_print_a_secret() {
     {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&pw, std::fs::Permissions::from_mode(0o644)).unwrap();
-        let o = run(&["connections", "check", "sap/PRD", "--home", hs]);
+        let o = run(&["check", "connection", "sap/PRD", "--home", hs]);
         assert_eq!(o.status.code(), Some(1));
         assert!(out(&o).contains("chmod 600") && !all(&o).contains("hunter2"), "{}", all(&o));
     }
     // the family's own connection is found first (D16)
-    let o = run(&["wfen", "connections", "check", "sap/PRD", "--home", hs]);
+    let o = run(&["wfen", "check", "connection", "sap/PRD", "--home", hs]);
     assert_eq!(o.status.code(), Some(1));
     assert!(out(&o).contains("(local)") && out(&o).contains("PRVD_TEST_NOT_SET is not set"), "{}", all(&o));
-    assert_eq!(run(&["connections", "show", "sap/NONE", "--home", hs]).status.code(), Some(3));
-    assert_eq!(run(&["connections", "show", "PRD", "--home", hs]).status.code(), Some(2));
+    assert_eq!(run(&["show", "connection", "sap/NONE", "--home", hs]).status.code(), Some(3));
+    assert_eq!(run(&["show", "connection", "PRD", "--home", hs]).status.code(), Some(2));
     assert_eq!(run(&["connections"]).status.code(), Some(2), "no installation");
     let t = out(&run(&["connections", "types"]));
     assert!(t.contains("sap") && t.contains("rfc") && t.contains("cloud.client_secret"), "{t}");
@@ -241,22 +244,22 @@ fn secret_references_check_and_read() {
     let home = h.to_str().unwrap();
     let file_ref = format!("file:{}", pw.display());
     // read goes to a pipe: the value, no newline
-    let o = run(&["--home", home, "secret", "read", &file_ref]);
+    let o = run(&["--home", home, "read", "secret", &file_ref]);
     assert!(o.status.success(), "{}", err(&o));
     assert_eq!(out(&o), "file-secret-1");
     // check never prints the value
-    let o = run(&["--home", home, "secret", "check", &file_ref]);
+    let o = run(&["--home", home, "check", "secret", &file_ref]);
     assert!(o.status.success() && out(&o).contains("ok") && !out(&o).contains("file-secret-1"), "{}", out(&o));
-    let o = run(&["--home", home, "secret", "check", &format!("file:{}", loose.display())]);
+    let o = run(&["--home", home, "check", "secret", &format!("file:{}", loose.display())]);
     assert!(!o.status.success() && err(&o).contains("chmod 600"), "{}", err(&o));
-    let o = Command::new(BIN).args(["secret", "read", "env:WP3_T_SECRET"]).env("AO_DATA", scratch_data()).env("WP3_T_SECRET", "env-secret-2").env_remove("AO_HOME").output().unwrap();
+    let o = Command::new(BIN).args(["read", "secret", "env:WP3_T_SECRET"]).env("AO_DATA", scratch_data()).env("WP3_T_SECRET", "env-secret-2").env_remove("AO_HOME").output().unwrap();
     assert_eq!(out(&o), "env-secret-2");
-    let o = run(&["secret", "check", "env:WP3_T_UNSET_XYZ"]);
+    let o = run(&["check", "secret", "env:WP3_T_UNSET_XYZ"]);
     assert!(!o.status.success() && err(&o).contains("WP3_T_UNSET_XYZ is not set"), "{}", err(&o));
-    let o = run(&["secret", "check", "password123"]);
+    let o = run(&["check", "secret", "password123"]);
     assert_eq!(o.status.code(), Some(2), "{}", err(&o));
     // a vault reference without a connection: not found, nothing printed
-    let o = run(&["--home", home, "secret", "check", "vault:nope/app#pw"]);
+    let o = run(&["--home", home, "check", "secret", "vault:nope/app#pw"]);
     assert_eq!(o.status.code(), Some(3), "{}", err(&o));
 }
 
@@ -273,12 +276,12 @@ fn vault_kv_v2_live_when_given() {
     let h = d.path();
     write(&h.join("config/connections/vault/dev.yaml"), &format!("address: {addr}\nkv_mount: secret\nauth: token\ntoken_env: WP3_T_VAULT_TOKEN\n"), 0o644);
     let call = |args: &[&str], tok: &str| Command::new(BIN).args(args).env("AO_HOME", h).env("AO_DATA", scratch_data()).env("WP3_T_VAULT_TOKEN", tok).env_remove("AO_CONNECTIONS_DIR").output().unwrap();
-    let o = call(&["secret", "read", "vault:dev/app/db#password"], &token);
+    let o = call(&["read", "secret", "vault:dev/app/db#password"], &token);
     assert!(o.status.success(), "{}", err(&o));
     assert!(!out(&o).is_empty());
     let value = out(&o);
-    let o = call(&["connections", "check", "vault/dev"], &token);
+    let o = call(&["check", "connection", "vault/dev"], &token);
     assert!(o.status.success() && !out(&o).contains(&value) && !out(&o).contains(&token), "{}", out(&o));
-    let o = call(&["secret", "check", "vault:dev/app/db#password"], "wrong-token");
+    let o = call(&["check", "secret", "vault:dev/app/db#password"], "wrong-token");
     assert!(!o.status.success() && err(&o).contains("http 403") && !err(&o).contains("wrong-token"), "{}", err(&o));
 }

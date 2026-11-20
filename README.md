@@ -34,8 +34,8 @@ the code that does it.**
 aoex prvd list [--point P] [--state S] [--class C]   the provider × extension-point matrix, by class
 aoex prvd show <provider>                  one provider joined from its parts
 aoex prvd check [<provider>] [--strict]    the parts, each and joined; exit 1 on an error
-aoex prvd connections [list|types|show T/N|check T/N]   never prints a secret
-aoex prvd secret check|read <ref>          env:N · file:/p · vault:<conn>/<path>#<field>; read only into a pipe
+aoex prvd list connections · connections types · show|check connection T/N   never prints a secret
+aoex prvd check|read secret <ref>          env:N · file:/p · vault:<conn>/<path>#<field>; read only into a pipe
 aoex prvd points                           the extension points the families host
 aoex prvd catalogue --fleet <dir> [--out F] [--check]   the fleet catalogue
 aoex prvd catalogue --fleet <dir> --events [--out F] [--check]   the event-type catalogue (specs/catalogs/events.yaml)
@@ -52,7 +52,7 @@ What it reads:
 - `aoex prvd <family> list` and `aoex <family> prvd list` are one command; the `aoex` dispatcher rewrites the second into the first.
 - `--package <family>` is the third spelling.
 - The first word after `prvd` is a family id or a verb, so no family may be named like a verb: `check` and the dispatcher refuse one.
-- A two-word command may be typed in the other order (`list connections` is `connections list`), in every form.
+- A two-word command may be typed in the other order (`connections list` is `list connections`), in every form.
 
 Exit codes: 0 done · 1 failed (a check with errors, a secret that cannot be
 read) · 2 usage · 3 no such provider, family or connection.

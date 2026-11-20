@@ -1,7 +1,7 @@
 //! `gen-specs-cli`: the CLI surface spec `specs/run/cli/cli.yaml`, generated
 //! from the live clap tree through ao-clap's command-spec bridge, as every
-//! family's — with the fleet policy's `policy` node (set | get, the commands
-//! a policy may be set for) synthesized beside prvd's own verbs, and each
+//! family's — with the fleet policy's `set | get policy` (the commands a
+//! policy may be set for) synthesized beside prvd's own verbs, and each
 //! lifecycle verb's permission.
 
 /// THE LIFECYCLE'S RIGHTS (provider-concept §2.1c): who changes what a

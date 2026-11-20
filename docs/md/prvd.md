@@ -202,7 +202,7 @@ family's legacy key), else `AO_CONNECTION_<TYPE>`, else `default`.
 - A plain field that merely ends in `_file` (`known_hosts_file`) stays a field.
 - A `Secret` zeroizes on drop and prints as `Secret(***)`.
 - A child process gets a secret in its own variable or a `SecretDir` file (0700 / 0600, removed after the run) — never on argv.
-- `aoex prvd connections show` and `check` print a secret's form and target, never its value.
+- `aoex prvd show connection` and `check connection` print a secret's form and target, never its value.
 
 **One word, outside a connection file** (gap D5): an object that
 is no connection — wfen's credential objects, ao-disc's probe credentials —
@@ -215,9 +215,9 @@ references its secret as one word:
 | `vault:<connection>/<path>#<field>` | one field of the latest version of a HashiCorp Vault **KV v2** secret, `GET /v1/<kv_mount>/data/<path>`, through the `vault` connection `<connection>` (`$AO_HOME/config/connections/vault/<connection>.yaml`: `address`, `namespace`, `kv_mount` default `secret`, `auth: token` with `token_env`/`token_file`, or `auth: approle` with `role_id` and `secret_id_*`); plain http only on the loopback; `ca_file` not read yet |
 
 - `prvd-conn` parses it (`Reference`) and, with the feature `vault`, reads a KV v2 field (`vault::kv_read`, `vault::check`).
-- `aoex prvd secret check <ref>` says whether it can be read now (the value dropped unseen).
-- `aoex prvd secret read <ref>` writes the value into a pipe — never onto a terminal — for a host that hands it to its step by environment or a private file (wfen does: no family links prvd).
-- `aoex prvd connections check vault/<name>` also logs on (`auth/token/lookup-self`).
+- `aoex prvd check secret <ref>` says whether it can be read now (the value dropped unseen).
+- `aoex prvd read secret <ref>` writes the value into a pipe — never onto a terminal — for a host that hands it to its step by environment or a private file (wfen does: no family links prvd).
+- `aoex prvd check connection vault/<name>` also logs on (`auth/token/lookup-self`).
 - An error names the HTTP status and Vault's own message, never the token.
 
 ## 5. The provider protocol
@@ -266,8 +266,8 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 | `aoex prvd list [--point P] [--state S] [--class C]` | one row per contribution, in the classes' order: provider, class, point, name, load, state, version, family, scope; `--point snap.*` takes a family's points; `--class database` the providers of a class |
 | `aoex prvd show <provider>` | the provider joined from its parts, its class (and `also`), its connections, its certification |
 | `aoex prvd check [<provider>] [--strict]` | each part's rules (a class from the list among them) and the joined ones — one class, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed by one provider, connection types that exist, no family named like a prvd verb; exit 1 on an error (`--strict`: on a warning too) |
-| `aoex prvd connections [list] [--type T]` · `types` · `show T/N` · `check T/N` | the connections; `check` reads every secret reference now and drops the value unseen (a `vault` connection: it also logs on) |
-| `aoex prvd secret check <ref>` · `secret read <ref>` | a one-word secret reference (`env:` · `file:` · `vault:`): can it be read now (the value dropped unseen) · the value into a pipe, never a terminal |
+| `aoex prvd list connections [--type T]` · `connections types` · `show connection T/N` · `check connection T/N` | the connections; `check connection` reads every secret reference now and drops the value unseen (a `vault` connection: it also logs on) |
+| `aoex prvd check secret <ref>` · `read secret <ref>` | a one-word secret reference (`env:` · `file:` · `vault:`): can it be read now (the value dropped unseen) · the value into a pipe, never a terminal |
 | `aoex prvd points [--exits]` | the points the families host: id, contract, external adapter, what it is; `--exits`: the exit points of the families' activities instead (before · after · failed of every activity, and the declared stage points) |
 | `aoex prvd catalogue --fleet <dir> [--out F] [--check]` | the fleet catalogue, `specs/catalogs/providers.yaml` — generated, never edited; `--check` fails when it is stale |
 | `aoex prvd catalogue --fleet <dir> --exits [--out F] [--check]` | the exit-point catalogue, `specs/catalogs/exits.yaml` |
@@ -288,7 +288,7 @@ Both command forms (D17):
 
 - `aoex prvd <family> <verb>` and `aoex <family> prvd <verb>` are one command; the dispatcher rewrites the second form.
 - `--package <family>` is the third form.
-- Each two-word command may be typed in the other order (`list connections` is `connections list`), in every form (ao-clap `command_spec::syntax_order`).
+- Each two-word command may be typed in the other order (`connections list` is `list connections`), in every form (ao-clap `command_spec::syntax_order`).
 - With a family, `list` shows the parts it holds and the providers of the points it hosts, and connections are found in its local directory first.
 
 ## 8. What exists

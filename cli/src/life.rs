@@ -119,7 +119,7 @@ fn connections_of(cli: &Cli, l: &Located) -> (bool, Vec<String>) {
         };
         let found = r.list(&[ty]);
         if found.is_empty() {
-            findings.push(format!("no `{t}` connection is configured (aoex prvd connections list --type {t})"));
+            findings.push(format!("no `{t}` connection is configured (aoex prvd list connections --type {t})"));
             continue;
         }
         for (_, name, _, _) in &found {

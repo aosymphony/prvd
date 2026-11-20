@@ -14,10 +14,10 @@ topic: policies
 
 ```sh
 # the contributions of one class in one state, under a name
-aoex prvd policy set --command list --name storage-live --class storage --state live
+aoex prvd set policy --command list --name storage-live --class storage --state live
 aoex prvd list --policy storage-live
 
-aoex prvd policy get --command list --name storage-live
+aoex prvd get policy --command list --name storage-live
 ```
 
 ## Storage

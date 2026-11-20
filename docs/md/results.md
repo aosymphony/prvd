@@ -14,7 +14,7 @@ topic: results
 | `catalogue --fleet <dir> --out F` | **the fleet provider catalogue** | `specs/catalogs/providers.yaml` |
 | `catalogue --fleet <dir> --events --out F` | **the event-type catalogue** | `specs/catalogs/events.yaml` |
 | `catalogue --fleet <dir> --exits --out F` | **the exit-point catalogue** | `specs/catalogs/exits.yaml` |
-| `secret read <ref>` | the secret's value | a pipe only, never a terminal |
+| `read secret <ref>` | the secret's value | a pipe only, never a terminal |
 | `list`, `show`, `points`, `connections …`, `help` | a report | stdout (`--output json` for an agent) |
 
 - The three catalogues are generated, never edited; `--check` compares and exits 1 when one is stale.
@@ -25,7 +25,7 @@ topic: results
 - **a provider's state per family** — available · installed · configured · ready · active · suspended · degraded · deactivated · uninstalled (`status`).
 - **probe** — the vendor tools on PATH, the connections and their secrets readable: ok or failed; an active provider whose probe fails reads degraded.
 - **admit** — yes (exit 0) or refused (exit 4, the reason on stderr).
-- **connections check**, **secret check** — readable now or why not; the value dropped unseen.
+- **check connection**, **check secret** — readable now or why not; the value dropped unseen.
 
 ## Events
 

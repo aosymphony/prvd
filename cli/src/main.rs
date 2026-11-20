@@ -84,12 +84,16 @@ enum Top {
     /// (forms, manifest, points, connections, secrets, protocol, scope,
     /// versions, classes) that part in full.
     Help { topic: Option<String> },
-    /// List the provider contributions to each extension point.
+    /// List the provider contributions to each extension point; `list
+    /// connections`: the connections of the installation.
     ///
     /// The provider × extension-point matrix: one row per contribution —
     /// provider, class, subclass, point, name, load, state, version, family,
     /// scope.
+    #[command(args_conflicts_with_subcommands = true)]
     List {
+        #[command(subcommand)]
+        cmd: Option<ListCmd>,
         /// Only this point (`wfen.runner`), or a family's points (`snap.*`).
         #[arg(long, value_name = "POINT")]
         point: Option<String>,
@@ -107,14 +111,19 @@ enum Top {
         #[arg(long, value_name = "SUBCLASS", requires = "class")]
         subclass: Option<String>,
     },
-    /// Show one provider with its connections, contributions and certification.
+    /// Show one provider with its connections, contributions and
+    /// certification; `show connection`: one connection.
     ///
     /// One provider joined from its parts: what it is, its scope, the
     /// connection types and connections, every contribution with its
     /// family and version, its certification.
+    #[command(args_conflicts_with_subcommands = true, subcommand_negates_reqs = true)]
     Show {
+        #[command(subcommand)]
+        cmd: Option<ShowCmd>,
         /// The provider id (`sap`, `slurm`, `veeam`).
-        provider: String,
+        #[arg(required = true)]
+        provider: Option<String>,
     },
     /// Check the provider parts and the rules that join them.
     ///
@@ -122,29 +131,33 @@ enum Top {
     /// class list, a subclass of it when it has subclasses), the joined rules (one class and one subclass per provider, one title, certified parts share one version, points that exist,
     /// contracts that match, a selection key claimed once, connection
     /// types that exist, no family named like a prvd verb). Exit 1 on an
-    /// error.
+    /// error. `check connection`, `check secret`: one connection, one
+    /// secret reference.
+    #[command(args_conflicts_with_subcommands = true)]
     Check {
+        #[command(subcommand)]
+        cmd: Option<CheckCmd>,
         /// Only this provider's findings.
         provider: Option<String>,
         /// A warning fails the check too.
         #[arg(long)]
         strict: bool,
     },
-    /// The connections of the installation — list, types, show, check.
-    /// Never prints a secret. No sub-verb: list.
+    /// The connection types (`connections types`); alone, the connections
+    /// of the installation (`list connections`). Never prints a secret.
     Connections {
         #[command(subcommand)]
         cmd: Option<ConnCmd>,
     },
-    /// Check or read one secret reference.
+    /// Read one secret reference into a pipe — `read secret`.
     ///
     /// One secret reference — `env:NAME`, `file:/path` (0600) or
     /// `vault:<connection>/<path>#<field>` (a HashiCorp Vault KV v2 field,
-    /// through the `vault` connection named): check that it can be read
-    /// now, or read it into a pipe (a host engine resolving a credential).
-    Secret {
+    /// through the `vault` connection named): read it into a pipe (a host
+    /// engine resolving a credential); `check secret` checks it.
+    Read {
         #[command(subcommand)]
-        cmd: SecretCmd,
+        cmd: ReadCmd,
     },
     /// The extension points the families host: id, contract, external
     /// adapter, what it is. `--exits`: the EXIT POINTS of the families'
@@ -250,48 +263,60 @@ enum Top {
 }
 
 #[derive(Subcommand)]
-enum ConnCmd {
+enum ListCmd {
     /// The connections: type, name, scope (local · shared · legacy), file.
-    List {
+    Connections {
         /// Only connections of this type.
         #[arg(long = "type", value_name = "TYPE")]
         ty: Option<String>,
     },
-    /// The connection types: id, title, secret fields, variants.
-    Types,
+}
+
+#[derive(Subcommand)]
+enum ShowCmd {
     /// One connection: its fields and how each secret is referenced (a
     /// file, a variable, a store) — never the secret.
-    Show {
-        /// `<type>/<name>` (`sap/PRD`).
-        connection: String,
-    },
-    /// Check that one connection can be read and its secrets resolved.
-    ///
-    /// Check one connection: it reads, nothing is inline, every secret
-    /// reference can be read now (the file private, the variable set).
-    /// The value is dropped unseen.
-    Check {
+    Connection {
         /// `<type>/<name>` (`sap/PRD`).
         connection: String,
     },
 }
 
 #[derive(Subcommand)]
-enum SecretCmd {
+enum CheckCmd {
+    /// Check that one connection can be read and its secrets resolved.
+    ///
+    /// Check one connection: it reads, nothing is inline, every secret
+    /// reference can be read now (the file private, the variable set).
+    /// The value is dropped unseen.
+    Connection {
+        /// `<type>/<name>` (`sap/PRD`).
+        connection: String,
+    },
     /// Check that a secret can be read now, without showing it.
     ///
     /// Can it be read now? The value is read and dropped unseen; `ok` or
     /// why not (the variable unset, the file loose, the Vault answer).
-    Check {
+    Secret {
         /// env:NAME · file:/path · vault:<connection>/<path>#<field>
         reference: String,
     },
+}
+
+#[derive(Subcommand)]
+enum ConnCmd {
+    /// The connection types: id, title, secret fields, variants.
+    Types,
+}
+
+#[derive(Subcommand)]
+enum ReadCmd {
     /// Write a secret to a pipe for a host that needs it.
     ///
     /// Write the secret to stdout — no newline, never onto a terminal:
     /// for a host that reads it through a pipe and hands it to its step
     /// by environment or a private file.
-    Read {
+    Secret {
         /// env:NAME · file:/path · vault:<connection>/<path>#<field>
         reference: String,
     },
@@ -323,10 +348,12 @@ fn verbs() -> Vec<String> {
     Cli::command().get_subcommands().map(|s| s.get_name().to_string()).collect()
 }
 
-/// The verbs the fleet's parse hook answers before clap
-/// (`command_spec::clap_bridge::policy_args`): the policy, the results and
-/// their deletion, the user exits — never read as a family by D17.
-const HOOK_VERBS: &[&str] = &["policy", "results", "delete", "exits"];
+/// The words the fleet's parse hook answers before clap
+/// (`command_spec::clap_bridge::policy_args`): the policy (`set | get
+/// policy`, `seed policies`, in either order), the results and their
+/// deletion (`list | show | open | delete results`), the user exits —
+/// never read as a family by D17.
+const HOOK_VERBS: &[&str] = &["policy", "policies", "set", "get", "seed", "results", "open", "delete", "exits"];
 
 /// The global options that take a value (the next word, unless `--x=v`).
 const WITH_VALUE: &[&str] = &["--output", "--fleet", "--home", "--family", "--package"];
@@ -355,8 +382,8 @@ fn is_command_node(cmd: &clap::Command, path: &[&str]) -> bool {
 }
 
 /// TWO SYNTAX ORDERS (ao-clap command_spec::syntax_order): a call typed in
-/// the other order (`list connections`, `check secret`) is the command
-/// (`connections list`, `secret check`) — the words after the leading
+/// the other order (`connections list`, `secret check`) is the command
+/// (`list connections`, `check secret`) — the words after the leading
 /// options normalized, with the process's own arguments. Two commands in the
 /// other order: PRVD8130E, exit 2.
 fn in_order(argv: Vec<String>) -> Vec<String> {
@@ -409,7 +436,7 @@ fn main() -> ExitCode {
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let cmd = Cli::command().no_binary_name(true);
     // both orders: the plain form, then the family-first form's words; then
-    // the fleet policy: policy set | get | seed, --policy P | none, the
+    // the fleet policy: set | get policy, seed policies, --policy P | none, the
     // default policy (command_spec::clap_bridge::policy_args) — after D17's
     // rewrite, so `aoex prvd <family> <verb> --policy P` is one call too
     let argv = command_spec::clap_bridge::policy_args(&cmd, in_order(rewrite(in_order(argv))));
@@ -445,10 +472,12 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
             eprintln!("wrote {}", out.display());
             Ok(())
         }
-        Top::List { point, state, class, subclass } => {
+        Top::List { cmd: Some(ListCmd::Connections { ty }), .. } => conn_list(cli, ty.as_deref(), json),
+        Top::List { cmd: None, point, state, class, subclass } => {
             list(cli, point.as_deref(), state.as_deref(), class.as_deref(), subclass.as_deref(), json)
         }
-        Top::Show { provider } => show(cli, provider, json),
+        Top::Show { cmd: Some(ShowCmd::Connection { connection }), .. } => conn_show(cli, connection, false, json),
+        Top::Show { cmd: None, provider } => show(cli, provider.as_deref().unwrap_or_default(), json),
         Top::Status { provider } => life::status(cli, provider.as_deref(), json),
         Top::Activate { provider } => life::change(cli, prvd_lifecycle::Verb::Activate, provider, None, None, json),
         Top::Deactivate { provider, reason } => life::change(cli, prvd_lifecycle::Verb::Deactivate, provider, reason.as_deref(), None, json),
@@ -457,7 +486,9 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
         Top::Probe { provider } => life::probe(cli, provider.as_deref(), json),
         Top::Admit { name } => life::admit(cli, name, json),
         Top::Audit { provider } => life::audit(cli, provider.as_deref(), json),
-        Top::Check { provider, strict } => check(cli, provider.as_deref(), *strict, json),
+        Top::Check { cmd: Some(CheckCmd::Connection { connection }), .. } => conn_show(cli, connection, true, json),
+        Top::Check { cmd: Some(CheckCmd::Secret { reference }), .. } => secret_check(cli, reference, json),
+        Top::Check { cmd: None, provider, strict } => check(cli, provider.as_deref(), *strict, json),
         Top::Points { exits: false } => points(cli, json),
         Top::Points { exits: true } => exit_points(cli, json),
         Top::Catalogue { out, check, events: true, .. } => events_catalogue(cli, out.as_deref(), *check),
@@ -465,15 +496,9 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
         Top::Catalogue { out, check, exits: true, .. } => exits_catalogue(cli, out.as_deref(), *check),
         Top::Connections { cmd } => match cmd {
             None => conn_list(cli, None, json),
-            Some(ConnCmd::List { ty }) => conn_list(cli, ty.as_deref(), json),
             Some(ConnCmd::Types) => conn_types(cli, json),
-            Some(ConnCmd::Show { connection }) => conn_show(cli, connection, false, json),
-            Some(ConnCmd::Check { connection }) => conn_show(cli, connection, true, json),
         },
-        Top::Secret { cmd } => match cmd {
-            SecretCmd::Check { reference } => secret_check(cli, reference, json),
-            SecretCmd::Read { reference } => secret_read(cli, reference),
-        },
+        Top::Read { cmd: ReadCmd::Secret { reference } } => secret_read(cli, reference),
     }
 }
 
@@ -1032,7 +1057,7 @@ fn secret_read(cli: &Cli, reference: &str) -> Result<(), Fail> {
     use std::io::{IsTerminal, Write};
     let r = prvd_conn::Reference::parse(reference).map_err(|e| usage(e.to_string()))?;
     if std::io::stdout().is_terminal() {
-        return Err(usage("a secret is read into a pipe, never onto a terminal — `secret check` says whether it can be read"));
+        return Err(usage("a secret is read into a pipe, never onto a terminal — `check secret` says whether it can be read"));
     }
     let s = read_reference(cli, &r)?;
     let mut out = std::io::stdout().lock();
@@ -1217,8 +1242,8 @@ CONNECTIONS
   shared      $AO_HOME/config/connections/<type>/<name>.yaml (AO_CONNECTIONS_DIR overrides)
   legacy      the type's legacy_dirs ($AO_HOME/config/sap/<name>.yaml …)
 The name: --connection > the step's connection: > AO_CONNECTION_<TYPE> > default.
-  aoex prvd connections [list] [--type T] · types · show T/N · check T/N
-`show` and `check` never print a secret: a secret is shown as its form
+  aoex prvd list connections [--type T] · connections types · show connection T/N · check connection T/N
+`show connection` and `check connection` never print a secret: a secret is shown as its form
 and target (a file, a variable, a store reference).
 "),
     ("secrets", "\
@@ -1236,8 +1261,8 @@ probe credentials):
   vault: — one field of a HashiCorp Vault KV v2 secret's latest version,
   through the `vault` connection named (address, namespace, kv_mount, auth
   token | approle; plain http on the loopback only)
-  aoex prvd secret check <ref>   it can be read now (the value dropped unseen)
-  aoex prvd secret read <ref>    the value into a pipe — never a terminal
+  aoex prvd check secret <ref>   it can be read now (the value dropped unseen)
+  aoex prvd read secret <ref>    the value into a pipe — never a terminal
 "),
     ("protocol", "\
 THE PROVIDER PROTOCOL (an external contribution: a program)
@@ -1397,26 +1422,34 @@ mod tests {
 
     /// THE FLEET POLICY (user-ruled 2026-10-23: "policies can be defined
     /// for all families which have a cli"): the parse hook's words are no
-    /// family to D17, and the cli spec carries `policy set | get` with the
-    /// commands a policy may be set for — what the installer's `policy
-    /// seed` and the GUI read — and the lifecycle's permissions.
+    /// family to D17 (in either order), and the cli spec carries `set |
+    /// get policy` with the commands a policy may be set for — what the
+    /// installer's `seed policies` and the GUI read — and the lifecycle's
+    /// permissions.
     #[test]
     fn the_fleet_policy_is_a_prvd_command() {
-        assert_eq!(rewrite(s(&["policy", "seed", "--spec", "/x/cli.yaml"])), s(&["policy", "seed", "--spec", "/x/cli.yaml"]));
-        assert_eq!(rewrite(s(&["policy", "get"])), s(&["policy", "get"]));
-        assert_eq!(rewrite(s(&["results"])), s(&["results"]));
+        for a in [
+            &["seed", "policies", "--spec", "/x/cli.yaml"][..],
+            &["policy", "seed", "--spec", "/x/cli.yaml"],
+            &["get", "policy"],
+            &["policy", "get"],
+            &["set", "policy", "--command", "list"],
+            &["results"],
+            &["open", "results"],
+        ] {
+            assert_eq!(rewrite(s(a)), s(a), "{a:?}");
+        }
         let y = spec::yaml(&Cli::command(), "prvd", "aoex-prvd").unwrap();
         let spec = command_spec::CommandSpec::load_str(&y).unwrap();
-        let policy = &spec.commands.subcommands["policy"];
-        let set = &policy.subcommands["set"];
+        let set = &spec.commands.subcommands["set"].subcommands["policy"];
         assert!(set.by_command.contains_key("list") && set.by_command.contains_key("activate"), "{:?}", set.by_command.keys());
         assert!(!set.by_command.contains_key("policy") && !set.by_command.contains_key("gen-man"));
-        assert!(policy.subcommands["get"].params.contains_key("command"));
+        assert!(spec.commands.subcommands["get"].subcommands["policy"].params.contains_key("command"));
         assert_eq!(spec.commands.subcommands["activate"].permission.as_deref(), Some("provider-admin"));
         assert_eq!(spec.commands.subcommands["status"].permission.as_deref(), Some("read"));
         let man = command_spec::clap_bridge::with_policy(Cli::command(), "prvd");
-        let p = man.find_subcommand("policy").expect("the policy's man pages");
-        assert!(p.find_subcommand("set").is_some() && p.find_subcommand("get").is_some());
+        let p = |v: &str| man.find_subcommand(v).and_then(|c| c.find_subcommand("policy")).is_some();
+        assert!(p("set") && p("get"), "the policy's man pages");
     }
 
     #[test]
@@ -1427,22 +1460,23 @@ mod tests {
             let off = command_start(&a);
             command_spec::syntax_order::canonical("prvd", &a[off..], &|p| is_command_node(&cmd, p)).map(|t| a[..off].iter().cloned().chain(t).collect::<Vec<_>>())
         };
-        assert_eq!(canonical(&["list", "connections", "--type", "sap"]).unwrap(), s(&["connections", "list", "--type", "sap"]));
+        assert_eq!(canonical(&["connections", "list", "--type", "sap"]).unwrap(), s(&["list", "connections", "--type", "sap"]));
         assert_eq!(canonical(&["types", "connections"]).unwrap(), s(&["connections", "types"]));
-        assert_eq!(canonical(&["check", "secret", "env:X"]).unwrap(), s(&["secret", "check", "env:X"]));
+        assert_eq!(canonical(&["secret", "check", "env:X"]).unwrap(), s(&["check", "secret", "env:X"]));
         // the object in its other number
-        assert_eq!(canonical(&["show", "connection", "sap/PRD"]).unwrap(), s(&["connections", "show", "sap/PRD"]));
+        assert_eq!(canonical(&["connections", "show", "sap/PRD"]).unwrap(), s(&["show", "connection", "sap/PRD"]));
+        assert_eq!(canonical(&["connections", "check", "sap/PRD"]).unwrap(), s(&["check", "connection", "sap/PRD"]));
         // after the leading options: the family-first form's words too
-        assert_eq!(canonical(&["--output", "json", "--family", "wfen", "list", "connections"]).unwrap(), s(&["--output", "json", "--family", "wfen", "connections", "list"]));
+        assert_eq!(canonical(&["--output", "json", "--family", "wfen", "connections", "list"]).unwrap(), s(&["--output", "json", "--family", "wfen", "list", "connections"]));
         assert_eq!(rewrite(s(&["wfen", "list", "connections"])), s(&["--family", "wfen", "list", "connections"]));
         // the canonical order, a provider, a family: as typed
-        for a in [&["connections", "list"][..], &["show", "sap"], &["check", "slurm"], &["wfen", "list"], &["help", "connections"]] {
+        for a in [&["list", "connections"][..], &["show", "sap"], &["check", "slurm"], &["wfen", "list"], &["help", "connections"], &["read", "secret", "env:X"]] {
             assert_eq!(canonical(a).unwrap(), s(a), "{a:?}");
         }
         assert_eq!(command_start(&s(&["--fleet=/x", "list"])), 1);
         assert_eq!(command_start(&s(&["--home"])), 1);
         // in_order over a call that is not this process's: the same words
-        assert_eq!(in_order(s(&["read", "secret", "env:X"])), s(&["secret", "read", "env:X"]));
+        assert_eq!(in_order(s(&["secret", "read", "env:X"])), s(&["read", "secret", "env:X"]));
     }
 
     #[test]

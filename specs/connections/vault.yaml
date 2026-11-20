@@ -13,7 +13,7 @@
 # KV version 2 (gap D5, 2026-10-30): the secrets of wfen's credential objects
 # and ao-disc's probe credentials, referenced `vault:<name>/<path>#<field>`,
 # are read from the KV v2 engine at `kv_mount` (prvd-conn's `vault` module,
-# `aoex prvd secret check|read`). `connections check vault/<name>` logs on.
+# `aoex prvd check|read secret`). `check connection vault/<name>` logs on.
 type: vault
 title: HashiCorp Vault (KV v2 and PKI secrets engines, HTTP API)
 fields:
