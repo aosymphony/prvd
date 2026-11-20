@@ -137,11 +137,16 @@ families:
   cfgs:
     activities:
     - force
+    - force key
     - get
-    - history
+    - get key
     - list
+    - list changes
+    - list kvs
     - reset
+    - reset key
     - set
+    - set kv
     files: []
     points: []
   crwl:
