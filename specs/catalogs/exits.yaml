@@ -8,15 +8,14 @@
 families:
   acds:
     activities:
-    - catalogue
-    - catalogue list
-    - catalogue show
     - check
-    - member
-    - member list
-    - path
-    - path list
-    - path show
+    - list
+    - list catalogues
+    - list members
+    - list paths
+    - show
+    - show catalogue
+    - show path
     - video
     - video tools
     files: []
@@ -24,57 +23,64 @@ families:
   acpc:
     activities:
     - certification
-    - certification list
     - certification plan
-    - certification show
     - check
-    - curriculum
-    - curriculum list
-    - curriculum outline
-    - curriculum show
+    - check lab
+    - draw
+    - draw exam
     - exam
-    - exam draw
-    - exam grade
     - exam lab
-    - exam show
-    - lab
-    - lab check
-    - lab show
+    - grade
+    - grade exam
+    - list
+    - list certifications
+    - list curriculums
+    - outline
+    - outline curriculum
+    - show
+    - show certification
+    - show curriculum
+    - show exam
+    - show lab
     files: []
     points: []
   acse:
     activities:
     - battlecard
     - battlecard document
-    - battlecard list
-    - battlecard show
+    - build
+    - build video
     - check
-    - curriculum
-    - curriculum list
-    - curriculum outline
-    - curriculum show
+    - check lab
     - family
     - family document
-    - lab
-    - lab check
-    - lab show
+    - list
+    - list battlecards
+    - list curriculums
+    - outline
+    - outline curriculum
+    - show
+    - show battlecard
+    - show curriculum
+    - show lab
     - video
-    - video build
     - video plan
     files: []
     points: []
   actr:
     activities:
+    - build
+    - build video
     - check
-    - curriculum
-    - curriculum list
-    - curriculum outline
-    - curriculum show
-    - lab
-    - lab check
-    - lab show
+    - check lab
+    - list
+    - list curriculums
+    - outline
+    - outline curriculum
+    - show
+    - show curriculum
+    - show lab
     - video
-    - video build
     - video plan
     files: []
     points: []
@@ -86,8 +92,9 @@ families:
     activities:
     - install
     - keygen
+    - list
+    - list plugins
     - plugin
-    - plugin list
     - plugin path
     - translate
     - uninstall
@@ -97,6 +104,8 @@ families:
     points: []
   arti:
     activities:
+    - add
+    - add owner
     - audit
     - audit list
     - audit verify
@@ -104,32 +113,36 @@ families:
     - curate
     - curate allow
     - curate deny
-    - curate list
-    - curate remove
-    - curate test
+    - define
+    - define repo
+    - delete
+    - delete image
     - fetch
     - image
-    - image delete
-    - image list
     - image tags
-    - owner
-    - owner add
-    - owner list
-    - owner remove
+    - issue
+    - issue token
+    - list
+    - list curates
+    - list images
+    - list owners
+    - list repos
+    - list tokens
     - provenance
     - provenance record
-    - provenance show
     - publish
-    - repo
-    - repo define
-    - repo list
-    - repo remove
-    - repo show
+    - remove
+    - remove curate
+    - remove owner
+    - remove repo
+    - revoke
+    - revoke token
     - search
-    - token
-    - token issue
-    - token list
-    - token revoke
+    - show
+    - show provenance
+    - show repo
+    - test
+    - test curate
     - unyank
     - yank
     files: []
@@ -345,40 +358,50 @@ families:
       veto: true
   dmsp:
     activities:
+    - approve
+    - approve doc
     - audit
     - audit list
     - audit verify
     - capture
     - capture folder
     - capture share
+    - create
+    - create doc
+    - define
+    - define library
+    - define type
     - doc
-    - doc approve
     - doc cancel-checkout
     - doc checkin
     - doc checkout
-    - doc create
     - doc decide-review
     - doc edit-url
-    - doc get
     - doc history
-    - doc list
-    - doc register
-    - doc reject
-    - doc restore
-    - doc show
-    - doc submit
-    - doc withdraw
+    - get
+    - get doc
     - index
     - index rebuild
-    - index status
-    - library
-    - library define
-    - library list
+    - list
+    - list docs
+    - list libraries
+    - list types
+    - register
+    - register doc
+    - reject
+    - reject doc
     - render
+    - restore
+    - restore doc
     - search
-    - type
-    - type define
-    - type list
+    - show
+    - show doc
+    - status
+    - status index
+    - submit
+    - submit doc
+    - withdraw
+    - withdraw doc
     files:
     - cl/dmsp/specs/exits/exits.yaml
     points:
@@ -388,7 +411,7 @@ families:
         store:
           help: the dmsp store
       fires: when a document was released (AO_EXIT_OUTCOME ok | failed | vetoed)
-      id: dmsp.doc.approve.after
+      id: dmsp.approve.doc.after
       modes:
       - sync
       veto: false
@@ -400,7 +423,7 @@ families:
         store:
           help: the dmsp store
       fires: before a document under review is released as its next major version — an attached activity that exits non-zero blocks it
-      id: dmsp.doc.approve.before
+      id: dmsp.approve.doc.before
       modes:
       - sync
       veto: true
@@ -426,7 +449,7 @@ families:
         store:
           help: the dmsp store
       fires: when a document under review was rejected back to draft (AO_EXIT_OUTCOME ok | failed | vetoed)
-      id: dmsp.doc.reject.after
+      id: dmsp.reject.doc.after
       modes:
       - sync
       veto: false
@@ -437,7 +460,7 @@ families:
           help: the dmsp store
       destructive: true
       fires: before a document is withdrawn (no longer effective) — an attached activity that exits non-zero blocks it
-      id: dmsp.doc.withdraw.before
+      id: dmsp.withdraw.doc.before
       modes:
       - sync
       veto: true
@@ -528,8 +551,6 @@ families:
     - dc device show
     - dc device unplace
     - dc discovered
-    - dc export
-    - dc import
     - dc model
     - dc model define
     - dc model import
@@ -549,7 +570,6 @@ families:
     - dc rack list
     - dc rack remove
     - dc rack show
-    - dc report
     - dc room
     - dc room define
     - dc room list
@@ -563,14 +583,22 @@ families:
     - dc site list
     - dc site remove
     - dc trail
+    - define
+    - define license
+    - export
+    - export dc
+    - import
+    - import dc
     - ingest
     - license
-    - license define
-    - license list
     - license position
+    - list
+    - list licenses
+    - list software
+    - report
+    - report dc
     - software
     - software inventory
-    - software list
     - software products
     - store-stats
     files:
@@ -588,7 +616,7 @@ families:
         strict:
           help: 'true: a bad row refuses the whole import'
       fires: before a DCIM import writes sites, rooms, racks or devices into the store — an attached activity that exits non-zero blocks it
-      id: icas.dc.import.before
+      id: icas.import.dc.before
       modes:
       - sync
       veto: true
@@ -614,55 +642,64 @@ families:
       veto: true
   iclc:
     activities:
-    - access
-    - access define
-    - access list
-    - binding
-    - binding define
-    - binding list
-    - content
-    - content define
-    - content list
-    - content promote
-    - content publish
-    - content sync
-    - errata
-    - errata list
-    - errata refresh
+    - apply
+    - apply patch
+    - define
+    - define access
+    - define binding
+    - define content
     - host
     - host applicability
     - host compliance
     - host inventory
-    - patch
-    - patch apply
-    - patch list
-    - patch plan
+    - list
+    - list access
+    - list bindings
+    - list content
+    - list errata
+    - list patches
+    - plan
+    - plan patch
+    - promote
+    - promote content
+    - publish
+    - publish content
+    - refresh
+    - refresh errata
+    - sync
+    - sync content
     files: []
     points: []
   icsv:
     activities:
+    - define
+    - define service
+    - list
+    - list services
     - mapping
-    - measures
-    - measures publish
-    - measures show
     - ontology
-    - service
-    - service define
-    - service list
-    - service retire
-    - service show
+    - publish
+    - publish measures
+    - retire
+    - retire service
+    - show
+    - show measures
+    - show service
     - stages
     files: []
     points: []
   ifas:
     activities:
-    - asset
-    - asset add
-    - asset list
-    - asset show
-    - asset transition
+    - add
+    - add asset
     - functions
     - lifecycle
+    - list
+    - list assets
+    - show
+    - show asset
+    - transition
+    - transition asset
     files:
     - op/ifas/specs/exits/exits.yaml
     points:
@@ -670,60 +707,71 @@ families:
         name:
           help: the asset's display name, when given
       fires: before an asset is registered — an attached activity that exits non-zero blocks it
-      id: ifas.asset.add.before
+      id: ifas.add.asset.before
       modes:
       - sync
       veto: true
     - fires: before an asset moves to another lifecycle state (retired, disposed …; the id and the state are in AO_EXIT_COMMAND) — an attached activity that exits non-zero blocks it
-      id: ifas.asset.transition.before
+      id: ifas.transition.asset.before
       modes:
       - sync
       veto: true
   ifsv:
     activities:
+    - act
+    - act adoption
+    - act decision
+    - act improvement
+    - act objective
+    - act party
+    - act requirement
+    - act risk
+    - act supplier
+    - add
+    - add adoption
+    - add ci
+    - add decision
+    - add improvement
+    - add objective
+    - add party
+    - add requirement
+    - add risk
+    - add supplier
     - adoption
-    - adoption act
-    - adoption add
-    - adoption edit
-    - adoption feed
-    - adoption link
-    - adoption list
     - adoption model
-    - adoption show
+    - approve
+    - approve change
+    - approve request
+    - archive
+    - archive knowledge
+    - assign
+    - assign incident
+    - begin
+    - begin change
+    - cancel
+    - cancel request
+    - categorise
+    - categorise incident
     - change
-    - change approve
-    - change begin
     - change blast
     - change board
     - change calendar
-    - change complete
-    - change draft
-    - change fail
-    - change link
-    - change list
     - change plan
-    - change reject
     - change risk
-    - change roll-back
     - change run
-    - change schedule
-    - change show
-    - change submit
+    - check
+    - check sla
     - ci
-    - ci add
     - ci impact
-    - ci list
-    - ci relate
-    - ci show
+    - close
+    - close incident
+    - close problem
+    - complete
+    - complete change
     - decision
-    - decision act
-    - decision add
-    - decision edit
-    - decision feed
-    - decision link
-    - decision list
     - decision model
-    - decision show
+    - define
+    - define sla
     - desk
     - desk category-define
     - desk category-list
@@ -732,188 +780,219 @@ families:
     - desk intake
     - desk mine
     - desk queue
-    - desk search
+    - draft
+    - draft change
+    - draft knowledge
+    - edit
+    - edit adoption
+    - edit decision
+    - edit improvement
+    - edit knowledge
+    - edit objective
+    - edit party
+    - edit requirement
+    - edit risk
+    - edit supplier
+    - escalate
+    - escalate incident
+    - fail
+    - fail change
+    - feed
+    - feed adoption
+    - feed decision
+    - feed improvement
+    - feed objective
+    - feed party
+    - feed requirement
+    - feed risk
+    - feed supplier
+    - fulfil
+    - fulfil request
     - improvement
-    - improvement act
-    - improvement add
-    - improvement edit
-    - improvement feed
-    - improvement link
-    - improvement list
     - improvement model
-    - improvement show
     - incident
-    - incident assign
-    - incident categorise
-    - incident close
-    - incident escalate
     - incident group
     - incident known-errors
-    - incident link
-    - incident list
     - incident major
     - incident major-review
     - incident major-update
     - incident matrix
-    - incident note
-    - incident open
-    - incident reopen
-    - incident resolve
-    - incident show
     - incident stand-down
-    - incident start
-    - knowledge
-    - knowledge archive
-    - knowledge draft
-    - knowledge edit
-    - knowledge link
-    - knowledge list
-    - knowledge publish
-    - knowledge return
-    - knowledge revise
-    - knowledge search
-    - knowledge show
-    - knowledge submit
+    - investigate
+    - investigate problem
+    - link
+    - link adoption
+    - link change
+    - link decision
+    - link improvement
+    - link incident
+    - link knowledge
+    - link objective
+    - link party
+    - link problem
+    - link requirement
+    - link risk
+    - link supplier
+    - list
+    - list adoptions
+    - list changes
+    - list cis
+    - list decisions
+    - list improvements
+    - list incidents
+    - list knowledge
+    - list objectives
+    - list parties
+    - list problems
+    - list requests
+    - list requirements
+    - list risks
+    - list slas
+    - list suppliers
+    - note
+    - note incident
     - objective
-    - objective act
-    - objective add
-    - objective edit
-    - objective feed
-    - objective link
-    - objective list
     - objective model
-    - objective show
+    - open
+    - open incident
     - party
-    - party act
-    - party add
-    - party edit
-    - party feed
-    - party link
-    - party list
     - party model
-    - party show
     - practices
     - problem
-    - problem close
-    - problem investigate
     - problem known-error
     - problem known-errors
-    - problem link
-    - problem list
-    - problem raise
-    - problem resolve
-    - problem show
     - problem trend
+    - publish
+    - publish knowledge
+    - raise
+    - raise problem
+    - reject
+    - reject change
+    - reject request
+    - relate
+    - relate ci
     - relationships
+    - reopen
+    - reopen incident
     - request
-    - request approve
-    - request cancel
-    - request fulfil
-    - request list
     - request portal
-    - request reject
-    - request show
-    - request submit
     - requirement
-    - requirement act
-    - requirement add
-    - requirement edit
-    - requirement feed
-    - requirement link
-    - requirement list
     - requirement model
-    - requirement show
+    - resolve
+    - resolve incident
+    - resolve problem
+    - return
+    - return knowledge
+    - revise
+    - revise knowledge
     - risk
-    - risk act
-    - risk add
-    - risk edit
-    - risk feed
-    - risk link
-    - risk list
     - risk model
-    - risk show
+    - roll-back
+    - roll-back change
+    - schedule
+    - schedule change
+    - search
+    - search desk
+    - search knowledge
+    - show
+    - show adoption
+    - show change
+    - show ci
+    - show decision
+    - show improvement
+    - show incident
+    - show knowledge
+    - show objective
+    - show party
+    - show problem
+    - show request
+    - show requirement
+    - show risk
+    - show supplier
     - sla
     - sla attainment
     - sla availability
-    - sla check
-    - sla define
-    - sla list
     - sla measures
-    - sla status
     - sla target
+    - start
+    - start incident
+    - status
+    - status sla
+    - submit
+    - submit change
+    - submit knowledge
+    - submit request
     - supplier
-    - supplier act
-    - supplier add
-    - supplier edit
-    - supplier feed
-    - supplier link
-    - supplier list
     - supplier model
-    - supplier show
     files: []
     points: []
   lens:
     activities:
-    - alert
-    - alert ack
-    - alert correlate
-    - alert evaluate
-    - alert list
+    - ack
+    - ack alert
+    - analyze
+    - analyze logs
     - apply
-    - capacity
-    - capacity plan
+    - apply dashboard
+    - apply manifests
+    - apply retention
+    - apply rule
+    - apply view
     - collect
-    - dashboards
-    - dashboards apply
-    - dashboards delete
-    - dashboards export
-    - dashboards get
-    - dashboards import
-    - dashboards list
-    - dashboards validate
+    - correlate
+    - correlate alerts
+    - delete
+    - delete dashboard
+    - delete rule
+    - delete view
     - detect
     - detect anomalies
+    - evaluate
+    - evaluate alerts
+    - explain
+    - explain run
+    - export
+    - export dashboard
+    - get
+    - get dashboard
+    - get rule
+    - get view
+    - import
+    - import dashboard
     - ingest
     - ingest serve
-    - ingest write
     - list
+    - list alerts
+    - list dashboards
+    - list manifests
+    - list metrics
+    - list rules
     - list traces
-    - logs
-    - logs analyze
-    - logs read
-    - manifests
-    - manifests list
+    - list views
     - map
     - map services
-    - metric
-    - metric list
-    - metric query
-    - metric read
+    - plan
+    - plan capacity
+    - query
+    - query metric
+    - read
+    - read logs
+    - read metric
     - record
     - record slos
     - report
+    - report runs
     - report slos
-    - retention
-    - retention apply
-    - retention show
-    - rules
-    - rules apply
-    - rules delete
-    - rules get
-    - rules list
-    - rules validate
-    - runs
-    - runs explain
-    - runs report
     - show
+    - show retention
     - show service
     - show trace
-    - views
-    - views apply
-    - views delete
-    - views get
-    - views list
-    - views validate
+    - validate
+    - validate dashboard
+    - validate rule
+    - validate view
+    - write
+    - write ingest
     files:
     - op/lens/specs/exits/exits.yaml
     points:
@@ -927,7 +1006,7 @@ families:
         reason:
           help: why, as recorded on the silence
       fires: when an alert has been acknowledged (silenced for a bounded window), ok or not (AO_EXIT_OUTCOME ok | failed | vetoed)
-      id: lens.alert.ack.after
+      id: lens.ack.alert.after
       modes:
       - sync
       veto: false
@@ -937,7 +1016,7 @@ families:
         file:
           help: the manifest file or directory applied
       fires: before manifests (dashboards, rules, views) are applied to their stores — an attached activity that exits non-zero blocks it
-      id: lens.apply.before
+      id: lens.apply.manifests.before
       modes:
       - sync
       veto: true
@@ -950,7 +1029,7 @@ families:
           help: the retention file applied (empty = the defaults)
       destructive: true
       fires: before the retention is applied (expired rows are removed from the store at once) — an attached activity that exits non-zero blocks it
-      id: lens.retention.apply.before
+      id: lens.apply.retention.before
       modes:
       - sync
       veto: true
@@ -1026,18 +1105,24 @@ families:
     points: []
   micv:
     activities:
+    - create
+    - create plan
+    - delete
+    - delete plan
+    - get
+    - get plan
+    - list
+    - list plans
     - phase
     - phase drain
-    - phase prepare
     - phase rollback
     - phase switch
-    - phase verify
-    - plan
-    - plan create
-    - plan delete
-    - plan get
-    - plan list
-    - plan status
+    - prepare
+    - prepare phase
+    - status
+    - status plan
+    - verify
+    - verify phase
     files:
     - cl/micv/specs/exits/exits.yaml
     points:
@@ -1080,32 +1165,37 @@ families:
     - automic
     - automic run
     - automic serve
-    - catalog
-    - catalog check
-    - catalog get
-    - catalog list
-    - catalog render
+    - check
+    - check catalog
+    - check cutover
     - converge
     - convert
     - copy
-    - cutover
-    - cutover check
+    - create
+    - create plan
+    - delete
+    - delete plan
     - estate
+    - get
+    - get catalog
+    - get plan
+    - list
+    - list catalogs
+    - list plans
     - plan
-    - plan create
-    - plan delete
-    - plan get
-    - plan list
     - plan risk
-    - plan set
-    - plan validate
     - prepare
+    - render
+    - render catalog
     - report
     - report runs
     - run
-    - slurm
-    - slurm verify
+    - set
+    - set plan
     - validate
+    - validate plan
+    - verify
+    - verify slurm
     files:
     - cl/migr/specs/exits/exits.yaml
     points:
@@ -1119,7 +1209,7 @@ families:
         target:
           help: the target it is cut over to
       fires: when the cutover gate has been checked (AO_EXIT_OUTCOME ok = ready to cut over, failed = not ready)
-      id: migr.cutover.check.after
+      id: migr.check.cutover.after
       modes:
       - sync
       veto: false
@@ -1129,28 +1219,32 @@ families:
         target:
           help: the target it is cut over to
       fires: before the cutover gate is checked, the first step of a cutover — an attached activity that exits non-zero blocks the cutover (a change ticket not approved, a freeze window)
-      id: migr.cutover.check.before
+      id: migr.check.cutover.before
       modes:
       - sync
       veto: true
   mntc:
     activities:
     - card
-    - card create
-    - card delete
     - card history
-    - card list
-    - card show
-    - card update
-    - code
-    - code define
-    - code list
     - company
+    - create
+    - create card
+    - define
+    - define code
+    - define plan
+    - delete
+    - delete card
     - generate
-    - plan
-    - plan define
-    - plan list
-    - plan show
+    - list
+    - list cards
+    - list codes
+    - list plans
+    - show
+    - show card
+    - show plan
+    - update
+    - update card
     files: []
     points: []
   moni:
@@ -1267,11 +1361,11 @@ families:
   ntfr:
     activities:
     - channels
-    - config
-    - config show
     - events
     - routes
     - send
+    - show
+    - show config
     - test
     files: []
     points: []
@@ -1286,17 +1380,22 @@ families:
     points: []
   pasm:
     activities:
+    - acquire
+    - acquire lifecycle
     - book
+    - dispose
+    - dispose lifecycle
     - import
-    - lifecycle
-    - lifecycle acquire
-    - lifecycle dispose
-    - lifecycle move
-    - lifecycle revalue
-    - lifecycle state
-    - lifecycle transfer
     - list
+    - move
+    - move lifecycle
+    - revalue
+    - revalue lifecycle
     - show
+    - state
+    - state lifecycle
+    - transfer
+    - transfer lifecycle
     - value
     files: []
     points: []
@@ -1388,6 +1487,8 @@ families:
     - s3
     - s3 profiles
     - select
+    - stamp
+    - stamp policy
     - synthesize
     - unpack
     - verify
@@ -1481,57 +1582,70 @@ families:
       veto: false
   plnt:
     activities:
+    - assign
+    - assign link
     - company
-    - link
-    - link assign
-    - link connect
-    - link disconnect
-    - link unassign
+    - connect
+    - connect link
+    - create
+    - create object
+    - create plan
+    - delete
+    - delete object
+    - disconnect
+    - disconnect link
+    - list
+    - list objects
     - network
     - object
-    - object create
-    - object delete
     - object history
-    - object list
-    - object show
-    - object update
-    - plan
-    - plan create
-    - plan place
-    - plan unplace
+    - place
+    - place plan
+    - show
+    - show object
     - structure
+    - unassign
+    - unassign link
+    - unplace
+    - unplace plan
+    - update
+    - update object
     files: []
     points: []
   proj:
     activities:
+    - add
+    - add issue
+    - add phase
+    - add task
+    - apply
+    - apply template
+    - archive
+    - archive project
+    - close
+    - close issue
+    - close project
     - compile
+    - define
+    - define project
     - import
-    - issue
-    - issue add
-    - issue close
-    - issue list
-    - phase
-    - phase add
-    - phase list
-    - phase remove
+    - link
+    - link task
+    - list
+    - list issues
+    - list phases
+    - list projects
+    - list templates
     - plan
-    - project
-    - project archive
-    - project close
-    - project define
-    - project list
-    - project show
+    - remove
+    - remove phase
+    - remove task
     - report
+    - show
+    - show project
+    - show template
     - start
     - status
-    - task
-    - task add
-    - task link
-    - task remove
-    - template
-    - template apply
-    - template list
-    - template show
     files:
     - cl/proj/specs/exits/exits.yaml
     points:
@@ -1543,7 +1657,7 @@ families:
         store:
           help: the project store, when the call names one
       fires: before a project is archived — an attached activity that exits non-zero blocks it
-      id: proj.project.archive.before
+      id: proj.archive.project.before
       modes:
       - sync
       veto: true
@@ -1573,10 +1687,9 @@ families:
       veto: true
   prot:
     activities:
+    - add
+    - add vault
     - archive
-    - archive hold
-    - archive release
-    - archive seal
     - archive tier
     - audit
     - audit history
@@ -1588,23 +1701,31 @@ families:
     - backup asset execute
     - backup vm
     - backup vm execute
-    - evidence
-    - evidence export
+    - check
+    - check governance
+    - export
+    - export evidence
+    - get
+    - get history
     - governance
-    - governance check
     - governance violations
-    - history
-    - history get
-    - history list
+    - hold
+    - hold archive
     - housekeeping
     - housekeeping execute
     - housekeeping plan
     - housekeeping prune-execute
     - housekeeping prune-plan
     - housekeeping retention
+    - list
+    - list history
+    - list recoveries
+    - list vaults
     - recover
-    - recovery
-    - recovery list
+    - release
+    - release archive
+    - remove
+    - remove vault
     - restore
     - restore db
     - restore db execute
@@ -1620,17 +1741,18 @@ families:
     - restore vm-files execute
     - runbook
     - runbook run
-    - runbook show
     - scan
     - scan malware
+    - seal
+    - seal archive
     - search
-    - vault
-    - vault add
-    - vault list
-    - vault remove
-    - vault show
-    - vault sync
-    - vault verify
+    - show
+    - show runbook
+    - show vault
+    - sync
+    - sync vault
+    - verify
+    - verify vault
     files:
     - op/prot/specs/exits/exits.yaml
     points:
@@ -1692,54 +1814,67 @@ families:
     points: []
   sapi:
     activities:
+    - abort
+    - abort job
+    - activate
+    - activate criteria
     - appjob
-    - appjob run
     - appjob templates
     - archive
     - archive objects
-    - audit
-    - audit set
-    - chain
-    - chain restart
-    - chain run
+    - change
+    - change variant
+    - confirm
+    - confirm intercept
     - conformance
+    - copy
+    - copy job
+    - create
+    - create criteria
+    - create variant
     - criteria
-    - criteria activate
-    - criteria create
-    - criteria deactivate
-    - criteria delete
-    - criteria get
-    - criteria list
-    - criteria set
     - criteria types
-    - device
-    - device search
+    - deactivate
+    - deactivate criteria
+    - delete
+    - delete criteria
+    - delete job
+    - delete variant
     - event
     - event history
-    - event raise
     - features
-    - intercept
-    - intercept confirm
-    - intercept list
-    - intercept start
+    - get
+    - get criteria
+    - import
+    - import job
     - job
-    - job abort
     - job children
-    - job copy
-    - job delete
-    - job import
-    - job list
-    - job run
-    - job show
+    - list
+    - list criteria
+    - list intercepts
+    - list jobs
+    - list variants
     - logon
-    - report
-    - report search
+    - raise
+    - raise event
+    - restart
+    - restart chain
+    - run
+    - run appjob
+    - run chain
+    - run job
+    - search
+    - search device
+    - search report
+    - set
+    - set audit
+    - set criteria
+    - show
+    - show job
+    - start
+    - start intercept
     - step
     - variant
-    - variant change
-    - variant create
-    - variant delete
-    - variant list
     - variant selscreen
     - variant values
     files: []
@@ -1753,9 +1888,6 @@ families:
     - gate
     - gate findings
     - gate history
-    - gate list
-    - gate run
-    - gate show
     - gate verdict
     - gate waiver
     - gate waiver add
@@ -1764,12 +1896,19 @@ families:
     - install
     - install admit
     - install bootstrap-set
+    - install licence
     - install on-demand
     - licence
-    - licence install
     - licence keys
-    - licence show
-    - licence verify
+    - list
+    - list gates
+    - run
+    - run gate
+    - show
+    - show gate
+    - show licence
+    - verify
+    - verify licence
     files: []
     points: []
   sens:
@@ -1841,83 +1980,99 @@ families:
   uasm:
     activities:
     - classes
-    - facet
-    - facet set
     - ingest
     - list
     - merge
     - migrate
+    - set
+    - set facet
     - show
     - stats
     files: []
     points: []
   user:
     activities:
-    - access
-    - access check
-    - access compile
-    - access review
-    - access review confirm
-    - account
-    - account add
-    - account disable
-    - account drop
-    - account enable
-    - account list
-    - account passwd
-    - account reset-mfa
-    - account unlock
-    - approval
-    - approval grant
-    - approval list
-    - approval reject
-    - approval request
-    - approval show
-    - cert
-    - cert bind
-    - cert list
-    - cert unbind
+    - add
+    - add account
+    - bind
+    - bind cert
+    - change
+    - change directory-account
+    - check
+    - check access
+    - check identity
+    - compile
+    - compile access
+    - create
+    - create directory-account
+    - create service-account
+    - define
+    - define login-policy
+    - define role
+    - delete
+    - delete directory-account
     - deny
-    - directory-account
-    - directory-account change
-    - directory-account create
-    - directory-account delete
-    - directory-account disable
-    - directory-account enable
-    - directory-account list
-    - directory-account passwd
-    - directory-account reset-mfa
-    - directory-account show
+    - disable
+    - disable account
+    - disable directory-account
+    - drop
+    - drop account
+    - drop service-account
+    - enable
+    - enable account
+    - enable directory-account
+    - end
+    - end session
+    - enroll
+    - enroll identity
     - grant
+    - grant approval
     - handover
     - identity
-    - identity check
     - identity directory
-    - identity enroll
-    - identity list
     - identity login-options
     - identity login-options define
     - identity login-options list
-    - identity validate
+    - list
+    - list accounts
+    - list approvals
+    - list certs
+    - list directory-accounts
+    - list identities
+    - list login-policies
+    - list roles
+    - list service-accounts
+    - list sessions
     - login
-    - login-policy
-    - login-policy define
-    - login-policy list
     - logout
+    - passwd
+    - passwd account
+    - passwd directory-account
+    - reject
+    - reject approval
+    - request
+    - request approval
+    - reset-mfa
+    - reset-mfa account
+    - reset-mfa directory-account
+    - review
+    - review access
+    - review access confirm
     - revoke
-    - role
-    - role define
-    - role list
+    - rotate
+    - rotate service-account
     - service-account
-    - service-account create
-    - service-account drop
-    - service-account list
-    - service-account rotate
     - service-account session
-    - sessions
-    - sessions end
-    - sessions list
+    - show
+    - show approval
+    - show directory-account
     - sync
+    - unbind
+    - unbind cert
+    - unlock
+    - unlock account
+    - validate
+    - validate identity
     - whoami
     files: []
     points: []
@@ -2208,207 +2363,240 @@ families:
     points: []
   wfen:
     activities:
+    - activate
+    - activate project
+    - add
+    - add credential
+    - analyze
+    - analyze wfkind
     - api
     - api key
     - api key create
     - api key list
     - api key revoke
+    - arm
+    - arm trigger
     - backfill
-    - broker
-    - broker define
-    - broker list
-    - broker replay
-    - broker send
-    - broker tail
     - calendar
     - calendar days
-    - calendar define
     - calendar grid
-    - calendar list
-    - calendar retire
     - calendar years
-    - credential
-    - credential add
-    - credential list
-    - credential remove
-    - credential show
-    - credential test
+    - cancel
+    - cancel queue
+    - close
+    - close project
+    - close timeframe
+    - confirm
+    - confirm risk
+    - create
+    - create service-account
     - daemons
     - decide
+    - define
+    - define broker
+    - define calendar
+    - define project
+    - define resource
+    - define schedule
+    - define sla
+    - define timeframe
+    - define trigger
     - delete
     - delete history
     - delete results
+    - delete workflow
+    - disarm
+    - disarm trigger
+    - downgrade
+    - downgrade wfkind
+    - drop
+    - drop service-account
+    - fire
+    - fire trigger
+    - force-ok
+    - force-ok step
     - forecast
+    - get
+    - get history
+    - get trigger
+    - get variable
+    - get workflow
     - history
-    - history get
-    - history list
     - history logs
-    - history report
+    - hold
+    - hold resource
+    - hold run
+    - inspect
+    - inspect workflow
+    - lift
+    - lift rulebook
     - lineage
     - list
+    - list brokers
+    - list calendars
+    - list credentials
+    - list history
+    - list projects
+    - list queues
     - list recycle
-    - message
-    - message send
+    - list resources
+    - list risks
+    - list runners
+    - list schedulers
+    - list schedules
+    - list service-accounts
+    - list slas
+    - list sources
+    - list timeframes
+    - list triggers
+    - list variables
+    - list work
+    - list workflows
     - migrate
-    - operate
-    - operate force-ok
-    - operate hold
-    - operate release
-    - operate rerun
-    - operate skip
+    - migrate timeframe
+    - open
+    - open timeframe
     - plan
-    - project
-    - project activate
-    - project close
-    - project define
-    - project list
-    - project show
+    - prune
+    - prune queue
     - purge
     - purge recycle
-    - queue
-    - queue cancel
-    - queue list
-    - queue prune
-    - queue show
-    - queue submit
     - registry
     - registry path
-    - registry reload
     - registry stats
-    - resource
-    - resource define
-    - resource hold
-    - resource list
+    - release
+    - release run
+    - reload
+    - reload registry
+    - remove
+    - remove credential
+    - replay
+    - replay broker
+    - report
+    - report history
+    - rerun
+    - rerun run
     - restore
     - restore recycle
     - resume
-    - risk
-    - risk confirm
-    - risk list
-    - risk sign
-    - risk withdraw
-    - rulebook
-    - rulebook lift
-    - rulebook run
-    - runner
-    - runner list
+    - retire
+    - retire calendar
+    - rotate
+    - rotate service-account
     - schedule
-    - schedule define
-    - schedule list
     - schedule map
     - schedule map assign
     - schedule map disable
     - schedule map enable
     - schedule map list
     - schedule map unassign
-    - schedule run
-    - scheduler
-    - scheduler list
-    - service-account
-    - service-account create
-    - service-account drop
-    - service-account list
-    - service-account rotate
+    - send
+    - send broker
+    - send message
+    - set
+    - set variable
     - show
+    - show credential
+    - show project
+    - show queue
     - show recycle
-    - sla
-    - sla define
-    - sla list
-    - source
-    - source list
-    - timeframe
-    - timeframe close
-    - timeframe define
-    - timeframe list
-    - timeframe migrate
-    - timeframe open
+    - sign
+    - sign risk
+    - skip
+    - skip step
+    - store
+    - store workflow
+    - submit
+    - submit queue
+    - tail
+    - tail broker
+    - take
+    - take work
+    - test
+    - test credential
+    - test trigger
     - trigger
-    - trigger arm
-    - trigger define
-    - trigger disarm
-    - trigger fire
-    - trigger get
     - trigger history
-    - trigger list
-    - trigger test
+    - unset
+    - unset variable
     - validate
-    - variable
-    - variable get
-    - variable list
-    - variable set
-    - variable unset
+    - validate workflow
     - wfkind
-    - wfkind analyze
-    - wfkind downgrade
     - wfkind soundness
     - wfkind store-form
+    - withdraw
+    - withdraw risk
     - work
     - work done
     - work failed
-    - work list
-    - work take
-    - workflow
-    - workflow delete
-    - workflow get
-    - workflow inspect
-    - workflow list
-    - workflow run
-    - workflow store
-    - workflow validate
     files: []
     points: []
   wffd:
     activities:
+    - cancel
+    - cancel job
+    - check
+    - check site
     - job
-    - job cancel
     - job log
-    - job status
-    - job submit
+    - list
+    - list runs
+    - list sites
     - products
     - run
-    - runs
-    - runs list
-    - runs show
     - sense
+    - show
+    - show run
     - signal
-    - sites
-    - sites check
-    - sites list
+    - status
+    - status job
+    - submit
+    - submit job
     files: []
     points: []
   wlen:
     activities:
+    - admit
+    - admit run
+    - cancel
+    - cancel job
+    - close
+    - close worklist
     - cluster
     - cluster config
-    - cluster down
-    - cluster drain
     - cluster history
     - cluster leader
     - cluster nodes
     - cluster partitions
     - cluster prio
     - cluster queue
-    - cluster resume
     - cluster usage
-    - job
-    - job cancel
-    - job hold
-    - job release
-    - job requeue
-    - job status
-    - job update
-    - jobs
-    - jobs prune
-    - runs
-    - runs admit
-    - runs list
-    - runs release
+    - down
+    - down cluster
+    - drain
+    - drain cluster
+    - hold
+    - hold job
+    - list
+    - list runs
+    - prune
+    - prune jobs
+    - release
+    - release job
+    - release run
+    - requeue
+    - requeue job
+    - resume
+    - resume cluster
     - sched
+    - seed
+    - seed worklist
+    - status
+    - status job
+    - status worklist
     - submit
-    - worklist
-    - worklist close
-    - worklist seed
-    - worklist status
+    - update
+    - update job
     files: []
     points: []
   wlfd:
@@ -2417,19 +2605,23 @@ families:
     points: []
   wlph:
     activities:
+    - add
+    - add resource
+    - add work
+    - list
+    - list resources
+    - list work
     - plan
+    - remove
+    - remove resource
     - resource
-    - resource add
     - resource history
-    - resource list
-    - resource remove
-    - resource set
+    - set
+    - set resource
+    - set work
     - work
-    - work add
     - work done
     - work history
-    - work list
-    - work set
     files:
     - cl/wlph/specs/exits/exits.yaml
     points:
@@ -2451,7 +2643,7 @@ families:
         store:
           help: the board written, when the call names one
       fires: before a resource leaves the board — an attached activity that exits non-zero blocks it
-      id: wlph.resource.remove.before
+      id: wlph.remove.resource.before
       modes:
       - sync
       veto: true
@@ -2477,41 +2669,53 @@ families:
       veto: true
   work:
     activities:
+    - approve
+    - approve order
+    - assign
+    - assign order
+    - book
+    - book order
+    - close
+    - close order
+    - count
+    - count part
+    - create
+    - create order
+    - create performer
+    - define
+    - define part
+    - define permit
+    - define rate
+    - delete
+    - delete part
+    - delete performer
+    - dispatch
+    - dispatch order
+    - list
+    - list orders
+    - list parts
+    - list performers
+    - list permits
+    - list rates
     - order
-    - order approve
-    - order assign
-    - order book
-    - order close
     - order cost
-    - order create
-    - order dispatch
     - order history
-    - order list
     - order material
-    - order release
-    - order report
-    - order schedule
-    - order show
-    - order update
-    - part
-    - part count
-    - part define
-    - part delete
-    - part list
-    - part receive
-    - part show
-    - performer
-    - performer create
-    - performer delete
-    - performer list
-    - performer show
-    - performer update
-    - permit
-    - permit define
-    - permit list
-    - rate
-    - rate define
-    - rate list
+    - receive
+    - receive part
+    - release
+    - release order
+    - report
+    - report order
+    - schedule
+    - schedule order
+    - show
+    - show order
+    - show part
+    - show performer
+    - update
+    - update order
+    - update performer
     files:
     - cl/work/specs/exits/exits.yaml
     points:
@@ -2523,7 +2727,7 @@ families:
         work-order:
           help: the work order approved
       fires: before a work order is approved — an attached activity that exits non-zero blocks it (an approval limit, a missing estimate)
-      id: work.order.approve.before
+      id: work.approve.order.before
       modes:
       - sync
       veto: true
@@ -2533,7 +2737,7 @@ families:
         work-order:
           help: the work order closed
       fires: when a close has ended, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed)
-      id: work.order.close.after
+      id: work.close.order.after
       modes:
       - sync
       veto: false
@@ -2549,7 +2753,7 @@ families:
         work-order:
           help: the work order closed
       fires: before a work order is closed — an attached activity that exits non-zero blocks it (a permit not handed back, a reading not recorded)
-      id: work.order.close.before
+      id: work.close.order.before
       modes:
       - sync
       veto: true
@@ -2561,7 +2765,7 @@ families:
         work-order:
           help: the work order released
       fires: before a work order is released to the floor — an attached activity that exits non-zero blocks it (a permit not issued, parts not on hand)
-      id: work.order.release.before
+      id: work.release.order.before
       modes:
       - sync
       veto: true
