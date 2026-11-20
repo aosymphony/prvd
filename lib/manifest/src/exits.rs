@@ -302,9 +302,24 @@ impl FamilyExits {
     }
 }
 
+/// The router's policy commands, verb first, that a surface spec carries
+/// beside the family's (`set | get policy`, `seed policies`): never an
+/// activity — as `policy` is not.
+pub const ROUTER_PATHS: &[[&str; 2]] = &[["set", "policy"], ["get", "policy"], ["seed", "policies"]];
+
+/// Is `path` (or, for one word, every command under it) the router's?
+fn router_path(path: &[String], node: &serde_yaml::Value) -> bool {
+    let is = |a: &str, b: &str| ROUTER_PATHS.iter().any(|p| p[0] == a && p[1] == b);
+    match path {
+        [a, b] => is(a, b),
+        [a] => node.get("commands").and_then(|c| c.as_mapping()).is_some_and(|m| !m.is_empty() && m.keys().all(|k| k.as_str().is_some_and(|b| is(a, b)))),
+        _ => false,
+    }
+}
+
 /// The activities of a surface spec (`specs/run/cli/cli.yaml`): every
-/// command path below the root, hidden ones and the router's words left
-/// out.
+/// command path below the root, hidden ones and the router's words and
+/// commands ([`ROUTER_PATHS`]) left out.
 pub fn activities_of_spec(yaml: &str) -> Result<Vec<Vec<String>>, String> {
     let v: serde_yaml::Value = serde_yaml::from_str(yaml).map_err(|e| format!("not a surface spec: {e}"))?;
     let mut out = Vec::new();
@@ -323,6 +338,9 @@ pub fn activities_of_spec(yaml: &str) -> Result<Vec<Vec<String>>, String> {
             }
             let mut p = path.to_vec();
             p.push(k.to_string());
+            if router_path(&p, v) {
+                continue;
+            }
             out.push(p.clone());
             walk(family, v.get("commands"), &p, out);
         }
@@ -428,6 +446,15 @@ mod tests {
     fn activities_leave_out_the_routers_words_and_hidden_commands() {
         let a: Vec<String> = prot().activities.iter().map(|a| a.join(" ")).collect();
         assert_eq!(a, ["backup", "restore", "restore fs", "restore plan"]);
+    }
+
+    /// The router's commands verb first are no activities; a verb with
+    /// commands of the family's beside them is.
+    #[test]
+    fn the_routers_verb_first_commands_are_no_activities() {
+        let spec = "family: disc\ncommands:\n  set:\n    commands:\n      policy: {}\n  get:\n    commands:\n      policy: {}\n      asset: {}\n  seed:\n    commands:\n      policies: {}\n";
+        let a: Vec<String> = activities_of_spec(spec).unwrap().iter().map(|a| a.join(" ")).collect();
+        assert_eq!(a, ["get", "get asset"]);
     }
 
     /// A family's own `run` (migr's migration phase) is an activity: the
