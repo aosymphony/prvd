@@ -34,7 +34,7 @@ families:
     - grade exam
     - list
     - list certifications
-    - list curriculums
+    - list curricula
     - outline
     - outline curriculum
     - show
@@ -56,7 +56,7 @@ families:
     - family document
     - list
     - list battlecards
-    - list curriculums
+    - list curricula
     - outline
     - outline curriculum
     - show
@@ -74,7 +74,7 @@ families:
     - check
     - check lab
     - list
-    - list curriculums
+    - list curricula
     - outline
     - outline curriculum
     - show
@@ -106,31 +106,30 @@ families:
     activities:
     - add
     - add owner
-    - audit
-    - audit list
-    - audit verify
+    - allow
+    - allow curate
     - compat
-    - curate
-    - curate allow
-    - curate deny
     - define
     - define repo
     - delete
     - delete image
+    - deny
+    - deny curate
     - fetch
     - image
     - image tags
     - issue
     - issue token
     - list
+    - list audits
     - list curates
     - list images
     - list owners
     - list repos
     - list tokens
-    - provenance
-    - provenance record
     - publish
+    - record
+    - record provenance
     - remove
     - remove curate
     - remove owner
@@ -144,6 +143,8 @@ families:
     - test
     - test curate
     - unyank
+    - verify
+    - verify audit
     - yank
     files: []
     points: []
@@ -363,29 +364,33 @@ families:
     - audit
     - audit list
     - audit verify
+    - cancel-checkout
+    - cancel-checkout doc
     - capture
     - capture folder
     - capture share
+    - checkin
+    - checkin doc
+    - checkout
+    - checkout doc
     - create
     - create doc
+    - decide-review
+    - decide-review doc
     - define
     - define library
     - define type
     - doc
-    - doc cancel-checkout
-    - doc checkin
-    - doc checkout
-    - doc decide-review
     - doc edit-url
     - doc history
     - get
     - get doc
-    - index
-    - index rebuild
     - list
     - list docs
     - list libraries
     - list types
+    - rebuild
+    - rebuild index
     - register
     - register doc
     - reject
@@ -437,7 +442,7 @@ families:
         store:
           help: the dmsp store
       fires: before a checked-out document is checked in as a new version — an attached activity that exits non-zero blocks it
-      id: dmsp.doc.checkin.before
+      id: dmsp.checkin.doc.before
       modes:
       - sync
       veto: true
@@ -758,7 +763,6 @@ families:
     - change calendar
     - change plan
     - change risk
-    - change run
     - check
     - check sla
     - ci
@@ -889,6 +893,8 @@ families:
     - risk model
     - roll-back
     - roll-back change
+    - run
+    - run change
     - schedule
     - schedule change
     - search
@@ -1109,18 +1115,20 @@ families:
     - create plan
     - delete
     - delete plan
+    - drain
+    - drain phase
     - get
     - get plan
     - list
     - list plans
-    - phase
-    - phase drain
-    - phase rollback
-    - phase switch
     - prepare
     - prepare phase
+    - rollback
+    - rollback phase
     - status
     - status plan
+    - switch
+    - switch phase
     - verify
     - verify phase
     files:
@@ -1132,7 +1140,7 @@ families:
         plan-store:
           help: the plan store, when the call names one
       fires: before a rollback returns authority to the source — an attached activity that exits non-zero blocks it
-      id: micv.phase.rollback.before
+      id: micv.rollback.phase.before
       modes:
       - sync
       veto: true
@@ -1144,7 +1152,7 @@ families:
         plan:
           help: the cutover plan switched
       fires: when the switch phase has ended, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed)
-      id: micv.phase.switch.after
+      id: micv.switch.phase.after
       modes:
       - sync
       veto: false
@@ -1155,7 +1163,7 @@ families:
           help: the plan store, when the call names one
       destructive: true
       fires: before the cutover's switch phase moves authority from the source to the target — an attached activity that exits non-zero blocks it
-      id: micv.phase.switch.before
+      id: micv.switch.phase.before
       modes:
       - sync
       veto: true
@@ -1163,7 +1171,6 @@ families:
     activities:
     - assess
     - automic
-    - automic run
     - automic serve
     - check
     - check catalog
@@ -1190,6 +1197,7 @@ families:
     - report
     - report runs
     - run
+    - run automic
     - set
     - set plan
     - validate
@@ -1249,8 +1257,6 @@ families:
     points: []
   moni:
     activities:
-    - ack
-    - ack problem
     - acknowledge
     - acknowledge problem
     - add
@@ -1300,12 +1306,14 @@ families:
           help: the asset the problem is on
         by:
           help: who acknowledges it
+        comment:
+          help: why, or what is being done — kept with the acknowledgement
         state-dir:
           help: the watch state the acknowledgement is written to
         trigger:
           help: the trigger whose problem is acknowledged
-      fires: before an open problem is acknowledged (its notification silenced) — an attached activity that exits non-zero blocks it
-      id: moni.ack.problem.before
+      fires: before an open problem is acknowledged (its escalation stops) — an attached activity that exits non-zero blocks it
+      id: moni.acknowledge.problem.before
       modes:
       - sync
       veto: true
@@ -1381,21 +1389,21 @@ families:
   pasm:
     activities:
     - acquire
-    - acquire lifecycle
+    - acquire asset
     - book
     - dispose
-    - dispose lifecycle
+    - dispose asset
     - import
     - list
     - move
-    - move lifecycle
+    - move asset
     - revalue
-    - revalue lifecycle
+    - revalue asset
     - show
     - state
-    - state lifecycle
+    - state asset
     - transfer
-    - transfer lifecycle
+    - transfer asset
     - value
     files: []
     points: []
@@ -1739,8 +1747,8 @@ families:
     - restore vm execute
     - restore vm-files
     - restore vm-files execute
-    - runbook
-    - runbook run
+    - run
+    - run runbook
     - scan
     - scan malware
     - seal
