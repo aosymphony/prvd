@@ -224,13 +224,12 @@ families:
     activities:
     - application
     - application map
-    - asset
-    - asset apply
-    - asset delete
-    - asset get
-    - asset list
+    - apply
+    - apply asset
     - classify
     - completeness
+    - delete
+    - delete asset
     - discover
     - discover blk
     - discover blk devices
@@ -294,18 +293,19 @@ families:
     - discover storage fabric topology
     - discover storage lun
     - discover storage lun list
-    - engine
-    - engine list
     - export
     - export cmdb
     - export estate
     - export graph
     - files
-    - history
-    - history get
-    - history list
-    - layer
-    - layer list
+    - get
+    - get asset
+    - get history
+    - list
+    - list assets
+    - list engines
+    - list history
+    - list layers
     - reachable
     - start
     files:
@@ -959,18 +959,26 @@ families:
     - audit
     - audit scan
     - audit verify
-    - partners
-    - partners get
-    - partners issue-token
-    - partners list
-    - partners offboard
-    - partners onboard
-    - partners publish-key
-    - partners resume
-    - partners revoke-token
-    - partners rotate-key
-    - partners suspend
-    - partners update
+    - get
+    - get partner
+    - issue-token
+    - issue-token partner
+    - list
+    - list partners
+    - offboard
+    - offboard partner
+    - onboard
+    - onboard partner
+    - publish-key
+    - publish-key partner
+    - resume
+    - resume partner
+    - revoke-token
+    - revoke-token partner
+    - rotate-key
+    - rotate-key partner
+    - suspend
+    - suspend partner
     - transfer
     - transfer audit
     - transfer audit export
@@ -1012,6 +1020,8 @@ families:
     - transfer transfer list
     - transfer transfer run
     - transfer transfer status
+    - update
+    - update partner
     files: []
     points: []
   micv:
@@ -1145,6 +1155,8 @@ families:
     points: []
   moni:
     activities:
+    - ack
+    - ack problem
     - acknowledge
     - acknowledge problem
     - add
@@ -1155,39 +1167,54 @@ families:
     - check list
     - check run
     - check watch
-    - daemon
-    - daemon list
-    - daemon restart
-    - daemon start
-    - daemon status
-    - daemon stop
     - list
     - list assets
+    - list daemons
     - list maintenance-windows
     - list problems
     - list sla-agreements
     - platform
     - problem
-    - problem ack
     - problem groups
-    - problem list
     - remove
     - remove maintenance-window
     - remove sla-agreement
+    - restart
+    - restart daemon
     - show
     - show problem
     - show topology
     - sla
     - standing
     - standing auto
-    - standing start
-    - standing status
-    - standing stop
+    - start
+    - start daemon
+    - start standing
+    - status
+    - status daemon
+    - status standing
+    - stop
+    - stop daemon
+    - stop standing
     - unacknowledge
     - unacknowledge problem
     files:
     - op/moni/specs/exits/exits.yaml
     points:
+    - context:
+        asset:
+          help: the asset the problem is on
+        by:
+          help: who acknowledges it
+        state-dir:
+          help: the watch state the acknowledgement is written to
+        trigger:
+          help: the trigger whose problem is acknowledged
+      fires: before an open problem is acknowledged (its notification silenced) — an attached activity that exits non-zero blocks it
+      id: moni.ack.problem.before
+      modes:
+      - sync
+      veto: true
     - context:
         code:
           help: the pass's exit code
@@ -1206,7 +1233,7 @@ families:
         family:
           help: the family whose daemons are meant
       fires: before an AO daemon is restarted — an attached activity that exits non-zero blocks it
-      id: moni.daemon.restart.before
+      id: moni.restart.daemon.before
       modes:
       - sync
       veto: true
@@ -1217,21 +1244,7 @@ families:
           help: the family whose daemons are meant
       destructive: true
       fires: before an AO daemon is stopped — an attached activity that exits non-zero blocks it
-      id: moni.daemon.stop.before
-      modes:
-      - sync
-      veto: true
-    - context:
-        asset:
-          help: the asset the problem is on
-        by:
-          help: who acknowledges it
-        state-dir:
-          help: the watch state the acknowledgement is written to
-        trigger:
-          help: the trigger whose problem is acknowledged
-      fires: before an open problem is acknowledged (its notification silenced) — an attached activity that exits non-zero blocks it
-      id: moni.problem.ack.before
+      id: moni.stop.daemon.before
       modes:
       - sync
       veto: true
@@ -1247,7 +1260,7 @@ families:
         workflow-name:
           help: the workflow of a workflow watch
       fires: before the standing watch is stopped (nothing is watched until it starts again) — an attached activity that exits non-zero blocks it
-      id: moni.standing.stop.before
+      id: moni.stop.standing.before
       modes:
       - sync
       veto: true
@@ -1289,20 +1302,24 @@ families:
     points: []
   pkcm:
     activities:
+    - add
+    - add copy
     - adopt
     - check
     - cleanup
-    - copies
-    - copies add
-    - copies list
-    - copies rebuild
-    - copies remove
-    - copies show
+    - list
+    - list copies
     - materialize
+    - rebuild
+    - rebuild copies
     - reference
+    - remove
+    - remove copy
     - report
     - scrub
     - seal
+    - show
+    - show copy
     - sign
     - synthesize-due
     - verify
@@ -1315,7 +1332,7 @@ families:
         target:
           help: the copy added
       fires: before a copy is added to a chain's copy set — an attached activity that exits non-zero blocks it
-      id: pkcm.copies.add.before
+      id: pkcm.add.copy.before
       modes:
       - sync
       veto: true
@@ -1655,20 +1672,20 @@ families:
     - audit
     - catalogue
     - check
+    - check connection
+    - check secret
     - connections
-    - connections check
-    - connections list
-    - connections show
     - connections types
     - deactivate
     - list
+    - list connections
     - points
     - probe
+    - read
+    - read secret
     - resume
-    - secret
-    - secret check
-    - secret read
     - show
+    - show connection
     - status
     - suspend
     files: []
@@ -1907,17 +1924,23 @@ families:
   util:
     activities:
     - assert
+    - change
+    - change testdata
+    - check
+    - check testdata
+    - edit
+    - edit testdata
+    - mark
+    - mark testdata
     - prvd-sbatch
     - prvd-snap
+    - report
+    - report testdata
+    - reset
+    - reset testdata
     - testdata
     - testdata chain
-    - testdata change
-    - testdata check
-    - testdata edit
-    - testdata mark
     - testdata policy
-    - testdata report
-    - testdata reset
     - testdata source
     - testdata steps
     files: []
@@ -2065,25 +2088,28 @@ families:
     points: []
   vift:
     activities:
+    - add
+    - add host
     - capacity
     - check
+    - check host
     - config
     - docs
     - events
-    - host
-    - host add
-    - host check
-    - host list
-    - host remove
-    - host show
-    - host update
     - info
     - inventory
+    - list
+    - list hosts
+    - list platforms
     - members
-    - platform
-    - platform list
-    - platform show
+    - remove
+    - remove host
     - search
+    - show
+    - show host
+    - show platform
+    - update
+    - update host
     files: []
     points: []
   vvft:
