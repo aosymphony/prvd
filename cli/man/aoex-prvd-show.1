@@ -2,11 +2,11 @@
 .el .ds Aq '
 .TH aoex-prvd-show 1  "aoex-prvd-show " 
 .SH NAME
-aoex\-prvd\-show \- Show one provider with its connections, contributions and certification
+aoex\-prvd\-show \- Show one provider with its connections, contributions and certification; `show connection`: one connection
 .SH SYNOPSIS
-\fBaoex\-prvd\-show\fR [\fB\-h\fR|\fB\-\-help\fR] <\fIPROVIDER\fR> 
+\fBaoex\-prvd\-show\fR [\fB\-h\fR|\fB\-\-help\fR] <\fIPROVIDER\fR> [\fIsubcommands\fR]
 .SH DESCRIPTION
-Show one provider with its connections, contributions and certification.
+Show one provider with its connections, contributions and certification; `show connection`: one connection.
 .PP
 One provider joined from its parts: what it is, its scope, the connection types and connections, every contribution with its family and version, its certification.
 .SH OPTIONS
@@ -16,3 +16,10 @@ Print help (see a summary with \*(Aq\-h\*(Aq)
 .TP
 <\fIPROVIDER\fR>
 The provider id (`sap`, `slurm`, `veeam`)
+.SH SUBCOMMANDS
+.TP
+aoex\-prvd\-show\-connection(1)
+One connection: its fields and how each secret is referenced (a file, a variable, a store) — never the secret
+.TP
+aoex\-prvd\-show\-help(1)
+Print this message or the help of the given subcommand(s)

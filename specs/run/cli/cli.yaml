@@ -149,6 +149,9 @@ commands:
       certified parts share one version, points that exist, contracts
       that match, a selection key claimed once, connection types that
       exist, no family named like a prvd verb). Exit 1 on an error.
+      `check connection`, `check secret`: one connection, one secret
+      reference.
+    compiled: true
     parameters:
       strict:
         help: |-
@@ -162,13 +165,8 @@ commands:
       help: |-
         Only this provider's findings
       type: string
-  connections:
-    about: |-
-      The connections of the installation — list, types, show,
-      check. Never prints a secret. No sub-verb: list
-    compiled: true
     commands:
-      check:
+      connection:
         about: Check that one connection can be read and its secrets resolved
         about_long: |-
           Check that one connection can be read and its secrets resolved.
@@ -182,26 +180,28 @@ commands:
             `<type>/<name>` (`sap/PRD`)
           type: string
           required: true
-      list:
-        about: |-
-          The connections: type, name, scope (local · shared · legacy),
-          file
-        parameters:
-          type:
-            help: |-
-              Only connections of this type
-            type: string
-            value: TYPE
-      show:
-        about: |-
-          One connection: its fields and how each secret is referenced (a
-          file, a variable, a store) — never the secret
+      secret:
+        about: Check that a secret can be read now, without showing it
+        about_long: |-
+          Check that a secret can be read now, without showing it.
+
+          Can it be read now? The value is read and dropped unseen; `ok`
+          or why not (the variable unset, the file loose, the Vault
+          answer).
         positionals:
-        - name: connection
+        - name: reference
           help: |-
-            `<type>/<name>` (`sap/PRD`)
+            env:NAME · file:/path ·
+            vault:<connection>/<path>#<field>
           type: string
           required: true
+  connections:
+    about: |-
+      The connection types (`connections types`); alone, the
+      connections of the installation (`list connections`). Never
+      prints a secret
+    compiled: true
+    commands:
       types:
         about: 'The connection types: id, title, secret fields, variants'
   deactivate:
@@ -217,73 +217,11 @@ commands:
     - name: provider
       type: string
       required: true
-  help:
-    about: Explain providers, or one topic in full
-    about_long: |-
-      Explain providers, or one topic in full.
-
-      Explain providers: with no topic the whole of it; with a topic
-      (forms, manifest, points, connections, secrets, protocol, scope,
-      versions, classes) that part in full.
-    positionals:
-    - name: topic
-      type: string
-  list:
-    about: List the provider contributions to each extension point
-    about_long: |-
-      List the provider contributions to each extension point.
-
-      The provider × extension-point matrix: one row per contribution
-      — provider, class, subclass, point, name, load, state,
-      version, family, scope.
-    parameters:
-      class:
-        help: |-
-          Only providers of this class — the primary one or one
-          it is also of: workflow | workload | database | identity
-          | ai … (`aoex prvd help classes` lists them)
-        type: string
-        value: CLASS
-      point:
-        help: |-
-          Only this point (`wfen.runner`), or a family's points
-          (`snap.*`)
-        type: string
-        value: POINT
-      state:
-        help: |-
-          Only contributions in this state: live | partial |
-          planned | stub
-        type: string
-        value: STATE
-      subclass:
-        help: |-
-          Only providers of this subclass of --class (its primary
-          class): storage › block | nas | object | tape …
-          (`aoex prvd help classes` lists them)
-        type: string
-        value: SUBCLASS
-  points:
-    about: |-
-      The extension points the families host: id, contract, external
-      adapter, what it is. `--exits`: the EXIT POINTS of the families'
-      activities instead (before · after · failed of every activity,
-      and the declared stage points; user-exits.md §4.1)
-    parameters:
-      exits:
-        help: |-
-          The exit points instead of the extension points
-        value: EXITS
-        possible_values:
-        - 'true'
-        - 'false'
-  policy:
-    about: |-
-      Set a parameter policy (one command's parameters with their
-      values), or get the stored ones
+  get:
+    about: Show the stored parameter policies (`get policy`)
     compiled: true
     commands:
-      get:
+      policy:
         about: Show the stored policies, or one of them by name
         about_long: |-
           Show the stored policies, or one of them by name.
@@ -315,7 +253,138 @@ commands:
               command's default policy, each named like its command)
             type: string
             value: NAME
-      set:
+  help:
+    about: Explain providers, or one topic in full
+    about_long: |-
+      Explain providers, or one topic in full.
+
+      Explain providers: with no topic the whole of it; with a topic
+      (forms, manifest, points, connections, secrets, protocol, scope,
+      versions, classes) that part in full.
+    positionals:
+    - name: topic
+      type: string
+  list:
+    about: |-
+      List the provider contributions to each extension point; `list
+      connections`: the connections of the installation
+    about_long: |-
+      List the provider contributions to each extension point; `list
+      connections`: the connections of the installation.
+
+      The provider × extension-point matrix: one row per contribution
+      — provider, class, subclass, point, name, load, state,
+      version, family, scope.
+    compiled: true
+    parameters:
+      class:
+        help: |-
+          Only providers of this class — the primary one or one
+          it is also of: workflow | workload | database | identity
+          | ai … (`aoex prvd help classes` lists them)
+        type: string
+        value: CLASS
+      point:
+        help: |-
+          Only this point (`wfen.runner`), or a family's points
+          (`snap.*`)
+        type: string
+        value: POINT
+      state:
+        help: |-
+          Only contributions in this state: live | partial |
+          planned | stub
+        type: string
+        value: STATE
+      subclass:
+        help: |-
+          Only providers of this subclass of --class (its primary
+          class): storage › block | nas | object | tape …
+          (`aoex prvd help classes` lists them)
+        type: string
+        value: SUBCLASS
+    commands:
+      connections:
+        about: |-
+          The connections: type, name, scope (local · shared · legacy),
+          file
+        parameters:
+          type:
+            help: |-
+              Only connections of this type
+            type: string
+            value: TYPE
+  points:
+    about: |-
+      The extension points the families host: id, contract, external
+      adapter, what it is. `--exits`: the EXIT POINTS of the families'
+      activities instead (before · after · failed of every activity,
+      and the declared stage points; user-exits.md §4.1)
+    parameters:
+      exits:
+        help: |-
+          The exit points instead of the extension points
+        value: EXITS
+        possible_values:
+        - 'true'
+        - 'false'
+  probe:
+    about: |-
+      Probe a family's providers: their tools on PATH, their
+      connections
+    about_long: |-
+      Probe a family's providers: their tools on PATH, their
+      connections.
+
+      The probe (§2.1a): the vendor tools the part requires on PATH,
+      its connections configured and their secrets readable. The
+      result is kept (an active provider whose probe fails reads
+      degraded) and a change of result is audited. No PROVIDER: every
+      part of the family (no --family: of the installation). Exit 1
+      when one failed.
+    permission: provider-operator
+    positionals:
+    - name: provider
+      type: string
+  read:
+    about: Read one secret reference into a pipe — `read secret`
+    about_long: |-
+      Read one secret reference into a pipe — `read secret`.
+
+      One secret reference — `env:NAME`, `file:/path` (0600) or
+      `vault:<connection>/<path>#<field>` (a HashiCorp Vault KV v2
+      field, through the `vault` connection named): read it into a
+      pipe (a host engine resolving a credential); `check secret`
+      checks it.
+    compiled: true
+    commands:
+      secret:
+        about: Write a secret to a pipe for a host that needs it
+        about_long: |-
+          Write a secret to a pipe for a host that needs it.
+
+          Write the secret to stdout — no newline, never onto a
+          terminal: for a host that reads it through a pipe and hands it
+          to its step by environment or a private file.
+        positionals:
+        - name: reference
+          help: |-
+            env:NAME · file:/path ·
+            vault:<connection>/<path>#<field>
+          type: string
+          required: true
+  resume:
+    about: Resume a suspended provider for a family
+    permission: provider-operator
+    positionals:
+    - name: provider
+      type: string
+      required: true
+  set:
+    about: Set a parameter policy (`set policy`)
+    compiled: true
+    commands:
+      policy:
         about: Set a parameter policy as its next version
         about_long: |-
           Set a parameter policy as its next version.
@@ -335,10 +404,14 @@ commands:
             required: true
             possible_values:
             - list
+            - list connections
             - show
+            - show connection
             - check
-            - connections
-            - secret
+            - check connection
+            - check secret
+            - connections types
+            - read secret
             - points
             - catalogue
             - status
@@ -351,8 +424,8 @@ commands:
             - audit
           description:
             help: |-
-              What the policy is for — kept with it, shown by
-              `policy get`
+              What the policy is for — kept with it, shown by `get
+              policy`
             type: string
             value: DESCRIPTION
           dry-run:
@@ -405,21 +478,32 @@ commands:
             about: Check the provider parts and the rules that join them
             parameters:
             - strict
-          connections:
+          check connection:
             about: |-
-              The connections of the installation — list, types, show,
-              check. Never prints a secret. No sub-verb: list
+              Check that one connection can be read and its secrets resolved
+          check secret:
+            about: Check that a secret can be read now, without showing it
+          connections types:
+            about: 'The connection types: id, title, secret fields, variants'
           deactivate:
             about: Stop a family using a provider until it is activated again
             parameters:
             - reason
           list:
-            about: List the provider contributions to each extension point
+            about: |-
+              List the provider contributions to each extension point; `list
+              connections`: the connections of the installation
             parameters:
             - class
             - point
             - state
             - subclass
+          list connections:
+            about: |-
+              The connections: type, name, scope (local · shared · legacy),
+              file
+            parameters:
+            - type
           points:
             about: |-
               The extension points the families host: id, contract, external
@@ -432,14 +516,18 @@ commands:
             about: |-
               Probe a family's providers: their tools on PATH, their
               connections
+          read secret:
+            about: Write a secret to a pipe for a host that needs it
           resume:
             about: Resume a suspended provider for a family
-          secret:
-            about: Check or read one secret reference
           show:
             about: |-
               Show one provider with its connections, contributions and
-              certification
+              certification; `show connection`: one connection
+          show connection:
+            about: |-
+              One connection: its fields and how each secret is referenced (a
+              file, a variable, a store) — never the secret
           status:
             about: Each provider's state at this installation, per family
           suspend:
@@ -449,90 +537,35 @@ commands:
             parameters:
             - reason
             - until
-  probe:
-    about: |-
-      Probe a family's providers: their tools on PATH, their
-      connections
-    about_long: |-
-      Probe a family's providers: their tools on PATH, their
-      connections.
-
-      The probe (§2.1a): the vendor tools the part requires on PATH,
-      its connections configured and their secrets readable. The
-      result is kept (an active provider whose probe fails reads
-      degraded) and a change of result is audited. No PROVIDER: every
-      part of the family (no --family: of the installation). Exit 1
-      when one failed.
-    permission: provider-operator
-    positionals:
-    - name: provider
-      type: string
-  resume:
-    about: Resume a suspended provider for a family
-    permission: provider-operator
-    positionals:
-    - name: provider
-      type: string
-      required: true
-  secret:
-    about: Check or read one secret reference
-    about_long: |-
-      Check or read one secret reference.
-
-      One secret reference — `env:NAME`, `file:/path` (0600) or
-      `vault:<connection>/<path>#<field>` (a HashiCorp Vault KV v2
-      field, through the `vault` connection named): check that it can
-      be read now, or read it into a pipe (a host engine resolving a
-      credential).
-    compiled: true
-    commands:
-      check:
-        about: Check that a secret can be read now, without showing it
-        about_long: |-
-          Check that a secret can be read now, without showing it.
-
-          Can it be read now? The value is read and dropped unseen; `ok`
-          or why not (the variable unset, the file loose, the Vault
-          answer).
-        positionals:
-        - name: reference
-          help: |-
-            env:NAME · file:/path ·
-            vault:<connection>/<path>#<field>
-          type: string
-          required: true
-      read:
-        about: Write a secret to a pipe for a host that needs it
-        about_long: |-
-          Write a secret to a pipe for a host that needs it.
-
-          Write the secret to stdout — no newline, never onto a
-          terminal: for a host that reads it through a pipe and hands it
-          to its step by environment or a private file.
-        positionals:
-        - name: reference
-          help: |-
-            env:NAME · file:/path ·
-            vault:<connection>/<path>#<field>
-          type: string
-          required: true
   show:
     about: |-
       Show one provider with its connections, contributions and
-      certification
+      certification; `show connection`: one connection
     about_long: |-
       Show one provider with its connections, contributions and
-      certification.
+      certification; `show connection`: one connection.
 
       One provider joined from its parts: what it is, its scope, the
       connection types and connections, every contribution with its
       family and version, its certification.
+    compiled: true
     positionals:
     - name: provider
       help: |-
         The provider id (`sap`, `slurm`, `veeam`)
       type: string
       required: true
+    commands:
+      connection:
+        about: |-
+          One connection: its fields and how each secret is referenced (a
+          file, a variable, a store) — never the secret
+        positionals:
+        - name: connection
+          help: |-
+            `<type>/<name>` (`sap/PRD`)
+          type: string
+          required: true
   status:
     about: Each provider's state at this installation, per family
     about_long: |-

@@ -50,19 +50,19 @@ aoex\-prvd\-help(1)
 Explain providers, or one topic in full
 .TP
 aoex\-prvd\-list(1)
-List the provider contributions to each extension point
+List the provider contributions to each extension point; `list connections`: the connections of the installation
 .TP
 aoex\-prvd\-show(1)
-Show one provider with its connections, contributions and certification
+Show one provider with its connections, contributions and certification; `show connection`: one connection
 .TP
 aoex\-prvd\-check(1)
 Check the provider parts and the rules that join them
 .TP
 aoex\-prvd\-connections(1)
-The connections of the installation — list, types, show, check. Never prints a secret. No sub\-verb: list
+The connection types (`connections types`); alone, the connections of the installation (`list connections`). Never prints a secret
 .TP
-aoex\-prvd\-secret(1)
-Check or read one secret reference
+aoex\-prvd\-read(1)
+Read one secret reference into a pipe — `read secret`
 .TP
 aoex\-prvd\-points(1)
 The extension points the families host: id, contract, external adapter, what it is. `\-\-exits`: the EXIT POINTS of the families\*(Aq activities instead (before · after · failed of every activity, and the declared stage points; user\-exits.md §4.1)
@@ -94,7 +94,10 @@ May the family use the provider this word selects now? Exit 0 yes, 4 refused
 aoex\-prvd\-audit(1)
 The lifecycle\*(Aqs transitions: when, who, family, provider, from → to, why
 .TP
-aoex\-prvd\-policy(1)
-Set a parameter policy (one command\*(Aqs parameters with their values), or get the stored ones
+aoex\-prvd\-set(1)
+Set a parameter policy (`set policy`)
+.TP
+aoex\-prvd\-get(1)
+Show the stored parameter policies (`get policy`)
 .SH VERSION
 v1.0.0

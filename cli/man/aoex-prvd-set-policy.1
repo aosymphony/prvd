@@ -1,10 +1,10 @@
 .ie \n(.g .ds Aq \(aq
 .el .ds Aq '
-.TH aoex-prvd-policy-set 1  "aoex-prvd-policy-set " 
+.TH aoex-prvd-set-policy 1  "aoex-prvd-set-policy " 
 .SH NAME
-aoex\-prvd\-policy\-set \- Set a parameter policy as its next version
+aoex\-prvd\-set\-policy \- Set a parameter policy as its next version
 .SH SYNOPSIS
-\fBaoex\-prvd\-policy\-set\fR <\fB\-\-command\fR> <\fB\-\-name\fR> [\fB\-\-dry\-run\fR] [\fB\-\-description\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fI\-\-<param> <VALUE>\fR] 
+\fBaoex\-prvd\-set\-policy\fR <\fB\-\-command\fR> <\fB\-\-name\fR> [\fB\-\-dry\-run\fR] [\fB\-\-description\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fI\-\-<param> <VALUE>\fR] 
 .SH DESCRIPTION
 Set a parameter policy as its next version.
 .PP
@@ -21,13 +21,21 @@ The command whose parameters the policy holds — the parameters after it are th
 .IP \(bu 2
 list
 .IP \(bu 2
+list connections
+.IP \(bu 2
 show
+.IP \(bu 2
+show connection
 .IP \(bu 2
 check
 .IP \(bu 2
-connections
+check connection
 .IP \(bu 2
-secret
+check secret
+.IP \(bu 2
+connections types
+.IP \(bu 2
+read secret
 .IP \(bu 2
 points
 .IP \(bu 2
@@ -67,7 +75,7 @@ false
 .RE
 .TP
 \fB\-\-description\fR \fI<DESCRIPTION>\fR
-What the policy is for — kept with it, shown by `policy get`
+What the policy is for — kept with it, shown by `get policy`
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help (see a summary with \*(Aq\-h\*(Aq)
