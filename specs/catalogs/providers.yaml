@@ -692,8 +692,8 @@ points:
         operations:
         - poll
         - fill
-      rust: lens_lib_systems_core (the collectors of lens lib/systems)
-      selection: 'a check of `kind: collector` (metric) and the collector bindings (`check run --collectors`); a mount''s fill from lens''s host collection'
+      rust: obsv_lib_systems_core (the collectors of obsv lib/systems)
+      selection: 'a check of `kind: collector` (metric) and the collector bindings (`check run --collectors`); a mount''s fill from obsv''s host collection'
       what: an outside system's own gauges — capacity, health, load, queue depth — read by a collector, and a filesystem's fill per mount
   pkmg:
     file: op/pkmg/specs/extension-points.yaml
@@ -929,11 +929,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-wl-altair-grid-engine
+        - crate: obsv-lib-systems-wl-altair-grid-engine
           edition: enterprise
           load: builtin
           name: altair-grid-engine
-          note: 'its own gauges — queue depth, host states: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — queue depth, host states: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -1092,11 +1092,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-net-arista
+        - crate: obsv-lib-systems-net-arista
           edition: enterprise
           load: builtin
           name: arista
-          note: 'its own gauges — interfaces, errors, BGP sessions: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — interfaces, errors, BGP sessions: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -1258,11 +1258,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-wl-aws-batch
+        - crate: obsv-lib-systems-wl-aws-batch
           edition: enterprise
           load: builtin
           name: aws-batch
-          note: 'its own gauges — jobs by state, compute environments: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — jobs by state, compute environments: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -1516,11 +1516,11 @@ providers:
       file: op/moni/specs/providers/btrfs.yaml
       part:
         contributes:
-        - crate: lens collect (host metrics)
+        - crate: obsv collect (host metrics)
           edition: tiny
           load: builtin
           name: btrfs-fill
-          note: the fill of every mount of this type on the monitored host — host_disk_used_ratio, host_disk_free_bytes per mount, every 5 minutes while lens collects; moni judges the used share (warning ≥ 80 %, critical ≥ 90 %)
+          note: the fill of every mount of this type on the monitored host — host_disk_used_ratio, host_disk_free_bytes per mount, every 5 minutes while obsv collects; moni judges the used share (warning ≥ 80 %, critical ≥ 90 %)
           operations:
           - fill
           point: moni.collector@1
@@ -1691,11 +1691,11 @@ providers:
       file: op/moni/specs/providers/cephfs.yaml
       part:
         contributes:
-        - crate: lens collect (host metrics)
+        - crate: obsv collect (host metrics)
           edition: tiny
           load: builtin
           name: cephfs-fill
-          note: the fill of every mount of this type on the monitored host — host_disk_used_ratio, host_disk_free_bytes per mount, every 5 minutes while lens collects; moni judges the used share (warning ≥ 80 %, critical ≥ 90 %)
+          note: the fill of every mount of this type on the monitored host — host_disk_used_ratio, host_disk_free_bytes per mount, every 5 minutes while obsv collects; moni judges the used share (warning ≥ 80 %, critical ≥ 90 %)
           operations:
           - fill
           point: moni.collector@1
@@ -1733,11 +1733,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-net-cisco
+        - crate: obsv-lib-systems-net-cisco
           edition: enterprise
           load: builtin
           name: cisco
-          note: 'its own gauges — interfaces, errors, BGP sessions: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — interfaces, errors, BGP sessions: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -2090,11 +2090,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-net-cumulus
+        - crate: obsv-lib-systems-net-cumulus
           edition: enterprise
           load: builtin
           name: cumulus
-          note: 'its own gauges — interfaces, errors: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — interfaces, errors: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -2132,11 +2132,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-stor-sys-ddn-lustre
+        - crate: obsv-lib-systems-stor-sys-ddn-lustre
           edition: enterprise
           load: builtin
           name: ddn-lustre
-          note: 'its own gauges — capacity, OSTs, health: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — capacity, OSTs, health: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -2287,11 +2287,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-stor-sys-dell-powerscale
+        - crate: obsv-lib-systems-stor-sys-dell-powerscale
           edition: enterprise
           load: builtin
           name: dell-powerscale
-          note: 'its own gauges — capacity, nodes, protocol load: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — capacity, nodes, protocol load: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -2555,11 +2555,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-net-edge-core
+        - crate: obsv-lib-systems-net-edge-core
           edition: enterprise
           load: builtin
           name: edge-core
-          note: 'its own gauges — interfaces, errors: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — interfaces, errors: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -2713,11 +2713,11 @@ providers:
       file: op/moni/specs/providers/ext4.yaml
       part:
         contributes:
-        - crate: lens collect (host metrics)
+        - crate: obsv collect (host metrics)
           edition: tiny
           load: builtin
           name: ext4-fill
-          note: the fill of every mount of this type on the monitored host — host_disk_used_ratio, host_disk_free_bytes per mount, every 5 minutes while lens collects; moni judges the used share (warning ≥ 80 %, critical ≥ 90 %)
+          note: the fill of every mount of this type on the monitored host — host_disk_used_ratio, host_disk_free_bytes per mount, every 5 minutes while obsv collects; moni judges the used share (warning ≥ 80 %, critical ≥ 90 %)
           operations:
           - fill
           point: moni.collector@1
@@ -2755,11 +2755,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-net-f5
+        - crate: obsv-lib-systems-net-f5
           edition: enterprise
           load: builtin
           name: f5
-          note: 'its own gauges — virtual servers, pool members, connections: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — virtual servers, pool members, connections: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -2797,11 +2797,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-net-fortinet
+        - crate: obsv-lib-systems-net-fortinet
           edition: enterprise
           load: builtin
           name: fortinet
-          note: 'its own gauges — sessions, interfaces, HA state: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — sessions, interfaces, HA state: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -3177,11 +3177,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-virt-harvester
+        - crate: obsv-lib-systems-virt-harvester
           edition: enterprise
           load: builtin
           name: harvester
-          note: 'its own gauges — VMs by state, volumes: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — VMs by state, volumes: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -3293,11 +3293,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-stor-sys-hitachi-hnas
+        - crate: obsv-lib-systems-stor-sys-hitachi-hnas
           edition: enterprise
           load: builtin
           name: hitachi-hnas
-          note: 'its own gauges — capacity, filesystems, health: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — capacity, filesystems, health: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -3415,11 +3415,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-stor-sys-hpe-clusterstor
+        - crate: obsv-lib-systems-stor-sys-hpe-clusterstor
           edition: enterprise
           load: builtin
           name: hpe-clusterstor
-          note: 'its own gauges — capacity, OSTs, health: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — capacity, OSTs, health: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -3459,11 +3459,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-wl-htcondor
+        - crate: obsv-lib-systems-wl-htcondor
           edition: enterprise
           load: builtin
           name: htcondor
-          note: 'its own gauges — queue depth, slots: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — queue depth, slots: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -3561,11 +3561,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-net-huawei
+        - crate: obsv-lib-systems-net-huawei
           edition: enterprise
           load: builtin
           name: huawei-network
-          note: 'its own gauges — interfaces, errors: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — interfaces, errors: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -3607,11 +3607,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-stor-sys-huawei-oceanstor-dorado
+        - crate: obsv-lib-systems-stor-sys-huawei-oceanstor-dorado
           edition: enterprise
           load: builtin
           name: huawei-oceanstor-dorado
-          note: 'its own gauges — capacity, LUNs, latency: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — capacity, LUNs, latency: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -3693,11 +3693,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-stor-sys-huawei-oceanstor-pacific
+        - crate: obsv-lib-systems-stor-sys-huawei-oceanstor-pacific
           edition: enterprise
           load: builtin
           name: huawei-oceanstor-pacific
-          note: 'its own gauges — capacity, file systems, health: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — capacity, file systems, health: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -4100,11 +4100,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-net-juniper
+        - crate: obsv-lib-systems-net-juniper
           edition: enterprise
           load: builtin
           name: juniper
-          note: 'its own gauges — interfaces, errors, BGP sessions: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — interfaces, errors, BGP sessions: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -4300,11 +4300,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-virt-kubevirt
+        - crate: obsv-lib-systems-virt-kubevirt
           edition: enterprise
           load: builtin
           name: kubevirt
-          note: 'its own gauges — VMs by phase: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — VMs by phase: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -4614,11 +4614,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-wl-lsf
+        - crate: obsv-lib-systems-wl-lsf
           edition: enterprise
           load: builtin
           name: lsf
-          note: 'its own gauges — queue depth, host states: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — queue depth, host states: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -4693,11 +4693,11 @@ providers:
       file: op/moni/specs/providers/lustre.yaml
       part:
         contributes:
-        - crate: lens collect (host metrics)
+        - crate: obsv collect (host metrics)
           edition: tiny
           load: builtin
           name: lustre-fill
-          note: the fill of every mount of this type on the monitored host — host_disk_used_ratio, host_disk_free_bytes per mount, every 5 minutes while lens collects; moni judges the used share (warning ≥ 80 %, critical ≥ 90 %)
+          note: the fill of every mount of this type on the monitored host — host_disk_used_ratio, host_disk_free_bytes per mount, every 5 minutes while obsv collects; moni judges the used share (warning ≥ 80 %, critical ≥ 90 %)
           operations:
           - fill
           point: moni.collector@1
@@ -4991,11 +4991,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-wl-moab
+        - crate: obsv-lib-systems-wl-moab
           edition: enterprise
           load: builtin
           name: moab
-          note: 'its own gauges — queue depth, reservations: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — queue depth, reservations: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -5307,11 +5307,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-stor-sys-netapp-ontap
+        - crate: obsv-lib-systems-stor-sys-netapp-ontap
           edition: enterprise
           load: builtin
           name: netapp-ontap
-          note: 'its own gauges — capacity, aggregates, volumes, health: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — capacity, aggregates, volumes, health: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -5436,11 +5436,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens collect (host metrics)
+        - crate: obsv collect (host metrics)
           edition: tiny
           load: builtin
           name: nfs-fill
-          note: the fill of every mount of this type on the monitored host — host_disk_used_ratio, host_disk_free_bytes per mount, every 5 minutes while lens collects; moni judges the used share (warning ≥ 80 %, critical ≥ 90 %)
+          note: the fill of every mount of this type on the monitored host — host_disk_used_ratio, host_disk_free_bytes per mount, every 5 minutes while obsv collects; moni judges the used share (warning ≥ 80 %, critical ≥ 90 %)
           operations:
           - fill
           point: moni.collector@1
@@ -5482,11 +5482,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-virt-nutanix
+        - crate: obsv-lib-systems-virt-nutanix
           edition: enterprise
           load: builtin
           name: nutanix-ahv
-          note: 'its own gauges — VMs by power state, cluster health: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — VMs by power state, cluster health: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -5789,11 +5789,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-wl-openpbs
+        - crate: obsv-lib-systems-wl-openpbs
           edition: enterprise
           load: builtin
           name: openpbs
-          note: 'its own gauges — queue depth, node states: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — queue depth, node states: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -5881,11 +5881,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-virt-openshift-virt
+        - crate: obsv-lib-systems-virt-openshift-virt
           edition: enterprise
           load: builtin
           name: openshift-virt
-          note: 'its own gauges — VMs by phase: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — VMs by phase: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -6038,11 +6038,11 @@ providers:
         aliases:
           moni: zfs
         contributes:
-        - crate: lens collect (host metrics)
+        - crate: obsv collect (host metrics)
           edition: tiny
           load: builtin
           name: zfs-fill
-          note: the fill of every mount of this type on the monitored host — host_disk_used_ratio, host_disk_free_bytes per mount, every 5 minutes while lens collects; moni judges the used share (warning ≥ 80 %, critical ≥ 90 %)
+          note: the fill of every mount of this type on the monitored host — host_disk_used_ratio, host_disk_free_bytes per mount, every 5 minutes while obsv collects; moni judges the used share (warning ≥ 80 %, critical ≥ 90 %)
           operations:
           - fill
           point: moni.collector@1
@@ -6303,11 +6303,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-net-palo-alto
+        - crate: obsv-lib-systems-net-palo-alto
           edition: enterprise
           load: builtin
           name: palo-alto
-          note: 'its own gauges — sessions, interfaces, HA state: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — sessions, interfaces, HA state: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -6345,11 +6345,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-wl-pbs-pro
+        - crate: obsv-lib-systems-wl-pbs-pro
           edition: enterprise
           load: builtin
           name: pbs-pro
-          note: 'its own gauges — queue depth, node states: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — queue depth, node states: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -6537,11 +6537,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-virt-proxmox
+        - crate: obsv-lib-systems-virt-proxmox
           edition: enterprise
           load: builtin
           name: proxmox-ve
-          note: 'its own gauges — VMs by state, nodes, storage: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — VMs by state, nodes, storage: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -6632,11 +6632,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-stor-sys-pure-flasharray
+        - crate: obsv-lib-systems-stor-sys-pure-flasharray
           edition: enterprise
           load: builtin
           name: pure-flasharray
-          note: 'its own gauges — capacity, volumes, latency, IOPS: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — capacity, volumes, latency, IOPS: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -6720,11 +6720,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-stor-sys-pure-flashblade
+        - crate: obsv-lib-systems-stor-sys-pure-flashblade
           edition: enterprise
           load: builtin
           name: pure-flashblade
-          note: 'its own gauges — capacity, filesystems, buckets, throughput: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — capacity, filesystems, buckets, throughput: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -7502,11 +7502,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-wl-slurm
+        - crate: obsv-lib-systems-wl-slurm
           edition: enterprise
           load: builtin
           name: slurm
-          note: 'its own gauges — queue depth by job state, node states, CPU allocation: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — queue depth by job state, node states, CPU allocation: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -7568,11 +7568,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens collect (host metrics)
+        - crate: obsv collect (host metrics)
           edition: tiny
           load: builtin
           name: smb-fill
-          note: the fill of every mount of this type on the monitored host — host_disk_used_ratio, host_disk_free_bytes per mount, every 5 minutes while lens collects; moni judges the used share (warning ≥ 80 %, critical ≥ 90 %)
+          note: the fill of every mount of this type on the monitored host — host_disk_used_ratio, host_disk_free_bytes per mount, every 5 minutes while obsv collects; moni judges the used share (warning ≥ 80 %, critical ≥ 90 %)
           operations:
           - fill
           point: moni.collector@1
@@ -7610,11 +7610,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-net-sonicwall
+        - crate: obsv-lib-systems-net-sonicwall
           edition: enterprise
           load: builtin
           name: sonicwall
-          note: 'its own gauges — sessions, interfaces: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — sessions, interfaces: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -8007,11 +8007,11 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: lens-lib-systems-virt-vsphere
+        - crate: obsv-lib-systems-virt-vsphere
           edition: enterprise
           load: builtin
           name: vmware-vsphere
-          note: 'its own gauges — VMs by power state, hosts, datastores: the collector is written in lens (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — VMs by power state, hosts, datastores: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
           operations:
           - poll
           point: moni.collector@1
@@ -8171,11 +8171,11 @@ providers:
       file: op/moni/specs/providers/xfs.yaml
       part:
         contributes:
-        - crate: lens collect (host metrics)
+        - crate: obsv collect (host metrics)
           edition: tiny
           load: builtin
           name: xfs-fill
-          note: the fill of every mount of this type on the monitored host — host_disk_used_ratio, host_disk_free_bytes per mount, every 5 minutes while lens collects; moni judges the used share (warning ≥ 80 %, critical ≥ 90 %)
+          note: the fill of every mount of this type on the monitored host — host_disk_used_ratio, host_disk_free_bytes per mount, every 5 minutes while obsv collects; moni judges the used share (warning ≥ 80 %, critical ≥ 90 %)
           operations:
           - fill
           point: moni.collector@1
