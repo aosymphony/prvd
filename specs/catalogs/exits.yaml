@@ -932,113 +932,6 @@ families:
     - supplier model
     files: []
     points: []
-  obsv:
-    activities:
-    - ack
-    - ack alert
-    - analyze
-    - analyze logs
-    - apply
-    - apply dashboard
-    - apply manifests
-    - apply retention
-    - apply rule
-    - apply view
-    - collect
-    - correlate
-    - correlate alerts
-    - delete
-    - delete dashboard
-    - delete rule
-    - delete view
-    - detect
-    - detect anomalies
-    - evaluate
-    - evaluate alerts
-    - explain
-    - explain run
-    - export
-    - export dashboard
-    - get
-    - get dashboard
-    - get rule
-    - get view
-    - import
-    - import dashboard
-    - ingest
-    - ingest serve
-    - list
-    - list alerts
-    - list dashboards
-    - list manifests
-    - list metrics
-    - list rules
-    - list traces
-    - list views
-    - map
-    - map services
-    - plan
-    - plan capacity
-    - query
-    - query metric
-    - read
-    - read logs
-    - read metric
-    - record
-    - record slos
-    - report
-    - report runs
-    - report slos
-    - show
-    - show retention
-    - show service
-    - show trace
-    - validate
-    - validate dashboard
-    - validate rule
-    - validate view
-    - write
-    - write ingest
-    files:
-    - op/obsv/specs/exits/exits.yaml
-    points:
-    - context:
-        alert-id:
-          help: the fingerprint of the alert silenced
-        duration:
-          help: how long it is silenced
-        outcome:
-          help: ok | failed | vetoed
-        reason:
-          help: why, as recorded on the silence
-      fires: when an alert has been acknowledged (silenced for a bounded window), ok or not (AO_EXIT_OUTCOME ok | failed | vetoed)
-      id: obsv.ack.alert.after
-      modes:
-      - sync
-      veto: false
-    - context:
-        dry-run:
-          help: true when only validated
-        file:
-          help: the manifest file or directory applied
-      fires: before manifests (dashboards, rules, views) are applied to their stores — an attached activity that exits non-zero blocks it
-      id: obsv.apply.manifests.before
-      modes:
-      - sync
-      veto: true
-    - context:
-        greptime-db:
-          help: the database in that store
-        greptime-url:
-          help: the store the retention is applied to
-        retention:
-          help: the retention file applied (empty = the defaults)
-      destructive: true
-      fires: before the retention is applied (expired rows are removed from the store at once) — an attached activity that exits non-zero blocks it
-      id: obsv.apply.retention.before
-      modes:
-      - sync
-      veto: true
   mftr:
     activities:
     - audit
@@ -1377,6 +1270,113 @@ families:
     - test
     files: []
     points: []
+  obsv:
+    activities:
+    - ack
+    - ack alert
+    - analyze
+    - analyze logs
+    - apply
+    - apply dashboard
+    - apply manifests
+    - apply retention
+    - apply rule
+    - apply view
+    - collect
+    - correlate
+    - correlate alerts
+    - delete
+    - delete dashboard
+    - delete rule
+    - delete view
+    - detect
+    - detect anomalies
+    - evaluate
+    - evaluate alerts
+    - explain
+    - explain run
+    - export
+    - export dashboard
+    - get
+    - get dashboard
+    - get rule
+    - get view
+    - import
+    - import dashboard
+    - ingest
+    - ingest serve
+    - list
+    - list alerts
+    - list dashboards
+    - list manifests
+    - list metrics
+    - list rules
+    - list traces
+    - list views
+    - map
+    - map services
+    - plan
+    - plan capacity
+    - query
+    - query metric
+    - read
+    - read logs
+    - read metric
+    - record
+    - record slos
+    - report
+    - report runs
+    - report slos
+    - show
+    - show retention
+    - show service
+    - show trace
+    - validate
+    - validate dashboard
+    - validate rule
+    - validate view
+    - write
+    - write ingest
+    files:
+    - op/obsv/specs/exits/exits.yaml
+    points:
+    - context:
+        alert-id:
+          help: the fingerprint of the alert silenced
+        duration:
+          help: how long it is silenced
+        outcome:
+          help: ok | failed | vetoed
+        reason:
+          help: why, as recorded on the silence
+      fires: when an alert has been acknowledged (silenced for a bounded window), ok or not (AO_EXIT_OUTCOME ok | failed | vetoed)
+      id: obsv.ack.alert.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        dry-run:
+          help: true when only validated
+        file:
+          help: the manifest file or directory applied
+      fires: before manifests (dashboards, rules, views) are applied to their stores — an attached activity that exits non-zero blocks it
+      id: obsv.apply.manifests.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        greptime-db:
+          help: the database in that store
+        greptime-url:
+          help: the store the retention is applied to
+        retention:
+          help: the retention file applied (empty = the defaults)
+      destructive: true
+      fires: before the retention is applied (expired rows are removed from the store at once) — an attached activity that exits non-zero blocks it
+      id: obsv.apply.retention.before
+      modes:
+      - sync
+      veto: true
   parq:
     activities:
     - count
