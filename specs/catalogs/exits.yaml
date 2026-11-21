@@ -1820,6 +1820,24 @@ families:
     - suspend
     files: []
     points: []
+  safe:
+    activities:
+    - check
+    - check access
+    - list
+    - list events
+    - render
+    - render manifest
+    - rotate
+    - rotate key
+    - set
+    - set secret
+    - show
+    - show capabilities
+    - test
+    - test ref
+    files: []
+    points: []
   sapi:
     activities:
     - abort
@@ -2002,6 +2020,8 @@ families:
     activities:
     - add
     - add account
+    - approve
+    - approve directory-account
     - bind
     - bind cert
     - change
