@@ -148,6 +148,30 @@ families:
     - yank
     files: []
     points: []
+  cert:
+    activities:
+    - check
+    - check certificate
+    - deploy
+    - deploy certificate
+    - export
+    - export manifest
+    - import
+    - import certificate
+    - list
+    - list certificates
+    - list stores
+    - render
+    - render csr
+    - renew
+    - renew certificate
+    - revoke
+    - revoke certificate
+    - show
+    - show certificate
+    - show policy
+    files: []
+    points: []
   cfgs:
     activities:
     - force
@@ -311,6 +335,7 @@ families:
     - export cmdb
     - export estate
     - export graph
+    - export moni
     - files
     - get
     - get asset
@@ -2002,6 +2027,8 @@ families:
     activities:
     - add
     - add account
+    - approve
+    - approve directory-account
     - bind
     - bind cert
     - change
