@@ -271,6 +271,7 @@ families:
     - discover fabric nvme-of discover
     - discover fabric roce
     - discover fabric roce discover
+    - discover facts
     - discover fs
     - discover fs deep-scan
     - discover fs deep-scan run
