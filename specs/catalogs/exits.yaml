@@ -932,7 +932,7 @@ families:
     - supplier model
     files: []
     points: []
-  lens:
+  obsv:
     activities:
     - ack
     - ack alert
@@ -1000,7 +1000,7 @@ families:
     - write
     - write ingest
     files:
-    - op/lens/specs/exits/exits.yaml
+    - op/obsv/specs/exits/exits.yaml
     points:
     - context:
         alert-id:
@@ -1012,7 +1012,7 @@ families:
         reason:
           help: why, as recorded on the silence
       fires: when an alert has been acknowledged (silenced for a bounded window), ok or not (AO_EXIT_OUTCOME ok | failed | vetoed)
-      id: lens.ack.alert.after
+      id: obsv.ack.alert.after
       modes:
       - sync
       veto: false
@@ -1022,7 +1022,7 @@ families:
         file:
           help: the manifest file or directory applied
       fires: before manifests (dashboards, rules, views) are applied to their stores — an attached activity that exits non-zero blocks it
-      id: lens.apply.manifests.before
+      id: obsv.apply.manifests.before
       modes:
       - sync
       veto: true
@@ -1035,7 +1035,7 @@ families:
           help: the retention file applied (empty = the defaults)
       destructive: true
       fires: before the retention is applied (expired rows are removed from the store at once) — an attached activity that exits non-zero blocks it
-      id: lens.apply.retention.before
+      id: obsv.apply.retention.before
       modes:
       - sync
       veto: true
