@@ -311,6 +311,7 @@ families:
     - export cmdb
     - export estate
     - export graph
+    - export moni
     - files
     - get
     - get asset
@@ -2002,6 +2003,8 @@ families:
     activities:
     - add
     - add account
+    - approve
+    - approve directory-account
     - bind
     - bind cert
     - change
