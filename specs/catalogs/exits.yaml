@@ -695,6 +695,25 @@ families:
     - stages
     files: []
     points: []
+  idnt:
+    activities:
+    - check
+    - check assurance
+    - check token
+    - diff
+    - diff manifest
+    - list
+    - list profiles
+    - list requirements
+    - render
+    - render manifest
+    - show
+    - show assurance
+    - show config
+    - show principal
+    - show profile
+    files: []
+    points: []
   ifas:
     activities:
     - add
