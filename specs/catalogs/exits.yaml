@@ -148,6 +148,32 @@ families:
     - yank
     files: []
     points: []
+  cert:
+    activities:
+    - check
+    - check certificate
+    - deploy
+    - deploy certificate
+    - docs
+    - export
+    - export manifest
+    - import
+    - import certificate
+    - info
+    - list
+    - list certificates
+    - list stores
+    - render
+    - render csr
+    - renew
+    - renew certificate
+    - revoke
+    - revoke certificate
+    - show
+    - show certificate
+    - show policy
+    files: []
+    points: []
   cfgs:
     activities:
     - force
@@ -695,6 +721,27 @@ families:
     - stages
     files: []
     points: []
+  idnt:
+    activities:
+    - check
+    - check assurance
+    - check token
+    - diff
+    - diff manifest
+    - docs
+    - info
+    - list
+    - list profiles
+    - list requirements
+    - render
+    - render manifest
+    - show
+    - show assurance
+    - show config
+    - show principal
+    - show profile
+    files: []
+    points: []
   ifas:
     activities:
     - add
@@ -932,6 +979,44 @@ families:
     - submit request
     - supplier
     - supplier model
+    files: []
+    points: []
+  iris:
+    activities:
+    - add
+    - add sp
+    - check
+    - check kerberos
+    - check ldap
+    - config
+    - create
+    - create link
+    - docs
+    - info
+    - list
+    - list passkeys
+    - list sps
+    - list users
+    - refresh
+    - refresh mds
+    - remove
+    - remove sp
+    - render
+    - render filter
+    - revoke
+    - revoke passkeys
+    - rotate
+    - rotate key
+    - show
+    - show assurance
+    - show baseline
+    - show metadata
+    - show sp
+    - show user
+    - start
+    - start idp
+    - sync
+    - sync users
     files: []
     points: []
   mftr:
@@ -1820,6 +1905,26 @@ families:
     - show connection
     - status
     - suspend
+    files: []
+    points: []
+  safe:
+    activities:
+    - check
+    - check access
+    - docs
+    - info
+    - list
+    - list events
+    - render
+    - render manifest
+    - rotate
+    - rotate key
+    - set
+    - set secret
+    - show
+    - show capabilities
+    - test
+    - test ref
     files: []
     points: []
   sapi:
