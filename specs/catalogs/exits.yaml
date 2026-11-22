@@ -953,6 +953,44 @@ families:
     - supplier model
     files: []
     points: []
+  iris:
+    activities:
+    - add
+    - add sp
+    - check
+    - check kerberos
+    - check ldap
+    - config
+    - create
+    - create link
+    - docs
+    - info
+    - list
+    - list passkeys
+    - list sps
+    - list users
+    - refresh
+    - refresh mds
+    - remove
+    - remove sp
+    - render
+    - render filter
+    - revoke
+    - revoke passkeys
+    - rotate
+    - rotate key
+    - show
+    - show assurance
+    - show baseline
+    - show metadata
+    - show sp
+    - show user
+    - start
+    - start idp
+    - sync
+    - sync users
+    files: []
+    points: []
   mftr:
     activities:
     - audit
