@@ -1056,9 +1056,13 @@ fn secret_check(cli: &Cli, reference: &str, json: bool) -> Result<(), Fail> {
 }
 
 fn secret_read(cli: &Cli, reference: &str) -> Result<(), Fail> {
-    use std::io::{IsTerminal, Write};
+    use std::io::Write;
     let r = prvd_conn::Reference::parse(reference).map_err(|e| usage(e.to_string()))?;
-    if std::io::stdout().is_terminal() {
+    // THE CALLER'S TERMINAL COUNTS THROUGH THE ENGINE'S HAND-OVER: a typed
+    // `read secret` runs as the engine's step, its stdout read through a pipe
+    // and relayed to the caller's terminal — the pipe alone let the secret
+    // onto the screen
+    if command_spec::router::stdout_is_terminal() {
         return Err(usage("a secret is read into a pipe, never onto a terminal — `check secret` says whether it can be read"));
     }
     let s = read_reference(cli, &r)?;
