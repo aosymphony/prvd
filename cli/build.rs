@@ -5,6 +5,8 @@ use std::io::Write;
 use std::path::Path;
 
 fn main() {
+    // the release this binary was built from (command_spec::release)
+    command_spec::release::stamp();
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../specs/connections");
     println!("cargo:rerun-if-changed={}", dir.display());
     let mut files: Vec<_> = std::fs::read_dir(&dir)

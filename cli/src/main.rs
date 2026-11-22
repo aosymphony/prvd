@@ -433,6 +433,8 @@ fn rewrite(argv: Vec<String>) -> Vec<String> {
 }
 
 fn main() -> ExitCode {
+    // the release this binary was built from: `--version`, `info`, the GUI
+    command_spec::release_main!();
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let cmd = Cli::command().no_binary_name(true);
     // both orders: the plain form, then the family-first form's words; then
