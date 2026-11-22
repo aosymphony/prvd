@@ -154,10 +154,12 @@ families:
     - check certificate
     - deploy
     - deploy certificate
+    - docs
     - export
     - export manifest
     - import
     - import certificate
+    - info
     - list
     - list certificates
     - list stores
@@ -726,6 +728,8 @@ families:
     - check token
     - diff
     - diff manifest
+    - docs
+    - info
     - list
     - list profiles
     - list requirements
@@ -1907,6 +1911,8 @@ families:
     activities:
     - check
     - check access
+    - docs
+    - info
     - list
     - list events
     - render
