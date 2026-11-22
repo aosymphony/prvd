@@ -94,6 +94,9 @@ commands:
     permission: read
     positionals:
     - name: provider
+      help: |-
+        Only this provider's transitions; empty = every
+        provider's
       type: string
   catalogue:
     about: |-
@@ -135,7 +138,8 @@ commands:
         - 'false'
       out:
         help: |-
-          The file to write (or, with --check, to compare)
+          The file to write (or, with --check, to compare); empty
+          = the catalogue printed on stdout (--check needs a file)
         type: path
         value: FILE
   check:
@@ -210,7 +214,8 @@ commands:
     parameters:
       reason:
         help: |-
-          Why (kept with the decision and in the audit trail)
+          Why (kept with the decision and in the audit trail);
+          empty = none kept
         type: string
         value: REASON
     positionals:
@@ -345,6 +350,9 @@ commands:
     permission: provider-operator
     positionals:
     - name: provider
+      help: |-
+        The provider; empty = every part of the family (no
+        --family: of the installation)
       type: string
   read:
     about: Read one secret reference into a pipe — `read secret`
@@ -591,9 +599,10 @@ commands:
     parameters:
       reason:
         help: |-
-          Why — required
+          Why (kept with the suspension and in the audit trail)
         type: string
         value: REASON
+        required: true
       until:
         help: |-
           When it ends by itself: 30m, 2h, 3d, 1w, epoch seconds
