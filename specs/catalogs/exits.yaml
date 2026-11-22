@@ -1824,6 +1824,10 @@ families:
     - restore
     - restore db
     - restore db execute
+    - restore drill
+    - restore drill report
+    - restore drill sandbox
+    - restore drill start
     - restore fs
     - restore k8s
     - restore k8s execute

@@ -172,7 +172,8 @@ enum Top {
     /// (`--fleet` required). `--out` writes it; `--check` compares it with
     /// `--out` and fails when it is stale — regenerate it, never edit it.
     Catalogue {
-        /// The file to write (or, with --check, to compare).
+        /// The file to write (or, with --check, to compare); empty = the
+        /// catalogue printed on stdout (--check needs a file).
         #[arg(long, value_name = "FILE")]
         out: Option<PathBuf>,
         /// Compare with --out instead of writing; exit 1 when it differs.
@@ -211,7 +212,8 @@ enum Top {
     /// Stop a family using a provider until it is activated again.
     Deactivate {
         provider: String,
-        /// Why (kept with the decision and in the audit trail).
+        /// Why (kept with the decision and in the audit trail); empty =
+        /// none kept.
         #[arg(long)]
         reason: Option<String>,
     },
@@ -219,8 +221,8 @@ enum Top {
     /// schedule naming it holds, until resumed (or --until).
     Suspend {
         provider: String,
-        /// Why — required.
-        #[arg(long)]
+        /// Why (kept with the suspension and in the audit trail).
+        #[arg(long, required = true)]
         reason: Option<String>,
         /// When it ends by itself: 30m, 2h, 3d, 1w, epoch seconds or
         /// 2026-11-07T06:00:00Z.
@@ -236,7 +238,11 @@ enum Top {
     /// kept (an active provider whose probe fails reads degraded) and a
     /// change of result is audited. No PROVIDER: every part of the family
     /// (no --family: of the installation). Exit 1 when one failed.
-    Probe { provider: Option<String> },
+    Probe {
+        /// The provider; empty = every part of the family (no --family:
+        /// of the installation).
+        provider: Option<String>,
+    },
     /// May the family use the provider this word selects now? Exit 0 yes, 4 refused.
     ///
     /// The host's question before it uses a provider (a card's `runner:`,
@@ -247,7 +253,10 @@ enum Top {
         name: String,
     },
     /// The lifecycle's transitions: when, who, family, provider, from → to, why.
-    Audit { provider: Option<String> },
+    Audit {
+        /// Only this provider's transitions; empty = every provider's.
+        provider: Option<String>,
+    },
     /// Write the man pages (`aoex-prvd.1`, `aoex-prvd-<verb>.1`).
     #[command(hide = true)]
     GenMan {
