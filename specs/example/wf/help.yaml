@@ -1,0 +1,50 @@
+# AO example workflow — the example IS this file.
+# Run it with: scripts/aoex.sh prvd example help
+#
+# `aoex prvd help`: what a provider, an extension point, a connection and an
+# external contribution are, and the commands; with a topic (forms, manifest,
+# points, connections, secrets, protocol, scope, versions, classes) that part
+# in full. Reading only.
+
+name: help
+kind: atomic
+group: execute
+card: help
+description: |-
+  Explain providers: the whole text, the manifest part, secrets by reference, the provider classes; an unknown topic refused (exit 2).
+runner: shell
+variables:
+  TOPIC: 'secrets'  # the topic of the third step
+  WORK: ''          # the run's scratch (bound by the sandbox)
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    HOME: $CASE_TMP/user
+    AO_SESSION_FILE: $CASE_TMP/no-session
+    AO_USERS_FILE: $CASE_TMP/no-accounts.toml
+    AO_ROLES_FILE: $CASE_TMP/no-roles.yaml
+tier: single
+tasks:
+- name: a-scratch-installation
+  # the run's own AO_HOME/AO_DATA: wfen and prot with one point each, three provider parts, one ssh connection
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; bash "${FIXTURES}/scratch-installation.sh"
+- name: the-whole-text
+  depends_on: [a-scratch-installation]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd help > "${WORK}/help.txt"; head -24 "${WORK}/help.txt"; grep -q 'A family HOSTS extension points' "${WORK}/help.txt"
+- name: the-manifest-part
+  depends_on: [the-whole-text]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd help manifest | tee "${WORK}/manifest.txt"; grep -q 'contributes' "${WORK}/manifest.txt"
+- name: secrets-and-classes
+  depends_on: [the-manifest-part]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd help "${TOPIC}" | tee "${WORK}/topic.txt"; grep -q 'ONLY BY REFERENCE' "${WORK}/topic.txt";
+    aoex prvd help classes > "${WORK}/classes.txt"; head -12 "${WORK}/classes.txt"; grep -q 'workload' "${WORK}/classes.txt"
+- name: an-unknown-topic-is-refused
+  depends_on: [secrets-and-classes]
+  command: >-
+    unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; rc=0; aoex prvd help nope 2> "${WORK}/nope.err" || rc=$?; cat "${WORK}/nope.err"; test "$rc" -eq 2 && grep -q 'no help topic' "${WORK}/nope.err"

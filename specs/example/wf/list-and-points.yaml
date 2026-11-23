@@ -1,0 +1,57 @@
+# AO example workflow — the example IS this file.
+# Run it with: scripts/aoex.sh prvd example list-and-points
+#
+# `aoex prvd points` and `aoex prvd list`: the extension points the
+# families host (contract, external adapter, how many contributions) and the
+# provider × point matrix — every contribution with its class, load (builtin
+# or external), state, version, family and scope. Narrowed by point, class,
+# state or family; as JSON for an agent (--output json).
+
+name: list-and-points
+kind: atomic
+group: execute
+card: list
+description: |-
+  The extension points and the provider contributions of a scratch installation; narrowed by point, class, state and family; the JSON.
+runner: shell
+variables:
+  POINT: 'wfen.runner'  # --point: the point of the narrowed listing (or a family's points: wfen.*)
+  CLASS: 'security'     # --class: workflow | workload | database | identity | security …
+  WORK: ''              # the run's scratch (bound by the sandbox)
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    HOME: $CASE_TMP/user
+    AO_SESSION_FILE: $CASE_TMP/no-session
+    AO_USERS_FILE: $CASE_TMP/no-accounts.toml
+    AO_ROLES_FILE: $CASE_TMP/no-roles.yaml
+tier: single
+tasks:
+- name: a-scratch-installation
+  # the run's own AO_HOME/AO_DATA: wfen and prot with one point each, three provider parts, one ssh connection
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; bash "${FIXTURES}/scratch-installation.sh"
+- name: the-points
+  depends_on: [a-scratch-installation]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd points | tee "${WORK}/points.txt";
+    grep -qE '^wfen.runner +1 +true +2' "${WORK}/points.txt" && grep -qE '^prot.scanner +1 +false +1' "${WORK}/points.txt"
+- name: every-contribution
+  depends_on: [the-points]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd list | tee "${WORK}/list.txt"; grep -q '3 contribution(s)' "${WORK}/list.txt";
+    grep -qE '^remote-shell .* external +partial' "${WORK}/list.txt"
+- name: narrowed
+  depends_on: [every-contribution]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd list --point "${POINT}" | tee "${WORK}/point.txt"; grep -q '2 contribution(s)' "${WORK}/point.txt";
+    aoex prvd list --class "${CLASS}" | tee "${WORK}/class.txt"; grep -q '^clamav' "${WORK}/class.txt";
+    aoex prvd list --state live | grep -q '2 contribution(s)';
+    aoex prvd prot list | tee "${WORK}/prot.txt"; grep -q '1 contribution(s)' "${WORK}/prot.txt"
+- name: as-json
+  depends_on: [narrowed]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd list --output json > "${WORK}/list.json";
+    python3 -c 'import json,sys; [print(c["provider"], c["point"], c["load"], c["state"]) for c in json.load(open(sys.argv[1]))]' "${WORK}/list.json"

@@ -1,0 +1,4 @@
+# A SCRATCH installation's prot: the malware scanner point a restore uses.
+family: prot
+points:
+  - {id: prot.scanner, contract: 1, what: scans what a restore brings back for malware before it is delivered, external: false}

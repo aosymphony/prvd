@@ -1,0 +1,17 @@
+# A manifest part of the scratch installation: Slurm fills wfen.runner with
+# code built into wfen; it needs the vendor tool sbatch on PATH (the probe
+# checks it).
+provider: slurm
+title: Slurm
+vendor: SchedMD
+what: the HPC batch scheduler — a workflow step submitted as a batch job
+class: workload
+subclass: hpc-batch
+version: 1.0.0
+supports: ["Slurm 24.05 (tested)"]
+state: live
+licence: Proprietary
+requires:
+  tools: [sbatch]
+contributes:
+  - {point: wfen.runner@1, name: slurm, load: builtin, crate: wfen-lib-runner-slurm}

@@ -1,0 +1,49 @@
+# AO example workflow — the example IS this file.
+# Run it with: scripts/aoex.sh prvd example set-policy-get-policy
+#
+# `aoex prvd set policy` / `get policy`: a PARAMETER POLICY is a named set of a
+# command's parameter values. Here `live-workload` of `list` (class workload,
+# state live), shown with `get policy` and used with `--policy`.
+
+name: set-policy-get-policy
+kind: atomic
+group: govern
+card: set policy
+description: |-
+  A parameter policy of list set, shown and used with --policy; none stored before is an error.
+runner: shell
+variables:
+  COMMAND: 'list'           # --command: the command whose parameters the policy holds
+  NAME: 'live-workload'     # --name: the policy's name
+  CLASS: 'workload'         # --class: a parameter the policy stores
+  STATE: 'live'             # --state: another
+  WORK: ''                  # the run's scratch (bound by the sandbox)
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    HOME: $CASE_TMP/user
+    AO_SESSION_FILE: $CASE_TMP/no-session
+    AO_USERS_FILE: $CASE_TMP/no-accounts.toml
+    AO_ROLES_FILE: $CASE_TMP/no-roles.yaml
+tier: single
+tasks:
+- name: a-scratch-installation
+  # the run's own AO_HOME/AO_DATA: wfen and prot with one point each, three provider parts, one ssh connection
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; bash "${FIXTURES}/scratch-installation.sh"
+- name: none-stored-yet
+  depends_on: [a-scratch-installation]
+  command: >-
+    unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; rc=0; aoex prvd get policy > "${WORK}/none.txt" 2>&1 || rc=$?; cat "${WORK}/none.txt"; test "$rc" -ne 0
+- name: set-a-policy
+  depends_on: [none-stored-yet]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd set policy --command "${COMMAND}" --name "${NAME}" --class "${CLASS}" --state "${STATE}" --description 'the live workload providers' | tee "${WORK}/set.txt";
+    grep -q 'version 1' "${WORK}/set.txt"
+- name: get-and-use-it
+  depends_on: [set-a-policy]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd get policy --command "${COMMAND}" --name "${NAME}" | tee "${WORK}/get.txt"; grep -q -- '--class  *workload' "${WORK}/get.txt";
+    aoex prvd list --policy "${NAME}" | tee "${WORK}/use.txt"; grep -q '1 contribution(s)' "${WORK}/use.txt"; grep -q '^slurm' "${WORK}/use.txt"

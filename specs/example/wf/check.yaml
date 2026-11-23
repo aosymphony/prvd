@@ -1,0 +1,52 @@
+# AO example workflow — the example IS this file.
+# Run it with: scripts/aoex.sh prvd example check
+#
+# `aoex prvd check`: the provider parts, each and joined — every field of a
+# part, the point it fills declared by a family with a matching contract, the
+# connection types it names, an external contribution's protocol. A clean
+# installation passes; three broken parts dropped in fail the check (exit 1),
+# each named with its rule.
+
+name: check
+kind: atomic
+group: execute
+card: check
+description: |-
+  Check the provider parts of a scratch installation: clean, then a part filling an unknown point, a live part without a tested version and an external one without its protocol, each refused by name.
+runner: shell
+variables:
+  PROVIDER: 'clamav'  # check one provider only (the second step)
+  WORK: ''            # the run's scratch (bound by the sandbox)
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    HOME: $CASE_TMP/user
+    AO_SESSION_FILE: $CASE_TMP/no-session
+    AO_USERS_FILE: $CASE_TMP/no-accounts.toml
+    AO_ROLES_FILE: $CASE_TMP/no-roles.yaml
+tier: single
+tasks:
+- name: a-scratch-installation
+  # the run's own AO_HOME/AO_DATA: wfen and prot with one point each, three provider parts, one ssh connection
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; bash "${FIXTURES}/scratch-installation.sh"
+- name: a-clean-installation
+  depends_on: [a-scratch-installation]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd check | tee "${WORK}/check.txt"; grep -q '0 error(s)' "${WORK}/check.txt"
+- name: one-provider
+  depends_on: [a-clean-installation]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd check "${PROVIDER}" | tee "${WORK}/one.txt"; grep -q '0 error(s)' "${WORK}/one.txt"
+- name: broken-parts-are-named
+  depends_on: [one-provider]
+  # three parts, three rules: an undeclared point, a live part whose supports name no tested version, an external contribution without requires.protocol
+  command: >-
+    unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; p="${AO_HOME}/wfen/specs/providers";
+    printf '%s\n' 'provider: nowhere' 'title: Nowhere' 'vendor: Example' 'what: fills a point no family hosts' 'class: workload' 'subclass: hpc-batch' 'version: 1.0.0' 'state: planned' 'licence: MIT' 'contributes:' '  - {point: wfen.nowhere@1, name: nowhere, load: builtin, crate: none}' > "$p/nowhere.yaml";
+    printf '%s\n' 'provider: untested' 'title: Untested' 'vendor: Example' 'what: claims live without proof' 'class: workload' 'subclass: hpc-batch' 'version: 1.0.0' 'supports: ["Example 2.0"]' 'state: live' 'licence: MIT' 'contributes:' '  - {point: wfen.runner@1, name: untested, load: builtin, crate: none}' > "$p/untested.yaml";
+    printf '%s\n' 'provider: noproto' 'title: No protocol' 'vendor: Example' 'what: an external program that does not say its protocol' 'class: workload' 'subclass: hpc-batch' 'version: 0.1.0' 'state: partial' 'licence: MIT' 'contributes:' '  - {point: wfen.runner@1, name: noproto, load: external, exec: {program: aoex-example-noproto}}' > "$p/noproto.yaml";
+    rc=0; aoex prvd check > "${WORK}/bad.txt" 2>&1 || rc=$?; cat "${WORK}/bad.txt";
+    test "$rc" -eq 1 && grep -q 'wfen.nowhere' "${WORK}/bad.txt" && grep -q '(tested)' "${WORK}/bad.txt" && grep -q 'requires.protocol' "${WORK}/bad.txt"

@@ -1,0 +1,5 @@
+# A SCRATCH installation's wfen: the one extension point the examples use.
+# external: true — wfen can run a program that speaks the provider protocol.
+family: wfen
+points:
+  - {id: wfen.runner, contract: 1, what: runs one workflow step on an outside system, external: true}

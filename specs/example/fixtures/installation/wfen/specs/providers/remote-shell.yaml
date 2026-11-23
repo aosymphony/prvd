@@ -1,0 +1,16 @@
+# A FICTITIOUS external provider: a program outside AO (aoex-example-remote-shell)
+# speaking the provider protocol, reaching its hosts through ssh connections.
+provider: remote-shell
+title: Remote shell
+vendor: Example
+what: a workflow step run on a host by ssh, through an external program speaking the provider protocol
+class: workload
+subclass: hpc-batch
+version: 0.1.0
+state: partial
+licence: MIT
+connections: [ssh]
+requires:
+  protocol: [1]
+contributes:
+  - {point: wfen.runner@1, name: remote-shell, load: external, exec: {program: aoex-example-remote-shell, args: [--serve]}, protocol: 1}

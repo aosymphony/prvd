@@ -1,0 +1,68 @@
+# AO example workflow — the example IS this file.
+# Run it with: scripts/aoex.sh prvd example lifecycle
+#
+# THE PROVIDER LIFECYCLE — `status`, `activate`, `suspend`, `admit`,
+# `resume`, `deactivate`, `audit`: each provider has a state per family.
+# The external remote-shell starts configured (not active) and is activated;
+# Slurm is suspended for maintenance (a reason is required): `admit` — what a
+# run asks before it uses a provider — refuses it (exit 4) with the reason, and
+# prot's use of its own provider is unaffected; resumed, it is admitted again;
+# a deactivation is refused by admit too. Every transition is in the audit.
+
+name: lifecycle
+kind: atomic
+group: govern
+card: suspend
+description: |-
+  A provider's lifecycle per family: status, activate an external provider, suspend with a reason (admit refuses, exit 4), resume, deactivate, the audit trail.
+runner: shell
+variables:
+  PROVIDER: 'slurm'                      # the provider suspended and resumed
+  FAMILY: 'wfen'                         # --family: whose use of it
+  REASON: 'cluster maintenance window'   # --reason: kept with the suspension and in the audit
+  UNTIL: '2h'                            # --until: when the suspension ends by itself
+  WORK: ''                               # the run's scratch (bound by the sandbox)
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    HOME: $CASE_TMP/user
+    AO_SESSION_FILE: $CASE_TMP/no-session
+    AO_USERS_FILE: $CASE_TMP/no-accounts.toml
+    AO_ROLES_FILE: $CASE_TMP/no-roles.yaml
+tier: single
+tasks:
+- name: a-scratch-installation
+  # the run's own AO_HOME/AO_DATA: wfen and prot with one point each, three provider parts, one ssh connection
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; bash "${FIXTURES}/scratch-installation.sh"
+- name: status-and-activate
+  depends_on: [a-scratch-installation]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd status | tee "${WORK}/status0.txt"; grep -qE '^wfen +remote-shell +configured' "${WORK}/status0.txt";
+    aoex prvd "${FAMILY}" activate remote-shell | grep 'inactive → active'; aoex prvd "${FAMILY}" admit remote-shell
+- name: suspend-needs-a-reason
+  depends_on: [status-and-activate]
+  command: >-
+    unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; rc=0; aoex prvd "${FAMILY}" suspend "${PROVIDER}" 2> "${WORK}/noreason.err" || rc=$?; cat "${WORK}/noreason.err";
+    test "$rc" -ne 0 && grep -q 'reason' "${WORK}/noreason.err"
+- name: suspended-admit-refuses
+  depends_on: [suspend-needs-a-reason]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd "${FAMILY}" suspend "${PROVIDER}" --reason "${REASON}" --until "${UNTIL}" | tee "${WORK}/suspend.txt"; grep -q '→ suspended' "${WORK}/suspend.txt";
+    rc=0; aoex prvd "${FAMILY}" admit "${PROVIDER}" 2> "${WORK}/admit.err" || rc=$?; cat "${WORK}/admit.err";
+    test "$rc" -eq 4; grep -q "${REASON}" "${WORK}/admit.err";
+    aoex prvd prot admit clamav; aoex prvd status "${PROVIDER}"
+- name: resume-and-deactivate
+  depends_on: [suspended-admit-refuses]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd "${FAMILY}" resume "${PROVIDER}" | grep 'suspended → '; aoex prvd "${FAMILY}" admit "${PROVIDER}";
+    aoex prvd "${FAMILY}" deactivate remote-shell --reason 'replaced by slurm' | grep '→ deactivated';
+    rc=0; aoex prvd "${FAMILY}" admit remote-shell 2> "${WORK}/deact.err" || rc=$?; cat "${WORK}/deact.err"; test "$rc" -eq 4
+- name: the-audit
+  depends_on: [resume-and-deactivate]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd audit | tee "${WORK}/audit.txt";
+    grep -q "suspend .*${PROVIDER} .*→ suspended — ${REASON}" "${WORK}/audit.txt"; grep -q 'resume ' "${WORK}/audit.txt"; grep -q 'deactivate .*remote-shell' "${WORK}/audit.txt";
+    test -f "${AO_DATA}/state/prvd/lifecycle.json"

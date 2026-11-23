@@ -1,0 +1,16 @@
+# A manifest part of the scratch installation: ClamAV fills prot.scanner.
+# Its tool requirement is `sh` here, so the probe passes on every host.
+provider: clamav
+title: ClamAV
+vendor: Cisco Talos
+what: the open-source antivirus engine — a restore's files scanned before they are delivered
+class: security
+subclass: malware-scan
+version: 1.0.0
+supports: ["ClamAV 1.4 (tested)"]
+state: live
+licence: Proprietary
+requires:
+  tools: [sh]
+contributes:
+  - {point: prot.scanner@1, name: clamav, load: builtin, crate: aoex-prot}

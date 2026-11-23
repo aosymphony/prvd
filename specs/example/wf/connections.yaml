@@ -1,0 +1,65 @@
+# AO example workflow — the example IS this file.
+# Run it with: scripts/aoex.sh prvd example connections
+#
+# CONNECTIONS — `connections types`, `list connections`, `show connection`,
+# `check connection`: a connection is a named instance of a connection type
+# under $AO_HOME/config/connections/<type>/<name>.yaml; its secrets are only
+# referenced (<field>_file mode 0600, <field>_env, <field>_ref). Here a Veeam
+# connection to a documentation address whose password is a 0600 file: it
+# checks ok and the value is never printed; the file made world-readable is
+# refused; a password written inline is refused by name, its value not repeated.
+
+name: connections
+kind: atomic
+group: execute
+card: list connections
+description: |-
+  The connection types; the connections of a scratch installation by type; one shown and checked with a file secret never printed; a loose secret file and an inline secret refused.
+runner: shell
+variables:
+  TYPE: 'veeam'                # --type: the connection type listed and written
+  CONNECTION: 'veeam/vbr01'    # <type>/<name>: the connection shown and checked
+  WORK: ''                     # the run's scratch (bound by the sandbox)
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    HOME: $CASE_TMP/user
+    AO_SESSION_FILE: $CASE_TMP/no-session
+    AO_USERS_FILE: $CASE_TMP/no-accounts.toml
+    AO_ROLES_FILE: $CASE_TMP/no-roles.yaml
+tier: single
+tasks:
+- name: a-scratch-installation
+  # the run's own AO_HOME/AO_DATA: wfen and prot with one point each, three provider parts, one ssh connection
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; bash "${FIXTURES}/scratch-installation.sh"
+- name: the-types
+  depends_on: [a-scratch-installation]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd connections types | tee "${WORK}/types.txt"; grep -qE '^veeam +password token' "${WORK}/types.txt"; grep -qE '^ssh ' "${WORK}/types.txt"
+- name: a-connection-with-a-file-secret
+  depends_on: [the-types]
+  # the secret value lives in a 0600 file of the run; the connection names the file
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; mkdir -p "${AO_HOME}/config/connections/${TYPE}" "${AO_HOME}/secrets/veeam";
+    printf 'example-only-value\n' > "${AO_HOME}/secrets/veeam/vbr01.password"; chmod 600 "${AO_HOME}/secrets/veeam/vbr01.password";
+    printf 'base_url: https://192.0.2.20:9419\nusername: ao-backup\npassword_file: %s\n' "${AO_HOME}/secrets/veeam/vbr01.password" > "${AO_HOME}/config/connections/${TYPE}/vbr01.yaml";
+    aoex prvd list connections | tee "${WORK}/all.txt"; grep -q 'build01' "${WORK}/all.txt";
+    aoex prvd list connections --type "${TYPE}" | tee "${WORK}/type.txt"; grep -q '1 connection(s)' "${WORK}/type.txt"
+- name: shown-and-checked-never-printed
+  depends_on: [a-connection-with-a-file-secret]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd show connection "${CONNECTION}" | tee "${WORK}/show.txt";
+    aoex prvd check connection "${CONNECTION}" 2>&1 | tee "${WORK}/check.txt"; grep -q 'secret password by file' "${WORK}/check.txt";
+    ! grep -q 'example-only-value' "${WORK}/show.txt" "${WORK}/check.txt" || exit 1
+- name: loose-and-inline-secrets-are-refused
+  depends_on: [shown-and-checked-never-printed]
+  command: >-
+    unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; chmod 644 "${AO_HOME}/secrets/veeam/vbr01.password";
+    rc=0; aoex prvd check connection "${CONNECTION}" > "${WORK}/loose.txt" 2>&1 || rc=$?; cat "${WORK}/loose.txt";
+    test "$rc" -eq 1 && grep -q 'chmod 600' "${WORK}/loose.txt" || exit 1; chmod 600 "${AO_HOME}/secrets/veeam/vbr01.password";
+    printf 'base_url: https://192.0.2.21:9419\nusername: ao-backup\npassword: example-only-value\n' > "${AO_HOME}/config/connections/${TYPE}/inline.yaml";
+    rc=0; aoex prvd show connection "${TYPE}/inline" > "${WORK}/inline.txt" 2>&1 || rc=$?; cat "${WORK}/inline.txt";
+    test "$rc" -eq 1 && grep -q 'is a secret written inline' "${WORK}/inline.txt" && ! grep -q 'example-only-value' "${WORK}/inline.txt"

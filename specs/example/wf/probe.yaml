@@ -1,0 +1,53 @@
+# AO example workflow — the example IS this file.
+# Run it with: scripts/aoex.sh prvd example probe
+#
+# `aoex prvd probe`: the vendor tools a part requires on PATH, its connections
+# configured and their secrets readable. The result is kept — an active
+# provider whose probe fails reads `degraded` in `status` — and a change of
+# result is audited. Slurm requires `sbatch`: on a host without it the probe
+# fails (exit 1); a stand-in sbatch of the run (a script in $WORK/bin that does
+# nothing) put on PATH makes it pass and the provider active again.
+
+name: probe
+kind: atomic
+group: prove
+card: probe
+description: |-
+  Probe the providers of a scratch installation: Slurm without sbatch fails and reads degraded, with a stand-in sbatch passes; one family, one provider; the audit of the change.
+runner: shell
+variables:
+  PROVIDER: 'slurm'  # the provider probed alone
+  FAMILY: 'wfen'     # --family: the family whose providers are probed
+  WORK: ''           # the run's scratch (bound by the sandbox)
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    HOME: $CASE_TMP/user
+    AO_SESSION_FILE: $CASE_TMP/no-session
+    AO_USERS_FILE: $CASE_TMP/no-accounts.toml
+    AO_ROLES_FILE: $CASE_TMP/no-roles.yaml
+tier: single
+tasks:
+- name: a-scratch-installation
+  # the run's own AO_HOME/AO_DATA: wfen and prot with one point each, three provider parts, one ssh connection
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; bash "${FIXTURES}/scratch-installation.sh"
+- name: without-the-tool
+  depends_on: [a-scratch-installation]
+  # a host that has a real sbatch passes here: that is said and the failure is not asserted
+  command: >-
+    unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; rc=0; aoex prvd probe > "${WORK}/probe0.txt" 2>&1 || rc=$?; cat "${WORK}/probe0.txt"; grep -qE '^prot +clamav +ok' "${WORK}/probe0.txt" || exit 1;
+    if command -v sbatch > /dev/null; then echo 'this host has sbatch — the failing probe is not shown'; exit 0; fi;
+    test "$rc" -eq 1 && grep -q 'sbatch is not on PATH' "${WORK}/probe0.txt" && aoex prvd status "${PROVIDER}" | grep -q degraded
+- name: with-a-stand-in-tool
+  depends_on: [without-the-tool]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; mkdir -p "${WORK}/bin"; printf '#!/bin/sh\nexit 0\n' > "${WORK}/bin/sbatch"; chmod +x "${WORK}/bin/sbatch"; export PATH="${WORK}/bin:$PATH";
+    aoex prvd "${FAMILY}" probe "${PROVIDER}" | tee "${WORK}/probe1.txt"; grep -qE "^wfen +${PROVIDER} +ok" "${WORK}/probe1.txt";
+    aoex prvd status "${PROVIDER}" | tee "${WORK}/status.txt"; grep -q active "${WORK}/status.txt"
+- name: the-audit-of-the-change
+  depends_on: [with-a-stand-in-tool]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd audit "${PROVIDER}" | tee "${WORK}/audit.txt"; grep -q 'probe ' "${WORK}/audit.txt"
