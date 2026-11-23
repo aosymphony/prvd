@@ -82,6 +82,11 @@ The class says what kind of outside system a provider is (user 2026-10-31). The 
 - A class's fabrics are families. A subclass's are more specific ids, or a family the whole of which is that subclass (`objstor`).
 - The longest matching entry decides: `objstor-ceph-rgw` → storage › object; `stor-sys-hpe-clusterstor` → filesystem › distributed, over storage's `stor`.
 - An asset matched only by its class's own fabrics gets the class's `default_subclass`; a class without one shows the asset as unspecified.
+- A multiprotocol system keeps one default place and names the subclasses it may serve: a class's `multiprotocol:` list holds records of `fabrics` and `protocols` (subclass keys of the class, the default first, two or more).
+- The multiprotocol records of storage: `stor-ontap`, `stor-sys-netapp-ontap` → nas, block, object; `stor-pure-fa`, `stor-sys-pure-flasharray` → block, nas; `stor-huawei-dorado`, `stor-sys-huawei-oceanstor-dorado` → block, nas, object; `objstor-ceph` → object, block, nas.
+- The parser refuses a protocol that is not a subclass of the class, a record with fewer than two protocols, and a fabric whose default place is not one of its protocols.
+- A reader (the dashboards' type sub-windows) shows an asset of such a fabric under every protocol disc discovered on it, one row per subclass; none discovered: under its default alone. `protocols_of_fabric` answers the list.
+- disc's storage vendors (`aoex disc stor <vendor>`, fabric `stor-<vendor>`): ontap, pure-fb, hnas are nas; pure-fa, huawei-dorado, fujitsu-eternus are block; storagegrid, huawei-pacific, centera are object; spectrum-archive is tape; spectrum-protect is backup › software.
 - An entry is listed once in the whole file; the crate refuses a second. A family no class fits is in `other`'s, with the reason in the file.
 - The fabric is the discovery method, which several products may share. The product is an attribute of the discovered asset (its fingerprint), never the fabric.
 - The migr and obsv dashboards show one sub-window per class, grouped by subclass, and place each discovered asset by its fabric (`prvd_manifest::class_of_fabric`, `subclass_of_fabric`).
@@ -127,15 +132,15 @@ One record per subclass, in display order.
 | `database` › `search` | Search | — | elasticsearch, opensearch |
 | `database` › `analytics` | Analytics | `db-greenplum` | clickhouse, greenplum |
 | `database` › `graph` | Graph | — | neo4j |
-| `storage` › `block` | Block arrays | `blk`, `stor-sys-pure-flasharray`, `stor-sys-huawei-oceanstor-dorado` | dell-powerstore, dell-unity, fujitsu-eternus, hpe-alletra, huawei-oceanstor-dorado, ibm-flashsystem, pure-flasharray |
-| `storage` › `nas` | NAS and scale-out file | `stor-ontap`, `stor-sys-netapp-ontap`, `stor-sys-dell-powerscale`, `stor-sys-hitachi-hnas`, `stor-sys-pure-flashblade`, `stor-sys-huawei-oceanstor-pacific` | dell-powerscale, hitachi-hnas, huawei-oceanstor-pacific, netapp-ontap, nutanix-files, pure-flashblade, qnap, qumulo |
-| `storage` › `object` | Object storage | `objstor`, `fs-lnx-clt-ceph-rados` | aws-s3-glacier, azure-blob-storage, ceph, dell-ecs, google-cloud-storage, netapp-storagegrid, nvidia-aistore, s3, s3-gateway |
-| `storage` › `tape` | Tape | — | ibm-tape-library, ltfs, oracle-storagetek, quantum-scalar, spectra-logic |
+| `storage` › `block` | Block arrays | `blk`, `stor-pure-fa`, `stor-huawei-dorado`, `stor-fujitsu-eternus`, `stor-sys-pure-flasharray`, `stor-sys-huawei-oceanstor-dorado` | dell-powerstore, dell-unity, fujitsu-eternus, hpe-alletra, huawei-oceanstor-dorado, ibm-flashsystem, pure-flasharray |
+| `storage` › `nas` | NAS and scale-out file | `stor-ontap`, `stor-pure-fb`, `stor-hnas`, `stor-sys-netapp-ontap`, `stor-sys-dell-powerscale`, `stor-sys-hitachi-hnas`, `stor-sys-pure-flashblade`, `stor-sys-huawei-oceanstor-pacific` | dell-powerscale, hitachi-hnas, huawei-oceanstor-pacific, netapp-ontap, nutanix-files, pure-flashblade, qnap, qumulo |
+| `storage` › `object` | Object storage | `objstor`, `stor-storagegrid`, `stor-huawei-pacific`, `stor-centera`, `fs-lnx-clt-ceph-rados` | aws-s3-glacier, azure-blob-storage, ceph, dell-ecs, google-cloud-storage, netapp-storagegrid, nvidia-aistore, s3, s3-gateway |
+| `storage` › `tape` | Tape | `stor-spectrum-archive` | ibm-tape-library, ltfs, oracle-storagetek, quantum-scalar, spectra-logic |
 | `storage` › `volume-manager` | Volume managers | — | linux-lvm |
 | `filesystem` › `local` | Local filesystems | — | btrfs, ext4, fs-utilities, openzfs, xfs |
 | `filesystem` › `network` | Network filesystems | `fs-nfs`, `fs-smb`, `fs-cifs`, `fs-lnx-clt-smb`, `fs-lnx-srv-smb` | nfs, smb |
 | `filesystem` › `distributed` | Distributed filesystems | `fs-cephfs`, `fs-lustre`, `fs-lnx-srv-ceph`, `stor-sys-hpe-clusterstor`, `stor-sys-ddn-lustre` | cephfs, ddn-lustre, hpe-clusterstor, lustre |
-| `backup` › `software` | Backup software | — | cohesity, commvault, dell-avamar, dell-networker, ibm-storage-protect, rubrik, veeam, veritas-netbackup |
+| `backup` › `software` | Backup software | `stor-spectrum-protect` | cohesity, commvault, dell-avamar, dell-networker, ibm-storage-protect, rubrik, veeam, veritas-netbackup |
 | `backup` › `kubernetes` | Kubernetes backup | — | velero |
 | `virtualization` › `hypervisors` | Hypervisors | `virt-vsphere`, `virt-hyperv`, `virt-nutanix`, `virt-proxmox`, `virt-libvirt` | citrix-xenserver, huawei-fusioncompute, libvirt, microsoft-hyper-v, nutanix-ahv, proxmox-ve, vmware-vsphere, vmware-workstation, xcp-ng |
 | `virtualization` › `managers` | Virtualization managers | `virt-opennebula` | morpheus, opennebula, openstack, ovirt |
