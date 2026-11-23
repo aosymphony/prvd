@@ -244,6 +244,7 @@ classes:
   - aws-s3-glacier
   - azure-blob-storage
   - ceph
+  - daos
   - dell-ecs
   - dell-powerscale
   - dell-powerstore
@@ -274,6 +275,7 @@ classes:
   subclasses:
   - fabrics:
     - blk
+    - stor-pure-fa
     - stor-sys-pure-flasharray
     - stor-sys-huawei-oceanstor-dorado
     key: block
@@ -314,6 +316,7 @@ classes:
     - aws-s3-glacier
     - azure-blob-storage
     - ceph
+    - daos
     - dell-ecs
     - google-cloud-storage
     - netapp-storagegrid
@@ -2110,6 +2113,48 @@ providers:
     title: NVIDIA Cumulus Linux
     vendor: NVIDIA
     what: the network operating system for switches
+  daos:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/daos.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: daos
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 10001 (daos_server control)) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: moni-lib-engine-check
+          edition: enterprise
+          load: builtin
+          name: daos
+          note: 'its own gauges — pool free space, ranks joined, disabled targets, the dfuse mount: no collector yet'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: planned
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: object
+    supports: []
+    title: DAOS
+    vendor: the DAOS Foundation (Linux Foundation)
+    what: the distributed asynchronous object storage for HPC and AI — pools and containers over NVMe and RAM, a POSIX filesystem through dfuse
   ddn-lustre:
     also: []
     class: filesystem

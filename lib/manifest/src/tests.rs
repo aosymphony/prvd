@@ -278,6 +278,9 @@ fn the_longest_fabric_entry_decides_class_and_subclass() {
     assert_eq!(place("fs-lnx-clt-ceph-rados"), (Some("storage"), Some("object")), "the object side of Ceph");
     // only the class's family: its default subclass, else unspecified
     assert_eq!(place("virt-xen"), (Some("virtualization"), Some("hypervisors")));
+    // disc's storage vendors: `aoex disc stor ontap` is a NAS, `… pure-fa` a block array
+    assert_eq!(place("stor-ontap"), (Some("storage"), Some("nas")));
+    assert_eq!(place("stor-pure-fa"), (Some("storage"), Some("block")));
     assert_eq!(place("stor#fas1"), (Some("storage"), None));
     assert_eq!(place("db"), (Some("database"), None));
     assert_eq!(place("nope-x"), (None, None));

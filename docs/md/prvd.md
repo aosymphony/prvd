@@ -127,7 +127,7 @@ One record per subclass, in display order.
 | `database` › `search` | Search | — | elasticsearch, opensearch |
 | `database` › `analytics` | Analytics | `db-greenplum` | clickhouse, greenplum |
 | `database` › `graph` | Graph | — | neo4j |
-| `storage` › `block` | Block arrays | `blk`, `stor-sys-pure-flasharray`, `stor-sys-huawei-oceanstor-dorado` | dell-powerstore, dell-unity, fujitsu-eternus, hpe-alletra, huawei-oceanstor-dorado, ibm-flashsystem, pure-flasharray |
+| `storage` › `block` | Block arrays | `blk`, `stor-pure-fa`, `stor-sys-pure-flasharray`, `stor-sys-huawei-oceanstor-dorado` | dell-powerstore, dell-unity, fujitsu-eternus, hpe-alletra, huawei-oceanstor-dorado, ibm-flashsystem, pure-flasharray |
 | `storage` › `nas` | NAS and scale-out file | `stor-ontap`, `stor-sys-netapp-ontap`, `stor-sys-dell-powerscale`, `stor-sys-hitachi-hnas`, `stor-sys-pure-flashblade`, `stor-sys-huawei-oceanstor-pacific` | dell-powerscale, hitachi-hnas, huawei-oceanstor-pacific, netapp-ontap, nutanix-files, pure-flashblade, qnap, qumulo |
 | `storage` › `object` | Object storage | `objstor`, `fs-lnx-clt-ceph-rados` | aws-s3-glacier, azure-blob-storage, ceph, dell-ecs, google-cloud-storage, netapp-storagegrid, nvidia-aistore, s3, s3-gateway |
 | `storage` › `tape` | Tape | — | ibm-tape-library, ltfs, oracle-storagetek, quantum-scalar, spectra-logic |
