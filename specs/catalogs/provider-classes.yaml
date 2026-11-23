@@ -83,7 +83,10 @@ classes:
       - {key: graph, title: Graph, fabrics: [], what: "a graph database — Neo4j"}
   # ipaas: the integration platforms (Logic Apps, n8n, Zapier, ServiceNow Flow)
   - {key: data-integration, title: Data integration, icon: "⇶", fabrics: [ipaas], what: "an ETL or data-integration platform whose tasks and workflows are started and followed — Informatica"}
-  # stor: the arrays (`aoex disc stor <vendor>`, stor-sys-<vendor>-<product>);
+  # stor: the arrays (`aoex disc stor <vendor>`, stor-sys-<vendor>-<product>).
+  # disc's vendors: ontap, pure-fb, hnas → nas; pure-fa, huawei-dorado,
+  # fujitsu-eternus → block; storagegrid, huawei-pacific, centera → object;
+  # spectrum-archive → tape; spectrum-protect is backup › software;
   # blk: the block devices; objstor: the object stores (OBJECT STORAGE IS A
   # SUBCLASS OF STORAGE, user 2026-11-18 — no class of its own). Ceph is
   # object: RADOS is an object store, RBD and RGW are built on it; its
@@ -95,11 +98,23 @@ classes:
     fabrics: [stor]
     what: "a storage system — an array, a NAS appliance, a distributed storage system (Ceph), an object store, a tape library; a filesystem is its own class (filesystem)"
     subclasses:
-      - {key: block, title: Block arrays, fabrics: [blk, stor-sys-pure-flasharray, stor-sys-huawei-oceanstor-dorado], what: "a SAN or all-flash array serving volumes and LUNs — PowerStore, Unity, Alletra, FlashSystem, FlashArray, OceanStor Dorado, ETERNUS"}
-      - {key: nas, title: NAS and scale-out file, fabrics: [stor-ontap, stor-sys-netapp-ontap, stor-sys-dell-powerscale, stor-sys-hitachi-hnas, stor-sys-pure-flashblade, stor-sys-huawei-oceanstor-pacific], what: "a NAS or scale-out file storage system — ONTAP, PowerScale, HNAS, FlashBlade, OceanStor Pacific, Nutanix Files, Qumulo, QNAP"}
-      - {key: object, title: Object storage, fabrics: [objstor, fs-lnx-clt-ceph-rados], what: "an object store, its S3 gateway and the S3 implementation behind it — one client, one profile per implementation: AWS S3 and Glacier, Azure Blob, GCS, Ceph (RGW), StorageGRID, ECS, AIStore"}
-      - {key: tape, title: Tape, fabrics: [], what: "a tape library or tape filesystem — TS4500, StorageTek, Scalar, Spectra Logic, LTFS"}
+      - {key: block, title: Block arrays, fabrics: [blk, stor-pure-fa, stor-huawei-dorado, stor-fujitsu-eternus, stor-sys-pure-flasharray, stor-sys-huawei-oceanstor-dorado], what: "a SAN or all-flash array serving volumes and LUNs — PowerStore, Unity, Alletra, FlashSystem, FlashArray, OceanStor Dorado, ETERNUS"}
+      - {key: nas, title: NAS and scale-out file, fabrics: [stor-ontap, stor-pure-fb, stor-hnas, stor-sys-netapp-ontap, stor-sys-dell-powerscale, stor-sys-hitachi-hnas, stor-sys-pure-flashblade, stor-sys-huawei-oceanstor-pacific], what: "a NAS or scale-out file storage system — ONTAP, PowerScale, HNAS, FlashBlade, OceanStor Pacific, Nutanix Files, Qumulo, QNAP"}
+      - {key: object, title: Object storage, fabrics: [objstor, stor-storagegrid, stor-huawei-pacific, stor-centera, fs-lnx-clt-ceph-rados], what: "an object store, its S3 gateway and the S3 implementation behind it — one client, one profile per implementation: AWS S3 and Glacier, Azure Blob, GCS, Ceph (RGW), StorageGRID, ECS, AIStore"}
+      - {key: tape, title: Tape, fabrics: [stor-spectrum-archive], what: "a tape library or tape filesystem — TS4500, StorageTek, Scalar, Spectra Logic, LTFS"}
       - {key: volume-manager, title: Volume managers, fabrics: [], what: "a host's logical volume manager — LVM"}
+    # MULTIPROTOCOL (user 2026-11-23): an array that serves more than one
+    # subclass keeps ONE default place (its entry in a subclass's fabrics
+    # above) and names here every subclass it may serve, the default first.
+    # A dashboard shows such an asset under every one of them disc
+    # discovered on it (LUNs → block, shares or exports → nas, buckets →
+    # object), one row per subclass; none discovered: under its default alone.
+    # Ceph: RADOS objects (the default), RBD images (block), CephFS (nas)
+    multiprotocol:
+      - {fabrics: [stor-ontap, stor-sys-netapp-ontap], protocols: [nas, block, object]}
+      - {fabrics: [stor-pure-fa, stor-sys-pure-flasharray], protocols: [block, nas]}
+      - {fabrics: [stor-huawei-dorado, stor-sys-huawei-oceanstor-dorado], protocols: [block, nas, object]}
+      - {fabrics: [objstor-ceph], protocols: [object, block, nas]}
   # FILESYSTEM (user 2026-11-18): a filesystem is watched, protected and
   # migrated as a filesystem whatever storage holds it — its own sub-window.
   # fs: the ontology's filesystems (fs-lnx-ext4); filesystem: the name disc's
@@ -123,7 +138,7 @@ classes:
     default_subclass: software
     what: "a backup or data-protection product whose jobs, copies and restores are driven — Veeam, Commvault"
     subclasses:
-      - {key: software, title: Backup software, fabrics: [], what: "an enterprise backup product — Veeam, Commvault, NetBackup, Rubrik, Cohesity, Avamar, NetWorker, Storage Protect"}
+      - {key: software, title: Backup software, fabrics: [stor-spectrum-protect], what: "an enterprise backup product — Veeam, Commvault, NetBackup, Rubrik, Cohesity, Avamar, NetWorker, Storage Protect"}
       - {key: kubernetes, title: Kubernetes backup, fabrics: [], what: "the backup of a Kubernetes cluster's resources and volumes — Velero"}
   # a bare `virt-…` asset is a hypervisor (disc's system kind)
   - key: virtualization

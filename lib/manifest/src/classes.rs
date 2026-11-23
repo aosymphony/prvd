@@ -37,6 +37,24 @@ pub struct ProviderClass {
     /// 4 products has them; every part of such a class names one
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub subclasses: Vec<ProviderSubclass>,
+    /// THE MULTIPROTOCOL SYSTEMS of the class (user 2026-11-23): an array
+    /// that serves more than one of the class's subclasses — an ONTAP NAS
+    /// and SAN and S3, a FlashArray volumes and file. Its fabric keeps ONE
+    /// place (its entry in a subclass's `fabrics`: the default); here it
+    /// names every subclass it may be found serving.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub multiprotocol: Vec<MultiProtocol>,
+}
+
+/// The fabrics of one multiprotocol system and the subclasses (protocols)
+/// it may serve, its default first. A reader shows an asset of such a
+/// fabric under every one of them disc discovered on it; none discovered —
+/// under its default alone.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MultiProtocol {
+    pub fabrics: Vec<String>,
+    pub protocols: Vec<String>,
 }
 
 /// One subclass of a class: its key (what a part writes as `subclass:`),
@@ -122,6 +140,27 @@ pub fn parse_classes(text: &str) -> Result<Vec<ProviderClass>, String> {
                 }
             }
         }
+        for m in &c.multiprotocol {
+            if m.fabrics.is_empty() || m.protocols.len() < 2 {
+                return Err(format!("class `{}`: a multiprotocol record needs its fabrics and two or more protocols", c.key));
+            }
+            for (i, p) in m.protocols.iter().enumerate() {
+                if c.subclass(p).is_none() {
+                    return Err(format!("class `{}`: multiprotocol {}: protocol `{p}` is not one of its subclasses ({})", c.key, m.fabrics.join(", "), c.subclass_keys()));
+                }
+                if m.protocols[..i].contains(p) {
+                    return Err(format!("class `{}`: multiprotocol {}: protocol `{p}` is listed twice", c.key, m.fabrics.join(", ")));
+                }
+            }
+            for fab in &m.fabrics {
+                if !crate::is_kebab(fab) {
+                    return Err(format!("class `{}`: multiprotocol fabric `{fab}` is not a lowercase kebab fabric id", c.key));
+                }
+                if c.multiprotocol.iter().flat_map(|x| x.fabrics.iter()).filter(|x| *x == fab).count() > 1 {
+                    return Err(format!("class `{}`: multiprotocol fabric `{fab}` is listed twice", c.key));
+                }
+            }
+        }
         match c.default_subclass.as_deref() {
             Some(d) if c.subclasses.is_empty() => {
                 return Err(format!("class `{}`: default_subclass `{d}` but the class has no subclasses", c.key));
@@ -134,6 +173,25 @@ pub fn parse_classes(text: &str) -> Result<Vec<ProviderClass>, String> {
     }
     if f.classes.is_empty() {
         return Err("the class list is empty".into());
+    }
+    for c in &f.classes {
+        for m in &c.multiprotocol {
+            for fab in &m.fabrics {
+                match place_of_fabric_in(&f.classes, fab) {
+                    Some((pc, Some(ps))) if pc.key == c.key && m.protocols.contains(&ps.key) => {}
+                    Some((pc, ps)) => {
+                        return Err(format!(
+                            "class `{}`: multiprotocol fabric `{fab}` is placed in {} › {} — its default must be one of its protocols ({})",
+                            c.key,
+                            pc.key,
+                            ps.map(|s| s.key.as_str()).unwrap_or("unspecified"),
+                            m.protocols.join(", ")
+                        ));
+                    }
+                    None => return Err(format!("class `{}`: multiprotocol fabric `{fab}` matches no fabric entry", c.key)),
+                }
+            }
+        }
     }
     Ok(f.classes)
 }
@@ -180,6 +238,27 @@ pub fn place_of_fabric_in<'a>(list: &'a [ProviderClass], fabric: &str) -> Option
         }
     }
     best.map(|(_, c, s)| (c, s.or_else(|| c.default_subclass.as_deref().and_then(|d| c.subclass(d)))))
+}
+
+/// THE PROTOCOLS A FABRIC MAY SERVE, in a given class list: the subclasses
+/// of its class a multiprotocol record names for it (the longest matching
+/// fabric of the records decides), its default first. Empty = the fabric
+/// has its one place.
+pub fn protocols_of_fabric_in<'a>(list: &'a [ProviderClass], fabric: &str) -> Vec<&'a ProviderSubclass> {
+    let f = fabric.split('#').next().unwrap_or(fabric).trim();
+    let Some((c, _)) = place_of_fabric_in(list, f) else { return Vec::new() };
+    c.multiprotocol
+        .iter()
+        .flat_map(|m| m.fabrics.iter().filter(|e| entry_matches(e, f)).map(move |e| (e.len(), m)))
+        .max_by_key(|(l, _)| *l)
+        .map(|(_, m)| m.protocols.iter().filter_map(|p| c.subclass(p)).collect())
+        .unwrap_or_default()
+}
+
+/// The protocols a fabric may serve (as [`protocols_of_fabric_in`], the
+/// shipped list).
+pub fn protocols_of_fabric(fabric: &str) -> Vec<&'static ProviderSubclass> {
+    protocols_of_fabric_in(classes(), fabric)
 }
 
 /// The class a discovered asset is of, by its fabric: a disc fabric id

@@ -244,6 +244,7 @@ classes:
   - aws-s3-glacier
   - azure-blob-storage
   - ceph
+  - daos
   - dell-ecs
   - dell-powerscale
   - dell-powerstore
@@ -274,6 +275,9 @@ classes:
   subclasses:
   - fabrics:
     - blk
+    - stor-pure-fa
+    - stor-huawei-dorado
+    - stor-fujitsu-eternus
     - stor-sys-pure-flasharray
     - stor-sys-huawei-oceanstor-dorado
     key: block
@@ -289,6 +293,8 @@ classes:
     what: a SAN or all-flash array serving volumes and LUNs — PowerStore, Unity, Alletra, FlashSystem, FlashArray, OceanStor Dorado, ETERNUS
   - fabrics:
     - stor-ontap
+    - stor-pure-fb
+    - stor-hnas
     - stor-sys-netapp-ontap
     - stor-sys-dell-powerscale
     - stor-sys-hitachi-hnas
@@ -308,12 +314,16 @@ classes:
     what: a NAS or scale-out file storage system — ONTAP, PowerScale, HNAS, FlashBlade, OceanStor Pacific, Nutanix Files, Qumulo, QNAP
   - fabrics:
     - objstor
+    - stor-storagegrid
+    - stor-huawei-pacific
+    - stor-centera
     - fs-lnx-clt-ceph-rados
     key: object
     providers:
     - aws-s3-glacier
     - azure-blob-storage
     - ceph
+    - daos
     - dell-ecs
     - google-cloud-storage
     - netapp-storagegrid
@@ -322,7 +332,8 @@ classes:
     - s3-gateway
     title: Object storage
     what: 'an object store, its S3 gateway and the S3 implementation behind it — one client, one profile per implementation: AWS S3 and Glacier, Azure Blob, GCS, Ceph (RGW), StorageGRID, ECS, AIStore'
-  - fabrics: []
+  - fabrics:
+    - stor-spectrum-archive
     key: tape
     providers:
     - ibm-tape-library
@@ -415,7 +426,8 @@ classes:
   - velero
   - veritas-netbackup
   subclasses:
-  - fabrics: []
+  - fabrics:
+    - stor-spectrum-protect
     key: software
     providers:
     - cohesity
@@ -2110,6 +2122,48 @@ providers:
     title: NVIDIA Cumulus Linux
     vendor: NVIDIA
     what: the network operating system for switches
+  daos:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/daos.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: daos
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 10001 (daos_server control)) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: moni-lib-engine-check
+          edition: enterprise
+          load: builtin
+          name: daos
+          note: 'its own gauges — pool free space, ranks joined, disabled targets, the dfuse mount: no collector yet'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: planned
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: object
+    supports: []
+    title: DAOS
+    vendor: the DAOS Foundation (Linux Foundation)
+    what: the distributed asynchronous object storage for HPC and AI — pools and containers over NVMe and RAM, a POSIX filesystem through dfuse
   ddn-lustre:
     also: []
     class: filesystem
