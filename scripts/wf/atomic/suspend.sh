@@ -3,15 +3,15 @@
 # Suspend a provider for a family: a run naming it is refused, a
 # schedule naming it holds, until resumed (or --until)
 # 1 step(s).
-# Required (export as environment variables): REASON, PROVIDER
+# Required (export as environment variables): PROVIDER, REASON
 # Optional (--flag, or environment variable): --workflow, --workload,
 # --until, --time-limit, --memory-limit
 # Generated from the wfen workflow by ao/gen-wf-scripts.py — edit the yaml.
 
 set -euo pipefail
 
-: "${REASON:?required — set the REASON environment variable}"
 : "${PROVIDER:?required — set the PROVIDER environment variable}"
+: "${REASON:?required — set the REASON environment variable}"
 
 WORKFLOW="${WORKFLOW:-wfen}"
 WORKLOAD="${WORKLOAD:-wlen}"

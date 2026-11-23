@@ -17,16 +17,16 @@ about_long: |-
   fills them with contributions declared in manifest parts beside
   the code. `aoex prvd help` explains it in full.
 parameters:
-  family:
+  output:
     help: |-
-      Only this family: the parts it holds and the providers
-      of the points it hosts; its own connections are found
-      first. `aoex prvd <family> …` and `aoex <family> prvd
-      …` set it
-    type: string
-    value: FAMILY
-    aliases:
-    - package
+      text (a person) or json (an agent); default text, or
+      json when AO_MODE=agent
+    type: enum
+    value: OUTPUT
+    env: AO_OUTPUT
+    possible_values:
+    - text
+    - json
     global: true
   fleet:
     help: |-
@@ -46,16 +46,16 @@ parameters:
     value: DIR
     env: AO_HOME
     global: true
-  output:
+  family:
     help: |-
-      text (a person) or json (an agent); default text, or
-      json when AO_MODE=agent
-    type: enum
-    value: OUTPUT
-    env: AO_OUTPUT
-    possible_values:
-    - text
-    - json
+      Only this family: the parts it holds and the providers
+      of the points it hosts; its own connections are found
+      first. `aoex prvd <family> …` and `aoex <family> prvd
+      …` set it
+    type: string
+    value: FAMILY
+    aliases:
+    - package
     global: true
 commands:
   activate:
@@ -105,11 +105,28 @@ commands:
       it with `--out` and fails when it is stale — regenerate it,
       never edit it
     parameters:
+      out:
+        help: |-
+          The file to write (or, with --check, to compare); empty
+          = the catalogue printed on stdout (--check needs a file)
+        type: path
+        value: FILE
       check:
         help: |-
           Compare with --out instead of writing; exit 1 when it
           differs
         value: CHECK
+        possible_values:
+        - 'true'
+        - 'false'
+      exits:
+        help: |-
+          The EXIT-POINT catalogue instead
+          (`specs/catalogs/exits.yaml`): every family's activities
+          and its declared `specs/exits/*.yaml` points, checked
+          (ids of activities the surface has, veto only before the
+          action, context fields in the parameter vocabulary)
+        value: EXITS
         possible_values:
         - 'true'
         - 'false'
@@ -125,23 +142,6 @@ commands:
         possible_values:
         - 'true'
         - 'false'
-      exits:
-        help: |-
-          The EXIT-POINT catalogue instead
-          (`specs/catalogs/exits.yaml`): every family's activities
-          and its declared `specs/exits/*.yaml` points, checked
-          (ids of activities the surface has, veto only before the
-          action, context fields in the parameter vocabulary)
-        value: EXITS
-        possible_values:
-        - 'true'
-        - 'false'
-      out:
-        help: |-
-          The file to write (or, with --check, to compare); empty
-          = the catalogue printed on stdout (--check needs a file)
-        type: path
-        value: FILE
   check:
     about: Check the provider parts and the rules that join them
     about_long: |-
@@ -235,6 +235,14 @@ commands:
           the parameters it sets), or one with --name (`name`, or
           `name@version` for a kept version). None stored is an error.
         parameters:
+          name:
+            help: |-
+              One policy: `name`, or `name@version` for a kept version
+              (none = every stored policy; without --command every
+              command's of that name — `--name default` shows every
+              command's default policy, each named like its command)
+            type: string
+            value: NAME
           command:
             help: |-
               One command's policies (a policy is keyed by command and
@@ -250,14 +258,6 @@ commands:
             possible_values:
             - 'true'
             - 'false'
-          name:
-            help: |-
-              One policy: `name`, or `name@version` for a kept version
-              (none = every stored policy; without --command every
-              command's of that name — `--name default` shows every
-              command's default policy, each named like its command)
-            type: string
-            value: NAME
   help:
     about: Explain providers, or one topic in full
     about_long: |-
@@ -282,13 +282,6 @@ commands:
       version, family, scope.
     compiled: true
     parameters:
-      class:
-        help: |-
-          Only providers of this class — the primary one or one
-          it is also of: workflow | workload | database | identity
-          | ai … (`aoex prvd help classes` lists them)
-        type: string
-        value: CLASS
       point:
         help: |-
           Only this point (`wfen.runner`), or a family's points
@@ -301,6 +294,13 @@ commands:
           planned | stub
         type: string
         value: STATE
+      class:
+        help: |-
+          Only providers of this class — the primary one or one
+          it is also of: workflow | workload | database | identity
+          | ai … (`aoex prvd help classes` lists them)
+        type: string
+        value: CLASS
       subclass:
         help: |-
           Only providers of this subclass of --class (its primary
@@ -430,24 +430,6 @@ commands:
             - probe
             - admit
             - audit
-          description:
-            help: |-
-              What the policy is for — kept with it, shown by `get
-              policy`
-            type: string
-            value: DESCRIPTION
-          dry-run:
-            help: |-
-              true = a DRY RUN: the policy checked as a set checks it,
-              the version it would write and every parameter it would
-              change reported — nothing written (`--dry-run`,
-              `--dry-run true|false`)
-            type: enum
-            value: DRY_RUN
-            default: 'false'
-            possible_values:
-            - 'true'
-            - 'false'
           name:
             help: |-
               The policy's name (the next version is written; a set
@@ -460,6 +442,24 @@ commands:
             type: string
             value: NAME
             required: true
+          dry-run:
+            help: |-
+              true = a DRY RUN: the policy checked as a set checks it,
+              the version it would write and every parameter it would
+              change reported — nothing written (`--dry-run`,
+              `--dry-run true|false`)
+            type: enum
+            value: DRY_RUN
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
+          description:
+            help: |-
+              What the policy is for — kept with it, shown by `get
+              policy`
+            type: string
+            value: DESCRIPTION
         by_command:
           activate:
             about: Let a family use a provider (an external one starts inactive)
@@ -478,10 +478,10 @@ commands:
               it with `--out` and fails when it is stale — regenerate it,
               never edit it
             parameters:
-            - check
-            - events
-            - exits
             - out
+            - check
+            - exits
+            - events
           check:
             about: Check the provider parts and the rules that join them
             parameters:
@@ -502,9 +502,9 @@ commands:
               List the provider contributions to each extension point; `list
               connections`: the connections of the installation
             parameters:
-            - class
             - point
             - state
+            - class
             - subclass
           list connections:
             about: |-
