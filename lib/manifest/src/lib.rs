@@ -28,8 +28,8 @@ mod part;
 mod points;
 
 pub use classes::{
-    class, class_keys, class_of_fabric, classes, parse_classes, place_of_fabric_in, subclass_of_fabric, ProviderClass,
-    ProviderSubclass, CLASSES_YAML,
+    class, class_keys, class_of_fabric, classes, parse_classes, place_of_fabric_in, protocols_of_fabric, protocols_of_fabric_in,
+    subclass_of_fabric, MultiProtocol, ProviderClass, ProviderSubclass, CLASSES_YAML,
 };
 pub use catalogue::{fleet, installed, Catalogue, Located, LocatedPoints, Provider, Source};
 pub use part::{

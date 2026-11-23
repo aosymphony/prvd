@@ -1367,6 +1367,9 @@ Topics: aoex prvd help <topic>");
                         println!("    {:<w$}  discovered as: {}", "", s.fabrics.join(", "));
                     }
                 }
+                for m in &c.multiprotocol {
+                    println!("    {:<w$}  multiprotocol: {} may serve {}", "", m.fabrics.join(", "), m.protocols.join(" · "));
+                }
             }
             Ok(())
         }

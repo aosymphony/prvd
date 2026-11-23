@@ -257,6 +257,33 @@ fn a_fabric_family_maps_to_one_class() {
 }
 
 #[test]
+fn a_multiprotocol_fabric_names_the_subclasses_it_may_serve() {
+    let of = |f: &str| protocols_of_fabric(f).iter().map(|s| s.key.as_str()).collect::<Vec<_>>();
+    assert_eq!(of("stor-ontap"), ["nas", "block", "object"], "its default first");
+    assert_eq!(of("stor-sys-netapp-ontap#fas1"), ["nas", "block", "object"]);
+    assert_eq!(of("stor-pure-fa"), ["block", "nas"]);
+    assert_eq!(of("stor-huawei-dorado"), ["block", "nas", "object"]);
+    assert_eq!(of("objstor-ceph#fsid"), ["object", "block", "nas"]);
+    assert_eq!(of("objstor-ceph-mon"), ["object", "block", "nas"], "an id continuing the entry");
+    assert!(of("stor-hnas").is_empty(), "one place");
+    assert!(of("db-pg").is_empty());
+    // every multiprotocol fabric's default place is its first protocol
+    for c in classes() {
+        for m in &c.multiprotocol {
+            for f in &m.fabrics {
+                assert_eq!(subclass_of_fabric(f).map(|s| s.key.as_str()), Some(m.protocols[0].as_str()), "{f}");
+            }
+        }
+    }
+    let list = |extra: &str| parse_classes(&format!("classes:\n- key: storage\n  title: S\n  icon: s\n  fabrics: [stor]\n  what: w\n  subclasses:\n  - {{key: block, title: B, fabrics: [stor-a], what: w}}\n  - {{key: nas, title: N, fabrics: [], what: w}}\n  multiprotocol:\n  - {extra}\n"));
+    assert!(list("{fabrics: [stor-a], protocols: [block, nas]}").is_ok());
+    assert!(list("{fabrics: [stor-a], protocols: [block, tape]}").unwrap_err().contains("not one of its subclasses"));
+    assert!(list("{fabrics: [stor-a], protocols: [block]}").unwrap_err().contains("two or more"));
+    assert!(list("{fabrics: [stor-b], protocols: [block, nas]}").unwrap_err().contains("its default must be one of its protocols"), "stor-b is unspecified");
+    assert!(list("{fabrics: [db-x], protocols: [block, nas]}").unwrap_err().contains("matches no fabric entry"));
+}
+
+#[test]
 fn the_longest_fabric_entry_decides_class_and_subclass() {
     let place = |f: &str| {
         (
@@ -281,6 +308,10 @@ fn the_longest_fabric_entry_decides_class_and_subclass() {
     // disc's storage vendors: `aoex disc stor ontap` is a NAS, `… pure-fa` a block array
     assert_eq!(place("stor-ontap"), (Some("storage"), Some("nas")));
     assert_eq!(place("stor-pure-fa"), (Some("storage"), Some("block")));
+    for (id, sub) in [("stor-pure-fb", "nas"), ("stor-hnas", "nas"), ("stor-fujitsu-eternus", "block"), ("stor-huawei-dorado", "block"), ("stor-storagegrid", "object"), ("stor-huawei-pacific", "object"), ("stor-centera", "object"), ("stor-spectrum-archive", "tape")] {
+        assert_eq!(place(id), (Some("storage"), Some(sub)), "{id}");
+    }
+    assert_eq!(place("stor-spectrum-protect"), (Some("backup"), Some("software")), "a backup product among disc's stor vendors");
     assert_eq!(place("stor#fas1"), (Some("storage"), None));
     assert_eq!(place("db"), (Some("database"), None));
     assert_eq!(place("nope-x"), (None, None));
