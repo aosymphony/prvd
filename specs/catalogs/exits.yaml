@@ -1809,8 +1809,9 @@ families:
     - housekeeping
     - housekeeping execute
     - housekeeping plan
-    - housekeeping prune-execute
-    - housekeeping prune-plan
+    - housekeeping prune
+    - housekeeping prune execute
+    - housekeeping prune plan
     - housekeeping retention
     - list
     - list history
