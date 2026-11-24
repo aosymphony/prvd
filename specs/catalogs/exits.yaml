@@ -189,6 +189,13 @@ families:
     - set kv
     files: []
     points: []
+  crlt:
+    activities:
+    - check
+    - check rules
+    - correlate
+    files: []
+    points: []
   crwl:
     activities:
     - files
