@@ -508,6 +508,7 @@ families:
     - status
     - sync
     - translate
+    - update-wikis
     files: []
     points: []
   eamp:
