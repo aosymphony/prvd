@@ -681,10 +681,44 @@ classes:
   - ao
   icon: •
   key: other
-  providers: []
+  providers:
+  - katello
   title: Other
   what: an outside system none of the classes above describes — say why in the part's what
 points:
+  iclc:
+    file: cl/iclc/specs/extension-points.yaml
+    points:
+    - contract: 1
+      external: false
+      id: iclc.content
+      rust: iclc_lib_provider::ContentProvider
+      selection: '`--provider` on define | sync | publish | promote content'
+      what: content — define a repository, sync it (its errata come with it), publish a content view's version, serve a version in an environment
+    - contract: 1
+      external: false
+      id: iclc.access
+      rust: iclc_lib_provider::AccessProvider
+      selection: '`--provider` on define access'
+      what: content access — register a host in an environment × view, define an activation key
+    - contract: 1
+      external: false
+      id: iclc.sites
+      rust: iclc_lib_provider::SiteProvider
+      selection: not wired into a command yet
+      what: remote content sites — list them with their features, their health, sync an environment's content there
+    - contract: 1
+      external: false
+      id: iclc.patch
+      rust: iclc_lib_patch::apply_with (a batch executor)
+      selection: '`--provider` on apply patch (local = the runner per host)'
+      what: the executor of a patch — installs a plan's errata on its hosts, batch by batch, each host's own result
+    - contract: 1
+      external: false
+      id: iclc.estate
+      rust: iclc_provider_katello::Katello::export, iclc_provider_katello::import
+      selection: '`--provider` on export | import provider'
+      what: the read interface over an outside lifecycle product — its organisation as ICLC's model (export), taken into the lifecycle store (import); the source interface of migr's pairs into iclc
   moni:
     file: op/moni/specs/extension-points.yaml
     points:
@@ -4174,6 +4208,75 @@ providers:
     title: Juniper Junos
     vendor: Juniper Networks (HPE)
     what: routers, switches, firewalls
+  katello:
+    also: []
+    class: other
+    connections: []
+    families:
+    - iclc
+    hosts:
+    - iclc
+    parts:
+    - family: iclc
+      file: cl/iclc/specs/providers/katello.yaml
+      part:
+        contributes:
+        - crate: iclc-provider-katello
+          load: builtin
+          name: katello
+          operations:
+          - repository_define
+          - sync
+          - publish
+          - distribute
+          point: iclc.content
+          state: partial
+        - crate: iclc-provider-katello
+          load: builtin
+          name: katello
+          operations:
+          - register
+          - activation_key_define
+          point: iclc.access
+          state: partial
+        - crate: iclc-provider-katello
+          load: builtin
+          name: katello
+          note: one remote execution job (feature katello_errata_install) per set of errata, per batch
+          operations:
+          - apply_errata
+          point: iclc.patch
+          state: partial
+        - crate: iclc-provider-katello
+          load: builtin
+          name: katello
+          operations:
+          - export
+          - import
+          point: iclc.estate
+          state: partial
+        docs:
+        - docs/md/providers.md
+        install:
+          scope: local
+        licence: Proprietary
+        state: partial
+        supports:
+        - Katello 4.x API v2 (Foreman 3.x) — written for the documented API; a stand-in proves the calls
+        - Red Hat Satellite 6.x
+        - orcharhino 6.x
+        version: 1.0.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports:
+    - Katello 4.x API v2 (Foreman 3.x) — written for the documented API; a stand-in proves the calls
+    - Red Hat Satellite 6.x
+    - orcharhino 6.x
+    title: Red Hat Satellite · Foreman with Katello · orcharhino
+    vendor: Red Hat · The Foreman project · ATIX AG
+    what: content and patch lifecycle products built on Foreman and Katello (class other — a systems-management product, no class names it) — lifecycle environments, content views, repositories, activation keys, hosts, errata, remote execution, capsules — over the Foreman/Katello API v2
   keycloak:
     also: []
     class: identity
