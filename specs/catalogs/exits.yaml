@@ -689,10 +689,14 @@ families:
     - define access
     - define binding
     - define content
+    - export
+    - export provider
     - host
     - host applicability
     - host compliance
     - host inventory
+    - import
+    - import provider
     - list
     - list access
     - list bindings
