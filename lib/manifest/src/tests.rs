@@ -73,6 +73,7 @@ fn a_bad_enum_value_is_a_finding_not_a_panic() {
     assert!(errors(&f).iter().any(|m| m.contains("shiny")), "{f:?}");
 }
 
+// tests: check
 #[test]
 fn the_rules_of_one_part() {
     let mut p = Part::parse(SAP, "t").unwrap();
@@ -125,6 +126,7 @@ fn write(p: &Path, text: &str) {
 
 const WFEN_POINTS: &str = "family: wfen\npoints:\n  - {id: wfen.runner, contract: 1, what: runs one step, external: false}\n";
 
+// tests: show
 #[test]
 fn the_fleet_is_joined_by_provider_id() {
     let d = tempfile::tempdir().unwrap();
