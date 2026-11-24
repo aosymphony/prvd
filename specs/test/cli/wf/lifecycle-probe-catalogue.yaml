@@ -18,7 +18,7 @@
 #   fields; `list connections` the installation's, by type — never a secret.
 name: lifecycle-probe-catalogue
 description: |-
-  Scenario: prvd status, deactivate, activate, suspend, resume, admit and probe for one family's provider (with --family, as with the family word), the audit of it; catalogue from a checkout (--out, --check, stale); connections types and list connections.
+  Scenario: prvd status, deactivate, activate, suspend, resume, admit and probe for one family's provider (with --family, as with the family word), the audit of it; show one provider; catalogue from a checkout (--out, --check, stale); connections types and list connections.
 runner: shell
 variables:
   WORK: ''   # the scratch for captures. Required.
@@ -89,8 +89,20 @@ tasks:
     python3 -c 'import sys; a=[l.split()[1] for l in open(sys.argv[1]) if l.strip()]; w=["deactivate", "activate", "suspend", "resume", "probe"];
     assert [x for x in a if x in w][:5]==w, a' "${WORK}/audit.txt";
     grep -q 'deactivate .* active → deactivated' "${WORK}/audit.txt"
-- name: the-catalogue-of-a-checkout
+- name: show-one-provider
+  # one provider joined from its parts: the installation's, and a
+  # checkout's with --fleet; an unknown one is refused
   depends_on: [probed-and-audited]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    aoex prvd show slurm --output json > "${WORK}/show.json";
+    python3 -c 'import json,sys; v=json.load(open(sys.argv[1])); s=json.dumps(v); assert "slurm" in s and "wfen.runner" in s and "SchedMD" in s, v' "${WORK}/show.json";
+    aoex prvd show slurm --fleet "${WORK}/fleet" > "${WORK}/show-fleet.txt";
+    grep -q 'slurm' "${WORK}/show-fleet.txt" && grep -q 'wfen.runner' "${WORK}/show-fleet.txt";
+    rc=0; aoex prvd show no-such-provider > /dev/null 2> "${WORK}/show-none.err" || rc=$?;
+    test "$rc" -ne 0
+- name: the-catalogue-of-a-checkout
+  depends_on: [show-one-provider]
   command: >-
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
     aoex prvd catalogue --fleet "${WORK}/fleet" > "${WORK}/catalogue.yaml";

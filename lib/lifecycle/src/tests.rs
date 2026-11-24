@@ -23,6 +23,7 @@ fn a_suspension_refuses_by_any_selecting_word_in_its_family_only() {
     assert_eq!(admit_in(t.path(), "prot", "vmware", 600), Ok(()), "a suspension ends by itself at --until");
 }
 
+// tests: suspend, resume, deactivate, audit
 #[test]
 fn the_transitions_and_their_refusals() {
     let t = tempfile::tempdir().unwrap();
