@@ -1,0 +1,125 @@
+# AO workflow — scenario: lifecycle-probe-catalogue
+#
+# A FAMILY'S USE OF A PROVIDER, SWITCHED AND PROBED; THE CATALOGUE AND THE
+# CONNECTIONS. In a sandbox estate whose family wfen holds one provider
+# (slurm):
+#
+# * `status --family wfen` shows it active; `deactivate` stops the family
+#   using it (admit exits 4 naming who did it; a second deactivate is
+#   refused), `activate` lets it again; `suspend --reason` and `resume` hold
+#   and free it; a provider the family does not use is refused (exit 3);
+#   `--family F` is the family word of `aoex prvd F …` — both answer alike;
+# * `probe` checks the provider's tools and connections and records the
+#   result; the audit holds every transition in order;
+# * `catalogue --fleet` joins a checkout's parts as YAML, `--out` writes
+#   it, `--check` passes while it is current and fails once a part changed;
+#   an installation is no checkout (refused);
+# * `connections types` lists the connection types with their secret
+#   fields; `list connections` the installation's, by type — never a secret.
+name: lifecycle-probe-catalogue
+description: |-
+  Scenario: prvd status, deactivate, activate, suspend, resume, admit and probe for one family's provider (with --family, as with the family word), the audit of it; catalogue from a checkout (--out, --check, stale); connections types and list connections.
+runner: shell
+variables:
+  WORK: ''   # the scratch for captures. Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+tier: single
+tasks:
+- name: an-estate-with-one-provider
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    mkdir -p "${WORK}" "${AO_DATA}" "${AO_HOME}/wfen/specs/providers" "${WORK}/fleet/ao-wfen/specs/providers";
+    printf '%s\n' 'family: wfen' 'points:' '  - {id: wfen.runner, contract: 1, what: runs one step, external: false}'
+    > "${AO_HOME}/wfen/specs/extension-points.yaml";
+    printf '%s\n' 'provider: slurm' 'title: Slurm' 'vendor: SchedMD' 'what: HPC' 'class: workload' 'subclass: hpc-batch' 'version: 1.0.0' 'state: live' 'licence: Proprietary' 'contributes:' '  - {point: wfen.runner, name: slurm, load: builtin, crate: wfen-lib-runner-slurm}'
+    > "${AO_HOME}/wfen/specs/providers/slurm.yaml";
+    cp "${AO_HOME}/wfen/specs/extension-points.yaml" "${WORK}/fleet/ao-wfen/specs/";
+    cp "${AO_HOME}/wfen/specs/providers/slurm.yaml" "${WORK}/fleet/ao-wfen/specs/providers/";
+    aoex prvd status --family wfen > "${WORK}/status0.txt";
+    grep -Eq '^wfen +slurm +active +live ' "${WORK}/status0.txt";
+    aoex prvd wfen status | diff - "${WORK}/status0.txt";
+    aoex prvd status slurm --family wfen --output json > "${WORK}/status0.json";
+    python3 -c 'import json,sys; p=json.load(open(sys.argv[1]))["providers"]; assert [(x["family"], x["provider"], x["state"], x["maturity"]) for x in p]==[("wfen", "slurm", "active", "live")], p' "${WORK}/status0.json"
+- name: deactivated-then-activated
+  depends_on: [an-estate-with-one-provider]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    aoex prvd deactivate slurm --family wfen --reason 'no licence yet' > "${WORK}/deactivate.txt";
+    grep -qx 'slurm in wfen: active → deactivated — no licence yet' "${WORK}/deactivate.txt";
+    rc=0; aoex prvd admit slurm --family wfen 2> "${WORK}/admit.err" || rc=$?;
+    test "$rc" = 4; grep -q 'PRVD3101E provider slurm is deactivated in wfen' "${WORK}/admit.err";
+    rc=0; aoex prvd deactivate slurm --family wfen 2> "${WORK}/twice.err" || rc=$?;
+    test "$rc" = 4; grep -q 'slurm is already deactivated in wfen' "${WORK}/twice.err";
+    aoex prvd status --family wfen --output json > "${WORK}/status1.json";
+    python3 -c 'import json,sys; x=json.load(open(sys.argv[1]))["providers"][0]; assert x["state"]=="deactivated" and x["decision"]=="deactivated" and x["by"], x' "${WORK}/status1.json";
+    aoex prvd activate slurm --family wfen > "${WORK}/activate.txt";
+    grep -qx 'slurm in wfen: deactivated → active' "${WORK}/activate.txt";
+    aoex prvd admit slurm --family wfen;
+    rc=0; aoex prvd activate no-such-provider --family wfen 2> "${WORK}/nope.err" || rc=$?;
+    test "$rc" = 3; grep -q 'family wfen uses no provider `no-such-provider` (it uses: slurm)' "${WORK}/nope.err"
+- name: suspended-then-resumed
+  depends_on: [deactivated-then-activated]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    rc=0; aoex prvd suspend slurm --family wfen 2> "${WORK}/noreason.err" || rc=$?;
+    test "$rc" -ne 0; grep -q 'reason' "${WORK}/noreason.err";
+    aoex prvd suspend slurm --family wfen --reason 'cluster maintenance' > "${WORK}/suspend.txt";
+    grep -q 'active → suspended' "${WORK}/suspend.txt";
+    rc=0; aoex prvd admit slurm --family wfen 2> "${WORK}/admit2.err" || rc=$?;
+    test "$rc" = 4; grep -q 'slurm is suspended in wfen: cluster maintenance' "${WORK}/admit2.err";
+    aoex prvd resume slurm --family wfen > "${WORK}/resume.txt";
+    grep -q 'suspended → active' "${WORK}/resume.txt";
+    aoex prvd admit slurm --family wfen;
+    rc=0; aoex prvd resume slurm --family wfen 2> "${WORK}/resume2.err" || rc=$?;
+    test "$rc" -ne 0
+- name: probed-and-audited
+  depends_on: [suspended-then-resumed]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    aoex prvd probe --family wfen > "${WORK}/probe.txt";
+    grep -Eq '^wfen +slurm +ok$' "${WORK}/probe.txt";
+    aoex prvd probe slurm --family wfen --output json > "${WORK}/probe.json";
+    python3 -c 'import json,sys; p=json.load(open(sys.argv[1]))["probes"]; assert [(x["family"], x["provider"], x["ok"], x["findings"]) for x in p]==[("wfen", "slurm", True, [])], p' "${WORK}/probe.json";
+    aoex prvd status --family wfen | grep -Eq '^wfen +slurm +active +live +(ok|ready)';
+    aoex prvd audit slurm > "${WORK}/audit.txt";
+    python3 -c 'import sys; a=[l.split()[1] for l in open(sys.argv[1]) if l.strip()]; w=["deactivate", "activate", "suspend", "resume", "probe"];
+    assert [x for x in a if x in w][:5]==w, a' "${WORK}/audit.txt";
+    grep -q 'deactivate .* active → deactivated' "${WORK}/audit.txt"
+- name: the-catalogue-of-a-checkout
+  depends_on: [probed-and-audited]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    aoex prvd catalogue --fleet "${WORK}/fleet" > "${WORK}/catalogue.yaml";
+    python3 -c 'import yaml,sys; c=yaml.safe_load(open(sys.argv[1])); w=[x for x in c["classes"] if x["key"]=="workload"][0];
+    assert w["providers"]==["slurm"] and [s["providers"] for s in w["subclasses"] if s["key"]=="hpc-batch"]==[["slurm"]], w' "${WORK}/catalogue.yaml";
+    aoex prvd catalogue --fleet "${WORK}/fleet" --out "${WORK}/providers.yaml" > "${WORK}/written.txt" 2>&1;
+    grep -q "wrote ${WORK}/providers.yaml (1 provider(s), 1 part(s))" "${WORK}/written.txt";
+    cmp "${WORK}/catalogue.yaml" "${WORK}/providers.yaml";
+    aoex prvd catalogue --fleet "${WORK}/fleet" --out "${WORK}/providers.yaml" --check 2>&1 | grep -q "is current";
+    sed -i 's/^title: Slurm$/title: Slurm Workload Manager/' "${WORK}/fleet/ao-wfen/specs/providers/slurm.yaml";
+    rc=0; aoex prvd catalogue --fleet "${WORK}/fleet" --out "${WORK}/providers.yaml" --check 2> "${WORK}/stale.err" || rc=$?;
+    test "$rc" = 1; grep -q 'providers.yaml is stale — regenerate it' "${WORK}/stale.err";
+    rc=0; aoex prvd catalogue 2> "${WORK}/nofleet.err" || rc=$?;
+    test "$rc" -ne 0; grep -q 'catalogue reads a checkout: --fleet <dir>' "${WORK}/nofleet.err"
+- name: connection-types-and-connections
+  depends_on: [the-catalogue-of-a-checkout]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    aoex prvd connections types > "${WORK}/types.txt";
+    head -1 "${WORK}/types.txt" | grep -Eq '^TYPE +VARIANTS +SECRETS +TITLE$';
+    aoex prvd connections types --output json > "${WORK}/types.json";
+    python3 -c 'import json,sys; t={x["type"]: x for x in json.load(open(sys.argv[1]))}; assert len(t)>=10 and "sap" in t and all(x["title"] for x in t.values()), sorted(t)' "${WORK}/types.json";
+    aoex prvd list connections > "${WORK}/none.txt"; grep -qx '0 connection(s)' "${WORK}/none.txt";
+    mkdir -p "${AO_HOME}/secrets" "${AO_HOME}/config/connections/sap";
+    printf 'hunter2-secret\n' > "${AO_HOME}/secrets/PRD.password"; chmod 600 "${AO_HOME}/secrets/PRD.password";
+    printf 'transport: mock\nrfc: {ashost: h, sysnr: "00"}\npassword_file: %s\n' "${AO_HOME}/secrets/PRD.password" > "${AO_HOME}/config/connections/sap/PRD.yaml";
+    aoex prvd list connections > "${WORK}/conns.txt";
+    grep -Eq '^sap +PRD +' "${WORK}/conns.txt"; grep -qx '1 connection(s)' "${WORK}/conns.txt"; ! grep -q hunter2 "${WORK}/conns.txt";
+    aoex prvd list connections --type sap | grep -q PRD;
+    aoex prvd list connections --type anow > "${WORK}/other.txt"; ! grep -q PRD "${WORK}/other.txt";
+    rc=0; aoex prvd list connections --type no-such-type 2> "${WORK}/notype.err" || rc=$?;
+    test "$rc" = 3; grep -q 'no connection type `no-such-type`' "${WORK}/notype.err"

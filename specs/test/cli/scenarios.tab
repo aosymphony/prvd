@@ -6,6 +6,7 @@
 # Columns:  NAME  TIER  SCRIPT-OR-WORKFLOW [KEY=VALUE…]
 # TIER ∈ single | journey | subcommand, + `-fake` when the scenario runs
 # against a stand-in rather than the real component.
-check-installation        single  wf/check-installation.yaml
-connections-secret-refs   single  wf/connections-secret-refs.yaml
-lifecycle-suspend-resume  single  wf/lifecycle-suspend-resume.yaml
+check-installation         single  wf/check-installation.yaml
+connections-secret-refs    single  wf/connections-secret-refs.yaml
+lifecycle-probe-catalogue  single  wf/lifecycle-probe-catalogue.yaml
+lifecycle-suspend-resume   single  wf/lifecycle-suspend-resume.yaml
