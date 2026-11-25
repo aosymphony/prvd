@@ -545,7 +545,6 @@ classes:
   - arista
   - cisco
   - cumulus
-  - edge-core
   - f5
   - fortinet
   - huawei-network
@@ -566,11 +565,10 @@ classes:
     - arista
     - cisco
     - cumulus
-    - edge-core
     - huawei-network
     - juniper
     title: Switches and routers
-    what: a switch or router and the interconnect fabrics — Arista, Cisco, Juniper, Cumulus, Huawei, Edgecore, InfiniBand
+    what: a switch or router and the interconnect fabrics — Arista, Cisco, Juniper, Cumulus, Huawei, InfiniBand
   - fabrics:
     - net-fortinet
     - net-palo-alto
@@ -2773,48 +2771,6 @@ providers:
     title: EDB Postgres Advanced Server
     vendor: EnterpriseDB
     what: PostgreSQL with Oracle compatibility
-  edge-core:
-    also: []
-    class: network
-    connections: []
-    families:
-    - moni
-    hosts:
-    - moni
-    parts:
-    - family: moni
-      file: op/moni/specs/providers/edge-core.yaml
-      part:
-        contributes:
-        - crate: moni-lib-engine-check
-          edition: tiny
-          load: builtin
-          name: edge-core
-          note: 'its availability: a check of kind tcp or http against its endpoint (gNMI) — up or down, the round trip'
-          operations:
-          - availability
-          point: moni.probe@1
-          state: live
-        - crate: obsv-lib-systems-net-edge-core
-          edition: enterprise
-          load: builtin
-          name: edge-core
-          note: 'its own gauges — interfaces, errors: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
-          operations:
-          - poll
-          point: moni.collector@1
-          state: partial
-        licence: Proprietary
-        state: live
-        version: 0.1.0
-      source: family
-    scope: local
-    shareable: true
-    subclass: switching
-    supports: []
-    title: Edgecore Networks switches
-    vendor: Edgecore Networks
-    what: open network switches
   elasticsearch:
     also: []
     class: database
@@ -3112,12 +3068,40 @@ providers:
     class: storage
     connections: []
     families:
+    - moni
     - prot
     - snap
     hosts:
+    - moni
     - prot
     - snap
     parts:
+    - family: moni
+      file: op/moni/specs/providers/fujitsu-eternus.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: fujitsu-eternus
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 5665) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: obsv-lib-systems-live
+          edition: enterprise
+          load: builtin
+          name: fujitsu-eternus
+          note: 'its own gauges — thin-pool capacity and fill, the device status, failed drives, volume latency and IOPS — the RESTful API with a session token: obsv''s live collector (`aoex obsv poll system --kind stor-fujitsu-eternus`), bound in moni''s collectors file as `kind: poll`; tested against recorded answers only'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
       file: op/prot/specs/providers/fujitsu-eternus.yaml
       part:
@@ -3164,7 +3148,7 @@ providers:
     - ETERNUS AF S3
     title: Fujitsu ETERNUS
     vendor: Fujitsu
-    what: the storage array — a QuickOPC advanced copy as the snapshot
+    what: the block array (ETERNUS AF/DX RESTful API)
   gcp-cloud-run:
     also: []
     class: cloud

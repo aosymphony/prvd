@@ -97,20 +97,40 @@ impl State {
     }
 }
 
+/// The licence the part's code is under — the family's own licence, as an
+/// SPDX identifier (`MIT`, `MPL-2.0`, `Apache-2.0`, `AGPL-3.0-only`), or
+/// `Proprietary` for closed code (not an SPDX id; SPDX has none for it).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Licence {
     #[serde(rename = "MIT")]
     Mit,
+    #[serde(rename = "MPL-2.0")]
+    Mpl20,
+    #[serde(rename = "Apache-2.0")]
+    Apache20,
+    #[serde(rename = "AGPL-3.0-only")]
+    Agpl30Only,
     #[default]
     Proprietary,
 }
 
 impl Licence {
+    /// Every licence a part may state, as written in the part.
+    pub const ALL: &'static [Licence] = &[Licence::Mit, Licence::Mpl20, Licence::Apache20, Licence::Agpl30Only, Licence::Proprietary];
+
     pub fn as_str(self) -> &'static str {
         match self {
             Licence::Mit => "MIT",
+            Licence::Mpl20 => "MPL-2.0",
+            Licence::Apache20 => "Apache-2.0",
+            Licence::Agpl30Only => "AGPL-3.0-only",
             Licence::Proprietary => "Proprietary",
         }
+    }
+
+    /// Open source (an SPDX-identified licence) or closed.
+    pub fn is_open(self) -> bool {
+        !matches!(self, Licence::Proprietary)
     }
 }
 
