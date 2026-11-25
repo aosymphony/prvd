@@ -17,10 +17,11 @@ classes:
   - hcl-workload-automation
   - redwood
   - stonebranch-uac
-  title: Workflow automation
-  what: an outside workflow or job scheduler a step is handed to and followed in — Control-M, Automic, ANOW!, Stonebranch, Redwood, HCL Workload Automation, Airflow
+  title: Workflow systems
+  what: a workflow manager a step is handed to and followed in — Control-M, Automic, ANOW!, Stonebranch, Redwood, HCL Workload Automation, Airflow
 - also:
   - ibm-code-engine
+  - kubernetes
   - rancher-rke2
   - red-hat-openshift
   default_subclass: null
@@ -31,7 +32,6 @@ classes:
   - altair-grid-engine
   - aws-batch
   - htcondor
-  - kubernetes
   - linux
   - lsf
   - moab
@@ -66,29 +66,72 @@ classes:
     what: a machine a task runs on, reached by its shell or by ssh — Linux, OpenSSH
   - fabrics: []
     key: clusters
-    providers:
-    - kubernetes
+    providers: []
     title: Clusters
     what: a cluster whose jobs and pods a task runs as — Kubernetes
-  title: Workload execution
-  what: where a task runs — a batch scheduler, an HPC or HTC pool, a cluster's jobs, a host reached by its shell or by ssh
+  title: Workload systems
+  what: where a task runs — a workload manager whose queue a task is submitted to (a batch scheduler, an HPC or HTC pool), a cluster's jobs, a host reached by its shell or by ssh
 - also:
-  - kubernetes
   - kubevirt
   - openshift-virtualization
   - velero
+  default_subclass: null
   fabrics:
   - ctr
-  - orc
   icon: ⬡
   key: container
   providers:
   - docker
+  - kubernetes
   - podman
   - rancher-rke2
   - red-hat-openshift
+  subclasses:
+  - fabrics:
+    - ctr-podman
+    - ctr-docker
+    key: oci
+    providers:
+    - docker
+    - podman
+    title: OCI containers
+    what: an OCI container engine or runtime on a host — Podman, Docker, containerd, CRI-O
+  - fabrics:
+    - orc
+    key: orchestrator
+    providers:
+    - kubernetes
+    - rancher-rke2
+    - red-hat-openshift
+    title: Container orchestrators
+    what: an orchestrator that places and runs containers across nodes — Kubernetes, OpenShift, k3s, Rancher RKE2, Nomad
+  - fabrics: []
+    key: system
+    providers: []
+    title: System containers
+    what: a container that runs a whole operating system — LXC, LXD, Incus, systemd-nspawn, Proxmox CT, OpenVZ / Virtuozzo
+  - fabrics: []
+    key: hpc
+    providers: []
+    title: HPC and scientific containers
+    what: an unprivileged container runtime of HPC systems — Apptainer / SingularityCE, Charliecloud, Shifter, Enroot
+  - fabrics: []
+    key: sandboxed
+    providers: []
+    title: Sandboxed containers
+    what: a container isolated by a user-space kernel or a micro-VM — gVisor, Kata Containers, Firecracker
+  - fabrics: []
+    key: wasm
+    providers: []
+    title: WebAssembly
+    what: a WebAssembly runtime that runs modules as containers — wasmtime, WasmEdge, Spin
+  - fabrics: []
+    key: non-linux
+    providers: []
+    title: Non-Linux containers
+    what: the containers of other operating systems — FreeBSD jails, Solaris / illumos zones, Windows containers
   title: Container platforms
-  what: a container runtime or orchestrator managed as a platform — Kubernetes, OpenShift, Podman, Docker
+  what: a container runtime or orchestrator managed as a platform — Kubernetes, OpenShift, Podman, Docker, LXC, Apptainer
 - also:
   - aws-s3-glacier
   - azure-blob-storage
@@ -2648,7 +2691,7 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: oci
     supports:
     - Docker Engine 24
     - Docker Engine 25
@@ -3112,12 +3155,40 @@ providers:
     class: storage
     connections: []
     families:
+    - moni
     - prot
     - snap
     hosts:
+    - moni
     - prot
     - snap
     parts:
+    - family: moni
+      file: op/moni/specs/providers/fujitsu-eternus.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: fujitsu-eternus
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 5665) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: obsv-lib-systems-live
+          edition: enterprise
+          load: builtin
+          name: fujitsu-eternus
+          note: 'its own gauges — thin-pool capacity and fill, the device status, failed drives, volume latency and IOPS — the RESTful API with a session token: obsv''s live collector (`aoex obsv poll system --kind stor-fujitsu-eternus`), bound in moni''s collectors file as `kind: poll`; tested against recorded answers only'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
       file: op/prot/specs/providers/fujitsu-eternus.yaml
       part:
@@ -3164,7 +3235,7 @@ providers:
     - ETERNUS AF S3
     title: Fujitsu ETERNUS
     vendor: Fujitsu
-    what: the storage array — a QuickOPC advanced copy as the snapshot
+    what: the block array (ETERNUS AF/DX RESTful API)
   gcp-cloud-run:
     also: []
     class: cloud
@@ -4648,8 +4719,8 @@ providers:
     what: the multithreaded Redis-compatible store
   kubernetes:
     also:
-    - container
-    class: workload
+    - workload
+    class: container
     connections:
     - kubernetes
     families:
@@ -4732,7 +4803,7 @@ providers:
       source: family
     scope: shared
     shareable: true
-    subclass: clusters
+    subclass: orchestrator
     supports:
     - Kubernetes 1.37 (tested)
     - Kubernetes 1.28–1.36
@@ -7064,7 +7135,7 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: oci
     supports:
     - Podman 5.8 (tested)
     - Podman 4.9
@@ -7683,7 +7754,7 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: orchestrator
     supports:
     - Rancher 2.9
     - Rancher 2.10
@@ -7730,7 +7801,7 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: orchestrator
     supports:
     - OpenShift 4.14
     - OpenShift 4.16

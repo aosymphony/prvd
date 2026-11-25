@@ -2,8 +2,8 @@
 # table window have to be grouped in reasonable classes like db provider,
 # wl provider, …"). WHAT KIND OF OUTSIDE SYSTEM a provider is: every
 # manifest part says `class: <key>` (the primary class) and may add
-# `also: [<key>, …]` for a second nature (Kubernetes runs workload and is a
-# container platform). Written by hand — the one list of the fleet: the
+# `also: [<key>, …]` for a second nature (Kubernetes is a container platform and
+# runs workload). Written by hand — the one list of the fleet: the
 # prvd-manifest crate embeds it and refuses a part whose class is missing
 # or not here (`aoex prvd check`, the fleet test, `aoex prvd catalogue`);
 # the GUI groups the Providers windows by it, in this order; `aoex prvd
@@ -41,22 +41,38 @@
 # no class is in other's, with the reason beside it. `[]` = no disc fabric
 # discovers this kind yet.
 classes:
-  # wf: the workflow platforms; bpms (Camunda, Pega) and rpa (UiPath, Blue
+  # wf: the workflow managers; bpms (Camunda, Pega) and rpa (UiPath, Blue
   # Prism): processes and bots a step starts and follows
-  - {key: workflow, title: Workflow automation, icon: "⟳", fabrics: [wf, bpms, rpa], what: "an outside workflow or job scheduler a step is handed to and followed in — Control-M, Automic, ANOW!, Stonebranch, Redwood, HCL Workload Automation, Airflow"}
-  # wl: the batch schedulers; host: a machine (moni's `host#…`); inventory
+  - {key: workflow, title: Workflow systems, icon: "⟳", fabrics: [wf, bpms, rpa], what: "a workflow manager a step is handed to and followed in — Control-M, Automic, ANOW!, Stonebranch, Redwood, HCL Workload Automation, Airflow"}
+  # wl: the workload managers (batch schedulers); host: a machine (moni's `host#…`); inventory
   # and connections: disc's host collectors, whose assets are hosts
   - key: workload
-    title: Workload execution
+    title: Workload systems
     icon: "▤"
     fabrics: []
-    what: "where a task runs — a batch scheduler, an HPC or HTC pool, a cluster's jobs, a host reached by its shell or by ssh"
+    what: "where a task runs — a workload manager whose queue a task is submitted to (a batch scheduler, an HPC or HTC pool), a cluster's jobs, a host reached by its shell or by ssh"
     subclasses:
       - {key: hpc-batch, title: HPC and batch schedulers, fabrics: [wl], what: "a batch or HPC/HTC workload manager whose queue a task is submitted to — Slurm, PBS, LSF, Grid Engine, HTCondor, Moab, AWS Batch"}
       - {key: hosts, title: Hosts, fabrics: [host, inventory, connections], what: "a machine a task runs on, reached by its shell or by ssh — Linux, OpenSSH"}
       - {key: clusters, title: Clusters, fabrics: [], what: "a cluster whose jobs and pods a task runs as — Kubernetes"}
-  # orc: the orchestrators (Kubernetes, OpenShift, Nomad)
-  - {key: container, title: Container platforms, icon: "⬡", fabrics: [ctr, orc], what: "a container runtime or orchestrator managed as a platform — Kubernetes, OpenShift, Podman, Docker"}
+  # ALL KINDS OF CONTAINERS (user 2026-11-25: "for vcft all types of
+  # containers should be supported"). ctr: the container runtimes of a host
+  # (ctr-podman, ctr-docker → oci); orc: the orchestrators (Kubernetes,
+  # OpenShift, Nomad), the whole family one subclass. No default subclass: a
+  # bare `ctr#…` names no kind of container
+  - key: container
+    title: Container platforms
+    icon: "⬡"
+    fabrics: [ctr]
+    what: "a container runtime or orchestrator managed as a platform — Kubernetes, OpenShift, Podman, Docker, LXC, Apptainer"
+    subclasses:
+      - {key: oci, title: OCI containers, fabrics: [ctr-podman, ctr-docker], what: "an OCI container engine or runtime on a host — Podman, Docker, containerd, CRI-O"}
+      - {key: orchestrator, title: Container orchestrators, fabrics: [orc], what: "an orchestrator that places and runs containers across nodes — Kubernetes, OpenShift, k3s, Rancher RKE2, Nomad"}
+      - {key: system, title: System containers, fabrics: [], what: "a container that runs a whole operating system — LXC, LXD, Incus, systemd-nspawn, Proxmox CT, OpenVZ / Virtuozzo"}
+      - {key: hpc, title: HPC and scientific containers, fabrics: [], what: "an unprivileged container runtime of HPC systems — Apptainer / SingularityCE, Charliecloud, Shifter, Enroot"}
+      - {key: sandboxed, title: Sandboxed containers, fabrics: [], what: "a container isolated by a user-space kernel or a micro-VM — gVisor, Kata Containers, Firecracker"}
+      - {key: wasm, title: WebAssembly, fabrics: [], what: "a WebAssembly runtime that runs modules as containers — wasmtime, WasmEdge, Spin"}
+      - {key: non-linux, title: Non-Linux containers, fabrics: [], what: "the containers of other operating systems — FreeBSD jails, Solaris / illumos zones, Windows containers"}
   # no default subclass: a cloud account (`cloud-aws`) holds both kinds
   - key: cloud
     title: Cloud and serverless
