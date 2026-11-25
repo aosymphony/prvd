@@ -67,7 +67,7 @@ fn list_show_points_over_a_checkout() {
     assert!(t.contains("class erp (ERP)"), "{t}");
     let o = run(&["--output", "json", "show", "slurm", "--fleet", r]);
     let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
-    assert_eq!((v["class"].as_str(), v["class_title"].as_str()), (Some("workload"), Some("Workload execution")));
+    assert_eq!((v["class"].as_str(), v["class_title"].as_str()), (Some("workload"), Some("Workload systems")));
     // the class: a column of the list, and its filter
     let t = out(&run(&["list", "--fleet", r]));
     assert!(t.starts_with("PROVIDER  CLASS"), "{t}");
@@ -81,7 +81,7 @@ fn list_show_points_over_a_checkout() {
     assert_eq!(o.status.code(), Some(2));
     assert!(err(&o).contains("not a provider class") && err(&o).contains("database"), "{}", err(&o));
     let t = out(&run(&["help", "classes"]));
-    assert!(t.contains("workload") && t.contains("Workload execution"), "{t}");
+    assert!(t.contains("workload") && t.contains("Workload systems"), "{t}");
     assert!(t.contains("› object") && t.contains("› hpc-batch") && !t.contains("object-storage"), "the subclasses: {t}");
     // the subclass: a column of the list, and its filter under --class
     let o = run(&["--output", "json", "list", "--fleet", r, "--class", "workload", "--subclass", "hpc-batch"]);
@@ -99,7 +99,7 @@ fn list_show_points_over_a_checkout() {
     let o = run(&["list", "--fleet", r, "--subclass", "hosts"]);
     assert_eq!(o.status.code(), Some(2), "--subclass needs --class");
     let t = out(&run(&["show", "slurm", "--fleet", r]));
-    assert!(t.contains("class workload (Workload execution) › hpc-batch (HPC and batch schedulers)"), "{t}");
+    assert!(t.contains("class workload (Workload systems) › hpc-batch (HPC and batch schedulers)"), "{t}");
     let o = run(&["show", "veeam", "--fleet", r]);
     assert_eq!(o.status.code(), Some(3));
     let o = run(&["points", "--fleet", r]);

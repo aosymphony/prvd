@@ -19,14 +19,47 @@ The families that hold parts in the checkout:
 
 | Family | Parts |
 |---|---|
-| prot | 17 |
+| arti | 7 |
+| cert | 8 |
+| crwl | 3 |
+| ctnr | 2 |
+| ctpl | 1 |
+| disc | 195 |
+| dmsp | 7 |
+| emit | 97 |
+| extr | 67 |
+| fgui | 11 |
+| frze | 5 |
+| hlth | 13 |
+| icas | 1 |
+| iclc | 4 |
+| idnt | 4 |
+| iris | 2 |
+| k8op | 1 |
+| mftr | 5 |
+| migr | 127 |
+| moni | 69 |
+| ntfr | 15 |
+| obsv | 125 |
+| pkcm | 4 |
+| pkmg | 1 |
+| proj | 2 |
+| prot | 82 |
+| safe | 8 |
 | sapi | 1 |
+| sdlc | 3 |
+| sens | 33 |
 | snap | 28 |
+| trfm | 83 |
 | user | 9 |
+| vcft | 26 |
+| vvft | 21 |
 | wfen | 22 |
+| wffd | 22 |
 | wlen | 5 |
+| wlfd | 6 |
 
-- Each of these six families also hosts extension points (`specs/extension-points.yaml`).
+- 1125 parts in 39 families; each of these families also hosts extension points (`specs/extension-points.yaml`).
 - At run time `aoex prvd` joins the INSTALLED parts (`$AO_HOME/<family>/specs/providers/` and the drop-ins), not the catalogue file.
 - `aoex prvd check` checks every part and the joined rules; exit 1 on an error.
 
@@ -41,9 +74,9 @@ The families that hold parts in the checkout:
 
 | Key | Title | Fabrics | Subclasses |
 |---|---|---|---|
-| workflow | Workflow automation | wf, bpms, rpa | — |
-| workload | Workload execution | — | hpc-batch, hosts, clusters |
-| container | Container platforms | ctr, orc | — |
+| workflow | Workflow systems | wf, bpms, rpa | — |
+| workload | Workload systems | — | hpc-batch, hosts, clusters |
+| container | Container platforms | ctr | oci, orchestrator, system, hpc, sandboxed, wasm, non-linux |
 | cloud | Cloud and serverless | cloud | compute, functions |
 | database | Databases | db | relational, document, key-value, search, analytics, graph |
 | data-integration | Data integration | ipaas | — |

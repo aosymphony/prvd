@@ -38,10 +38,10 @@ file is named after the provider.
 | `provider` | yes | the product slug, lowercase kebab (`netapp-ontap`, `sap`) — never family-prefixed |
 | `title`, `vendor`, `what` | of the provider | display; one part of a provider carries them (`check` refuses a provider none of whose parts does) |
 | `class` | yes | the provider class — what kind of outside system it is, a key of the class list below; the parts of one provider name the same one |
-| `also` | | further classes it is of too, never the primary one (`kubernetes`: `class: workload`, `also: [container]`) |
+| `also` | | further classes it is of too, never the primary one (`kubernetes`: `class: container`, `also: [workload]`) |
 | `version` | yes | the provider's own semver for this part — never a crate version (crates stay at 1.0.0) |
 | `state` | yes | `live` · `partial` · `planned` · `stub` |
-| `licence` | yes | `MIT` · `Proprietary` |
+| `licence` | yes | the licence of the part's code, the family's own: an SPDX identifier — `MIT` · `MPL-2.0` · `Apache-2.0` · `AGPL-3.0-only` — or `Proprietary` |
 | `systems` | | ao-onto ids the provider covers (`ontos-wl-slurm`) |
 | `aliases` | | the id it has in each family's selection key (`disc: prot/veeam`, `migr-registry: net_backup`) |
 | `connections` | | connection type ids (defined in ao-prvd, §4) |
@@ -95,9 +95,9 @@ One record per class, in display order. The providers column shows the fleet as 
 
 | key | icon | title | what it is | fabrics | subclasses | providers |
 |---|---|---|---|---|---|---|
-| `workflow` | ⟳ | Workflow automation | an outside workflow or job scheduler a step is handed to and followed in | `wf`, `bpms`, `rpa` | — | anow, automic, hcl-workload-automation, redwood, stonebranch-uac |
-| `workload` | ▤ | Workload execution | where a task runs | — | `hpc-batch`, `hosts`, `clusters` | 11, by subclass below (also: ibm-code-engine, rancher-rke2, red-hat-openshift) |
-| `container` | ⬡ | Container platforms | a container runtime or orchestrator managed as a platform | `ctr`, `orc` | — | docker, podman, rancher-rke2, red-hat-openshift (also: kubernetes, kubevirt, openshift-virtualization, velero) |
+| `workflow` | ⟳ | Workflow systems | a workflow manager a step is handed to and followed in | `wf`, `bpms`, `rpa` | — | anow, automic, hcl-workload-automation, redwood, stonebranch-uac |
+| `workload` | ▤ | Workload systems | where a task runs | — | `hpc-batch`, `hosts`, `clusters` | 10, by subclass below (also: ibm-code-engine, kubernetes, rancher-rke2, red-hat-openshift) |
+| `container` | ⬡ | Container platforms | a container runtime or orchestrator managed as a platform | `ctr` | `oci`, `orchestrator`, `system`, `hpc`, `sandboxed`, `wasm`, `non-linux` | 5, by subclass below (also: kubevirt, openshift-virtualization, velero) |
 | `cloud` | ☁ | Cloud and serverless | a public cloud's compute services | `cloud` | `compute`, `functions` | 7, by subclass below (also: aws-s3-glacier, azure-blob-storage, google-cloud-storage, morpheus, openstack, s3) |
 | `database` | ⛁ | Databases | a database a step runs SQL, a procedure or a command in | `db` | `relational`, `document`, `key-value`, `search`, `analytics`, `graph` | 21, by subclass below |
 | `data-integration` | ⇶ | Data integration | an ETL or data-integration platform whose tasks and workflows are started and followed | `ipaas` | — | informatica |
@@ -123,7 +123,14 @@ One record per subclass, in display order.
 |---|---|---|---|
 | `workload` › `hpc-batch` | HPC and batch schedulers | `wl` | altair-grid-engine, aws-batch, htcondor, lsf, moab, openpbs, pbs-pro, slurm |
 | `workload` › `hosts` | Hosts | `host`, `inventory`, `connections` | linux, openssh |
-| `workload` › `clusters` | Clusters | — | kubernetes |
+| `workload` › `clusters` | Clusters | — | — (kubernetes is of `container` › `orchestrator`, also `workload`) |
+| `container` › `oci` | OCI containers | `ctr-podman`, `ctr-docker` | docker, podman |
+| `container` › `orchestrator` | Container orchestrators | `orc` | kubernetes, rancher-rke2, red-hat-openshift |
+| `container` › `system` | System containers | — | — |
+| `container` › `hpc` | HPC and scientific containers | — | — |
+| `container` › `sandboxed` | Sandboxed containers | — | — |
+| `container` › `wasm` | WebAssembly | — | — |
+| `container` › `non-linux` | Non-Linux containers | — | — |
 | `cloud` › `compute` | Cloud compute | — | aws-ec2, azure-virtual-machines, google-compute-engine |
 | `cloud` › `functions` | Functions and serverless | — | aws-lambda, azure-functions, gcp-cloud-run, ibm-code-engine |
 | `database` › `relational` | Relational | `db-pg`, `db-edb`, `db-ora`, `db-db2`, `db-mysql`, `db-mariadb`, `db-mssql`, `db-informix`, `db-ase`, `db-sap-hana` | cockroachdb, edb-postgres-advanced-server, ibm-db2, ibm-informix, mariadb, microsoft-sql-server, mysql, oracle-database, postgresql, sap-ase, sap-hana |
@@ -145,7 +152,7 @@ One record per subclass, in display order.
 | `virtualization` › `hypervisors` | Hypervisors | `virt-vsphere`, `virt-hyperv`, `virt-nutanix`, `virt-proxmox`, `virt-libvirt` | citrix-xenserver, huawei-fusioncompute, libvirt, microsoft-hyper-v, nutanix-ahv, proxmox-ve, vmware-vsphere, vmware-workstation, xcp-ng |
 | `virtualization` › `managers` | Virtualization managers | `virt-opennebula` | morpheus, opennebula, openstack, ovirt |
 | `virtualization` › `kubernetes-based` | Kubernetes-based | `virt-kubevirt`, `virt-harvester`, `virt-openshift-virt`, `virt-ibm-ove` | harvester, kubevirt, openshift-virtualization |
-| `network` › `switching` | Switches and routers | `fabric`, `net-arista`, `net-cisco`, `net-cumulus`, `net-huawei`, `net-juniper`, `net-sonic` | arista, cisco, cumulus, edge-core, huawei-network, juniper |
+| `network` › `switching` | Switches and routers | `fabric`, `net-arista`, `net-cisco`, `net-cumulus`, `net-huawei`, `net-juniper`, `net-sonic` | arista, cisco, cumulus, huawei-network, juniper |
 | `network` › `firewalls` | Firewalls | `net-fortinet`, `net-palo-alto`, `net-sonicwall` | fortinet, palo-alto, sonicwall |
 | `network` › `load-balancers` | Load balancers | `net-f5` | f5 |
 | `security` › `malware-scan` | Malware scanners | — | clamav, eset-endpoint-linux, microsoft-defender-endpoint, sophos-protection-linux, trellix-endpoint-linux, yara |
