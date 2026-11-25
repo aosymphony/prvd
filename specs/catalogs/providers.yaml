@@ -4475,7 +4475,8 @@ providers:
   katello:
     also: []
     class: other
-    connections: []
+    connections:
+    - katello
     families:
     - iclc
     hosts:
@@ -4484,6 +4485,8 @@ providers:
     - family: iclc
       file: cl/iclc/specs/providers/katello.yaml
       part:
+        connections:
+        - katello
         contributes:
         - crate: iclc-provider-katello
           load: builtin
