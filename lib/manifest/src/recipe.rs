@@ -44,9 +44,14 @@ pub struct Recipe {
     /// `latest`); vm: the OS image (`vmimage://{platform}/<pool>/<name>`)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub image: Option<String>,
-    /// container: the command the image runs; not set = the image's own
+    /// container: the command the image runs, as a shell line (an image
+    /// whose entrypoint runs what it is given); not set = the image's own
     #[serde(skip_serializing_if = "Option::is_none")]
     pub command: Option<String>,
+    /// container: the arguments of the image's own entrypoint, as words (an
+    /// image whose entrypoint is its program); not with `command`
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub args: Option<String>,
     /// container: published ports `[<address>:]<host-port>:<container-port>
     /// [/tcp|udp]`; vm: the guest's ports the provider answers on
     /// (`<port>[/tcp|udp]`)
@@ -110,6 +115,11 @@ pub struct SecretFile {
     pub env: Option<String>,
     /// where the file is mounted inside (`/run/secrets/password`)
     pub path: String,
+    /// the file's text where the product reads more than the bare secret
+    /// (a configuration file): `{secret}` is the secret made; not set = the
+    /// secret alone
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub template: Option<String>,
     pub what: String,
 }
 
@@ -143,10 +153,10 @@ pub struct Health {
 }
 
 const RECIPE_KEYS: &[&str] = &[
-    "recipe", "form", "what", "name", "image", "command", "ports", "volumes", "env", "secrets", "cpus", "memory", "disks", "nics", "cloud_init",
+    "recipe", "form", "what", "name", "image", "command", "args", "ports", "volumes", "env", "secrets", "cpus", "memory", "disks", "nics", "cloud_init",
     "settings", "health", "endpoint",
 ];
-const CONTAINER_ONLY: &[&str] = &["command", "volumes", "env", "secrets"];
+const CONTAINER_ONLY: &[&str] = &["command", "args", "volumes", "env", "secrets"];
 const VM_ONLY: &[&str] = &["disks", "nics", "cloud_init"];
 
 /// The placeholders `{word}` of a value.
@@ -213,7 +223,7 @@ impl Recipe {
     /// Every value that may hold a placeholder, with where it stands.
     fn values(&self) -> Vec<(String, &str)> {
         let mut v: Vec<(String, &str)> = Vec::new();
-        for (k, s) in [("image", &self.image), ("command", &self.command), ("endpoint", &self.endpoint), ("memory", &self.memory), ("cloud_init", &self.cloud_init)] {
+        for (k, s) in [("image", &self.image), ("command", &self.command), ("args", &self.args), ("endpoint", &self.endpoint), ("memory", &self.memory), ("cloud_init", &self.cloud_init)] {
             if let Some(s) = s {
                 v.push((k.to_string(), s.as_str()));
             }
@@ -282,6 +292,9 @@ impl Recipe {
         for k in keys.iter().filter(|k| foreign.contains(k)) {
             err(format!("`{k}` does not belong to a {} recipe", own.map(Form::as_str).unwrap_or("")));
         }
+        if self.command.as_deref().is_some_and(|c| !c.trim().is_empty()) && self.args.as_deref().is_some_and(|a| !a.trim().is_empty()) {
+            err("`command` (a shell line) and `args` (the entrypoint's arguments) — one of them".into());
+        }
         if let Some(n) = &self.name {
             if !is_kebab(n) {
                 err(format!("name `{n}` is not a lowercase kebab name"));
@@ -310,6 +323,9 @@ impl Recipe {
             }
             if s.what.trim().is_empty() {
                 err(format!("secret `{k}`: `what` (what it is) is required"));
+            }
+            if s.template.as_deref().is_some_and(|t| !t.contains("{secret}")) {
+                err(format!("secret `{k}`: `template` holds no `{{secret}}` — where the secret stands in the file"));
             }
         }
         for (k, v) in &self.env {

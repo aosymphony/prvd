@@ -477,3 +477,178 @@ fn the_provider_joins_the_supports_of_its_parts() {
     let v = cat.to_value(Some(r));
     assert_eq!(v["providers"]["kubernetes"]["supports"][1], "Kubernetes 1.34 (tested)");
 }
+
+// ── the delivery forms (§2.1d) ─────────────────────────────────────────
+
+const PG: &str = "provider: postgresql\ntitle: PostgreSQL\nvendor: PGDG\nwhat: a database\nclass: database\nsubclass: relational\nversion: 0.1.0\nstate: partial\nlicence: Proprietary\ncontributes:\n  - {point: migr.target, name: postgresql, load: builtin, crate: migr-db}\n";
+
+const PG_RECIPE: &str = "recipe: postgresql\nform: container\nimage: \"docker.io/library/postgres:{tag}\"\nports: [\"127.0.0.1:{port}:5432/tcp\"]\nvolumes: [\"{name}-data:/var/lib/postgresql/data\"]\nenv: {POSTGRES_DB: \"{database}\"}\nsecrets:\n  password: {env: POSTGRES_PASSWORD_FILE, path: /run/secrets/pg, what: the owner's password}\nsettings:\n  tag: {default: 16.10-alpine, what: the image tag}\n  port: {default: 5433, what: the host port}\n  database: {default: migr, what: the database}\nhealth: {kind: exec, command: \"pg_isready -d {database}\", timeout: 60}\nendpoint: \"postgresql://127.0.0.1:{port}/{database}\"\n";
+
+#[test]
+fn a_part_without_delivery_is_external() {
+    let (p, f) = Part::load(PG, "postgresql.yaml", Some("postgresql"));
+    assert!(errors(&f).is_empty(), "{f:?}");
+    let p = p.unwrap();
+    assert_eq!(p.delivery.forms(), vec![Form::External]);
+    assert!(p.delivery.declared().is_empty() && p.delivery.offers(Form::External) && !p.delivery.offers(Form::Container));
+    // and it is written back without the key
+    assert!(!serde_yaml::to_string(&p).unwrap().contains("delivery"));
+}
+
+#[test]
+fn a_part_declares_the_forms_it_can_be_provided_in() {
+    let t = format!("{PG}delivery:\n  container: {{recipe: specs/provision/postgresql.container.yaml}}\n  vm: {{recipe: specs/provision/postgresql.vm.yaml, note: EL9}}\n  external: {{}}\n");
+    let (p, f) = Part::load(&t, "postgresql.yaml", Some("postgresql"));
+    assert!(errors(&f).is_empty(), "{f:?}");
+    let p = p.unwrap();
+    assert_eq!(p.delivery.forms(), vec![Form::Container, Form::Vm, Form::External]);
+    assert_eq!(p.delivery.get(Form::Container).unwrap().recipe.as_deref(), Some("specs/provision/postgresql.container.yaml"));
+    assert_eq!((Form::Container.runs_on(), Form::Vm.runs_on(), Form::External.runs_on()), (Some("vcft"), Some("vvft"), None));
+    // only what is declared is offered: a container-only part is not external
+    let (p, _) = Part::load(&format!("{PG}delivery:\n  container: {{recipe: specs/provision/x.yaml}}\n"), "postgresql.yaml", None);
+    assert_eq!(p.unwrap().delivery.forms(), vec![Form::Container]);
+}
+
+#[test]
+fn the_rules_of_delivery() {
+    let bad = |d: &str| errors(&Part::load(&format!("{PG}delivery:{d}"), "postgresql.yaml", None).1);
+    assert!(bad("\n  container: {}\n").iter().any(|m| m.contains("delivery.container: `recipe:` is required") && m.contains("vcft")), "{:?}", bad("\n  container: {}\n"));
+    assert!(bad("\n  vm: {}\n").iter().any(|m| m.contains("delivery.vm: `recipe:` is required") && m.contains("vvft")));
+    assert!(bad("\n  external: {recipe: specs/provision/x.yaml}\n").iter().any(|m| m.contains("an external system has no recipe")));
+    assert!(bad("\n  container: {recipe: ../other/x.yaml}\n").iter().any(|m| m.contains("not a YAML file of the family")));
+    assert!(bad("\n  container: {recipe: /etc/x.yaml}\n").iter().any(|m| m.contains("not a YAML file of the family")));
+    assert!(bad("\n  container: {recipe: specs/provision/x.sh}\n").iter().any(|m| m.contains("not a YAML file of the family")));
+    assert!(bad("\n  appliance: {}\n").iter().any(|m| m.contains("unknown form `appliance`")));
+    assert!(bad("\n  container: {recipe: specs/provision/x.yaml, image: y}\n").iter().any(|m| m.contains("delivery.container: unknown key `image`")));
+    assert!(bad(" [container]\n").iter().any(|m| m.contains("a mapping of forms")));
+    assert!(bad(" {}\n").iter().any(|m| m.contains("names no form")));
+    assert!(bad("\n  external: true\n").iter().any(|m| m.contains("delivery.external: a mapping")));
+}
+
+#[test]
+fn a_recipe_is_checked() {
+    let (r, f) = Recipe::load(PG_RECIPE, "r.yaml", Some("postgresql"), Some(Form::Container));
+    assert!(errors(&f).is_empty(), "{f:?}");
+    let r = r.unwrap();
+    assert_eq!(r.default_name(), "ao-postgresql");
+    // a number where a text is meant is its text
+    assert_eq!(r.settings["port"].default.as_deref(), Some("5433"));
+    let words: std::collections::BTreeMap<String, String> = [("port", "5433"), ("database", "migr")].into_iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+    assert_eq!(recipe::fill(r.endpoint.as_deref().unwrap(), &words), "postgresql://127.0.0.1:5433/migr");
+    assert_eq!(recipe::placeholders("a {x} b {y-1} {} {Not}"), vec!["x".to_string(), "y-1".to_string()]);
+
+    let bad = |text: &str, form: Form| errors(&Recipe::load(text, "r.yaml", Some("postgresql"), Some(form)).1);
+    let e = bad(&PG_RECIPE.replace("recipe: postgresql", "recipe: mariadb"), Form::Container);
+    assert!(e.iter().any(|m| m.contains("it is the recipe of `mariadb`")), "{e:?}");
+    let e = bad(PG_RECIPE, Form::Vm);
+    assert!(e.iter().any(|m| m.contains("delivery.vm names it, but its form is container")), "{e:?}");
+    let e = bad(&PG_RECIPE.replace("postgres:{tag}", "postgres:latest"), Form::Container);
+    assert!(e.iter().any(|m| m.contains("is not pinned")), "{e:?}");
+    let e = bad(&PG_RECIPE.replace("postgres:{tag}", "postgres"), Form::Container);
+    assert!(e.iter().any(|m| m.contains("is not pinned")), "{e:?}");
+    assert!(bad(&PG_RECIPE.replace("docker.io/library/postgres:{tag}", "docker.io/library/postgres@sha256:abc"), Form::Container).is_empty());
+    let e = bad(&PG_RECIPE.replace("{database}\"}", "{schema}\"}"), Form::Container);
+    assert!(e.iter().any(|m| m.contains("env.POSTGRES_DB: `{schema}` is no setting")), "{e:?}");
+    let e = bad(&PG_RECIPE.replace("env: {POSTGRES_DB: \"{database}\"}", "env: {POSTGRES_PASSWORD: hunter2}"), Form::Container);
+    assert!(e.iter().any(|m| m.contains("a secret is never written into a recipe")), "{e:?}");
+    let e = bad(&PG_RECIPE.replace("health: {kind: exec, command: \"pg_isready -d {database}\", timeout: 60}\n", ""), Form::Container);
+    assert!(e.iter().any(|m| m.contains("`health` is required")), "{e:?}");
+    let e = bad(&PG_RECIPE.replace("kind: exec", "kind: ping"), Form::Container);
+    assert!(e.iter().any(|m| m.contains("health.kind `ping`")), "{e:?}");
+    let e = bad(&format!("{PG_RECIPE}disks: [\"default:20G\"]\n"), Form::Container);
+    assert!(e.iter().any(|m| m.contains("`disks` does not belong to a container recipe")), "{e:?}");
+    let e = bad(&format!("{PG_RECIPE}args: \"-c x\"\ncommand: \"postgres\"\n"), Form::Container);
+    assert!(e.iter().any(|m| m.contains("one of them")), "{e:?}");
+    let e = bad(&PG_RECIPE.replace("form: container", "form: external"), Form::Container);
+    assert!(e.iter().any(|m| m.contains("form external has no recipe")), "{e:?}");
+    let e = bad(&PG_RECIPE.replace("path: /run/secrets/pg,", "path: /run/secrets/pg, template: \"password=x\","), Form::Container);
+    assert!(e.iter().any(|m| m.contains("`template` holds no `{secret}`")), "{e:?}");
+
+    // a VM recipe: its own keys, no container's, no exec check
+    let vm = "recipe: postgresql\nform: vm\nimage: \"vmimage://{platform}/{pool}/el9.qcow2\"\ncpus: 2\nmemory: 4G\ndisks: [\"{pool}:40G\"]\nnics: [user]\nsettings:\n  pool: {default: vvft-images, what: the pool}\nhealth: {kind: none}\n";
+    assert!(bad(vm, Form::Vm).is_empty(), "{:?}", bad(vm, Form::Vm));
+    let e = bad(&vm.replace("health: {kind: none}", "health: {kind: exec, command: \"true\"}\nvolumes: [a:/b]"), Form::Vm);
+    assert!(e.iter().any(|m| m.contains("kind exec is a container's")) && e.iter().any(|m| m.contains("`volumes` does not belong to a vm recipe")), "{e:?}");
+}
+
+#[test]
+fn check_wants_the_recipe_in_the_family() {
+    let d = tempfile::tempdir().unwrap();
+    let r = d.path();
+    write(&r.join("migr/Cargo.toml"), "");
+    write(&r.join("migr/specs/extension-points.yaml"), "family: migr\npoints:\n  - {id: migr.target, contract: 1, what: a migration target, external: false}\n");
+    write(&r.join("migr/specs/providers/postgresql.yaml"), &format!("{PG}delivery:\n  container: {{recipe: specs/provision/postgresql.container.yaml}}\n  external: {{}}\n"));
+    // the recipe is not there: an error that names the family
+    let cat = fleet(r);
+    let e = errors(&cat.check(None));
+    assert!(e.iter().any(|m| m.contains("delivery.container: the recipe `specs/provision/postgresql.container.yaml` is not a file of family migr")), "{e:?}");
+    // there, and sound: no finding; the provider offers both forms
+    write(&r.join("migr/specs/provision/postgresql.container.yaml"), PG_RECIPE);
+    let cat = fleet(r);
+    assert!(errors(&cat.check(None)).is_empty(), "{:?}", cat.check(None));
+    let provs = cat.providers();
+    let p = &provs["postgresql"];
+    assert_eq!(p.delivery(), vec![Form::Container, Form::External]);
+    assert_eq!(p.recipes(Form::Container).len(), 1);
+    assert!(p.recipes(Form::Vm).is_empty());
+    let l = p.recipes(Form::Container)[0];
+    assert_eq!(l.root(), r.join("migr"));
+    assert_eq!(l.recipe_file(Form::Container).unwrap(), r.join("migr/specs/provision/postgresql.container.yaml"));
+    assert_eq!(cat.to_value(Some(r))["providers"]["postgresql"]["delivery"], serde_json::json!(["container", "external"]));
+    // there, and unsound: the recipe's own findings
+    write(&r.join("migr/specs/provision/postgresql.container.yaml"), &PG_RECIPE.replace("postgres:{tag}", "postgres:latest"));
+    let e = errors(&fleet(r).check(None));
+    assert!(e.iter().any(|m| m.contains("is not pinned")), "{e:?}");
+    // a provider no part declares a delivery for is external
+    write(&r.join("migr/specs/providers/postgresql.yaml"), PG);
+    assert_eq!(fleet(r).providers()["postgresql"].delivery(), vec![Form::External]);
+}
+
+#[test]
+fn an_instance_is_the_form_an_estate_uses() {
+    let d = tempfile::tempdir().unwrap();
+    let home = d.path();
+    assert!(Instance::find(home, Some("migr"), "postgresql").unwrap().is_none());
+    // the estate's
+    let mut i = Instance::new("postgresql", Form::Container);
+    assert!(i.validate().iter().any(|m| m.contains("`platform` is required") && m.contains("vcft")), "{:?}", i.validate());
+    i.platform = Some("podman:///user".into());
+    i.target = Some("podman:///user/ao-postgresql".into());
+    i.health = Some(InstanceHealth { status: "ok".into(), at: "2026-11-26T00:00:00Z".into(), detail: String::new() });
+    i.provisioned = Some(Stamp { at: "2026-11-26T00:00:00Z".into(), by: "op".into() });
+    let estate = Instance::file(home, InstanceScope::Estate, None, "postgresql");
+    assert_eq!(estate, home.join("config/providers/postgresql/instance.yaml"));
+    i.write(&estate).unwrap();
+    let (got, scope, file) = Instance::find(home, Some("migr"), "postgresql").unwrap().unwrap();
+    assert_eq!((got, scope, file), (i.clone(), InstanceScope::Estate, estate.clone()));
+    // one family's own wins for that family
+    let mut ext = Instance::new("postgresql", Form::External);
+    assert!(ext.validate().iter().any(|m| m.contains("`endpoint` or `connection` is required")));
+    ext.endpoint = Some("db1.example.com:5432".into());
+    ext.credentials = Some("env:PG_PASSWORD".into());
+    let own = Instance::file(home, InstanceScope::Family, Some("migr"), "postgresql");
+    assert_eq!(own, home.join("config/migr/providers/postgresql/instance.yaml"));
+    ext.write(&own).unwrap();
+    assert_eq!(Instance::find(home, Some("migr"), "postgresql").unwrap().unwrap().0.form, Form::External);
+    assert_eq!(Instance::find(home, Some("disc"), "postgresql").unwrap().unwrap().0.form, Form::Container);
+    assert_eq!(Instance::find(home, None, "postgresql").unwrap().unwrap().0.form, Form::Container);
+    let all = Instance::all(home);
+    assert_eq!(all.iter().map(|(s, f, _, i)| (s.as_str(), f.clone(), i.as_ref().unwrap().form)).collect::<Vec<_>>(), vec![("estate", None, Form::Container), ("family", Some("migr".to_string()), Form::External)]);
+    // what a form refuses
+    ext.platform = Some("podman:///user".into());
+    assert!(ext.validate().iter().any(|m| m.contains("AO does not run an external system")));
+    ext.platform = None;
+    ext.credentials = Some("hunter2".into());
+    assert!(ext.validate().iter().any(|m| m.contains("never the secret")) && ext.write(&own).is_err());
+    ext.credentials = None;
+    ext.connection = Some("postgresql".into());
+    assert!(ext.validate().iter().any(|m| m.contains("is not <type>/<name>")));
+    i.connection = Some("postgresql/main".into());
+    assert!(i.validate().iter().any(|m| m.contains("belong to an external system")));
+    // the file is its directory's provider's
+    write(&home.join("config/providers/mariadb/instance.yaml"), "provider: postgresql\nform: external\nendpoint: x:1\n");
+    assert!(Instance::find(home, None, "mariadb").unwrap_err().contains("names provider `postgresql`"));
+    for (r, ok) in [("env:A_1", true), ("file:/etc/x", true), ("vault:main/kv/x#password", true), ("env:", false), ("file:x", false), ("secret", false), ("env:A B", false)] {
+        assert_eq!(instance::is_reference(r), ok, "{r}");
+    }
+}

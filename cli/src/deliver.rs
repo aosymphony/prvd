@@ -674,6 +674,9 @@ pub(crate) fn deprovision(cli: &Cli, provider: &str, purge: bool, dry_run: bool,
         return emit(&json!({ "provider": provider, "removed": true, "was": { "form": i.form, "target": i.target, "scope": scope.as_str() }, "sdlc": v }));
     }
     println!("{}: the {} {} is removed — it is external again (no instance recorded)", provider, i.form.as_str(), i.target.as_deref().unwrap_or(""));
+    for l in v["left"].as_array().into_iter().flatten() {
+        println!("  not purged: {}", l.as_str().unwrap_or(""));
+    }
     Ok(())
 }
 
