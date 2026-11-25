@@ -1227,7 +1227,7 @@ THE MANIFEST PART — specs/providers/<provider>.yaml, in the family that holds 
   subclass      REQUIRED when the class has subclasses, refused when it has none: one of
                 the class's (storage › block · nas · object · tape · volume-manager);
                 the parts of a provider agree
-  also          further classes it is of too (kubernetes: class workload, also [container])
+  also          further classes it is of too (kubernetes: class container, also [workload])
   version       the provider's own semver for the part (never a crate version,
                 never the product's version — that is `supports`)
   supports      the product versions it is written and tested for, one entry per

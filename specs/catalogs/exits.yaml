@@ -2262,6 +2262,7 @@ families:
     activities:
     - add
     - add engine
+    - add platform
     - add registry
     - apply
     - apply stack
@@ -2316,6 +2317,7 @@ families:
     - list events
     - list images
     - list networks
+    - list platforms
     - list pods
     - list registries
     - list repositories
@@ -2324,6 +2326,7 @@ families:
     - list stacks
     - list tags
     - list volumes
+    - list workloads
     - load
     - load image
     - logs
@@ -2342,10 +2345,12 @@ families:
     - register runtime
     - remove
     - remove engine
+    - remove platform
     - remove registry
     - restart
     - restart container
     - restart pod
+    - restart workload
     - restore
     - restore container
     - restore pod
@@ -2356,6 +2361,8 @@ families:
     - run container
     - save
     - save image
+    - scale
+    - scale workload
     - scan
     - scan image
     - show
@@ -2397,6 +2404,7 @@ families:
     - verify
     - verify engine
     - verify image
+    - verify platform
     files: []
     points: []
   vift:
