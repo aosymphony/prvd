@@ -146,12 +146,16 @@ classes:
   - clickhouse
   - cockroachdb
   - couchbase
+  - dragonfly
   - edb-postgres-advanced-server
   - elasticsearch
   - greenplum
+  - hazelcast
   - ibm-db2
   - ibm-informix
+  - keydb
   - mariadb
+  - memcached
   - microsoft-sql-server
   - mongodb
   - mysql
@@ -204,6 +208,10 @@ classes:
     key: key-value
     providers:
     - apache-cassandra
+    - dragonfly
+    - hazelcast
+    - keydb
+    - memcached
     - redis
     - valkey
     title: Key-value and cache
@@ -258,13 +266,16 @@ classes:
   - fujitsu-eternus
   - google-cloud-storage
   - hitachi-hnas
+  - hitachi-vsp
   - hpe-alletra
   - huawei-oceanstor-dorado
   - huawei-oceanstor-pacific
   - ibm-flashsystem
   - ibm-tape-library
+  - lenovo-thinksystem-de
   - linux-lvm
   - ltfs
+  - minio
   - netapp-ontap
   - netapp-storagegrid
   - nutanix-files
@@ -291,9 +302,11 @@ classes:
     - dell-powerstore
     - dell-unity
     - fujitsu-eternus
+    - hitachi-vsp
     - hpe-alletra
     - huawei-oceanstor-dorado
     - ibm-flashsystem
+    - lenovo-thinksystem-de
     - pure-flasharray
     title: Block arrays
     what: a SAN or all-flash array serving volumes and LUNs — PowerStore, Unity, Alletra, FlashSystem, FlashArray, OceanStor Dorado, ETERNUS
@@ -332,6 +345,7 @@ classes:
     - daos
     - dell-ecs
     - google-cloud-storage
+    - minio
     - netapp-storagegrid
     - nvidia-aistore
     - s3
@@ -636,7 +650,11 @@ classes:
   - msg
   icon: ✉
   key: messaging
-  providers: []
+  providers:
+  - activemq
+  - nats
+  - pulsar
+  - rabbitmq
   title: Messaging and notification
   what: a message bus or a notification destination — Kafka, MQ, mail, chat
 - also: []
@@ -969,6 +987,48 @@ points:
       selection: a partition's `backend` in the cluster config; a step's `runner:` handed over by wfen picks the first partition placing on it (`aoex-wlen run --runner`); a runner wlen has no backend for is refused by name
       what: places a job's tasks on an outside system and follows them to their end (this cluster's nodes, hosts reached by ssh, a Slurm cluster, an HTCondor pool, an IBM Cloud Code Engine project)
 providers:
+  activemq:
+    also: []
+    class: messaging
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/activemq.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: activemq
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 61616) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: obsv-lib-systems-live
+          edition: enterprise
+          load: builtin
+          name: activemq
+          note: 'its own gauges — messages, consumers, connections, memory, store and temp use — Jolokia (msg-activemq-artemis for Artemis): obsv''s live collector (`aoex obsv poll system --kind msg-activemq`), bound in moni''s collectors file as `kind: poll`; tested against recorded answers only'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: Apache ActiveMQ
+    vendor: the Apache Software Foundation
+    what: the message broker (Classic and Artemis)
   altair-grid-engine:
     also: []
     class: workload
@@ -1646,15 +1706,15 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: moni-lib-engine-check
+        - crate: obsv-lib-systems-live
           edition: enterprise
           load: builtin
           name: ceph
-          note: 'its own gauges — health, capacity, placement groups, OSDs: no collector yet'
+          note: 'its own gauges — health, capacity, OSDs up and in, placement groups active+clean, monitor quorum — ceph status and df with a read-only key, or the manager''s Prometheus module: obsv''s live collector (`aoex obsv poll system --kind objstor-ceph`), bound in moni''s collectors file as `kind: poll`; transport run on the nodes: refused without a read key (no read-only Ceph key for the monitoring account yet); parsing tested against recorded answers'
           operations:
           - poll
           point: moni.collector@1
-          state: planned
+          state: live
         licence: Proprietary
         state: live
         version: 0.1.0
@@ -2236,15 +2296,15 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: obsv-lib-systems-stor-sys-ddn-lustre
+        - crate: obsv-lib-systems-live
           edition: enterprise
           load: builtin
           name: ddn-lustre
-          note: 'its own gauges — capacity, OSTs, health: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — capacity, OSTs, health, and the fill — the management REST API with the vendor''s session login: obsv''s live collector (`aoex obsv poll system --kind stor-sys-ddn-lustre`), bound in moni''s collectors file as `kind: poll`; tested against recorded answers only'
           operations:
           - poll
           point: moni.collector@1
-          state: partial
+          state: live
         licence: Proprietary
         state: live
         version: 0.1.0
@@ -2391,15 +2451,15 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: obsv-lib-systems-stor-sys-dell-powerscale
+        - crate: obsv-lib-systems-live
           edition: enterprise
           load: builtin
           name: dell-powerscale
-          note: 'its own gauges — capacity, nodes, protocol load: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — capacity, nodes, protocol load, and the fill — the management REST API with the vendor''s session login: obsv''s live collector (`aoex obsv poll system --kind stor-powerscale`), bound in moni''s collectors file as `kind: poll`; tested against recorded answers only'
           operations:
           - poll
           point: moni.collector@1
-          state: partial
+          state: live
         licence: Proprietary
         state: live
         version: 0.1.0
@@ -2440,10 +2500,38 @@ providers:
     class: storage
     connections: []
     families:
+    - moni
     - prot
     hosts:
+    - moni
     - prot
     parts:
+    - family: moni
+      file: op/moni/specs/providers/dell-powerstore.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: dell-powerstore
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 443) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: obsv-lib-systems-live
+          edition: enterprise
+          load: builtin
+          name: dell-powerstore
+          note: 'its own gauges — critical alerts, failed hardware — the REST API: obsv''s live collector (`aoex obsv poll system --kind stor-powerstore`), bound in moni''s collectors file as `kind: poll`; tested against recorded answers only'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
       file: op/prot/specs/providers/dell-powerstore.yaml
       part:
@@ -2465,7 +2553,7 @@ providers:
         - PowerStoreOS 4.1
         version: 0.1.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
     subclass: block
     supports:
@@ -2474,7 +2562,7 @@ providers:
     - PowerStoreOS 4.1
     title: Dell PowerStore
     vendor: Dell Technologies
-    what: Dell's unified array — a restore unpacked onto one of its NAS shares
+    what: the unified block and file array
   dell-unity:
     also: []
     class: storage
@@ -2564,6 +2652,48 @@ providers:
     title: Docker Engine
     vendor: Docker Inc.
     what: the container engine — a restore drill's isolated sandbox (the same run flags as podman's)
+  dragonfly:
+    also: []
+    class: database
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/dragonfly.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: dragonfly
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 6379) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: obsv-lib-systems-live
+          edition: enterprise
+          load: builtin
+          name: dragonfly
+          note: 'its own gauges — as Redis — RESP INFO: obsv''s live collector (`aoex obsv poll system --kind cache-dragonfly`), bound in moni''s collectors file as `kind: poll`; live-proven through the Redis transport (the same protocol)'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: key-value
+    supports: []
+    title: Dragonfly
+    vendor: DragonflyDB
+    what: the Redis- and memcached-compatible in-memory store
   edb-postgres-advanced-server:
     also: []
     class: database
@@ -2588,15 +2718,15 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: moni-lib-engine-check
+        - crate: obsv-lib-systems-live
           edition: enterprise
           load: builtin
           name: edb-postgres-advanced-server
-          note: 'its own gauges — connections, transactions, replication lag: no collector yet'
+          note: 'its own gauges — as PostgreSQL: obsv''s live collector (`aoex obsv poll system --kind db-edb`), bound in moni''s collectors file as `kind: poll`; live-proven through the PostgreSQL transport (the same protocol)'
           operations:
           - poll
           point: moni.collector@1
-          state: planned
+          state: live
         licence: Proprietary
         state: live
         version: 0.1.0
@@ -3328,6 +3458,48 @@ providers:
     title: Harvester HCI
     vendor: SUSE
     what: the hyperconverged platform on Kubernetes and KubeVirt
+  hazelcast:
+    also: []
+    class: database
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/hazelcast.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: hazelcast
+          note: 'its availability: a check of kind tcp or http against its endpoint (http 5701) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: obsv-lib-systems-live
+          edition: enterprise
+          load: builtin
+          name: hazelcast
+          note: 'its own gauges — cluster size, state, safety, migration queue — its REST health: obsv''s live collector (`aoex obsv poll system --kind cache-hazelcast`), bound in moni''s collectors file as `kind: poll`; tested against recorded answers only'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: key-value
+    supports: []
+    title: Hazelcast
+    vendor: Hazelcast Inc.
+    what: the in-memory data grid
   hcl-workload-automation:
     also: []
     class: workflow
@@ -3397,15 +3569,15 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: obsv-lib-systems-stor-sys-hitachi-hnas
+        - crate: obsv-lib-systems-live
           edition: enterprise
           load: builtin
           name: hitachi-hnas
-          note: 'its own gauges — capacity, filesystems, health: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — capacity, filesystems, health, and the fill — the management REST API with the vendor''s session login: obsv''s live collector (`aoex obsv poll system --kind stor-hnas`), bound in moni''s collectors file as `kind: poll`; tested against recorded answers only'
           operations:
           - poll
           point: moni.collector@1
-          state: partial
+          state: live
         licence: Proprietary
         state: live
         version: 0.1.0
@@ -3457,15 +3629,85 @@ providers:
     title: Hitachi NAS (HNAS)
     vendor: Hitachi Vantara
     what: the NAS platform
+  hitachi-vsp:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/hitachi-vsp.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: hitachi-vsp
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 443) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: obsv-lib-systems-live
+          edition: enterprise
+          load: builtin
+          name: hitachi-vsp
+          note: 'its own gauges — pool capacity and fill, pools not online — the Configuration Manager REST API: obsv''s live collector (`aoex obsv poll system --kind stor-hitachi-vsp`), bound in moni''s collectors file as `kind: poll`; tested against recorded answers only'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: block
+    supports: []
+    title: Hitachi VSP
+    vendor: Hitachi Vantara
+    what: the block array (Configuration Manager REST)
   hpe-alletra:
     also: []
     class: storage
     connections: []
     families:
+    - moni
     - prot
     hosts:
+    - moni
     - prot
     parts:
+    - family: moni
+      file: op/moni/specs/providers/hpe-alletra.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: hpe-alletra
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 443) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: obsv-lib-systems-live
+          edition: enterprise
+          load: builtin
+          name: hpe-alletra
+          note: 'its own gauges — capacity and fill — the WSAPI with a session key: obsv''s live collector (`aoex obsv poll system --kind stor-hpe-alletra`), bound in moni''s collectors file as `kind: poll`; tested against recorded answers only'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
       file: op/prot/specs/providers/hpe-alletra.yaml
       part:
@@ -3487,7 +3729,7 @@ providers:
         - HPE 3PAR OS 3.3.2
         version: 0.1.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
     subclass: block
     supports:
@@ -3496,7 +3738,7 @@ providers:
     - HPE 3PAR OS 3.3.2
     title: HPE Alletra / Primera / 3PAR
     vendor: Hewlett Packard Enterprise
-    what: HPE's block arrays — a restored volume written back through the WSAPI
+    what: the block array (WSAPI)
   hpe-clusterstor:
     also: []
     class: filesystem
@@ -3519,15 +3761,15 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: obsv-lib-systems-stor-sys-hpe-clusterstor
+        - crate: obsv-lib-systems-live
           edition: enterprise
           load: builtin
           name: hpe-clusterstor
-          note: 'its own gauges — capacity, OSTs, health: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — capacity, OSTs, health, and the fill — the management REST API with the vendor''s session login: obsv''s live collector (`aoex obsv poll system --kind stor-sys-hpe-clusterstor`), bound in moni''s collectors file as `kind: poll`; tested against recorded answers only'
           operations:
           - poll
           point: moni.collector@1
-          state: partial
+          state: live
         licence: Proprietary
         state: live
         version: 0.1.0
@@ -3711,15 +3953,15 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: obsv-lib-systems-stor-sys-huawei-oceanstor-dorado
+        - crate: obsv-lib-systems-live
           edition: enterprise
           load: builtin
           name: huawei-oceanstor-dorado
-          note: 'its own gauges — capacity, LUNs, latency: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — capacity, LUNs, latency, and the fill — the management REST API with the vendor''s session login: obsv''s live collector (`aoex obsv poll system --kind stor-huawei-dorado`), bound in moni''s collectors file as `kind: poll`; tested against recorded answers only'
           operations:
           - poll
           point: moni.collector@1
-          state: partial
+          state: live
         licence: Proprietary
         state: live
         version: 0.1.0
@@ -3797,15 +4039,15 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: obsv-lib-systems-stor-sys-huawei-oceanstor-pacific
+        - crate: obsv-lib-systems-live
           edition: enterprise
           load: builtin
           name: huawei-oceanstor-pacific
-          note: 'its own gauges — capacity, file systems, health: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — capacity, file systems, health, and the fill — the management REST API with the vendor''s session login: obsv''s live collector (`aoex obsv poll system --kind stor-huawei-pacific`), bound in moni''s collectors file as `kind: poll`; tested against recorded answers only'
           operations:
           - poll
           point: moni.collector@1
-          state: partial
+          state: live
         licence: Proprietary
         state: live
         version: 0.1.0
@@ -3929,15 +4171,15 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: moni-lib-engine-check
+        - crate: obsv-lib-systems-live
           edition: enterprise
           load: builtin
           name: ibm-db2
-          note: 'its own gauges — connections, buffer pools, HADR state: no collector yet'
+          note: 'its own gauges — connections, long-running activities, lock waits, deadlocks, tablespace use, HADR state and log gap, backup age, diag-log errors — through the db2 command line: obsv''s live collector (`aoex obsv poll system --kind db-db2`), bound in moni''s collectors file as `kind: poll`; tested against recorded answers only'
           operations:
           - poll
           point: moni.collector@1
-          state: planned
+          state: live
         licence: Proprietary
         state: live
         version: 0.1.0
@@ -4353,6 +4595,48 @@ providers:
     title: Keycloak
     vendor: the Keycloak project (CNCF)
     what: an identity and access management server — realms of accounts, groups and roles, OpenID Connect logins, an Admin REST API
+  keydb:
+    also: []
+    class: database
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/keydb.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: keydb
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 6379) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: obsv-lib-systems-live
+          edition: enterprise
+          load: builtin
+          name: keydb
+          note: 'its own gauges — as Redis — RESP INFO: obsv''s live collector (`aoex obsv poll system --kind cache-keydb`), bound in moni''s collectors file as `kind: poll`; live-proven through the Redis transport (the same protocol)'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: key-value
+    supports: []
+    title: KeyDB
+    vendor: Snap Inc.
+    what: the multithreaded Redis-compatible store
   kubernetes:
     also:
     - container
@@ -4577,6 +4861,48 @@ providers:
     title: LangGraph
     vendor: LangChain
     what: an agent framework — a graph run by its CLI
+  lenovo-thinksystem-de:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/lenovo-thinksystem-de.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: lenovo-thinksystem-de
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 8443) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: obsv-lib-systems-live
+          edition: enterprise
+          load: builtin
+          name: lenovo-thinksystem-de
+          note: 'its own gauges — pool capacity and fill, the system''s status — SANtricity Web Services: obsv''s live collector (`aoex obsv poll system --kind stor-lenovo-de`), bound in moni''s collectors file as `kind: poll`; tested against recorded answers only'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: block
+    supports: []
+    title: Lenovo ThinkSystem DE
+    vendor: Lenovo
+    what: the block array (SANtricity)
   libvirt:
     also: []
     class: virtualization
@@ -4910,15 +5236,15 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: moni-lib-engine-check
+        - crate: obsv-lib-systems-live
           edition: enterprise
           load: builtin
           name: mariadb
-          note: 'its own gauges — connections, queries, Galera cluster state: no collector yet'
+          note: 'its own gauges — connections, threads, long-running queries, row-lock waits, deadlocks, size, replica threads and lag, Galera state: obsv''s live collector (`aoex obsv poll system --kind db-mariadb`), bound in moni''s collectors file as `kind: poll`; live-proven: scratch MariaDB 11'
           operations:
           - poll
           point: moni.collector@1
-          state: planned
+          state: live
         licence: Proprietary
         state: live
         version: 0.1.0
@@ -4960,6 +5286,48 @@ providers:
     title: MariaDB Server
     vendor: MariaDB Foundation and MariaDB plc
     what: the relational database, MySQL's fork
+  memcached:
+    also: []
+    class: database
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/memcached.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: memcached
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 11211) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: obsv-lib-systems-live
+          edition: enterprise
+          load: builtin
+          name: memcached
+          note: 'its own gauges — connections, memory against its limit, items, evictions, hit ratio — stats: obsv''s live collector (`aoex obsv poll system --kind cache-memcached`), bound in moni''s collectors file as `kind: poll`; live-proven: scratch memcached 1.6'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: key-value
+    supports: []
+    title: memcached
+    vendor: the memcached project
+    what: the in-memory cache
   microsoft-defender-endpoint:
     also: []
     class: security
@@ -5093,15 +5461,15 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: moni-lib-engine-check
+        - crate: obsv-lib-systems-live
           edition: enterprise
           load: builtin
           name: microsoft-sql-server
-          note: 'its own gauges — connections, waits, Always On state, database size: no collector yet'
+          note: 'its own gauges — sessions, long-running requests, blocking, deadlocks, file size, Always On replica health and lag, backup age, log use — over TDS: obsv''s live collector (`aoex obsv poll system --kind db-mssql`), bound in moni''s collectors file as `kind: poll`; tested against recorded answers only'
           operations:
           - poll
           point: moni.collector@1
-          state: planned
+          state: live
         licence: Proprietary
         state: live
         version: 0.1.0
@@ -5142,6 +5510,48 @@ providers:
     title: Microsoft SQL Server
     vendor: Microsoft
     what: the relational database
+  minio:
+    also: []
+    class: storage
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/minio.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: minio
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 9000) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: obsv-lib-systems-live
+          edition: enterprise
+          load: builtin
+          name: minio
+          note: 'its own gauges — liveness, write quorum, usable capacity, nodes and drives offline — its health endpoints and cluster metrics: obsv''s live collector (`aoex obsv poll system --kind objstor-minio`), bound in moni''s collectors file as `kind: poll`; tested against recorded answers only'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: object
+    supports: []
+    title: MinIO
+    vendor: MinIO Inc.
+    what: the S3-compatible object store
   moab:
     also: []
     class: workload
@@ -5210,15 +5620,15 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: moni-lib-engine-check
+        - crate: obsv-lib-systems-live
           edition: enterprise
           load: builtin
           name: mongodb
-          note: 'its own gauges — connections, operations, replica set state: no collector yet'
+          note: 'its own gauges — connections, operations, queued locks, long-running operations, size, replica-set health and lag: obsv''s live collector (`aoex obsv poll system --kind db-mongodb`), bound in moni''s collectors file as `kind: poll`; live-proven: scratch MongoDB 7 with clusterMonitor'
           operations:
           - poll
           point: moni.collector@1
-          state: planned
+          state: live
         licence: Proprietary
         state: live
         version: 0.1.0
@@ -5344,15 +5754,15 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: moni-lib-engine-check
+        - crate: obsv-lib-systems-live
           edition: enterprise
           load: builtin
           name: mysql
-          note: 'its own gauges — connections, queries, replication lag, InnoDB buffer pool: no collector yet'
+          note: 'its own gauges — connections, threads, long-running queries, row-lock waits, size, replica threads and lag: obsv''s live collector (`aoex obsv poll system --kind db-mysql`), bound in moni''s collectors file as `kind: poll`; live-proven through the MariaDB transport (the same protocol)'
           operations:
           - poll
           point: moni.collector@1
-          state: planned
+          state: live
         licence: Proprietary
         state: live
         version: 0.1.0
@@ -5411,6 +5821,48 @@ providers:
     title: MySQL
     vendor: Oracle
     what: the relational database
+  nats:
+    also: []
+    class: messaging
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/nats.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: nats
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 4222) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: obsv-lib-systems-live
+          edition: enterprise
+          load: builtin
+          name: nats
+          note: 'its own gauges — connections, slow consumers, memory, JetStream streams, messages and store use, health — the monitoring port: obsv''s live collector (`aoex obsv poll system --kind msg-nats`), bound in moni''s collectors file as `kind: poll`; live-proven: scratch NATS 2.10 with JetStream'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: NATS
+    vendor: Synadia and the NATS project (CNCF)
+    what: the messaging system and JetStream
   neo4j:
     also: []
     class: database
@@ -5480,15 +5932,15 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: obsv-lib-systems-stor-sys-netapp-ontap
+        - crate: obsv-lib-systems-live
           edition: enterprise
           load: builtin
           name: netapp-ontap
-          note: 'its own gauges — capacity, aggregates, volumes, health: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — capacity, aggregates, volumes, health, and the fill — the management REST API with the vendor''s session login: obsv''s live collector (`aoex obsv poll system --kind stor-ontap`), bound in moni''s collectors file as `kind: poll`; tested against recorded answers only'
           operations:
           - poll
           point: moni.collector@1
-          state: partial
+          state: live
         licence: Proprietary
         state: live
         version: 0.1.0
@@ -5552,10 +6004,38 @@ providers:
     class: storage
     connections: []
     families:
+    - moni
     - prot
     hosts:
+    - moni
     - prot
     parts:
+    - family: moni
+      file: op/moni/specs/providers/netapp-storagegrid.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: netapp-storagegrid
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 443) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: obsv-lib-systems-live
+          edition: enterprise
+          load: builtin
+          name: netapp-storagegrid
+          note: 'its own gauges — grid health: nodes connected, alerts — the grid management API: obsv''s live collector (`aoex obsv poll system --kind objstor-storagegrid`), bound in moni''s collectors file as `kind: poll`; tested against recorded answers only'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
       file: op/prot/specs/providers/netapp-storagegrid.yaml
       part:
@@ -5577,7 +6057,7 @@ providers:
         - StorageGRID 12.0
         version: 0.1.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
     subclass: object
     supports:
@@ -5586,7 +6066,7 @@ providers:
     - StorageGRID 12.0
     title: NetApp StorageGRID
     vendor: NetApp
-    what: NetApp's object storage — a restore unpacked into a bucket over its S3 API
+    what: NetApp's object storage
   nfs:
     also: []
     class: filesystem
@@ -6305,15 +6785,15 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: moni-lib-engine-check
+        - crate: obsv-lib-systems-live
           edition: enterprise
           load: builtin
           name: oracle-database
-          note: 'its own gauges — sessions, tablespace use, Data Guard lag: no collector yet'
+          note: 'its own gauges — sessions, long-running calls, blocked sessions, deadlocks, tablespace use, Data Guard apply lag, RMAN backup age, ORA- alert-log entries — through sqlplus: obsv''s live collector (`aoex obsv poll system --kind db-ora`), bound in moni''s collectors file as `kind: poll`; tested against recorded answers only'
           operations:
           - poll
           point: moni.collector@1
-          state: planned
+          state: live
         licence: Proprietary
         state: live
         version: 0.1.0
@@ -6609,15 +7089,15 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: moni-lib-engine-check
+        - crate: obsv-lib-systems-live
           edition: enterprise
           load: builtin
           name: postgresql
-          note: 'its own gauges — connections, transactions, replication lag, database size: no collector yet'
+          note: 'its own gauges — connections, long-running queries, locks, deadlocks, database size, streaming replication lag, WAL archive age, a pg_auto_failover formation on its monitor: obsv''s live collector (`aoex obsv poll system --kind db-pg`), bound in moni''s collectors file as `kind: poll`; live-proven: scratch PostgreSQL 17 with pg_monitor; TLS and the server''s answer on the nodes'' login formation'
           operations:
           - poll
           point: moni.collector@1
-          state: planned
+          state: live
         licence: Proprietary
         state: live
         version: 0.1.0
@@ -6779,6 +7259,48 @@ providers:
     title: Proxmox VE
     vendor: Proxmox Server Solutions
     what: the KVM and container virtualization platform
+  pulsar:
+    also: []
+    class: messaging
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/pulsar.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: pulsar
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 6650) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: obsv-lib-systems-live
+          edition: enterprise
+          load: builtin
+          name: pulsar
+          note: 'its own gauges — backlog, subscriptions, consumers, producers, storage, broker health — the admin API and its metrics: obsv''s live collector (`aoex obsv poll system --kind msg-pulsar`), bound in moni''s collectors file as `kind: poll`; tested against recorded answers only'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: Apache Pulsar
+    vendor: the Apache Software Foundation
+    what: the distributed messaging and streaming platform
   pure-flasharray:
     also: []
     class: storage
@@ -6805,15 +7327,15 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: obsv-lib-systems-stor-sys-pure-flasharray
+        - crate: obsv-lib-systems-live
           edition: enterprise
           load: builtin
           name: pure-flasharray
-          note: 'its own gauges — capacity, volumes, latency, IOPS: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — capacity, volumes, latency, IOPS, and the fill — the management REST API with the vendor''s session login: obsv''s live collector (`aoex obsv poll system --kind stor-pure-fa`), bound in moni''s collectors file as `kind: poll`; tested against recorded answers only'
           operations:
           - poll
           point: moni.collector@1
-          state: partial
+          state: live
         licence: Proprietary
         state: live
         version: 0.1.0
@@ -6893,15 +7415,15 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: obsv-lib-systems-stor-sys-pure-flashblade
+        - crate: obsv-lib-systems-live
           edition: enterprise
           load: builtin
           name: pure-flashblade
-          note: 'its own gauges — capacity, filesystems, buckets, throughput: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
+          note: 'its own gauges — capacity, filesystems, buckets, throughput, and the fill — the management REST API with the vendor''s session login: obsv''s live collector (`aoex obsv poll system --kind stor-pure-fb`), bound in moni''s collectors file as `kind: poll`; tested against recorded answers only'
           operations:
           - poll
           point: moni.collector@1
-          state: partial
+          state: live
         licence: Proprietary
         state: live
         version: 0.1.0
@@ -7072,6 +7594,48 @@ providers:
     title: Qumulo
     vendor: Qumulo
     what: the scale-out file system — a snapshot with diff
+  rabbitmq:
+    also: []
+    class: messaging
+    connections: []
+    families:
+    - moni
+    hosts:
+    - moni
+    parts:
+    - family: moni
+      file: op/moni/specs/providers/rabbitmq.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: rabbitmq
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 5672) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: obsv-lib-systems-live
+          edition: enterprise
+          load: builtin
+          name: rabbitmq
+          note: 'its own gauges — messages ready and unacknowledged, the deepest queue, queues without consumers, consumers, connections, node memory and alarms — the management API: obsv''s live collector (`aoex obsv poll system --kind msg-rabbitmq`), bound in moni''s collectors file as `kind: poll`; live-proven: scratch RabbitMQ 3 with a monitoring user'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: RabbitMQ
+    vendor: Broadcom (VMware)
+    what: the message broker (AMQP)
   rancher-rke2:
     also:
     - workload
@@ -7190,15 +7754,15 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: moni-lib-engine-check
+        - crate: obsv-lib-systems-live
           edition: enterprise
           load: builtin
           name: redis
-          note: 'its own gauges — memory, clients, keyspace, replication: no collector yet'
+          note: 'its own gauges — memory, clients, keyspace, evictions, hit ratio, replication, persistence — RESP INFO: obsv''s live collector (`aoex obsv poll system --kind cache-redis`), bound in moni''s collectors file as `kind: poll`; live-proven: scratch Redis 7'
           operations:
           - poll
           point: moni.collector@1
-          state: planned
+          state: live
         licence: Proprietary
         state: live
         version: 0.1.0
@@ -7342,15 +7906,15 @@ providers:
           - availability
           point: moni.probe@1
           state: live
-        - crate: moni-lib-engine-check
+        - crate: obsv-lib-systems-live
           edition: enterprise
           load: builtin
           name: s3
-          note: 'its own gauges — buckets, objects, requests: no collector yet'
+          note: 'its own gauges — the endpoint answering as S3, its latency (objstor-ceph-rgw, objstor-rustfs alike): obsv''s live collector (`aoex obsv poll system --kind objstor-s3`), bound in moni''s collectors file as `kind: poll`; live-proven: the nodes'' RustFS S3 endpoints ao01–ao03:9000'
           operations:
           - poll
           point: moni.collector@1
-          state: planned
+          state: live
         licence: Proprietary
         state: live
         version: 0.1.0
@@ -7570,10 +8134,38 @@ providers:
     class: database
     connections: []
     families:
+    - moni
     - prot
     hosts:
+    - moni
     - prot
     parts:
+    - family: moni
+      file: op/moni/specs/providers/sap-hana.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: sap-hana
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 30015) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: obsv-lib-systems-live
+          edition: enterprise
+          load: builtin
+          name: sap-hana
+          note: 'its own gauges — connections, long-running statements, blocked transactions, disk use, memory against the allocation limit, services, system replication, backup age, alerts — through hdbsql: obsv''s live collector (`aoex obsv poll system --kind db-sap-hana`), bound in moni''s collectors file as `kind: poll`; tested against recorded answers only'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
       file: op/prot/specs/providers/sap-hana.yaml
       part:
@@ -7599,7 +8191,7 @@ providers:
         - SAP HANA 2.0 SPS08 (tested)
         version: 0.2.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
     subclass: relational
     supports:
@@ -7609,7 +8201,7 @@ providers:
     - SAP HANA 2.0 SPS08 (tested)
     title: SAP HANA
     vendor: SAP SE
-    what: SAP's in-memory database — a data backup recovered into a tenant with hdbsql (RECOVER DATA … USING FILE … CLEAR LOG)
+    what: SAP's in-memory database
   servicenow:
     also: []
     class: itsm
@@ -7963,10 +8555,38 @@ providers:
     class: database
     connections: []
     families:
+    - moni
     - prot
     hosts:
+    - moni
     - prot
     parts:
+    - family: moni
+      file: op/moni/specs/providers/valkey.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: valkey
+          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 6379) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: obsv-lib-systems-live
+          edition: enterprise
+          load: builtin
+          name: valkey
+          note: 'its own gauges — as Redis — RESP INFO: obsv''s live collector (`aoex obsv poll system --kind cache-valkey`), bound in moni''s collectors file as `kind: poll`; live-proven through the Redis transport (the same protocol)'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     - family: prot
       file: op/prot/specs/providers/valkey.yaml
       part:
@@ -7991,7 +8611,7 @@ providers:
         - Valkey 8.1 (tested)
         version: 0.2.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
     subclass: key-value
     supports:
@@ -8000,7 +8620,7 @@ providers:
     - Valkey 8.1 (tested)
     title: Valkey
     vendor: the Linux Foundation
-    what: the open-source Redis fork — restored the Redis way (RDB into the stopped instance's dir, or an append-only file through redis-cli)
+    what: the in-memory key-value store, Redis's fork
   vault-pki:
     also:
     - identity
