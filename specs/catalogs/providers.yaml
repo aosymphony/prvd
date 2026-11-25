@@ -790,7 +790,6 @@ classes:
   - cisco
   - cisco-mds
   - cumulus
-  - edge-core
   - f5
   - fortinet
   - haproxy
@@ -819,7 +818,6 @@ classes:
     - arista
     - cisco
     - cumulus
-    - edge-core
     - huawei-network
     - infiniband
     - juniper
@@ -830,7 +828,7 @@ classes:
     - snmp
     - sonic
     title: Switches and routers
-    what: a switch or router and the interconnect fabrics — Arista, Cisco, Juniper, Cumulus, Huawei, Edgecore, InfiniBand
+    what: a switch or router and the interconnect fabrics — Arista, Cisco, Juniper, Cumulus, Huawei, InfiniBand
   - fabrics:
     - net-fortinet
     - net-palo-alto
@@ -2180,7 +2178,7 @@ providers:
           state: planned
         docs:
         - docs/md/providers.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: planned
         version: 0.1.0
       source: family
@@ -6662,7 +6660,7 @@ providers:
           state: planned
         docs:
         - docs/md/drivers.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: planned
         version: 0.1.0
       source: family
@@ -8069,7 +8067,7 @@ providers:
           - check
           point: hlth.adapter@1
           state: partial
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -8281,7 +8279,7 @@ providers:
           state: planned
         docs:
         - docs/md/providers.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: planned
         version: 0.1.0
       source: family
@@ -9946,7 +9944,7 @@ providers:
           state: planned
         docs:
         - docs/md/drivers.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: planned
         version: 0.1.0
       source: family
@@ -9978,7 +9976,7 @@ providers:
           state: planned
         docs:
         - docs/md/drivers.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: planned
         version: 0.1.0
       source: family
@@ -10174,7 +10172,7 @@ providers:
           - check
           point: hlth.adapter@1
           state: partial
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -11890,48 +11888,6 @@ providers:
     title: EDB Postgres Advanced Server
     vendor: EnterpriseDB
     what: PostgreSQL with Oracle compatibility — discovered read-only through its SQL client
-  edge-core:
-    also: []
-    class: network
-    connections: []
-    families:
-    - moni
-    hosts:
-    - moni
-    parts:
-    - family: moni
-      file: op/moni/specs/providers/edge-core.yaml
-      part:
-        contributes:
-        - crate: moni-lib-engine-check
-          edition: tiny
-          load: builtin
-          name: edge-core
-          note: 'its availability: a check of kind tcp or http against its endpoint (gNMI) — up or down, the round trip'
-          operations:
-          - availability
-          point: moni.probe@1
-          state: live
-        - crate: obsv-lib-systems-net-edge-core
-          edition: enterprise
-          load: builtin
-          name: edge-core
-          note: 'its own gauges — interfaces, errors: the collector is written in obsv (lib/systems, behind an injected transport); moni does not link it yet, so a collector check of it reports unknown'
-          operations:
-          - poll
-          point: moni.collector@1
-          state: partial
-        licence: Proprietary
-        state: live
-        version: 0.1.0
-      source: family
-    scope: local
-    shareable: true
-    subclass: switching
-    supports: []
-    title: Edgecore Networks switches
-    vendor: Edgecore Networks
-    what: open network switches
   ejbca:
     also: []
     class: secrets
@@ -11953,7 +11909,7 @@ providers:
           state: planned
         docs:
         - docs/md/providers.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: planned
         version: 0.1.0
       source: family
@@ -12304,7 +12260,7 @@ providers:
           note: 'phase P3: `aoex iris refresh mds` is in the command table and answers IRIS1001E not built yet (exit 2); no code fetches or verifies the blob'
           point: iris.authenticator-metadata@1
           state: planned
-        licence: Proprietary
+        licence: Apache-2.0
         state: planned
         version: 0.1.0
       source: family
@@ -12958,7 +12914,7 @@ providers:
           state: planned
         docs:
         - docs/md/providers.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: planned
         version: 0.1.0
       source: family
@@ -12982,7 +12938,7 @@ providers:
           note: 'phase P3 (Kerberos and hardening): `aoex iris check kerberos` answers not built yet; the assurance a Kerberos ticket would assert is modelled in lib/claims (`aoex iris show assurance`)'
           point: iris.kerberos@1
           state: planned
-        licence: Proprietary
+        licence: Apache-2.0
         state: stub
         version: 0.1.0
       source: family
@@ -13688,7 +13644,7 @@ providers:
           - login
           point: hlth.provider-probe@1
           state: partial
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -14843,7 +14799,7 @@ providers:
           - check
           point: hlth.adapter@1
           state: partial
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -15194,7 +15150,7 @@ providers:
           - login
           point: hlth.provider-probe@1
           state: partial
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -15254,7 +15210,7 @@ providers:
         docs:
         - docs/md/drivers.md
         - docs/md/references.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -18898,7 +18854,7 @@ providers:
           - health
           point: hlth.provider-probe@1
           state: live
-        licence: Proprietary
+        licence: MPL-2.0
         state: live
         supports:
         - Foreman 5.0.1 with Katello 5.0.1, pulpcore 3.105 (tested)
@@ -19308,7 +19264,7 @@ providers:
           - check
           point: hlth.adapter@1
           state: partial
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -19626,7 +19582,7 @@ providers:
           state: planned
         docs:
         - docs/md/drivers.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: planned
         version: 0.1.0
       source: family
@@ -19729,7 +19685,7 @@ providers:
           - login
           point: hlth.provider-probe@1
           state: partial
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -20564,7 +20520,7 @@ providers:
           - check
           point: hlth.adapter@1
           state: partial
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -21776,7 +21732,7 @@ providers:
           state: planned
         docs:
         - docs/md/providers.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: planned
         version: 0.1.0
       source: family
@@ -24758,7 +24714,7 @@ providers:
           state: planned
         docs:
         - docs/md/providers.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: planned
         version: 0.1.0
       source: family
@@ -24788,7 +24744,7 @@ providers:
           state: planned
         docs:
         - docs/md/drivers.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -27421,7 +27377,7 @@ providers:
         docs:
         - docs/md/providers.md
         - docs/md/crate-evaluation.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: live
         supports:
         - SoftHSM 2.6 (tested)
@@ -27439,7 +27395,7 @@ providers:
           state: planned
         docs:
         - docs/md/drivers.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: planned
         version: 0.1.0
       source: family
@@ -27672,7 +27628,7 @@ providers:
           - check
           point: hlth.adapter@1
           state: partial
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -27839,7 +27795,7 @@ providers:
           - check
           point: hlth.adapter@1
           state: partial
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -31265,7 +31221,7 @@ providers:
           - login
           point: hlth.provider-probe@1
           state: partial
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -33128,7 +33084,7 @@ providers:
           state: partial
         docs:
         - docs/md/drivers.md
-        licence: Proprietary
+        licence: MPL-2.0
         requires:
           tools:
           - systemd-creds
@@ -34343,7 +34299,7 @@ providers:
           state: planned
         docs:
         - docs/md/providers.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: planned
         version: 0.1.0
       source: family
@@ -35040,7 +34996,7 @@ providers:
           - check
           point: hlth.adapter@1
           state: partial
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
