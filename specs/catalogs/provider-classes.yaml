@@ -64,8 +64,8 @@ classes:
     fabrics: [cloud]
     what: "a public cloud's compute services — virtual machines, functions and serverless containers invoked through the cloud's CLI or API; its object storage is storage › object"
     subclasses:
-      - {key: compute, title: Cloud compute, fabrics: [], what: "a public cloud's virtual machines — EC2, Azure Virtual Machines, Compute Engine"}
-      - {key: functions, title: Functions and serverless, fabrics: [], what: "functions and serverless containers — Lambda, Azure Functions, Cloud Run, Code Engine"}
+      - {key: compute, title: Cloud compute, fabrics: [cloud-aws, cloud-azure, cloud-gcp], what: "a public cloud's virtual machines and the managed services beside them — EC2, Azure Virtual Machines, Compute Engine; an account, subscription or project polled through CloudWatch, Azure Monitor, Cloud Monitoring"}
+      - {key: functions, title: Functions and serverless, fabrics: [cloud-functions, cloud-lambda, cloud-run], what: "functions and serverless containers — Lambda, Azure Functions, Cloud Run, Code Engine"}
   # cache: the in-memory stores (Redis, Memcached, Hazelcast), databases here
   # as Redis already is — key-value. No default subclass: a bare `db#…`
   # names no engine
@@ -186,8 +186,12 @@ classes:
     what: "a security scanner a package or a restore is checked by — ClamAV, Microsoft Defender, ESET, Sophos, Trellix, YARA"
     subclasses:
       - {key: malware-scan, title: Malware scanners, fabrics: [], what: "an antivirus or malware scanner, or a rule engine matching malware — ClamAV, Defender, ESET, Sophos, Trellix, YARA"}
-  # saas: business applications (Jira, Confluence, M365, Salesforce, Slack), no
-  # class of their own; cm and iac: configuration management and
-  # infrastructure as code (Ansible, Puppet, Terraform), no class of their
-  # own; ao: AO's own configuration and workspace (ao-config, ao-workspace)
-  - {key: other, title: Other, icon: "•", fabrics: [saas, cm, iac, ao], what: "an outside system none of the classes above describes — say why in the part's what"}
+  # saas: business applications run by their vendor (Microsoft 365 with Entra
+  # ID, Jira, Confluence, Salesforce, Slack) — a class of its own so the
+  # dashboards show their service health beside the estate; `app` is disc's
+  # SaaS discovery family (`app-m365`)
+  - {key: saas, title: SaaS applications, icon: "✉", fabrics: [saas, app], what: "a business application its vendor runs as a service — Microsoft 365 and Entra ID, Jira, Confluence, Salesforce, Slack"}
+  # cm and iac: configuration management and infrastructure as code
+  # (Ansible, Puppet, Terraform), no class of their own; ao: AO's own
+  # configuration and workspace (ao-config, ao-workspace)
+  - {key: other, title: Other, icon: "•", fabrics: [cm, iac, ao], what: "an outside system none of the classes above describes — say why in the part's what"}

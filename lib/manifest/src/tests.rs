@@ -238,7 +238,7 @@ fn a_fabric_family_maps_to_one_class() {
     for (fabric, want) in [
         ("db-pg", "database"), ("fs-lnx-ext4", "filesystem"), ("filesystem-deep-scan", "filesystem"),
         ("net-arista", "network"), ("stor#fas1", "storage"), ("net#sw1", "network"), ("virt-vsphere", "virtualization"),
-        ("ctr-podman", "container"), ("objstor-minio", "storage"), ("host", "workload"), ("saas-jira", "other"),
+        ("ctr-podman", "container"), ("objstor-minio", "storage"), ("host", "workload"), ("saas-jira", "saas"), ("app-m365", "saas"), ("cloud-aws", "cloud"),
     ] {
         assert_eq!(class_of_fabric(fabric).map(|c| c.key.as_str()), Some(want), "{fabric}");
     }

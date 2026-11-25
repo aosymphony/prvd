@@ -110,15 +110,21 @@ classes:
   - google-compute-engine
   - ibm-code-engine
   subclasses:
-  - fabrics: []
+  - fabrics:
+    - cloud-aws
+    - cloud-azure
+    - cloud-gcp
     key: compute
     providers:
     - aws-ec2
     - azure-virtual-machines
     - google-compute-engine
     title: Cloud compute
-    what: a public cloud's virtual machines — EC2, Azure Virtual Machines, Compute Engine
-  - fabrics: []
+    what: a public cloud's virtual machines and the managed services beside them — EC2, Azure Virtual Machines, Compute Engine; an account, subscription or project polled through CloudWatch, Azure Monitor, Cloud Monitoring
+  - fabrics:
+    - cloud-functions
+    - cloud-lambda
+    - cloud-run
     key: functions
     providers:
     - aws-lambda
@@ -677,6 +683,14 @@ classes:
 - also: []
   fabrics:
   - saas
+  - app
+  icon: ✉
+  key: saas
+  providers: []
+  title: SaaS applications
+  what: a business application its vendor runs as a service — Microsoft 365 and Entra ID, Jira, Confluence, Salesforce, Slack
+- also: []
+  fabrics:
   - cm
   - iac
   - ao
