@@ -587,7 +587,8 @@ classes:
   title: ERP
   what: an enterprise application system reached through its own interfaces — SAP S/4HANA, ECC, BW
 - also: []
-  fabrics: []
+  fabrics:
+  - itsm
   icon: ☰
   key: itsm
   providers:

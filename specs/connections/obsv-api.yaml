@@ -9,7 +9,7 @@ type: obsv-api
 title: A system obsv polls through its API (spec-driven collector)
 fields:
   url: {kind: url, help: "the API base URL; empty = the spec's base_url filled from the fields below"}
-  host: {help: "the host the spec's base_url names (SAP: the instance host)"}
+  host: {help: "the host the spec's base_url names (SAP: the instance host; ServiceNow: the instance, acme.service-now.com)"}
   instance_nr: {help: "SAP: the two-digit instance number (sapcontrol listens on 5<nr>13 http, 5<nr>14 https)"}
   user: {help: "basic auth: the user (SAP: <sid>adm or a user with the sapcontrol read role)"}
   client_id: {help: "OAuth 2.0 client credentials: the client id"}

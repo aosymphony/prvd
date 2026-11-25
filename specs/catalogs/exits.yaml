@@ -1367,6 +1367,8 @@ families:
     - send
     - show
     - show config
+    - sync
+    - sync tickets
     - test
     files: []
     points: []

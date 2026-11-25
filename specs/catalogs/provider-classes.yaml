@@ -169,7 +169,8 @@ classes:
   # erp: the SAP systems (disc's erp-sap discovery through sapcontrol and
   # the host agent; moni's erp#<SID>, obsv's erp/sap-* specs)
   - {key: erp, title: ERP, icon: "◫", fabrics: [erp], what: "an enterprise application system reached through its own interfaces — SAP S/4HANA, ECC, BW"}
-  - {key: itsm, title: ITSM and CMDB, icon: "☰", fabrics: [], what: "an IT service management system — incidents, changes, requests, flows, the CMDB — ServiceNow"}
+  # itsm: disc's ServiceNow instances (`aoex disc itsm servicenow`, itsm#<instance>)
+  - {key: itsm, title: ITSM and CMDB, icon: "☰", fabrics: [itsm], what: "an IT service management system — incidents, changes, requests, flows, the CMDB — ServiceNow"}
   - {key: identity, title: Identity and login, icon: "⚿", fabrics: [idp], what: "an identity provider an account logs in through, or a directory its users and groups are read from — Keycloak, Entra ID, Okta, LDAP"}
   - {key: secrets, title: Secrets and certificates, icon: "⚷", fabrics: [], what: "a secrets store or certificate authority — Vault KV, Vault PKI, a key manager"}
   - {key: ai, title: AI and agents, icon: "✦", fabrics: [], what: "a language-model API or an agent framework a step calls — Anthropic, OpenAI, LangGraph, CrewAI"}
