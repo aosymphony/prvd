@@ -16,13 +16,13 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | CLI scenarios | `specs/test/cli/scenarios.tab` | 4 cases in 4 scenario files |
 | CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 4 |
 | unit tests | `#[test]` in the crates' `src/` | 70 |
-| integration tests | `#[test]` in the crates' `tests/` | 10 |
+| integration tests | `#[test]` in the crates' `tests/` | 11 |
 
 ### Rust tests per crate
 
 | crate | unit | integration | ignored |
 |---|---|---|---|
-| `aoex-prvd` | 7 | 9 | 0 |
+| `aoex-prvd` | 7 | 10 | 0 |
 | `prvd-conn` | 13 | 0 | 0 |
 | `prvd-lifecycle` | 9 | 0 | 0 |
 | `prvd-manifest` | 31 | 1 | 0 |
@@ -58,6 +58,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `check connection` | integration | `aoex-prvd` `vault_kv_v2_live_when_given` | test | vault kv v2 live when given |
 | `check secret` | cli | `connections-secret-refs` | asserted | a connection with a file secret checks ok without printing it, a loose file refused, an inline secret refused by name, check secret and read secret, a missing env reference named. |
 | `check secret` | unit | `aoex-prvd` `the_other_order_is_the_command_in_both_forms` | test | the other order is the command in both forms |
+| `check secret` | integration | `aoex-prvd` `under_the_latch_a_change_is_reported_and_a_read_runs` | test | under the latch a change is reported and a read runs |
 | `check secret` | integration | `aoex-prvd` `secret_references_check_and_read` | test | secret references check and read |
 | `check secret` | integration | `aoex-prvd` `vault_kv_v2_live_when_given` | test | vault kv v2 live when given |
 | `connections types` | cli | `lifecycle-probe-catalogue` | asserted | prvd status, deactivate, activate, suspend, resume, admit and probe for one family's provider (with --family, as with the family word), the audit of it |
@@ -87,6 +88,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `probe` | integration | `aoex-prvd` `probe_finds_the_vendor_tools_on_the_hosts_path_and_names_a_missing_one` | test | probe finds the vendor tools on the hosts path and names a missing one |
 | `read secret` | cli | `connections-secret-refs` | asserted | a connection with a file secret checks ok without printing it, a loose file refused, an inline secret refused by name, check secret and read secret, a missing env reference named. |
 | `read secret` | unit | `aoex-prvd` `the_other_order_is_the_command_in_both_forms` | test | the other order is the command in both forms |
+| `read secret` | integration | `aoex-prvd` `under_the_latch_a_change_is_reported_and_a_read_runs` | test | under the latch a change is reported and a read runs |
 | `read secret` | integration | `aoex-prvd` `secret_references_check_and_read` | test | secret references check and read |
 | `read secret` | integration | `aoex-prvd` `vault_kv_v2_live_when_given` | test | vault kv v2 live when given |
 | `resume` | cli | `lifecycle-probe-catalogue` | asserted | prvd status, deactivate, activate, suspend, resume, admit and probe for one family's provider (with --family, as with the family word), the audit of it |

@@ -451,6 +451,13 @@ fn main() -> ExitCode {
     // default policy (command_spec::clap_bridge::policy_args) — after D17's
     // rewrite, so `aoex prvd <family> <verb> --policy P` is one call too
     let argv = command_spec::clap_bridge::policy_args(&cmd, in_order(rewrite(in_order(argv))));
+    // THE DRY RUN'S LATCH (AO_DRY_RUN, command_spec::dry_run): a change
+    // with no dry run of its own is reported, not run — even told
+    // `--dry-run false`; a read runs — prvd's reads are all the dry-run
+    // registry's by their verb (ao-ao specs/catalogs/dry-run.yaml, carried by
+    // the parser: `read secret` still hands its secret to the pipe);
+    // `catalogue` is a change (`--out` writes the catalogue)
+    let argv = command_spec::clap_bridge::dry_run_taken(&cmd, argv);
     let mut matches = command_spec::clap_bridge::policy_defaults(cmd, &argv).get_matches_from(argv);
     let cli = <Cli as clap::FromArgMatches>::from_arg_matches_mut(&mut matches).unwrap_or_else(|e| e.exit());
     let json = match cli.output {
