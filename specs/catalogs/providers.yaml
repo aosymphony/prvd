@@ -572,7 +572,8 @@ classes:
   title: Network
   what: 'a network device — a switch, a router, a firewall, a load balancer — and the interconnect fabrics: Arista, Cisco, Juniper, Cumulus, F5, FortiGate, PAN-OS, InfiniBand'
 - also: []
-  fabrics: []
+  fabrics:
+  - erp
   icon: ◫
   key: erp
   providers:

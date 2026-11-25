@@ -1411,12 +1411,15 @@ families:
     - list manifests
     - list metrics
     - list rules
+    - list systems
     - list traces
     - list views
     - map
     - map services
     - plan
     - plan capacity
+    - poll
+    - poll system
     - query
     - query metric
     - read

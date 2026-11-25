@@ -166,7 +166,9 @@ classes:
       - {key: switching, title: Switches and routers, fabrics: [fabric, net-arista, net-cisco, net-cumulus, net-huawei, net-juniper, net-sonic], what: "a switch or router and the interconnect fabrics — Arista, Cisco, Juniper, Cumulus, Huawei, Edgecore, InfiniBand"}
       - {key: firewalls, title: Firewalls, fabrics: [net-fortinet, net-palo-alto, net-sonicwall], what: "a firewall — FortiGate, PAN-OS, SonicWall"}
       - {key: load-balancers, title: Load balancers, fabrics: [net-f5], what: "a load balancer or application delivery controller — F5 BIG-IP"}
-  - {key: erp, title: ERP, icon: "◫", fabrics: [], what: "an enterprise application system reached through its own interfaces — SAP S/4HANA, ECC, BW"}
+  # erp: the SAP systems (disc's erp-sap discovery through sapcontrol and
+  # the host agent; moni's erp#<SID>, obsv's erp/sap-* specs)
+  - {key: erp, title: ERP, icon: "◫", fabrics: [erp], what: "an enterprise application system reached through its own interfaces — SAP S/4HANA, ECC, BW"}
   - {key: itsm, title: ITSM and CMDB, icon: "☰", fabrics: [], what: "an IT service management system — incidents, changes, requests, flows, the CMDB — ServiceNow"}
   - {key: identity, title: Identity and login, icon: "⚿", fabrics: [idp], what: "an identity provider an account logs in through, or a directory its users and groups are read from — Keycloak, Entra ID, Okta, LDAP"}
   - {key: secrets, title: Secrets and certificates, icon: "⚷", fabrics: [], what: "a secrets store or certificate authority — Vault KV, Vault PKI, a key manager"}

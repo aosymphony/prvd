@@ -1,0 +1,27 @@
+# A connection TYPE (ao-ao/docs/md/provider-concept.md §2.4): how obsv's
+# generic API collector reaches one system. Instances live at
+# $AO_HOME/config/obsv/connections/obsv-api/<name>.yaml (family obsv's own,
+# found first) or $AO_HOME/config/connections/obsv-api/<name>.yaml (shared).
+# A secret is only referenced: <field>_file (0600) · <field>_env · <field>_ref.
+# Which fields and secrets a product needs is its spec's `auth` and
+# `base_url` (`aoex obsv list systems` names them).
+type: obsv-api
+title: A system obsv polls through its API (spec-driven collector)
+fields:
+  url: {kind: url, help: "the API base URL; empty = the spec's base_url filled from the fields below"}
+  host: {help: "the host the spec's base_url names (SAP: the instance host)"}
+  instance_nr: {help: "SAP: the two-digit instance number (sapcontrol listens on 5<nr>13 http, 5<nr>14 https)"}
+  user: {help: "basic auth: the user (SAP: <sid>adm or a user with the sapcontrol read role)"}
+  client_id: {help: "OAuth 2.0 client credentials: the client id"}
+  tenant: {help: "Microsoft Entra: the tenant id"}
+  subscription: {help: "Azure: the subscription id"}
+  project: {help: "Google Cloud: the project id · GitLab: the project id"}
+  region: {help: "AWS: the region (eu-central-1)"}
+  access_key_id: {help: "AWS: the access key id"}
+  site: {help: "Datadog: the site (datadoghq.eu)"}
+  organization: {help: "HCP Terraform: the organization"}
+  resource_group: {help: "Azure Logic Apps: the resource group"}
+  workflow: {help: "Azure Logic Apps: the workflow (logic app) name"}
+  server: {help: "Control-M: the Control-M/Server name"}
+secrets: [password, token, api_key, app_key, client_secret, secret_access_key, session_token]
+from: cl/obsv/lib/systems/api/connection-type.yaml
