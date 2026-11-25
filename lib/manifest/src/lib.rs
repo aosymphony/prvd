@@ -14,6 +14,10 @@
 //! and its SUBCLASS when the class has subclasses (class › subclass ›
 //! product: storage › object › netapp-storagegrid).
 //!
+//! A part may declare its DELIVERY ([`Delivery`]: container · vm ·
+//! external); a container or VM form names a [`Recipe`] of its family, and
+//! the form an estate uses per provider is its [`Instance`] file.
+//!
 //! The EXIT POINTS of the families' activities (user-exits.md §4.1) are
 //! read and gathered by [`exits`] into the fleet's exits catalogue.
 //!
@@ -24,8 +28,10 @@ mod catalogue;
 mod classes;
 pub mod events;
 pub mod exits;
+pub mod instance;
 mod part;
 mod points;
+pub mod recipe;
 
 pub use classes::{
     class, class_keys, class_of_fabric, classes, parse_classes, place_of_fabric_in, protocols_of_fabric, protocols_of_fabric_in,
@@ -33,10 +39,12 @@ pub use classes::{
 };
 pub use catalogue::{fleet, installed, Catalogue, Located, LocatedPoints, Provider, Source};
 pub use part::{
-    supports_entry, Certification, Contribution, Edition, Exec, Install, Licence, Load, Part, Requires, Scope, State,
+    supports_entry, Certification, Contribution, Delivery, DeliveryForm, Edition, Exec, Form, Install, Licence, Load, Part, Requires, Scope, State,
     CERT_STATUSES, TESTED_MARK,
 };
+pub use instance::{Instance, InstanceHealth, InstanceScope, Stamp};
 pub use points::{HostFile, PointDef, PointRef};
+pub use recipe::Recipe;
 
 /// The verbs of `aoex prvd` (D17: the first word after `prvd` is a family
 /// id or one of these — so no family may be named like one; the gate in
@@ -46,6 +54,8 @@ pub const PRVD_VERBS: &[&str] = &[
     "uninstall", "describe", "invoke", "status", "cancel", "logs", "secret", "read",
     // the lifecycle (provider-concept §2.1c)
     "activate", "deactivate", "suspend", "resume", "probe", "admit", "audit",
+    // the delivery (provider-concept §2.1d): the form an estate uses
+    "provision", "deprovision", "connect", "set",
 ];
 
 /// One finding of a check: an error fails it, a warning is reported.

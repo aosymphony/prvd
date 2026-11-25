@@ -74,6 +74,105 @@ pub struct Part {
     /// D16: where it installs by default and whether a family may share it
     #[serde(skip_serializing_if = "Install::is_default")]
     pub install: Install,
+    /// THE DELIVERY FORMS (user 2026-11-26: "the providers can be provided
+    /// as containers, VMs or as an API to an external system"): the forms
+    /// the provider can be provided in — `container` (AO runs it through
+    /// vcft from the family's recipe), `vm` (AO runs it through vvft from
+    /// the family's recipe), `external` (it runs outside AO and is reached
+    /// through its API — its connection types). Not set = external only.
+    #[serde(skip_serializing_if = "Delivery::is_empty")]
+    pub delivery: Delivery,
+}
+
+/// A delivery form: how a provider is provided to an estate.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Form {
+    /// an OCI image AO runs through vcft
+    Container,
+    /// an OS image and its first boot AO runs through vvft
+    Vm,
+    /// it runs outside AO; only its API is reached (a connection)
+    External,
+}
+
+impl Form {
+    /// The forms in their display order.
+    pub const ALL: [Form; 3] = [Form::Container, Form::Vm, Form::External];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Form::Container => "container",
+            Form::Vm => "vm",
+            Form::External => "external",
+        }
+    }
+    pub fn parse(s: &str) -> Option<Form> {
+        Form::ALL.into_iter().find(|f| f.as_str() == s)
+    }
+    /// AO runs it (container, vm) — the form needs a recipe and a platform.
+    pub fn provisioned(self) -> bool {
+        self != Form::External
+    }
+    /// The family whose platform runs the form: vcft (containers), vvft (VMs).
+    pub fn runs_on(self) -> Option<&'static str> {
+        match self {
+            Form::Container => Some("vcft"),
+            Form::Vm => Some("vvft"),
+            Form::External => None,
+        }
+    }
+}
+
+/// One form of a part's `delivery:`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct DeliveryForm {
+    /// container · vm: the recipe AO runs, a file of the part's family
+    /// (`specs/provision/<provider>.<form>.yaml`, relative to the family's
+    /// root) — the recipes stay with the family that needs the provider
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub recipe: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+}
+
+/// A part's `delivery:` — the forms it declares (none = external only).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Delivery {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub container: Option<DeliveryForm>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vm: Option<DeliveryForm>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub external: Option<DeliveryForm>,
+}
+
+impl Delivery {
+    fn is_empty(&self) -> bool {
+        *self == Delivery::default()
+    }
+    pub fn get(&self, form: Form) -> Option<&DeliveryForm> {
+        match form {
+            Form::Container => self.container.as_ref(),
+            Form::Vm => self.vm.as_ref(),
+            Form::External => self.external.as_ref(),
+        }
+    }
+    /// The forms declared, in display order.
+    pub fn declared(&self) -> Vec<Form> {
+        Form::ALL.into_iter().filter(|f| self.get(*f).is_some()).collect()
+    }
+    /// The forms offered: the declared ones, or external when none is (a
+    /// part without `delivery:` is an external system's).
+    pub fn forms(&self) -> Vec<Form> {
+        let d = self.declared();
+        if d.is_empty() { vec![Form::External] } else { d }
+    }
+    pub fn offers(&self, form: Form) -> bool {
+        self.forms().contains(&form)
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -288,8 +387,9 @@ impl Contribution {
 
 const PART_KEYS: &[&str] = &[
     "provider", "title", "vendor", "what", "class", "subclass", "also", "version", "supports", "state", "licence", "systems", "aliases", "connections",
-    "requires", "certification", "contributes", "docs", "gui", "install",
+    "requires", "certification", "contributes", "docs", "gui", "install", "delivery",
 ];
+const DELIVERY_FORM_KEYS: &[&str] = &["recipe", "note"];
 const CONTRIBUTION_KEYS: &[&str] = &[
     "point", "name", "load", "crate", "exec", "protocol", "operations", "params", "edition", "state", "note",
     "service",
@@ -443,6 +543,30 @@ impl Part {
         if self.install.scope == Some(Scope::Shared) && self.install.shareable == Some(false) {
             err("install: scope shared with shareable: false — a provider that may not be shared cannot install shared".into());
         }
+        for form in Form::ALL {
+            let Some(d) = self.delivery.get(form) else { continue };
+            let at_d = format!("delivery.{}", form.as_str());
+            match (&d.recipe, form.provisioned()) {
+                (None, true) => err(format!(
+                    "{at_d}: `recipe:` is required — the family's recipe AO runs through {} (specs/provision/{}.{}.yaml)",
+                    form.runs_on().unwrap_or(""),
+                    self.provider,
+                    form.as_str()
+                )),
+                (Some(_), false) => err(format!("{at_d}: an external system has no recipe — AO does not run it")),
+                (Some(r), true) => {
+                    let p = std::path::Path::new(r);
+                    let plain = !r.trim().is_empty()
+                        && r.trim() == r
+                        && p.is_relative()
+                        && p.components().all(|c| matches!(c, std::path::Component::Normal(_)));
+                    if !plain || !(r.ends_with(".yaml") || r.ends_with(".yml")) {
+                        err(format!("{at_d}: recipe `{r}` is not a YAML file of the family (a path under its root, no `..`: specs/provision/{}.{}.yaml)", self.provider, form.as_str()));
+                    }
+                }
+                (None, false) => {}
+            }
+        }
         let mut seen = std::collections::BTreeSet::new();
         let mut external = false;
         for (i, c) in self.contributes.iter().enumerate() {
@@ -531,6 +655,32 @@ fn unknown_keys(raw: &serde_yaml::Value, at: &str) -> Vec<Finding> {
         if !m.contains_key(*k) {
             f.push(Finding::error(at, format!("`{k}` is required")));
         }
+    }
+    match m.get("delivery") {
+        None => {}
+        Some(serde_yaml::Value::Mapping(dm)) => {
+            for (k, v) in dm {
+                let Some(k) = k.as_str() else { continue };
+                if Form::parse(k).is_none() {
+                    f.push(Finding::error(at, format!("delivery: unknown form `{k}` (the forms: container, vm, external)")));
+                    continue;
+                }
+                match v {
+                    serde_yaml::Value::Mapping(fm) => {
+                        for fk in fm.keys().filter_map(|k| k.as_str()) {
+                            if !DELIVERY_FORM_KEYS.contains(&fk) {
+                                f.push(Finding::error(at, format!("delivery.{k}: unknown key `{fk}` (known: {})", DELIVERY_FORM_KEYS.join(", "))));
+                            }
+                        }
+                    }
+                    _ => f.push(Finding::error(at, format!("delivery.{k}: a mapping (`{{}}`, or `{{recipe: specs/provision/<provider>.{k}.yaml}}`)"))),
+                }
+            }
+            if dm.is_empty() {
+                f.push(Finding::error(at, "delivery: names no form — leave it out for an external system, or name container, vm, external"));
+            }
+        }
+        Some(_) => f.push(Finding::error(at, "delivery: a mapping of forms (container, vm, external)")),
     }
     if let Some(cs) = m.get("contributes").and_then(|c| c.as_sequence()) {
         for (i, c) in cs.iter().enumerate() {

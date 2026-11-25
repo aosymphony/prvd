@@ -23,6 +23,7 @@
 //! `AO_OUTPUT=json` or `AO_MODE=agent`. Exit codes: 0 done, 1 failed (a
 //! check with errors), 2 usage, 3 no such provider, family or connection.
 
+mod deliver;
 mod life;
 mod spec;
 
@@ -257,6 +258,121 @@ enum Top {
         /// Only this provider's transitions; empty = every provider's.
         provider: Option<String>,
     },
+    /// Set: instance (the form this estate uses for a provider); `set
+    /// policy` is the fleet policy's.
+    Set {
+        #[command(subcommand)]
+        cmd: SetCmd,
+    },
+    /// Provide a provider as a container or a VM that AO runs.
+    ///
+    /// THE DELIVERY (provider-concept §2.1d): the recipe of the family that
+    /// holds the provider's part (its `delivery.container` or `delivery.vm`)
+    /// is executed by sdlc — the container is started through vcft, the VM
+    /// through vvft, on the platform named — its health is checked and the
+    /// instance is recorded ($AO_HOME/config/providers/<provider>/
+    /// instance.yaml). Several families with a recipe: --family names the
+    /// one that runs. Exit 1 when it started but is not healthy, 4 refused
+    /// (not offered in that form, already provided).
+    Provision {
+        /// The provider id (`postgresql`, `keycloak`).
+        provider: String,
+        /// The form AO runs it in.
+        #[arg(long, value_enum)]
+        form: deliver::RunForm,
+        /// The platform it runs on: a vcft platform for a container
+        /// (podman:///user, a registered platform), a vvft platform for a VM
+        /// (libvirt:///session) — `aoex vcft list platforms`, `aoex vvft
+        /// list platforms`.
+        #[arg(long, value_name = "PLATFORM")]
+        platform: String,
+        /// The container's or VM's name; empty = the recipe's (ao-<provider>).
+        #[arg(long, value_name = "NAME")]
+        name: Option<String>,
+        /// A setting of the recipe, <setting>=<value> (over the estate's
+        /// settings.yaml and the recipe's default); repeatable.
+        #[arg(long = "set", value_name = "SETTING=VALUE")]
+        set: Vec<String>,
+        /// A secret of the recipe by reference, <secret>=file:/path (a
+        /// private file, mode 0600); one not given is made once and kept in
+        /// the provider's customization directory; repeatable.
+        #[arg(long, value_name = "SECRET=REFERENCE")]
+        secret: Vec<String>,
+        /// Where the instance is recorded: estate (every family's) or
+        /// family (--family's own).
+        #[arg(long, value_enum, default_value = "estate")]
+        scope: deliver::ScopeArg,
+        /// true = change nothing: say what would be run (sdlc's calls of
+        /// vcft or vvft) and recorded; false (default) = do it.
+        #[arg(long, num_args = 0..=1, default_value = "false", default_missing_value = "true", action = clap::ArgAction::Set, value_name = "DRY_RUN")]
+        dry_run: bool,
+    },
+    /// Stop and remove the container or VM AO runs for a provider.
+    ///
+    /// sdlc stops and deletes the container (vcft) or the VM (vvft) the
+    /// instance names and closes its installation record; the instance file
+    /// goes — the provider is external again — its settings stay.
+    Deprovision {
+        provider: String,
+        /// true = its data goes too (the container's volumes, the VM's
+        /// disks); false (default) = they stay.
+        #[arg(long, num_args = 0..=1, default_value = "false", default_missing_value = "true", action = clap::ArgAction::Set, value_name = "PURGE")]
+        purge: bool,
+        /// true = change nothing: say what would be stopped and removed;
+        /// false (default) = do it.
+        #[arg(long, num_args = 0..=1, default_value = "false", default_missing_value = "true", action = clap::ArgAction::Set, value_name = "DRY_RUN")]
+        dry_run: bool,
+    },
+    /// Connect a provider that runs outside AO: its endpoint and credentials.
+    ///
+    /// An EXTERNAL system (provider-concept §2.1d): AO does not run it, it
+    /// reaches its API. The connection is written as an instance of the
+    /// provider's connection type (ao-prvd specs/connections; $AO_HOME/
+    /// config/connections/<type>/<name>.yaml) — the endpoint in its address
+    /// field, the credentials ONLY by reference — and the instance is
+    /// recorded as external. A provider with no connection type records
+    /// the endpoint and the reference alone. Exit 1 when it is recorded but
+    /// not reached.
+    Connect {
+        provider: String,
+        /// Where the system answers: a URL or host:port.
+        #[arg(long, value_name = "ENDPOINT")]
+        endpoint: String,
+        /// The credentials BY REFERENCE: env:NAME · file:/path (mode 0600)
+        /// · a store reference (keyfile:… · vault-kv:…) — never the secret;
+        /// empty = the system asks for none.
+        #[arg(long, value_name = "REFERENCE")]
+        credentials: Option<String>,
+        /// The connection type, when the provider is reached by several
+        /// (`aoex prvd connections types`).
+        #[arg(long = "type", value_name = "TYPE")]
+        ty: Option<String>,
+        /// The connection's name; empty = main.
+        #[arg(long, value_name = "NAME")]
+        name: Option<String>,
+        /// A further field of the connection type, <field>=<value>
+        /// (realm=ao, client_id=ao-gui); repeatable.
+        #[arg(long, value_name = "FIELD=VALUE")]
+        field: Vec<String>,
+        /// The type's secret field the credentials are; empty = its first.
+        #[arg(long, value_name = "FIELD")]
+        secret_field: Option<String>,
+        /// The type's field the endpoint is; empty = its address field
+        /// (base_url, url, endpoint, address, server, host).
+        #[arg(long, value_name = "FIELD")]
+        endpoint_field: Option<String>,
+        /// true = write an existing connection of that name again.
+        #[arg(long, num_args = 0..=1, default_value = "false", default_missing_value = "true", action = clap::ArgAction::Set, value_name = "REPLACE")]
+        replace: bool,
+        /// Where the instance and the connection are recorded: estate or
+        /// family (--family's own).
+        #[arg(long, value_enum, default_value = "estate")]
+        scope: deliver::ScopeArg,
+        /// true = change nothing: say what would be written; false
+        /// (default) = do it.
+        #[arg(long, num_args = 0..=1, default_value = "false", default_missing_value = "true", action = clap::ArgAction::Set, value_name = "DRY_RUN")]
+        dry_run: bool,
+    },
     /// Write the man pages (`aoex-prvd.1`, `aoex-prvd-<verb>.1`).
     #[command(hide = true)]
     GenMan {
@@ -273,6 +389,18 @@ enum Top {
 
 #[derive(Subcommand)]
 enum ListCmd {
+    /// The provider instances: the form this estate uses per provider.
+    ///
+    /// One row per instance recorded ($AO_HOME/config/[<family>/]providers/
+    /// <provider>/instance.yaml): provider, scope, form (container · vm ·
+    /// external), the forms offered, health, where it runs, how it is
+    /// reached.
+    Instances {
+        /// Every provider, also those with no instance recorded (external,
+        /// the default).
+        #[arg(long)]
+        all: bool,
+    },
     /// The connections: type, name, scope (local · shared · legacy), file.
     Connections {
         /// Only connections of this type.
@@ -282,7 +410,59 @@ enum ListCmd {
 }
 
 #[derive(Subcommand)]
+enum SetCmd {
+    /// Record the form this estate uses for a provider, by hand.
+    ///
+    /// The instance of a provider ($AO_HOME/config/providers/<provider>/
+    /// instance.yaml; --scope family: $AO_HOME/config/<family>/providers/
+    /// <provider>/): the form — container, vm or external — and where it
+    /// runs or how it is reached. Nothing is started or reached: `provision`
+    /// runs a container or VM and records it, `connect` an external system.
+    /// A form no part of the provider offers is refused (exit 4).
+    Instance {
+        provider: String,
+        /// The form the estate uses.
+        #[arg(long, value_enum)]
+        form: deliver::AnyForm,
+        /// container · vm: the vcft or vvft platform it runs on.
+        #[arg(long, value_name = "PLATFORM")]
+        platform: Option<String>,
+        /// container · vm: the container or VM (<platform>/<name>).
+        #[arg(long, value_name = "TARGET")]
+        target: Option<String>,
+        /// How it is reached: a URL or host:port.
+        #[arg(long, value_name = "ENDPOINT")]
+        endpoint: Option<String>,
+        /// external: the connection that reaches it, <type>/<name>.
+        #[arg(long, value_name = "CONNECTION")]
+        connection: Option<String>,
+        /// external, no connection type: its credentials BY REFERENCE
+        /// (env:NAME · file:/path · vault:<connection>/<path>#<field>).
+        #[arg(long, value_name = "REFERENCE")]
+        credentials: Option<String>,
+        /// Where it is recorded: estate (every family's) or family
+        /// (--family's own).
+        #[arg(long, value_enum, default_value = "estate")]
+        scope: deliver::ScopeArg,
+    },
+}
+
+#[derive(Subcommand)]
 enum ShowCmd {
+    /// The form this estate uses for one provider, and what it offers.
+    ///
+    /// One provider's instance: the forms its parts offer (container · vm ·
+    /// external) with the families that hold a recipe, the form in use,
+    /// where it runs or how it is reached, its health and who provided it.
+    /// No instance recorded = external, the default.
+    Instance {
+        provider: String,
+        /// Check it now: a container or VM through sdlc's record and its
+        /// health check, an external system through its connection's
+        /// secrets and a connect to its endpoint. Exit 1 when not healthy.
+        #[arg(long)]
+        probe: bool,
+    },
     /// One connection: its fields and how each secret is referenced (a
     /// file, a variable, a store) — never the secret.
     Connection {
@@ -491,6 +671,36 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
             Ok(())
         }
         Top::List { cmd: Some(ListCmd::Connections { ty }), .. } => conn_list(cli, ty.as_deref(), json),
+        Top::List { cmd: Some(ListCmd::Instances { all }), .. } => deliver::list(cli, *all, json),
+        Top::Show { cmd: Some(ShowCmd::Instance { provider, probe }), .. } => deliver::show(cli, provider, *probe, json),
+        Top::Set { cmd: SetCmd::Instance { provider, form, platform, target, endpoint, connection, credentials, scope } } => deliver::set(
+            cli,
+            &deliver::SetArgs { provider, form: *form, platform: platform.as_deref(), target: target.as_deref(), endpoint: endpoint.as_deref(), connection: connection.as_deref(), credentials: credentials.as_deref(), scope: Some(*scope) },
+            json,
+        ),
+        Top::Provision { provider, form, platform, name, set, secret, scope, dry_run } => deliver::provision(
+            cli,
+            &deliver::ProvisionArgs { provider, form: *form, platform, name: name.as_deref(), set, secret, scope: Some(*scope), dry_run: *dry_run },
+            json,
+        ),
+        Top::Deprovision { provider, purge, dry_run } => deliver::deprovision(cli, provider, *purge, *dry_run, json),
+        Top::Connect { provider, endpoint, credentials, ty, name, field, secret_field, endpoint_field, replace, scope, dry_run } => deliver::connect(
+            cli,
+            &deliver::ConnectArgs {
+                provider,
+                endpoint,
+                credentials: credentials.as_deref(),
+                ty: ty.as_deref(),
+                name: name.as_deref(),
+                field,
+                secret_field: secret_field.as_deref(),
+                endpoint_field: endpoint_field.as_deref(),
+                replace: *replace,
+                scope: Some(*scope),
+                dry_run: *dry_run,
+            },
+            json,
+        ),
         Top::List { cmd: None, point, state, class, subclass } => {
             list(cli, point.as_deref(), state.as_deref(), class.as_deref(), subclass.as_deref(), json)
         }

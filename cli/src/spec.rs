@@ -12,6 +12,18 @@ fn permission_of(verb: &str) -> Option<&'static str> {
         "activate" | "deactivate" | "suspend" => Some("provider-admin"),
         "resume" | "probe" => Some("provider-operator"),
         "status" | "admit" | "audit" => Some("read"),
+        // THE DELIVERY'S RIGHTS (§2.1d): who decides how the estate gets a
+        // provider — runs it, removes it, connects it — is provider-admin
+        "provision" | "deprovision" | "connect" => Some("provider-admin"),
+        _ => None,
+    }
+}
+
+/// The rights of the two-word commands: (verb, object) → permission.
+fn permission_of_pair(verb: &str, object: &str) -> Option<&'static str> {
+    match (verb, object) {
+        ("set", "instance") => Some("provider-admin"),
+        ("list", "instances") | ("show", "instance") => Some("read"),
         _ => None,
     }
 }
@@ -23,6 +35,11 @@ pub fn yaml(cmd: &clap::Command, family: &str, binary: &str) -> Result<String, S
     for (name, node) in spec.commands.subcommands.iter_mut() {
         if let Some(p) = permission_of(name) {
             node.permission = Some(p.to_string());
+        }
+        for (object, sub) in node.subcommands.iter_mut() {
+            if let Some(p) = permission_of_pair(name, object) {
+                sub.permission = Some(p.to_string());
+            }
         }
     }
     let body = command_spec::stamp_kind_markers(&spec.to_spec_yaml()?, &[], &[]);

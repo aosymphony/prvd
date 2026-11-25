@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{json, Value};
 
-use crate::{is_kebab, Finding, HostFile, Load, Part, Scope, PRVD_VERBS};
+use crate::{is_kebab, Finding, Form, HostFile, Load, Part, Recipe, Scope, PRVD_VERBS};
 
 /// Where a part was found.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,6 +43,58 @@ pub struct Located {
     pub path: PathBuf,
     pub source: Source,
     pub part: Part,
+}
+
+impl Located {
+    /// The root the part's paths are relative to: its family's tree
+    /// (`<family>/specs/providers/<p>.yaml` → `<family>/`), a drop-in's own
+    /// directory (`…/providers/<p>/provider.yaml` → `…/providers/<p>/`).
+    pub fn root(&self) -> PathBuf {
+        let up = match self.source {
+            Source::Family => 3,
+            Source::Local | Source::Shared => 1,
+        };
+        let mut p = self.path.as_path();
+        for _ in 0..up {
+            p = p.parent().unwrap_or(p);
+        }
+        p.to_path_buf()
+    }
+
+    /// The recipe file of a delivery form this part declares.
+    pub fn recipe_file(&self, form: Form) -> Option<PathBuf> {
+        self.part.delivery.get(form).and_then(|d| d.recipe.as_ref()).map(|r| self.root().join(r))
+    }
+
+    /// The recipe of a form, read and checked: the recipe (when it parses)
+    /// and every finding.
+    pub fn recipe(&self, form: Form) -> Option<(Option<Recipe>, Vec<Finding>)> {
+        let file = self.recipe_file(form)?;
+        let at = file.display().to_string();
+        Some(match std::fs::read_to_string(&file) {
+            Ok(text) => {
+                let (r, mut f) = Recipe::load(&text, &at, Some(&self.part.provider), Some(form));
+                if let Some(ci) = r.as_ref().and_then(|r| r.cloud_init.as_ref()) {
+                    if crate::recipe::placeholders(ci).is_empty() && !self.root().join(ci).is_file() {
+                        f.push(Finding::error(&at, format!("cloud_init `{ci}` is not a file of family {}", self.family)));
+                    }
+                }
+                (r, f)
+            }
+            Err(_) => (
+                None,
+                vec![Finding::error(
+                    self.path.display().to_string(),
+                    format!(
+                        "delivery.{}: the recipe `{}` is not a file of family {} — a container or VM form needs its recipe in the family that holds the part",
+                        form.as_str(),
+                        self.part.delivery.get(form).and_then(|d| d.recipe.as_deref()).unwrap_or(""),
+                        self.family
+                    ),
+                )],
+            ),
+        })
+    }
 }
 
 /// One family's extension-points file and where it was found.
@@ -160,6 +212,17 @@ impl Provider<'_> {
             }
         }
         out
+    }
+    /// THE DELIVERY FORMS the provider can be provided in: every form a
+    /// part offers, in display order (a provider no part declares a
+    /// delivery for is external).
+    pub fn delivery(&self) -> Vec<Form> {
+        Form::ALL.into_iter().filter(|f| self.parts.iter().any(|l| l.part.delivery.offers(*f))).collect()
+    }
+    /// The parts that declare a recipe for a form (container, vm) — the
+    /// families that can provide it.
+    pub fn recipes(&self, form: Form) -> Vec<&Located> {
+        self.parts.iter().copied().filter(|l| l.part.delivery.get(form).is_some_and(|d| d.recipe.is_some())).collect()
     }
     /// The connection types the parts use.
     pub fn connections(&self) -> BTreeSet<String> {
@@ -389,6 +452,13 @@ impl Catalogue {
             }
             for l in &p.parts {
                 let at_p = l.path.display().to_string();
+                // a container or VM form: its recipe is a file of the
+                // part's family, and a sound one
+                for form in [Form::Container, Form::Vm] {
+                    if let Some((_, findings)) = l.recipe(form) {
+                        f.extend(findings);
+                    }
+                }
                 for (pt, n) in &l.part.requires.points {
                     if let Some((_, def)) = points.get(pt) {
                         if def.contract != *n {
@@ -456,6 +526,7 @@ impl Catalogue {
                     "class": p.class(), "subclass": p.subclass(), "also": p.also(), "supports": p.supports(),
                     "scope": p.scope().as_str(), "shareable": p.shareable(),
                     "families": p.families(), "hosts": p.hosts(), "connections": p.connections(),
+                    "delivery": p.delivery(),
                     "parts": parts,
                 }),
             );
