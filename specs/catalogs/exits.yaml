@@ -2016,6 +2016,7 @@ families:
     - set audit
     - set criteria
     - show
+    - show counts
     - show job
     - start
     - start intercept
