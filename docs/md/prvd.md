@@ -38,7 +38,7 @@ file is named after the provider.
 | `provider` | yes | the product slug, lowercase kebab (`netapp-ontap`, `sap`) — never family-prefixed |
 | `title`, `vendor`, `what` | of the provider | display; one part of a provider carries them (`check` refuses a provider none of whose parts does) |
 | `class` | yes | the provider class — what kind of outside system it is, a key of the class list below; the parts of one provider name the same one |
-| `also` | | further classes it is of too, never the primary one (`kubernetes`: `class: workload`, `also: [container]`) |
+| `also` | | further classes it is of too, never the primary one (`kubernetes`: `class: container`, `also: [workload]`) |
 | `version` | yes | the provider's own semver for this part — never a crate version (crates stay at 1.0.0) |
 | `state` | yes | `live` · `partial` · `planned` · `stub` |
 | `licence` | yes | `MIT` · `Proprietary` |
@@ -95,9 +95,9 @@ One record per class, in display order. The providers column shows the fleet as 
 
 | key | icon | title | what it is | fabrics | subclasses | providers |
 |---|---|---|---|---|---|---|
-| `workflow` | ⟳ | Workflow automation | an outside workflow or job scheduler a step is handed to and followed in | `wf`, `bpms`, `rpa` | — | anow, automic, hcl-workload-automation, redwood, stonebranch-uac |
-| `workload` | ▤ | Workload execution | where a task runs | — | `hpc-batch`, `hosts`, `clusters` | 11, by subclass below (also: ibm-code-engine, rancher-rke2, red-hat-openshift) |
-| `container` | ⬡ | Container platforms | a container runtime or orchestrator managed as a platform | `ctr`, `orc` | — | docker, podman, rancher-rke2, red-hat-openshift (also: kubernetes, kubevirt, openshift-virtualization, velero) |
+| `workflow` | ⟳ | Workflow systems | a workflow manager a step is handed to and followed in | `wf`, `bpms`, `rpa` | — | anow, automic, hcl-workload-automation, redwood, stonebranch-uac |
+| `workload` | ▤ | Workload systems | where a task runs | — | `hpc-batch`, `hosts`, `clusters` | 10, by subclass below (also: ibm-code-engine, kubernetes, rancher-rke2, red-hat-openshift) |
+| `container` | ⬡ | Container platforms | a container runtime or orchestrator managed as a platform | `ctr`, `orc` | — | docker, kubernetes, podman, rancher-rke2, red-hat-openshift (also: kubevirt, openshift-virtualization, velero) |
 | `cloud` | ☁ | Cloud and serverless | a public cloud's compute services | `cloud` | `compute`, `functions` | 7, by subclass below (also: aws-s3-glacier, azure-blob-storage, google-cloud-storage, morpheus, openstack, s3) |
 | `database` | ⛁ | Databases | a database a step runs SQL, a procedure or a command in | `db` | `relational`, `document`, `key-value`, `search`, `analytics`, `graph` | 21, by subclass below |
 | `data-integration` | ⇶ | Data integration | an ETL or data-integration platform whose tasks and workflows are started and followed | `ipaas` | — | informatica |
@@ -123,7 +123,7 @@ One record per subclass, in display order.
 |---|---|---|---|
 | `workload` › `hpc-batch` | HPC and batch schedulers | `wl` | altair-grid-engine, aws-batch, htcondor, lsf, moab, openpbs, pbs-pro, slurm |
 | `workload` › `hosts` | Hosts | `host`, `inventory`, `connections` | linux, openssh |
-| `workload` › `clusters` | Clusters | — | kubernetes |
+| `workload` › `clusters` | Clusters | — | — (kubernetes is of `container`, also `workload`) |
 | `cloud` › `compute` | Cloud compute | — | aws-ec2, azure-virtual-machines, google-compute-engine |
 | `cloud` › `functions` | Functions and serverless | — | aws-lambda, azure-functions, gcp-cloud-run, ibm-code-engine |
 | `database` › `relational` | Relational | `db-pg`, `db-edb`, `db-ora`, `db-db2`, `db-mysql`, `db-mariadb`, `db-mssql`, `db-informix`, `db-ase`, `db-sap-hana` | cockroachdb, edb-postgres-advanced-server, ibm-db2, ibm-informix, mariadb, microsoft-sql-server, mysql, oracle-database, postgresql, sap-ase, sap-hana |
