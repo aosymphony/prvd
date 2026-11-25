@@ -2058,6 +2058,8 @@ points:
         - state
         - power
         - console
+        - migrate
+        - snapshot
       rust: vvft_remote::Client
       selection: 'the scheme of a platform''s endpoint URI: `aoex vvft add platform --target <scheme>://<host>[:port] --credentials <file>`; a VM is `<scheme>://<host>/<vm>`'
       what: a VM platform vvft reaches — its VMs listed with their power state, the power acts, the console (the screen, the serial line) joined to the browser by the GUI daemon
@@ -2987,12 +2989,21 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/ansible
-          note: '`aoex migr wf --source ansible`: its definitions lift through ao-trfm''s (cm | iac, ansible) lift into the AO workflow card — from exported definition files, no live product; the preset resolves in a dry run (scenario preset-commands)'
+          note: '`aoex migr wf --source ansible --input <playbook | project>` writes an executable workflow (one step per task, native or faithful) with its bundle and report; proven on the checkout''s sample project (scenario ansible-migration) and against ansible-playbook on two containers (scenario ansible-live-compare) — no customer estate'
           operations:
           - initial
           - delta
           - cutover
           point: migr.source@1
+          state: partial
+        - crate: aoex-migr
+          edition: enterprise
+          load: builtin
+          name: ansible
+          note: '`aoex migr run ansible` is the step of a migrated playbook''s workflow: one task run natively or faithfully, with the project''s bundle (scenarios ansible-migration, ansible-live-compare) — no customer estate'
+          operations:
+          - run
+          point: migr.rehost@1
           state: partial
         docs:
         - docs/md/providers.md
@@ -8613,18 +8624,21 @@ providers:
           edition: enterprise
           load: builtin
           name: xenserver
-          note: 'scheme xenserver:// to the pool''s master: the same XAPI client as XCP-ng''s (lib/remote/src/xapi.rs, tests lib/remote/tests/recorded_xapi.rs). NOT run against a XenServer: written for its XAPI, which XCP-ng shares. Create, snapshots, migration: not built'
+          note: 'scheme xenserver:// to the pool''s master: the same XAPI client as XCP-ng''s (lib/remote/src/xapi.rs, tests lib/remote/tests/recorded_xapi.rs). NOT run against a XenServer: written for its XAPI, which XCP-ng shares. migrate vm and snapshots are the XAPI module''s (lib/remote/src/ops/xapi.rs) — not run against a XenServer'
           operations:
           - verify
           - list
           - state
           - power
           - console
+          - migrate
+          - snapshot
           point: vvft.platform@1
           state: partial
         docs:
         - docs/md/providers.md
         - docs/md/console.md
+        - docs/md/protect-contract.md
         licence: Proprietary
         requires:
           tools:
@@ -8633,7 +8647,7 @@ providers:
         supports:
         - Citrix Hypervisor 8.2 CU1 LTSR
         - XenServer 8
-        version: 0.1.0
+        version: 0.2.0
       source: family
     scope: shared
     shareable: true
@@ -14947,18 +14961,21 @@ providers:
           edition: enterprise
           load: builtin
           name: harvester
-          note: 'scheme harvester:// — KubeVirt''s client under Harvester''s name (lib/remote/src/kubevirt.rs: kubevirt.io/v1 VirtualMachines (cluster-wide, or the token''s own namespaces), subresources.kubevirt.io start · stop · restart · pause · unpause; the screen = the VMI''s vnc subresource, the serial line = its console subresource (websockets, subprotocol plain.kubevirt.io). A service account''s bearer token. Tests: lib/remote/tests/recorded.rs). No Harvester was run against: proven on KubeVirt itself. Create, snapshots, migration: not built'
+          note: 'scheme harvester:// — KubeVirt''s client under Harvester''s name (lib/remote/src/kubevirt.rs: kubevirt.io/v1 VirtualMachines (cluster-wide, or the token''s own namespaces), subresources.kubevirt.io start · stop · restart · pause · unpause; the screen = the VMI''s vnc subresource, the serial line = its console subresource (websockets, subprotocol plain.kubevirt.io). A service account''s bearer token. Tests: lib/remote/tests/recorded.rs). No Harvester was run against: proven on KubeVirt itself. migrate vm and snapshots are KubeVirt''s (lib/remote/src/ops/kubevirt.rs) — not run against a Harvester'
           operations:
           - verify
           - list
           - state
           - power
           - console
+          - migrate
+          - snapshot
           point: vvft.platform@1
           state: partial
         docs:
         - docs/md/providers.md
         - docs/md/console.md
+        - docs/md/protect-contract.md
         licence: Proprietary
         requires:
           tools:
@@ -14968,7 +14985,7 @@ providers:
         - Harvester 1.3
         - Harvester 1.4
         - Harvester 1.5
-        version: 0.1.0
+        version: 0.2.0
       source: family
     scope: shared
     shareable: true
@@ -17956,18 +17973,21 @@ providers:
           edition: enterprise
           load: builtin
           name: incus
-          note: 'scheme incus:// (lib/remote/src/incus.rs: the REST API /1.0 — the instances of type virtual-machine of every project (containers are not listed), PUT …/state (start · stop · restart · freeze · unfreeze, the operation waited for); the serial line = the console operation''s websocket with its control socket held beside it, joined by the GUI daemon; THE SCREEN IS SPICE (the vga console), handed out as such — the GUI''s console window shows VNC and opens the serial line. A TLS client certificate the server trusts (CLIENT_CERT_FILE), the server''s own certificate as CA_FILE. Live against the nested lab (Incus 6.0.7): add · verify · list · start · pause · resume · stop · serial console; tests: lib/remote/tests/recorded_incus.rs). Create, snapshots, migration: not built'
+          note: 'scheme incus:// (lib/remote/src/incus.rs: the REST API /1.0 — the instances of type virtual-machine of every project (containers are not listed), PUT …/state (start · stop · restart · freeze · unfreeze, the operation waited for); the serial line = the console operation''s websocket with its control socket held beside it, joined by the GUI daemon; THE SCREEN IS SPICE (the vga console), handed out as such — the GUI''s console window shows VNC and opens the serial line. A TLS client certificate the server trusts (CLIENT_CERT_FILE), the server''s own certificate as CA_FILE. Live against the nested lab (Incus 6.0.7): add · verify · list · start · pause · resume · stop · serial console; tests: lib/remote/tests/recorded_incus.rs). migrate vm = POST /1.0/instances/<name>?target=<member> on a cluster, snapshots = /1.0/instances/<name>/snapshots with AO''s tags in user.ao.snapshot.<name> (lib/remote/src/ops/incus.rs) — live on Incus 6.0 (no cluster): snapshots; the move only as far as its refusal; no recorded tests'
           operations:
           - verify
           - list
           - state
           - power
           - console
+          - migrate
+          - snapshot
           point: vvft.platform@1
           state: partial
         docs:
         - docs/md/providers.md
         - docs/md/console.md
+        - docs/md/protect-contract.md
         licence: Proprietary
         requires:
           tools:
@@ -17976,7 +17996,7 @@ providers:
         supports:
         - Incus 6.0 LTS (tested)
         - Incus 6.x
-        version: 0.1.0
+        version: 0.2.0
       source: family
     scope: shared
     shareable: true
@@ -20038,18 +20058,21 @@ providers:
           edition: enterprise
           load: builtin
           name: kubevirt
-          note: 'scheme kubevirt:// (lib/remote/src/kubevirt.rs: kubevirt.io/v1 VirtualMachines (cluster-wide, or the token''s own namespaces), subresources.kubevirt.io start · stop · restart · pause · unpause; the screen = the VMI''s vnc subresource, the serial line = its console subresource (websockets, subprotocol plain.kubevirt.io). A service account''s bearer token. Tests: lib/remote/tests/recorded.rs; verify and list live against the lab''s KubeVirt 1.10 on Kubernetes 1.36, the power acts and the consoles against recorded answers and a stand-in API). Create, snapshots, migration: not built'
+          note: 'scheme kubevirt:// (lib/remote/src/kubevirt.rs: kubevirt.io/v1 VirtualMachines (cluster-wide, or the token''s own namespaces), subresources.kubevirt.io start · stop · restart · pause · unpause; the screen = the VMI''s vnc subresource, the serial line = its console subresource (websockets, subprotocol plain.kubevirt.io). A service account''s bearer token. Tests: lib/remote/tests/recorded.rs; verify and list live against the lab''s KubeVirt 1.10 on Kubernetes 1.36, the power acts and the consoles against recorded answers and a stand-in API). migrate vm = a VirtualMachineInstanceMigration followed, snapshots = VirtualMachineSnapshot / VirtualMachineRestore (lib/remote/src/ops/kubevirt.rs) — live on KubeVirt 1.10 (one node): snapshots; the move only as far as KubeVirt''s refusal; no recorded tests'
           operations:
           - verify
           - list
           - state
           - power
           - console
+          - migrate
+          - snapshot
           point: vvft.platform@1
           state: partial
         docs:
         - docs/md/providers.md
         - docs/md/console.md
+        - docs/md/protect-contract.md
         licence: Proprietary
         requires:
           tools:
@@ -20059,7 +20082,7 @@ providers:
         - KubeVirt 1.10 on Kubernetes 1.36 (tested)
         - KubeVirt 1.4–1.9
         - OpenShift Virtualization 4.16–4.19 (KubeVirt's API on the cluster's API server; not run against)
-        version: 0.2.0
+        version: 0.3.0
       source: family
     scope: shared
     shareable: true
@@ -20368,13 +20391,15 @@ providers:
           edition: enterprise
           load: builtin
           name: libvirt
-          note: 'schemes libvirt:// · libvirt+ssh:// · libvirt+tls:// · qemu:// · qemu+ssh:// … (lib/libvirt, virsh): the provider vvft''s whole surface is built on — platforms, VMs (create, power, migrate, snapshots, images, volumes, networks), the screen (the VM''s VNC on the host''s loopback) and the serial line (virsh console in a terminal of the GUI daemon). Live on qemu:///session and qemu:///system (specs/test/cli)'
+          note: 'schemes libvirt:// · libvirt+ssh:// · libvirt+tls:// · qemu:// · qemu+ssh:// … (lib/libvirt, virsh): the provider vvft''s whole surface is built on — platforms, VMs (create, power, migrate, snapshots, images, volumes, networks), the screen (the VM''s VNC on the host''s loopback) and the serial line (virsh console in a terminal of the GUI daemon). Live on qemu:///session and qemu:///system (specs/test/cli). migrate vm between two registered platforms of a cluster (pre-checks on the target''s libvirt, --copy-storage-all — against a stand-in virsh only, not between two real hosts) and snapshots with their owner (docs/md/protect-contract.md)'
           operations:
           - verify
           - list
           - state
           - power
           - console
+          - migrate
+          - snapshot
           point: vvft.platform@1
           state: live
         docs:
@@ -20389,7 +20414,7 @@ providers:
         - libvirt 11.10 with QEMU 10.1 (tested)
         - libvirt 9.x
         - libvirt 10.x
-        version: 1.0.0
+        version: 1.1.0
       source: family
     scope: shared
     shareable: true
@@ -21073,18 +21098,21 @@ providers:
           edition: enterprise
           load: builtin
           name: lxd
-          note: 'scheme lxd:// — Incus''s client under LXD''s name (lib/remote/src/incus.rs: the REST API /1.0 — the instances of type virtual-machine of every project (containers are not listed), PUT …/state (start · stop · restart · freeze · unfreeze, the operation waited for); the serial line = the console operation''s websocket with its control socket held beside it, joined by the GUI daemon; THE SCREEN IS SPICE (the vga console), handed out as such — the GUI''s console window shows VNC and opens the serial line. A TLS client certificate the server trusts (CLIENT_CERT_FILE), the server''s own certificate as CA_FILE). No LXD was run against: proven on Incus (the API the two share). Create, snapshots, migration: not built'
+          note: 'scheme lxd:// — Incus''s client under LXD''s name (lib/remote/src/incus.rs: the REST API /1.0 — the instances of type virtual-machine of every project (containers are not listed), PUT …/state (start · stop · restart · freeze · unfreeze, the operation waited for); the serial line = the console operation''s websocket with its control socket held beside it, joined by the GUI daemon; THE SCREEN IS SPICE (the vga console), handed out as such — the GUI''s console window shows VNC and opens the serial line. A TLS client certificate the server trusts (CLIENT_CERT_FILE), the server''s own certificate as CA_FILE). No LXD was run against: proven on Incus (the API the two share). migrate vm and snapshots are Incus''s module (lib/remote/src/ops/incus.rs) — not run against an LXD'
           operations:
           - verify
           - list
           - state
           - power
           - console
+          - migrate
+          - snapshot
           point: vvft.platform@1
           state: partial
         docs:
         - docs/md/providers.md
         - docs/md/console.md
+        - docs/md/protect-contract.md
         licence: Proprietary
         requires:
           tools:
@@ -21093,7 +21121,7 @@ providers:
         supports:
         - LXD 5.21 LTS
         - LXD 6.x
-        version: 0.1.0
+        version: 0.2.0
       source: family
     scope: shared
     shareable: true
@@ -28582,18 +28610,21 @@ providers:
           edition: enterprise
           load: builtin
           name: proxmox
-          note: 'scheme proxmox:// (lib/remote/src/proxmox.rs): /api2/json — /cluster/resources (QEMU VMs, no containers or templates), status/current, status/<act>; the screen = vncproxy + vncwebsocket (the ticket is the VNC password, answered by the GUI daemon), the serial line = termproxy in Proxmox''s terminal framing. An API token or user and password. Live against the nested labs (Proxmox VE 8.4, a 3-node 9.x cluster); tests: lib/remote/tests/recorded.rs. Create, snapshots, migration: not built'
+          note: 'scheme proxmox:// (lib/remote/src/proxmox.rs): /api2/json — /cluster/resources (QEMU VMs, no containers or templates), status/current, status/<act>; the screen = vncproxy + vncwebsocket (the ticket is the VNC password, answered by the GUI daemon), the serial line = termproxy in Proxmox''s terminal framing. An API token or user and password. Live against the nested labs (Proxmox VE 8.4, a 3-node 9.x cluster); tests: lib/remote/tests/recorded.rs. migrate vm (Proxmox''s own pre-check, the task and the HA manager followed) and snapshots (lib/remote/src/ops/proxmox.rs) — live on the 9.x cluster: a live move there and back, snapshot create · revert · delete; tests lib/remote/tests/ops_proxmox.rs'
           operations:
           - verify
           - list
           - state
           - power
           - console
+          - migrate
+          - snapshot
           point: vvft.platform@1
           state: partial
         docs:
         - docs/md/providers.md
         - docs/md/console.md
+        - docs/md/protect-contract.md
         licence: Proprietary
         requires:
           tools:
@@ -28603,7 +28634,7 @@ providers:
         - Proxmox VE 8.4 (tested)
         - Proxmox VE 9.x (tested)
         - Proxmox VE 7.4
-        version: 0.2.0
+        version: 0.3.0
       source: family
     scope: shared
     shareable: true
@@ -34697,18 +34728,21 @@ providers:
           edition: enterprise
           load: builtin
           name: vsphere
-          note: 'schemes vsphere:// · esxi:// (lib/remote/src/vsphere.rs): /api/session, /api/vcenter/vm, /api/vcenter/vm/<id>/power; the screen = the platform''s own console page (AcquireTicket webmks over SOAP) opened beside the audited record — no relay through the GUI daemon; no serial line. User and password. Tested against recorded answers (lib/remote/tests/recorded.rs) and against vcsim up to AcquireTicket, which vcsim does not implement; no real vCenter was run against. Create, snapshots, migration: not built'
+          note: 'schemes vsphere:// · esxi:// (lib/remote/src/vsphere.rs): /api/session, /api/vcenter/vm, /api/vcenter/vm/<id>/power; the screen = the platform''s own console page (AcquireTicket webmks over SOAP) opened beside the audited record — no relay through the GUI daemon; no serial line. User and password. Tested against recorded answers (lib/remote/tests/recorded.rs) and against vcsim up to AcquireTicket, which vcsim does not implement; no real vCenter was run against. migrate vm = RelocateVM_Task (vMotion) after CheckRelocate_Task, snapshots = CreateSnapshot_Task · RemoveSnapshot_Task · RevertToSnapshot_Task, a snapshot''s disks with change ids and QueryChangedDiskAreas (lib/remote/src/ops/vsphere.rs) — run against govmomi''s simulator (vcsim) only, not an ESXi/vCenter; no recorded tests'
           operations:
           - verify
           - list
           - state
           - power
           - console
+          - migrate
+          - snapshot
           point: vvft.platform@1
           state: partial
         docs:
         - docs/md/providers.md
         - docs/md/console.md
+        - docs/md/protect-contract.md
         licence: Proprietary
         requires:
           tools:
@@ -34717,7 +34751,7 @@ providers:
         supports:
         - vSphere 7.0
         - vSphere 8.0
-        version: 0.1.0
+        version: 0.2.0
       source: family
     scope: shared
     shareable: true
@@ -35221,18 +35255,21 @@ providers:
           edition: enterprise
           load: builtin
           name: xapi
-          note: 'schemes xapi:// · xcp:// to the pool''s master (lib/remote/src/xapi.rs): POST /jsonrpc — session.login_with_password, VM.get_all_records (no templates, snapshots, control domain), Async.VM.start|clean_shutdown|hard_shutdown|clean_reboot|hard_reboot|pause, VM.unpause|resume; the screen = the VM''s rfb console''s location, HTTP CONNECT with the session as its cookie by the GUI daemon (relay connect); the serial line = a PV guest''s vt100 console. Tests: lib/remote/tests/recorded_xapi.rs; live against a nested XCP-ng 8.3.0 (one host): verify, list, start, pause, resume, restart, stop, a refused start, the screen through the GUI daemon''s relay code (RFB ServerInit). Create, snapshots, migration: not built'
+          note: 'schemes xapi:// · xcp:// to the pool''s master (lib/remote/src/xapi.rs): POST /jsonrpc — session.login_with_password, VM.get_all_records (no templates, snapshots, control domain), Async.VM.start|clean_shutdown|hard_shutdown|clean_reboot|hard_reboot|pause, VM.unpause|resume; the screen = the VM''s rfb console''s location, HTTP CONNECT with the session as its cookie by the GUI daemon (relay connect); the serial line = a PV guest''s vt100 console. Tests: lib/remote/tests/recorded_xapi.rs; live against a nested XCP-ng 8.3.0 (one host): verify, list, start, pause, resume, restart, stop, a refused start, the screen through the GUI daemon''s relay code (RFB ServerInit). migrate vm = Async.VM.pool_migrate after VM.assert_can_boot_here, snapshots = VM.snapshot · checkpoint · revert (lib/remote/src/ops/xapi.rs) — live on XCP-ng 8.3 (one host): snapshots; the move only as far as its refusal; no recorded tests'
           operations:
           - verify
           - list
           - state
           - power
           - console
+          - migrate
+          - snapshot
           point: vvft.platform@1
           state: partial
         docs:
         - docs/md/providers.md
         - docs/md/console.md
+        - docs/md/protect-contract.md
         licence: Proprietary
         requires:
           tools:
@@ -35241,7 +35278,7 @@ providers:
         supports:
         - XCP-ng 8.2 LTS
         - XCP-ng 8.3 (tested)
-        version: 0.1.0
+        version: 0.2.0
       source: family
     scope: shared
     shareable: true

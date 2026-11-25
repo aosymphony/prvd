@@ -2436,6 +2436,7 @@ families:
   vvft:
     activities:
     - add
+    - add node
     - add platform
     - attach
     - attach volume
@@ -2470,6 +2471,7 @@ families:
     - export image
     - import
     - import image
+    - import platforms
     - info
     - list
     - list catalog
@@ -2477,6 +2479,7 @@ families:
     - list hosts
     - list images
     - list networks
+    - list nodes
     - list platforms
     - list snapshots
     - list templates
@@ -2491,6 +2494,7 @@ families:
     - probe
     - probe platform
     - remove
+    - remove node
     - remove platform
     - reset
     - reset vm
