@@ -1167,6 +1167,7 @@ families:
     - check
     - check catalog
     - check cutover
+    - check metric
     - converge
     - convert
     - copy
