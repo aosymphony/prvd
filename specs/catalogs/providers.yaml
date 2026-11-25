@@ -589,8 +589,14 @@ classes:
     - f5
     title: Load balancers
     what: a load balancer or application delivery controller — F5 BIG-IP
+  - fabrics:
+    - fc
+    key: fibre-channel
+    providers: []
+    title: Fibre Channel SAN switches
+    what: a Fibre Channel switch or director of a SAN fabric, its ports, zones, ISLs and logged-in HBAs and arrays — Brocade (FOS), Cisco MDS
   title: Network
-  what: 'a network device — a switch, a router, a firewall, a load balancer — and the interconnect fabrics: Arista, Cisco, Juniper, Cumulus, F5, FortiGate, PAN-OS, InfiniBand'
+  what: 'a network device — a switch, a router, a firewall, a load balancer, a Fibre Channel SAN switch — and the interconnect fabrics: Arista, Cisco, Juniper, Cumulus, F5, FortiGate, PAN-OS, Brocade, Cisco MDS, InfiniBand'
 - also: []
   fabrics:
   - erp
