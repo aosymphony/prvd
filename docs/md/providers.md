@@ -65,13 +65,14 @@ The families that hold parts in the checkout:
 
 ## The connection types
 
-`specs/connections/<type>.yaml` — 21 types (`aoex prvd connections types`):
+`specs/connections/<type>.yaml` — 22 types (`aoex prvd connections types`):
 
 | Kind | Types |
 |---|---|
 | workflow products | anow, automic, hcl-workload-automation, redwood, stonebranch-uac |
 | identity (OpenID Connect) | auth0, authentik, entra, gitlab, google, keycloak, okta, zitadel |
 | enterprise systems | sap (variants rfc, cloud), servicenow, informatica, veeam |
+| lifecycle and content | katello (Foreman with Katello, Red Hat Satellite, orcharhino) |
 | platforms and access | kubernetes, ssh, ibm-cloud |
 | secrets | vault (KV v2 and PKI) |
 
