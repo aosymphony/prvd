@@ -2028,6 +2028,10 @@ families:
     points: []
   sdlc:
     activities:
+    - benchmark
+    - benchmark check
+    - benchmark history
+    - benchmark record
     - families
     - families available
     - families closure
@@ -2048,8 +2052,10 @@ families:
     - licence
     - licence keys
     - list
+    - list benchmarks
     - list gates
     - run
+    - run benchmark
     - run gate
     - show
     - show gate
@@ -2149,6 +2155,7 @@ families:
     - change directory-account
     - check
     - check access
+    - check break-glass
     - check identity
     - compile
     - compile access
@@ -2156,6 +2163,7 @@ families:
     - create directory-account
     - create service-account
     - define
+    - define break-glass
     - define login-policy
     - define role
     - delete
@@ -2214,6 +2222,7 @@ families:
     - service-account session
     - show
     - show approval
+    - show break-glass
     - show directory-account
     - sync
     - unbind
