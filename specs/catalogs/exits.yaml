@@ -171,6 +171,7 @@ families:
     - revoke certificate
     - show
     - show certificate
+    - show expiry
     - show policy
     files: []
     points: []
@@ -2149,6 +2150,7 @@ families:
     - change directory-account
     - check
     - check access
+    - check break-glass
     - check identity
     - compile
     - compile access
@@ -2156,6 +2158,7 @@ families:
     - create directory-account
     - create service-account
     - define
+    - define break-glass
     - define login-policy
     - define role
     - delete
@@ -2189,6 +2192,7 @@ families:
     - list directory-accounts
     - list identities
     - list login-policies
+    - list requirements
     - list roles
     - list service-accounts
     - list sessions
@@ -2214,7 +2218,9 @@ families:
     - service-account session
     - show
     - show approval
+    - show break-glass
     - show directory-account
+    - show session
     - sync
     - unbind
     - unbind cert
