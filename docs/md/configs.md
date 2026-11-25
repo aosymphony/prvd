@@ -41,7 +41,7 @@ First match wins:
 
 | File | What it is |
 |---|---|
-| `specs/connections/<type>.yaml` | the 21 connection types |
+| `specs/connections/<type>.yaml` | the 22 connection types |
 | `specs/catalogs/provider-classes.yaml` | the 21 provider classes and their subclasses, by hand |
 | `specs/catalogs/providers.yaml`, `events.yaml`, `exits.yaml` | the generated catalogues ([`results.md`](results.md)) |
 | `specs/deploy/host/repo.conf` | `CLASS=substrate`, `BINS="aoex-prvd"`, `INSTALL_STEPS="bin man specs docs"` |

@@ -176,10 +176,11 @@ worklist planes — stay code.
 
 A connection type, `prvd/specs/connections/<type>.yaml`, holds the
 fields, the secret fields, variants (`sap`: `rfc`, `cloud`), the keys
-refused inline beyond the secrets, and legacy directories. The 21 types:
+refused inline beyond the secrets, and legacy directories. The 22 types:
 
 - `sap`, `veeam`, `ssh`, `kubernetes`, `servicenow`, `informatica`;
 - `stonebranch-uac`, `hcl-workload-automation`, `anow`, `automic`, `redwood`;
+- `katello` — Foreman with Katello, Red Hat Satellite, orcharhino (`flavour`): the server's URL, the API user and password (or personal access token), the organizations, the server's CA; read by hlth's provider health;
 - `keycloak` — a realm: the login client, the Admin REST API's service-account client, the claims; read by ao-user;
 - the OpenID Connect presets `entra`, `okta`, `authentik`, `zitadel`, `auth0`, `google`, `gitlab`, the alternatives to keycloak — the login client, the product's address (tenant, domain, base URL, application) and its claims; read by ao-user, lib/src/presets.rs;
 - `ibm-cloud` — an IBM Cloud account: the IAM API key (`api_key_file` · `api_key_env`), the region, IAM's token service; read by wlen's code-engine backend (`api_key = "connection:<name>"`);

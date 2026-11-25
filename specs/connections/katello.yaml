@@ -1,0 +1,21 @@
+# A connection TYPE (ao-ao/docs/md/provider-concept.md §2.4): the shape of
+# how to reach the system, defined once here. Instances live at
+# $AO_HOME/config/connections/<type>/<name>.yaml (shared) or
+# $AO_HOME/config/<family>/connections/<type>/<name>.yaml (local, first).
+# A secret is only referenced: <field>_file (0600) · <field>_env · <field>_ref.
+#
+# Foreman with Katello, Red Hat Satellite and ATIX orcharhino answer one
+# API (Foreman's and Katello's API v2): one type, the product its flavour.
+# Read by hlth's provider health (op/hlth lib/src/providers/foreman.rs:
+# read-only checks of the server and its smart proxies); the user is a
+# read-only one there.
+type: katello
+title: A Foreman with Katello, Red Hat Satellite or orcharhino server
+fields:
+  url: {kind: url, help: "https://orcharhino.example.com"}
+  flavour: {values: [orcharhino, satellite, foreman], default: foreman}
+  user: {help: "the API user (hlth: a read-only user with view permissions)"}
+  organizations: {help: "the organizations (names or labels) whose subscription manifests are checked; empty = every one the user sees"}
+  ca_file: {help: "the server's CA certificate (the Katello server CA) to verify its TLS chain"}
+secrets: [password]
+from: op/hlth/lib/src/providers/foreman.rs (provider health); cl/iclc providers/katello (flags today)
