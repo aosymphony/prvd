@@ -344,7 +344,13 @@ fn a_subclass_list_is_refused_when_malformed() {
             assert!(c.subclass(&s.key).is_some());
         }
     }
-    assert!(class("container").is_some_and(|c| c.subclasses.is_empty()));
+    assert!(class("erp").is_some_and(|c| c.subclasses.is_empty()));
+    // all kinds of containers: seven subclasses, the runtimes and the orchestrators placed by their fabrics
+    assert_eq!(class("container").map(|c| c.subclass_keys()).as_deref(), Some("oci · orchestrator · system · hpc · sandboxed · wasm · non-linux"));
+    for (fabric, want) in [("ctr-podman", Some("oci")), ("ctr-docker", Some("oci")), ("orc-kubernetes", Some("orchestrator")), ("orc", Some("orchestrator")), ("ctr", None)] {
+        assert_eq!(class_of_fabric(fabric).map(|c| c.key.as_str()), Some("container"), "{fabric}");
+        assert_eq!(subclass_of_fabric(fabric).map(|s| s.key.as_str()), want, "{fabric}");
+    }
 }
 
 #[test]
@@ -388,31 +394,32 @@ fn the_catalogue_carries_the_class() {
     write(&r.join("wfen/specs/extension-points.yaml"), WFEN_POINTS);
     write(
         &r.join("wfen/specs/providers/kubernetes.yaml"),
-        "provider: kubernetes\ntitle: Kubernetes\nvendor: CNCF\nwhat: jobs\nclass: workload\nsubclass: clusters\nalso: [container]\nversion: 1.0.0\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: kubernetes, load: builtin, crate: c}\n",
+        "provider: kubernetes\ntitle: Kubernetes\nvendor: CNCF\nwhat: jobs\nclass: container\nsubclass: orchestrator\nalso: [workload]\nversion: 1.0.0\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.runner, name: kubernetes, load: builtin, crate: c}\n",
     );
     let cat = fleet(r);
     let provs = cat.providers();
     let k = &provs["kubernetes"];
-    assert_eq!(k.class().as_deref(), Some("workload"));
+    assert_eq!(k.class().as_deref(), Some("container"));
     assert!(k.in_class("workload") && k.in_class("container") && !k.in_class("database"));
     let v = cat.to_value(Some(r));
-    assert_eq!(v["providers"]["kubernetes"]["class"], "workload");
-    assert_eq!(v["providers"]["kubernetes"]["also"][0], "container");
+    assert_eq!(v["providers"]["kubernetes"]["class"], "container");
+    assert_eq!(v["providers"]["kubernetes"]["also"][0], "workload");
     assert!(v["providers"]["kubernetes"]["parts"][0]["part"].get("class").is_none(), "said once, on the provider");
     let cls = v["classes"].as_array().unwrap();
     assert_eq!(cls.len(), classes().len());
-    let wl = cls.iter().find(|c| c["key"] == "workload").unwrap();
-    assert_eq!(wl["providers"][0], "kubernetes");
     let ct = cls.iter().find(|c| c["key"] == "container").unwrap();
-    assert_eq!((ct["providers"].as_array().unwrap().len(), ct["also"][0].as_str()), (0, Some("kubernetes")));
-    assert_eq!(ct["fabrics"], serde_json::json!(["ctr", "orc"]), "the class carries its fabric families");
+    assert_eq!(ct["providers"][0], "kubernetes");
+    let wl = cls.iter().find(|c| c["key"] == "workload").unwrap();
+    assert_eq!((wl["providers"].as_array().unwrap().len(), wl["also"][0].as_str()), (0, Some("kubernetes")));
+    assert_eq!(ct["fabrics"], serde_json::json!(["ctr"]), "the class carries its fabric families");
     // class › subclass › product
-    assert_eq!(v["providers"]["kubernetes"]["subclass"], "clusters");
+    assert_eq!(v["providers"]["kubernetes"]["subclass"], "orchestrator");
     assert!(v["providers"]["kubernetes"]["parts"][0]["part"].get("subclass").is_none(), "said once, on the provider");
-    let subs = wl["subclasses"].as_array().unwrap();
-    let cl = subs.iter().find(|s| s["key"] == "clusters").unwrap();
-    assert_eq!(cl["providers"][0], "kubernetes");
-    assert!(ct.get("subclasses").is_none(), "a class without subclasses carries none");
+    let subs = ct["subclasses"].as_array().unwrap();
+    let orc = subs.iter().find(|s| s["key"] == "orchestrator").unwrap();
+    assert_eq!((orc["providers"][0].as_str(), orc["fabrics"][0].as_str()), (Some("kubernetes"), Some("orc")));
+    let erp = cls.iter().find(|c| c["key"] == "erp").unwrap();
+    assert!(erp.get("subclasses").is_none(), "a class without subclasses carries none");
 }
 
 #[test]

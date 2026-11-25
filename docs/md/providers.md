@@ -43,7 +43,7 @@ The families that hold parts in the checkout:
 |---|---|---|---|
 | workflow | Workflow systems | wf, bpms, rpa | — |
 | workload | Workload systems | — | hpc-batch, hosts, clusters |
-| container | Container platforms | ctr, orc | — |
+| container | Container platforms | ctr | oci, orchestrator, system, hpc, sandboxed, wasm, non-linux |
 | cloud | Cloud and serverless | cloud | compute, functions |
 | database | Databases | db | relational, document, key-value, search, analytics, graph |
 | data-integration | Data integration | ipaas | — |

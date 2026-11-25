@@ -97,7 +97,7 @@ One record per class, in display order. The providers column shows the fleet as 
 |---|---|---|---|---|---|---|
 | `workflow` | ⟳ | Workflow systems | a workflow manager a step is handed to and followed in | `wf`, `bpms`, `rpa` | — | anow, automic, hcl-workload-automation, redwood, stonebranch-uac |
 | `workload` | ▤ | Workload systems | where a task runs | — | `hpc-batch`, `hosts`, `clusters` | 10, by subclass below (also: ibm-code-engine, kubernetes, rancher-rke2, red-hat-openshift) |
-| `container` | ⬡ | Container platforms | a container runtime or orchestrator managed as a platform | `ctr`, `orc` | — | docker, kubernetes, podman, rancher-rke2, red-hat-openshift (also: kubevirt, openshift-virtualization, velero) |
+| `container` | ⬡ | Container platforms | a container runtime or orchestrator managed as a platform | `ctr` | `oci`, `orchestrator`, `system`, `hpc`, `sandboxed`, `wasm`, `non-linux` | 5, by subclass below (also: kubevirt, openshift-virtualization, velero) |
 | `cloud` | ☁ | Cloud and serverless | a public cloud's compute services | `cloud` | `compute`, `functions` | 7, by subclass below (also: aws-s3-glacier, azure-blob-storage, google-cloud-storage, morpheus, openstack, s3) |
 | `database` | ⛁ | Databases | a database a step runs SQL, a procedure or a command in | `db` | `relational`, `document`, `key-value`, `search`, `analytics`, `graph` | 21, by subclass below |
 | `data-integration` | ⇶ | Data integration | an ETL or data-integration platform whose tasks and workflows are started and followed | `ipaas` | — | informatica |
@@ -123,7 +123,14 @@ One record per subclass, in display order.
 |---|---|---|---|
 | `workload` › `hpc-batch` | HPC and batch schedulers | `wl` | altair-grid-engine, aws-batch, htcondor, lsf, moab, openpbs, pbs-pro, slurm |
 | `workload` › `hosts` | Hosts | `host`, `inventory`, `connections` | linux, openssh |
-| `workload` › `clusters` | Clusters | — | — (kubernetes is of `container`, also `workload`) |
+| `workload` › `clusters` | Clusters | — | — (kubernetes is of `container` › `orchestrator`, also `workload`) |
+| `container` › `oci` | OCI containers | `ctr-podman`, `ctr-docker` | docker, podman |
+| `container` › `orchestrator` | Container orchestrators | `orc` | kubernetes, rancher-rke2, red-hat-openshift |
+| `container` › `system` | System containers | — | — |
+| `container` › `hpc` | HPC and scientific containers | — | — |
+| `container` › `sandboxed` | Sandboxed containers | — | — |
+| `container` › `wasm` | WebAssembly | — | — |
+| `container` › `non-linux` | Non-Linux containers | — | — |
 | `cloud` › `compute` | Cloud compute | — | aws-ec2, azure-virtual-machines, google-compute-engine |
 | `cloud` › `functions` | Functions and serverless | — | aws-lambda, azure-functions, gcp-cloud-run, ibm-code-engine |
 | `database` › `relational` | Relational | `db-pg`, `db-edb`, `db-ora`, `db-db2`, `db-mysql`, `db-mariadb`, `db-mssql`, `db-informix`, `db-ase`, `db-sap-hana` | cockroachdb, edb-postgres-advanced-server, ibm-db2, ibm-informix, mariadb, microsoft-sql-server, mysql, oracle-database, postgresql, sap-ase, sap-hana |

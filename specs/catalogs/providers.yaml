@@ -75,9 +75,9 @@ classes:
   - kubevirt
   - openshift-virtualization
   - velero
+  default_subclass: null
   fabrics:
   - ctr
-  - orc
   icon: ⬡
   key: container
   providers:
@@ -86,8 +86,52 @@ classes:
   - podman
   - rancher-rke2
   - red-hat-openshift
+  subclasses:
+  - fabrics:
+    - ctr-podman
+    - ctr-docker
+    key: oci
+    providers:
+    - docker
+    - podman
+    title: OCI containers
+    what: an OCI container engine or runtime on a host — Podman, Docker, containerd, CRI-O
+  - fabrics:
+    - orc
+    key: orchestrator
+    providers:
+    - kubernetes
+    - rancher-rke2
+    - red-hat-openshift
+    title: Container orchestrators
+    what: an orchestrator that places and runs containers across nodes — Kubernetes, OpenShift, k3s, Rancher RKE2, Nomad
+  - fabrics: []
+    key: system
+    providers: []
+    title: System containers
+    what: a container that runs a whole operating system — LXC, LXD, Incus, systemd-nspawn, Proxmox CT, OpenVZ / Virtuozzo
+  - fabrics: []
+    key: hpc
+    providers: []
+    title: HPC and scientific containers
+    what: an unprivileged container runtime of HPC systems — Apptainer / SingularityCE, Charliecloud, Shifter, Enroot
+  - fabrics: []
+    key: sandboxed
+    providers: []
+    title: Sandboxed containers
+    what: a container isolated by a user-space kernel or a micro-VM — gVisor, Kata Containers, Firecracker
+  - fabrics: []
+    key: wasm
+    providers: []
+    title: WebAssembly
+    what: a WebAssembly runtime that runs modules as containers — wasmtime, WasmEdge, Spin
+  - fabrics: []
+    key: non-linux
+    providers: []
+    title: Non-Linux containers
+    what: the containers of other operating systems — FreeBSD jails, Solaris / illumos zones, Windows containers
   title: Container platforms
-  what: a container runtime or orchestrator managed as a platform — Kubernetes, OpenShift, Podman, Docker
+  what: a container runtime or orchestrator managed as a platform — Kubernetes, OpenShift, Podman, Docker, LXC, Apptainer
 - also:
   - aws-s3-glacier
   - azure-blob-storage
@@ -2647,7 +2691,7 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: oci
     supports:
     - Docker Engine 24
     - Docker Engine 25
@@ -4759,7 +4803,7 @@ providers:
       source: family
     scope: shared
     shareable: true
-    subclass: null
+    subclass: orchestrator
     supports:
     - Kubernetes 1.37 (tested)
     - Kubernetes 1.28–1.36
@@ -7091,7 +7135,7 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: oci
     supports:
     - Podman 5.8 (tested)
     - Podman 4.9
@@ -7710,7 +7754,7 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: orchestrator
     supports:
     - Rancher 2.9
     - Rancher 2.10
@@ -7757,7 +7801,7 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: orchestrator
     supports:
     - OpenShift 4.14
     - OpenShift 4.16
