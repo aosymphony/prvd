@@ -1962,6 +1962,8 @@ families:
     - list events
     - list leases
     - list secrets
+    - move
+    - move secrets
     - render
     - render manifest
     - renew
