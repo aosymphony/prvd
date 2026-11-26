@@ -111,6 +111,7 @@ families:
     - compat
     - define
     - define repo
+    - define standard
     - delete
     - delete image
     - deny
@@ -118,6 +119,8 @@ families:
     - fetch
     - image
     - image tags
+    - import
+    - import dir
     - issue
     - issue token
     - list
@@ -126,6 +129,7 @@ families:
     - list images
     - list owners
     - list repos
+    - list snapshots
     - list tokens
     - publish
     - record
@@ -138,8 +142,11 @@ families:
     - revoke token
     - search
     - show
+    - show client
     - show provenance
     - show repo
+    - sync
+    - sync mirror
     - test
     - test curate
     - unyank

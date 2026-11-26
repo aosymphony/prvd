@@ -1089,7 +1089,7 @@ classes:
   what: an outside system none of the classes above describes — say why in the part's what
 points:
   arti:
-    file: cl/arti/specs/extension-points.yaml
+    file: op/arti/specs/extension-points.yaml
     points:
     - contract: 1
       external: false
@@ -8192,7 +8192,7 @@ providers:
     - arti
     parts:
     - family: arti
-      file: cl/arti/specs/providers/cargo.yaml
+      file: op/arti/specs/providers/cargo.yaml
       part:
         contributes:
         - crate: arti-lib-registry
@@ -8212,7 +8212,7 @@ providers:
         docs:
         - docs/md/commands.md
         - docs/md/design.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: live
         version: 1.0.0
       source: family
@@ -10078,7 +10078,7 @@ providers:
     - arti
     parts:
     - family: arti
-      file: cl/arti/specs/providers/crates-io.yaml
+      file: op/arti/specs/providers/crates-io.yaml
       part:
         contributes:
         - crate: arti-lib-registry
@@ -10094,7 +10094,7 @@ providers:
         docs:
         - docs/md/commands.md
         - docs/md/design.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -11615,7 +11615,7 @@ providers:
     - arti
     parts:
     - family: arti
-      file: cl/arti/specs/providers/dnf.yaml
+      file: op/arti/specs/providers/dnf.yaml
       part:
         contributes:
         - crate: arti-lib-registry
@@ -11639,7 +11639,7 @@ providers:
         docs:
         - docs/md/commands.md
         - docs/md/design.md
-        licence: Proprietary
+        licence: MPL-2.0
         requires:
           tools:
           - rpm
@@ -11671,7 +11671,7 @@ providers:
     - vcft
     parts:
     - family: arti
-      file: cl/arti/specs/providers/docker.yaml
+      file: op/arti/specs/providers/docker.yaml
       part:
         contributes:
         - crate: arti-lib-registry
@@ -11688,7 +11688,7 @@ providers:
         docs:
         - docs/md/commands.md
         - docs/md/design.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -14396,7 +14396,7 @@ providers:
     - mftr
     parts:
     - family: arti
-      file: cl/arti/specs/providers/gnupg.yaml
+      file: op/arti/specs/providers/gnupg.yaml
       part:
         contributes:
         - crate: arti-lib-registry
@@ -14411,7 +14411,7 @@ providers:
         docs:
         - docs/md/commands.md
         - docs/md/design.md
-        licence: Proprietary
+        licence: MPL-2.0
         requires:
           tools:
           - gpg
@@ -16053,7 +16053,7 @@ providers:
     - arti
     parts:
     - family: arti
-      file: cl/arti/specs/providers/helm.yaml
+      file: op/arti/specs/providers/helm.yaml
       part:
         contributes:
         - crate: arti-lib-registry
@@ -16070,7 +16070,7 @@ providers:
         docs:
         - docs/md/commands.md
         - docs/md/design.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -28321,7 +28321,7 @@ providers:
     - vcft
     parts:
     - family: arti
-      file: cl/arti/specs/providers/podman.yaml
+      file: op/arti/specs/providers/podman.yaml
       part:
         contributes:
         - crate: arti-lib-registry
@@ -28339,7 +28339,7 @@ providers:
         docs:
         - docs/md/commands.md
         - docs/md/design.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: live
         version: 1.0.0
       source: family
