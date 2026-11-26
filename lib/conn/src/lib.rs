@@ -22,6 +22,8 @@
 //! file — never on argv.
 
 mod reference;
+/// `safe://` in a connection's `<field>_ref`: read through safe's resolver.
+pub mod safe;
 mod secret;
 mod types;
 /// HashiCorp Vault KV v2 (feature `vault`): the `vault:` references read.

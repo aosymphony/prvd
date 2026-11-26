@@ -47,7 +47,9 @@ pub enum SecretRef {
     /// (`keyfile:<path>`, `vault-kv:addr=…;path=…;field=…`, `vault-transit:…`),
     /// or `vault:<connection>/<path>#<field>` — a field of a KV v2 secret
     /// read through the `vault` connection `<connection>` (HashiCorp Vault
-    /// or OpenBao; the reference ao-safe's `vault-kv` backend reads too)
+    /// or OpenBao; the reference ao-safe's `vault-kv` backend reads too),
+    /// or `safe://<store>/<path>#<field>` — the estate's secret store, read
+    /// through safe's resolver ([`crate::safe`])
     Ref(String),
 }
 
@@ -71,6 +73,9 @@ impl SecretRef {
                 Ok(SecretRef::Env(v.to_string()))
             }
             "_ref" => {
+                if crate::safe::is_ref(v) {
+                    return Ok(SecretRef::Ref(v.to_string()));
+                }
                 let (scheme, rest) = v.split_once(':').unwrap_or(("", ""));
                 if scheme == "vault" {
                     // the shape is checked where it is written, not where it is read
@@ -78,7 +83,7 @@ impl SecretRef {
                     return Ok(SecretRef::Ref(v.to_string()));
                 }
                 if !["keyfile", "vault-kv", "vault-transit"].contains(&scheme) {
-                    return Err(ConnError::Invalid(format!("secret reference `{v}`: the scheme is keyfile: · vault: · vault-kv: · vault-transit:")));
+                    return Err(ConnError::Invalid(format!("secret reference `{v}`: the scheme is safe:// · keyfile: · vault: · vault-kv: · vault-transit:")));
                 }
                 Ok(SecretRef::Ref(v.to_string()))
             }
@@ -101,7 +106,7 @@ impl SecretRef {
         match self {
             SecretRef::File(p) => p.display().to_string(),
             SecretRef::Env(v) => v.clone(),
-            SecretRef::Ref(r) if r.starts_with("vault:") => r.clone(),
+            SecretRef::Ref(r) if r.starts_with("vault:") || crate::safe::is_ref(r) => r.clone(),
             SecretRef::Ref(r) => r.split(';').filter(|p| !p.contains("token")).collect::<Vec<_>>().join(";"),
         }
     }
@@ -123,6 +128,9 @@ impl SecretRef {
                 .map(Secret::new)
                 .ok_or_else(|| ConnError::MissingEnv { var: v.clone() }),
             SecretRef::Ref(r) => {
+                if crate::safe::is_ref(r) {
+                    return crate::safe::read(r, "a connection's secret");
+                }
                 let (scheme, rest) = r.split_once(':').unwrap_or((r.as_str(), ""));
                 if scheme == "keyfile" {
                     let path = rest.strip_prefix("path=").unwrap_or(rest);
@@ -135,7 +143,7 @@ impl SecretRef {
                     return read_vault_ref(rest, resolver);
                 }
                 Err(ConnError::Unsupported(format!(
-                    "the secret store `{scheme}:` has no resolver in this build yet — reference the secret by _file, _env, keyfile: or vault-kv:"
+                    "the secret store `{scheme}:` has no resolver in this build yet — reference the secret by _file, _env, safe://, keyfile: or vault-kv:"
                 )))
             }
         }
