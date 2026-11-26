@@ -2337,6 +2337,7 @@ families:
     - export
     - export volume
     - import
+    - import platforms
     - import volume
     - info
     - kill
@@ -2557,6 +2558,7 @@ families:
     - stop vm
     - update
     - update network
+    - update platform
     - update template
     - update vm
     - verify
