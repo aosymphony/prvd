@@ -16,7 +16,7 @@
 # podman is the scenario delivery-unit-live.
 name: delivery-unit
 description: |-
-  Scenario: aoex prvd provision installs the estate's container as a Podman quadlet (sdlc's unit; stand-in systemctl and podman) — the dry run, the unit file, the instance; a family's own instance gets no unit; aoex prvd stop and start through the unit; aoex prvd update to a new pinned image, and an image that does not come up rolled back (exit 1, the unit and the instance as before); deprovision removes the unit.
+  Scenario: aoex prvd provision installs the estate's container as a Podman quadlet (sdlc's unit; stand-in systemctl and podman) — the dry run, the unit file, the instance; a unit directory that is not there said with the one command that makes it (--persist auto: no unit; --persist true: refused); a family's own instance gets no unit; aoex prvd stop and start through the unit; aoex prvd update to a new pinned image, and an image that does not come up rolled back (exit 1, the unit and the instance as before); deprovision removes the unit.
 runner: shell
 variables:
   WORK: ''   # the scratch for captures. Required.
@@ -62,6 +62,11 @@ tasks:
     grep -q 'would run: aoex vcft run container' "${WORK}/dry-family.txt"; no grep -q systemctl "${WORK}/dry-family.txt";
     aoex prvd provision acme --form container --platform podman:///user --persist false --dry-run > "${WORK}/dry-false.txt";
     grep -q 'would run: aoex vcft run container' "${WORK}/dry-false.txt";
+    AO_SDLC_QUADLET_DIR=/proc/1/units aoex prvd provision acme --form container --platform podman:///user --persist auto --dry-run > "${WORK}/dry-nodir.txt";
+    grep -q 'would run: aoex vcft run container' "${WORK}/dry-nodir.txt";
+    grep -q 'no unit — the unit directory /proc/1/units is not there — an administrator makes it once for ' "${WORK}/dry-nodir.txt"; grep -q -- '-m 0750 /proc/1/units' "${WORK}/dry-nodir.txt";
+    rc=0; AO_SDLC_QUADLET_DIR=/proc/1/units aoex prvd provision acme --form container --platform podman:///user --persist true --dry-run 2> "${WORK}/nodir.err" || rc=$?;
+    test "$rc" = 2; grep -q -- '--persist: the unit directory /proc/1/units is not there — an administrator makes it once for ' "${WORK}/nodir.err"; test ! -e "${AO_HOME}/config/providers/acme/instance.yaml";
     aoex prvd provision acme --form container --platform podman:///user --set port=24100 > "${WORK}/provision.txt";
     grep -q 'provided as a container — podman:///user/ao-acme' "${WORK}/provision.txt"; grep -q 'health ok' "${WORK}/provision.txt";
     grep -q 'unit ao-acme.service — a user unit and the user does not linger' "${WORK}/provision.txt";
