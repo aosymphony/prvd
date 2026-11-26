@@ -1059,6 +1059,7 @@ classes:
   - candlepin
   - cargo
   - chef
+  - cloudns
   - collabora-online
   - crates-io
   - dnf
@@ -1082,6 +1083,7 @@ classes:
   - pulp
   - pulumi
   - puppet
+  - rfc2136
   - salt
   - tesseract
   - wikijs
@@ -1147,6 +1149,16 @@ points:
       rust: cert_csr::CsrSigner
       selection: a spec's `key.store` or `aoex cert render csr --key-ref` (pkcs11:<uri> · safe://<backend>/<path> · tpm:<handle> · file:<path>)
       what: 'where a certificate''s private key lives and signs the request: the key is generated there or found by its label, and only the signature leaves'
+    - contract: 1
+      external: false
+      id: cert.dns-challenge
+      protocol:
+        operations:
+        - set-txt
+        - clear-txt
+      rust: cert_drv_acme::DnsProvider
+      selection: 'the `dns01:` block of an ACME connection (`$AO_HOME/config/connections/acme/<name>.yaml`): `cloudns:` or `rfc2136:`, exactly one, with the zone'
+      what: 'the DNS a `dns-01` challenge is answered in: the TXT record `_acme-challenge.<name>` published for the time of an order — added to what the name holds, waited for at the zone''s name servers, and exactly that record removed after'
   crwl:
     file: op/crwl/specs/extension-points.yaml
     points:
@@ -2182,7 +2194,11 @@ providers:
         - crate: cert-drv-acme
           load: builtin
           name: acme
-          note: 'RFC 8555 with the http-01 challenge (a listener of the command for the time of the order, or a file under a web server''s root): account, order, finalize with the CSR cert built, the chain checked against the spec, the policy and the request''s key; proven live against Pebble (Let''s Encrypt''s test server) in a container — against no production authority yet. Not built: dns-01 and tls-alpn-01 (a wildcard name is refused), external account binding, revocation from the command line. The Let''s Encrypt certificates others renew (a front proxy''s) are read from their TLS endpoints and watched for expiry (`aoex cert show expiry`)'
+          note: 'RFC 8555 through the crate instant-acme (the requests over cert''s own https transport on the AO TLS provider): the account, the order, the challenges http-01 (a listener of the command for the time of the order, or a file under a web server''s root) and dns-01 (the record written by a DNS provider — cloudns, rfc2136 — waited for at the zone''s name servers, removed after; a wildcard name), the external account binding of an authority that makes accounts for its customers only, the order finalized with the CSR cert built; the issued chain checked against the spec, the policy, the request''s key and the trust store of its class before it is put in force. BUILT AND PROVEN WHERE: http-01, dns-01 and the external account binding live against Pebble (Let''s Encrypt''s test server; with pebble-challtestsrv as the DNS it asks, and an account refused without the binding) in containers — scenarios acme-pebble, acme-dns01 and acme-dns01-bind (Pebble asking a real BIND name server); the binding''s signature also by a unit test against RFC 8555 §7.3.4. NOT PROVEN: against Let''s Encrypt (staging or production) or any other real authority — no certificate of a real authority has been issued through it; that is what keeps this part `partial`. Not built: tls-alpn-01, ACME renewal information (ARI), a dns-01 record behind a CNAME into another zone, revocation from the command line. The Let''s Encrypt certificates others renew (a front proxy''s) are read from their TLS endpoints and watched for expiry (`aoex cert show expiry`)'
+          operations:
+          - issue
+          - renew
+          - revoke
           point: cert.issuer@1
           state: partial
         delivery:
@@ -2191,17 +2207,18 @@ providers:
           external: {}
         docs:
         - docs/md/providers.md
+        - docs/md/crate-evaluation.md
         licence: MPL-2.0
         state: partial
-        version: 0.2.0
+        version: 0.3.0
       source: family
     scope: local
     shareable: true
     subclass: null
     supports: []
     title: ACME certificate authorities
-    vendor: the IETF (RFC 8555) — Let's Encrypt, step-ca and internal CAs
-    what: 'a certificate authority that issues over the ACME protocol (Let''s Encrypt for public names, an internal CA such as step-ca, FreeIPA or EJBCA): cert asks it for the certificates of the estate''s manifest and renews them'
+    vendor: the IETF (RFC 8555) — Let's Encrypt, step-ca, internal and commercial CAs
+    what: 'a certificate authority that issues over the ACME protocol (Let''s Encrypt for public names, an internal CA such as step-ca, FreeIPA or EJBCA, a commercial CA with an external account binding): cert asks it for the certificates of the estate''s manifest and renews them'
   acronis-cyber-protect:
     also: []
     class: backup
@@ -9196,6 +9213,46 @@ providers:
     title: Cloud Hypervisor
     vendor: the Cloud Hypervisor project (Linux Foundation)
     what: the Rust VMM on KVM for cloud workloads — one process per VM, driven over its REST API socket
+  cloudns:
+    also: []
+    class: other
+    connections: []
+    delivery:
+    - external
+    families:
+    - cert
+    hosts:
+    - cert
+    parts:
+    - family: cert
+      file: op/cert/specs/providers/cloudns.yaml
+      part:
+        contributes:
+        - crate: cert-drv-acme
+          load: builtin
+          name: cloudns
+          note: 'lib/acme/src/dns01/cloudns.rs: dns/add-record.json, dns/records.json and dns/delete-record.json of https://api.cloudns.net as POST forms; the login is an API user''s auth-id or — narrower — an API sub-user''s sub-auth-id with its auth-password, both named by reference in the connection (file:, env:), never written into it, never part of a URL or a message. PROVEN WHERE: unit tests against the API''s answers (the refused login recorded from api.cloudns.net; the others in the shapes of ClouDNS''s API documentation), and live through a stand-in of that API in front of Pebble''s DNS — a wildcard certificate issued by dns-01 (scenario acme-dns01). NOT PROVEN: against ClouDNS itself — no account of the estate''s existed; the first certificate of the estate proves it'
+          operations:
+          - set-txt
+          - clear-txt
+          point: cert.dns-challenge@1
+          state: partial
+        delivery:
+          external: {}
+        docs:
+        - docs/md/providers.md
+        - docs/md/configs.md
+        licence: MPL-2.0
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: ClouDNS
+    vendor: Cloud DNS Ltd
+    what: the managed DNS service ClouDNS — the zone of a public name is hosted there, and cert writes the TXT record of an ACME dns-01 challenge into it through ClouDNS's HTTP API for the time of an order
   cockroachdb:
     also: []
     class: database
@@ -30933,6 +30990,49 @@ providers:
     title: Redwood RunMyJobs
     vendor: Redwood Software
     what: Redwood's workload automation — discovered read-only over its REST API
+  rfc2136:
+    also: []
+    class: other
+    connections: []
+    delivery:
+    - external
+    families:
+    - cert
+    hosts:
+    - cert
+    parts:
+    - family: cert
+      file: op/cert/specs/providers/rfc2136.yaml
+      part:
+        contributes:
+        - crate: cert-drv-acme
+          load: builtin
+          name: rfc2136
+          note: 'lib/acme/src/dns01/rfc2136.rs and wire.rs: one update over TCP that adds, then deletes exactly that TXT record; signed with a TSIG key (hmac-sha256, -sha384, -sha512; RFC 8945), the key''s secret named by reference in the connection; the server''s answer counts only with the key''s valid signature, a refusal is said in the server''s code (REFUSED, NOTAUTH, BADSIG, BADKEY, BADTIME). Live: BIND 9.20 (named) in a container, authoritative for the zone, with Pebble asking that server for the dns-01 record — a name and a wildcard certificate issued, the records removed, BIND''s BADSIG and BADKEY passed on (scenario acme-dns01-bind). Also through a stand-in server cross-checked with BIND''s nsupdate (scenario acme-dns01) and by unit tests of the messages and signatures. NOT PROVEN: against Knot DNS, PowerDNS or Windows DNS, and hmac-sha384/-sha512 against a server (hmac-sha256 is what the live runs sign with)'
+          operations:
+          - set-txt
+          - clear-txt
+          point: cert.dns-challenge@1
+          state: live
+        delivery:
+          external: {}
+        docs:
+        - docs/md/providers.md
+        - docs/md/configs.md
+        licence: MPL-2.0
+        state: live
+        supports:
+        - BIND 9.20 (tested)
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports:
+    - BIND 9.20 (tested)
+    title: DNS dynamic update (RFC 2136)
+    vendor: the IETF (RFC 2136, RFC 8945) — BIND, Knot DNS, PowerDNS, Windows DNS
+    what: a DNS server that takes dynamic updates signed with a TSIG key — cert writes the TXT record of an ACME dns-01 challenge into the zone by one signed update to the zone's primary, for the time of an order
   roce:
     also: []
     class: network
