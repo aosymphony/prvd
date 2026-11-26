@@ -425,20 +425,24 @@ enum SetCmd {
         /// The form the estate uses.
         #[arg(long, value_enum)]
         form: deliver::AnyForm,
-        /// container · vm: the vcft or vvft platform it runs on.
+        /// container · vm: the vcft or vvft platform it runs on; empty = none
+        /// (an external provider runs on no platform of AO's).
         #[arg(long, value_name = "PLATFORM")]
         platform: Option<String>,
-        /// container · vm: the container or VM (<platform>/<name>).
+        /// container · vm: the container or VM (<platform>/<name>); empty =
+        /// none (external).
         #[arg(long, value_name = "TARGET")]
         target: Option<String>,
         /// How it is reached: a URL or host:port.
         #[arg(long, value_name = "ENDPOINT")]
         endpoint: Option<String>,
-        /// external: the connection that reaches it, <type>/<name>.
+        /// external: the connection that reaches it, <type>/<name>; empty =
+        /// none (reached by --endpoint and --credentials, or not yet).
         #[arg(long, value_name = "CONNECTION")]
         connection: Option<String>,
         /// external, no connection type: its credentials BY REFERENCE
-        /// (env:NAME · file:/path · vault:<connection>/<path>#<field>).
+        /// (env:NAME · file:/path · vault:<connection>/<path>#<field>); empty
+        /// = none.
         #[arg(long, value_name = "CREDENTIALS")]
         credentials: Option<String>,
         /// Where it is recorded: estate (every family's) or family

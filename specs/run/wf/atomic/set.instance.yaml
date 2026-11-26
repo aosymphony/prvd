@@ -17,11 +17,11 @@ variables:
   WORKLOAD: 'wlen'  # wlen | slurm — the workload engine that places its work
   PROVIDER: ''  # the positional <provider>
   FORM: ''  # The form the estate uses — container | vm | external
-  PLATFORM: ''  # container · vm: the vcft or vvft platform it runs on
-  TARGET: ''  # container · vm: the container or VM (<platform>/<name>)
+  PLATFORM: ''  # container · vm: the vcft or vvft platform it runs on; empty = none (an external provider runs on no platform of AO's)
+  TARGET: ''  # container · vm: the container or VM (<platform>/<name>); empty = none (external)
   ENDPOINT: ''  # How it is reached: a URL or host:port
-  CONNECTION: ''  # external: the connection that reaches it, <type>/<name>
-  CREDENTIALS: ''  # external, no connection type: its credentials BY REFERENCE (env:NAME · file:/path · vault:<connection>/<path>#<field>)
+  CONNECTION: ''  # external: the connection that reaches it, <type>/<name>; empty = none (reached by --endpoint and --credentials, or not yet)
+  CREDENTIALS: ''  # external, no connection type: its credentials BY REFERENCE (env:NAME · file:/path · vault:<connection>/<path>#<field>); empty = none
   SCOPE: 'estate'  # Where it is recorded: estate (every family's) or family (--family's own)
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
   MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none

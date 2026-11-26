@@ -657,12 +657,15 @@ commands:
             - external
           platform:
             help: |-
-              container · vm: the vcft or vvft platform it runs on
+              container · vm: the vcft or vvft platform it runs on;
+              empty = none (an external provider runs on no platform
+              of AO's)
             type: string
             value: PLATFORM
           target:
             help: |-
-              container · vm: the container or VM (<platform>/<name>)
+              container · vm: the container or VM
+              (<platform>/<name>); empty = none (external)
             type: string
             value: TARGET
           endpoint:
@@ -672,14 +675,16 @@ commands:
             value: ENDPOINT
           connection:
             help: |-
-              external: the connection that reaches it, <type>/<name>
+              external: the connection that reaches it, <type>/<name>;
+              empty = none (reached by --endpoint and --credentials,
+              or not yet)
             type: string
             value: CONNECTION
           credentials:
             help: |-
               external, no connection type: its credentials BY
               REFERENCE (env:NAME · file:/path ·
-              vault:<connection>/<path>#<field>)
+              vault:<connection>/<path>#<field>); empty = none
             type: string
             value: CREDENTIALS
           scope:

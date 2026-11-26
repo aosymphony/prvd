@@ -27,19 +27,19 @@ external
 .RE
 .TP
 \fB\-\-platform\fR \fI<PLATFORM>\fR
-container · vm: the vcft or vvft platform it runs on
+container · vm: the vcft or vvft platform it runs on; empty = none (an external provider runs on no platform of AO\*(Aqs)
 .TP
 \fB\-\-target\fR \fI<TARGET>\fR
-container · vm: the container or VM (<platform>/<name>)
+container · vm: the container or VM (<platform>/<name>); empty = none (external)
 .TP
 \fB\-\-endpoint\fR \fI<ENDPOINT>\fR
 How it is reached: a URL or host:port
 .TP
 \fB\-\-connection\fR \fI<CONNECTION>\fR
-external: the connection that reaches it, <type>/<name>
+external: the connection that reaches it, <type>/<name>; empty = none (reached by \-\-endpoint and \-\-credentials, or not yet)
 .TP
 \fB\-\-credentials\fR \fI<CREDENTIALS>\fR
-external, no connection type: its credentials BY REFERENCE (env:NAME · file:/path · vault:<connection>/<path>#<field>)
+external, no connection type: its credentials BY REFERENCE (env:NAME · file:/path · vault:<connection>/<path>#<field>); empty = none
 .TP
 \fB\-\-scope\fR \fI<SCOPE>\fR [default: estate]
 Where it is recorded: estate (every family\*(Aqs) or family (\-\-family\*(Aqs own)
