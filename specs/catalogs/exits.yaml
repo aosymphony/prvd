@@ -1840,6 +1840,7 @@ families:
     - housekeeping prune execute
     - housekeeping prune plan
     - housekeeping retention
+    - housekeeping snapshots
     - list
     - list history
     - list recoveries

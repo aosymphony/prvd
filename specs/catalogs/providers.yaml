@@ -28560,26 +28560,31 @@ providers:
       file: op/prot/specs/providers/proxmox-ve.yaml
       part:
         contributes:
-        - crate: prot-lib-restore-virt
-          edition: enterprise
+        - crate: prot-lib-vm
+          edition: tiny
           load: builtin
           name: proxmox
-          note: restore vm execute → lib/restore/virt Proxmox driver (qmrestore <vzdump> <vmid>, qm start) on the PVE node; tests check the command lines
+          note: 'backup vm execute / restore vm execute --view → lib/vm/src/pve (docs/md/vm-backup-proxmox.md): a guest''s own chain of backup points, restored by Proxmox VE through its API under a new vmid. Proxmox VE 7.4 and 8.0–8.3 have no backup provider API: vzdump and storage snapshots only (written for, not run). LIVE on Proxmox VE 8.4 (single node) and 9.3 (three-node cluster), through aoex prot backup / restore / verify recovery: the backup provider API (a running VM: a full and dirty-bitmap deltas, restored byte-identical and booted; a running container), vzdump through the API (a VM, a container; mode snapshot), storage snapshots on LVM-thin (a VM and a container: a full and thin_delta deltas), file-level restore out of a container''s points. NOT run against a product here, command lines and calls pinned by tests only: storage snapshots on ZFS (zfs send -i) and Ceph RBD (rbd export-diff) — their restore is not built; a Proxmox Backup Server datastore as vzdump''s storage (a reference per point); vzdump modes suspend and stop; the guest agent''s freeze (the labs'' guests run no agent — their points record crash; a container''s freeze is recorded from the task log). A chain a backup fabric wrote (app:virt-proxmox/<vm>, a vzdump file) is restored by the enterprise driver lib/restore/virt (qmrestore <vzdump> <vmid>, qm start on the node; its command lines pinned by tests)'
           operations:
           - restore
           point: prot.restore-target@1
-          state: partial
+          state: live
         licence: Proprietary
         requires:
           tools:
-          - qmrestore
-          - qm
-        state: partial
+          - curl
+          - ssh
+          - zstd
+        state: live
         supports:
-        - Proxmox VE 7.4
-        - Proxmox VE 8.x
+        - Proxmox VE 8.4 (tested)
+        - Proxmox VE 9.3 (tested)
         - Proxmox VE 9.0
-        version: 0.1.0
+        - Proxmox VE 9.1
+        - Proxmox VE 9.2
+        - Proxmox VE 7.4
+        - Proxmox VE 8.0–8.3
+        version: 1.0.0
       source: family
     - family: snap
       file: op/snap/specs/providers/proxmox-ve.yaml
@@ -28640,10 +28645,13 @@ providers:
     shareable: true
     subclass: hypervisors
     supports:
-    - Proxmox VE 7.4
-    - Proxmox VE 8.x
-    - Proxmox VE 9.0
     - Proxmox VE 8.4 (tested)
+    - Proxmox VE 9.3 (tested)
+    - Proxmox VE 9.0
+    - Proxmox VE 9.1
+    - Proxmox VE 9.2
+    - Proxmox VE 7.4
+    - Proxmox VE 8.0–8.3
     - Proxmox VE 9.x (tested)
     title: Proxmox VE
     vendor: Proxmox Server Solutions
@@ -34676,19 +34684,26 @@ providers:
       file: op/prot/specs/providers/vmware-vsphere.yaml
       part:
         contributes:
+        - crate: prot-lib-vmware
+          edition: tiny
+          load: builtin
+          name: vmware
+          note: 'backup (--source-type vm/vsphere --source-freeze-kind vadp) → lib/vmware: ReconfigVM_Task changeTrackingEnabled where it is off, CreateSnapshot_Task (memory false, quiesce through VMware Tools) by vvft''s snapshot contract where it answers, QueryChangedDiskAreas since the parent''s change id (`*`: the areas in use), the disks by range through VDDK (nbdkit''s vddk plugin; the library itself in a build with the feature vddk) or whole over ExportSnapshot''s HttpNfcLease, RemoveSnapshot_Task on every path, a janitor (housekeeping snapshots). VDDK is Broadcom''s licensed SDK: the operator downloads and unpacks it (VDDK_LIBDIR; 7.0 U3 or 8.0) — AO neither ships nor downloads it; without it whole disks travel over the NFC lease. The chain holds each disk as 4 MiB segments; an incremental writes the changed ones and lists the rest unchanged. Over NFC an incremental''s READ is the whole disk — only its package is a delta, and the record says so. restore vm execute on such a chain → OvfManager.CreateImportSpec, ResourcePool.ImportVApp, each disk as a stream-optimized VMDK over the import lease (or an empty disk and its segments through VDDK); a VM of that name replaced only under four eyes. Not built: instant restore, single-disk rollback in place, file-level restore, vSAN/vVol specifics, encrypted VMs. PROOF: recorded SOAP answers written from VMware''s API reference + vcsim 0.56.2 live (session, ReconfigVM, snapshots, the export and import leases, the import spec; vcsim has no QueryChangedDiskAreas, no CreateDescriptor and keeps no disk bytes) + the stream-optimized VMDK against qemu-img + the NBD client against nbdkit + the VDDK binding against a stub library. NOT run against a real ESXi or vCenter, NOT against Broadcom''s VDDK, no quiesced snapshot of a real guest'
+          operations:
+          - backup
+          - restore
+          point: prot.restore-target@1
+          state: partial
         - crate: prot-lib-restore-virt
           edition: enterprise
           load: builtin
-          name: vmware
-          note: 'restore vm execute → lib/restore/virt VMware driver via govc (GOVC_URL) — platforms vsphere, esxi, vmware-esxi, vcenter, vmware-vcsa; self-described MVP: production restore needs VDDK/VADP, not implemented; tests check the command lines'
+          name: vmware-govc
+          note: restore vm execute on a chain the extractor's govc export wrote (no --source-freeze-kind vadp), or a vm catalog → lib/restore/virt VMware driver via govc (GOVC_URL) — platforms vsphere, esxi, vmware-esxi, vcenter, vmware-vcsa; whole-disk OVF export and import, no change tracking; needs govc on the PATH; tests check the command lines
           operations:
           - restore
           point: prot.restore-target@1
           state: partial
         licence: Proprietary
-        requires:
-          tools:
-          - govc
         state: partial
         supports:
         - vSphere 7.0 U3
@@ -34697,7 +34712,7 @@ providers:
         - ESXi 8.0
         - vCenter Server Appliance 7.0
         - vCenter Server Appliance 8.0
-        version: 0.1.0
+        version: 0.2.0
       source: family
     - family: snap
       file: op/snap/specs/providers/vmware-vsphere.yaml
