@@ -167,10 +167,13 @@ families:
     - render csr
     - renew
     - renew certificate
+    - renew certificates
     - revoke
     - revoke certificate
     - show
     - show certificate
+    - show expiry
+    - show manifest
     - show policy
     files: []
     points: []
@@ -1922,18 +1925,25 @@ families:
     - check
     - check connection
     - check secret
+    - connect
     - connections
     - connections types
     - deactivate
+    - deprovision
     - list
     - list connections
+    - list instances
     - points
     - probe
+    - provision
     - read
     - read secret
     - resume
+    - set
+    - set instance
     - show
     - show connection
+    - show instance
     - status
     - suspend
     files: []
@@ -1946,14 +1956,21 @@ families:
     - info
     - list
     - list events
+    - list leases
+    - list secrets
     - render
     - render manifest
+    - renew
+    - renew leases
+    - revoke
+    - revoke lease
     - rotate
     - rotate key
     - set
     - set secret
     - show
     - show capabilities
+    - show secret
     - test
     - test ref
     files: []
@@ -2028,6 +2045,10 @@ families:
     points: []
   sdlc:
     activities:
+    - benchmark
+    - benchmark check
+    - benchmark history
+    - benchmark record
     - families
     - families available
     - families closure
@@ -2048,8 +2069,14 @@ families:
     - licence
     - licence keys
     - list
+    - list benchmarks
     - list gates
+    - provider
+    - provider install
+    - provider status
+    - provider uninstall
     - run
+    - run benchmark
     - run gate
     - show
     - show gate
