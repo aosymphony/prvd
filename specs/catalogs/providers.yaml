@@ -2168,6 +2168,7 @@ providers:
     class: secrets
     connections: []
     delivery:
+    - container
     - external
     families:
     - cert
@@ -2184,6 +2185,10 @@ providers:
           note: 'RFC 8555 with the http-01 challenge (a listener of the command for the time of the order, or a file under a web server''s root): account, order, finalize with the CSR cert built, the chain checked against the spec, the policy and the request''s key; proven live against Pebble (Let''s Encrypt''s test server) in a container — against no production authority yet. Not built: dns-01 and tls-alpn-01 (a wildcard name is refused), external account binding, revocation from the command line. The Let''s Encrypt certificates others renew (a front proxy''s) are read from their TLS endpoints and watched for expiry (`aoex cert show expiry`)'
           point: cert.issuer@1
           state: partial
+        delivery:
+          container:
+            recipe: specs/provision/acme.container.yaml
+          external: {}
         docs:
         - docs/md/providers.md
         licence: MPL-2.0
@@ -15167,6 +15172,7 @@ providers:
     class: monitoring
     connections: []
     delivery:
+    - container
     - external
     families:
     - obsv
@@ -15197,6 +15203,10 @@ providers:
           - query
           point: obsv.backend@1
           state: live
+        delivery:
+          container:
+            recipe: specs/provision/greptimedb.container.yaml
+          external: {}
         licence: Proprietary
         state: live
         supports:
@@ -19389,6 +19399,7 @@ providers:
     - katello
     - obsv-api
     delivery:
+    - vm
     - external
     families:
     - disc
@@ -19505,6 +19516,10 @@ providers:
           - import
           point: iclc.estate
           state: partial
+        delivery:
+          external: {}
+          vm:
+            recipe: specs/provision/katello.vm.yaml
         docs:
         - docs/md/providers.md
         install:
@@ -19823,6 +19838,7 @@ providers:
     connections:
     - keycloak
     delivery:
+    - container
     - external
     families:
     - fgui
@@ -19853,6 +19869,10 @@ providers:
           - backchannel-logout
           point: fgui.login@1
           state: partial
+        delivery:
+          container:
+            recipe: specs/provision/keycloak.container.yaml
+          external: {}
         docs:
         - docs/md/providers.md
         - docs/md/scripts.md
@@ -25465,6 +25485,7 @@ providers:
     class: secrets
     connections: []
     delivery:
+    - container
     - external
     families:
     - cert
@@ -25527,6 +25548,10 @@ providers:
           note: 'Transit keys — wrap, generate, rotate, destroy, versions; not built: `aoex safe show capabilities` shows no key capability for a bao backend and `aoex safe rotate key --dry-run` reports what a rotation would do and that the real run would be refused'
           point: safe.key-backend@1
           state: planned
+        delivery:
+          container:
+            recipe: specs/provision/openbao.container.yaml
+          external: {}
         docs:
         - docs/md/drivers.md
         - docs/md/leases.md
@@ -28541,6 +28566,7 @@ providers:
     class: database
     connections: []
     delivery:
+    - container
     - external
     families:
     - disc
@@ -28689,6 +28715,10 @@ providers:
           - cutover
           point: migr.target@1
           state: live
+        delivery:
+          container:
+            recipe: specs/provision/postgresql.container.yaml
+          external: {}
         docs:
         - docs/md/providers.md
         licence: Proprietary
