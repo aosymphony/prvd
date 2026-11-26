@@ -17,7 +17,7 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | CLI scenarios, tier journey | `specs/test/cli/scenarios.tab` | 3 |
 | CLI scenarios, tier journey-fake | `specs/test/cli/scenarios.tab` | 2 |
 | CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 5 |
-| unit tests | `#[test]` in the crates' `src/` | 83 |
+| unit tests | `#[test]` in the crates' `src/` | 84 |
 | integration tests | `#[test]` in the crates' `tests/` | 21 |
 
 ### Rust tests per crate
@@ -25,7 +25,7 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | crate | unit | integration | ignored |
 |---|---|---|---|
 | `aoex-prvd` | 12 | 20 | 0 |
-| `prvd-conn` | 14 | 0 | 0 |
+| `prvd-conn` | 15 | 0 | 0 |
 | `prvd-lifecycle` | 9 | 0 | 0 |
 | `prvd-manifest` | 38 | 1 | 0 |
 | `prvd-protocol` | 10 | 0 | 0 |
@@ -59,7 +59,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `check` | integration | `aoex-prvd` `check_refuses_a_part_whose_recipe_is_missing` | test | check refuses a part whose recipe is missing |
 | `check` | integration | `aoex-prvd` `check_fails_on_an_error_and_names_it` | test | check fails on an error and names it |
 | `check` | cli, integration | `delivery-provision-live` | live-unverified | Scenario (live): aoex prvd provision a Pebble container on the real rootless podman through sdlc and vcft — started, its port answering (health ok), the instance recorded and probed, deprovisioned |
-| `check connection` | cli | `connections-secret-refs` | asserted | a connection with a file secret checks ok without printing it, a loose file refused, an inline secret refused by name, check secret and read secret, a missing env reference named. |
+| `check connection` | cli | `connections-secret-refs` | asserted | a connection with a file secret checks ok without printing it, a loose file refused, an inline secret refused by name, check secret and read secret, a missing env reference named, a safe:// reference read through safe's… |
 | `check connection` | cli | `delivery-instances` | asserted | a part's delivery forms checked (the recipe must be in the family), every provider external by default, set instance (a form not offered refused, a secret refused), connect an external system (its connection by referenc… |
 | `check connection` | unit | `aoex-prvd` `the_other_order_is_the_command_in_both_forms` | test | the other order is the command in both forms |
 | `check connection` | integration | `aoex-prvd` `connect_writes_the_connection_by_reference_and_records_external` | test | connect writes the connection by reference and records external |
@@ -67,7 +67,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `check connection` | integration | `aoex-prvd` `connections_never_print_a_secret` | test | connections never print a secret |
 | `check connection` | integration | `aoex-prvd` `vault_kv_v2_live_when_given` | test | vault kv v2 live when given |
 | `check connection` | cli, integration | `connect-vault-live` | live-unverified | Scenario (live): aoex prvd connect an external provider with --credentials vault:<connection>/<path>#<field> against a real OpenBao (a dev server in a rootless podman container) — only the reference is written, the secr… |
-| `check secret` | cli | `connections-secret-refs` | asserted | a connection with a file secret checks ok without printing it, a loose file refused, an inline secret refused by name, check secret and read secret, a missing env reference named. |
+| `check secret` | cli | `connections-secret-refs` | asserted | a connection with a file secret checks ok without printing it, a loose file refused, an inline secret refused by name, check secret and read secret, a missing env reference named, a safe:// reference read through safe's… |
 | `check secret` | unit | `aoex-prvd` `the_other_order_is_the_command_in_both_forms` | test | the other order is the command in both forms |
 | `check secret` | integration | `aoex-prvd` `under_the_latch_a_change_is_reported_and_a_read_runs` | test | under the latch a change is reported and a read runs |
 | `check secret` | integration | `aoex-prvd` `secret_references_check_and_read` | test | secret references check and read |
@@ -132,7 +132,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `provision` | integration | `aoex-prvd` `a_unit_is_asked_for_the_estates_instance_and_never_for_a_familys_own` | test | a unit is asked for the estates instance and never for a familys own |
 | `provision` | cli, integration | `delivery-provision-live` | live-unverified | Scenario (live): aoex prvd provision a Pebble container on the real rootless podman through sdlc and vcft — started, its port answering (health ok), the instance recorded and probed, deprovisioned |
 | `provision` | cli, integration, failure | `delivery-unit-live` | live-unverified | Scenario (live): aoex prvd provision a Pebble container as a rootless Podman quadlet (a real systemd user unit) — active, its port answering |
-| `read secret` | cli | `connections-secret-refs` | asserted | a connection with a file secret checks ok without printing it, a loose file refused, an inline secret refused by name, check secret and read secret, a missing env reference named. |
+| `read secret` | cli | `connections-secret-refs` | asserted | a connection with a file secret checks ok without printing it, a loose file refused, an inline secret refused by name, check secret and read secret, a missing env reference named, a safe:// reference read through safe's… |
 | `read secret` | unit | `aoex-prvd` `the_other_order_is_the_command_in_both_forms` | test | the other order is the command in both forms |
 | `read secret` | integration | `aoex-prvd` `under_the_latch_a_change_is_reported_and_a_read_runs` | test | under the latch a change is reported and a read runs |
 | `read secret` | integration | `aoex-prvd` `secret_references_check_and_read` | test | secret references check and read |
@@ -149,7 +149,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `show` | cli | `lifecycle-probe-catalogue` | asserted | prvd status, deactivate, activate, suspend, resume, admit and probe for one family's provider (with --family, as with the family word), the audit of it |
 | `show` | unit | `prvd-manifest` `the_fleet_is_joined_by_provider_id` | test | the fleet is joined by provider id |
 | `show` | integration | `aoex-prvd` `list_show_points_over_a_checkout` | test | list show points over a checkout |
-| `show connection` | cli | `connections-secret-refs` | asserted | a connection with a file secret checks ok without printing it, a loose file refused, an inline secret refused by name, check secret and read secret, a missing env reference named. |
+| `show connection` | cli | `connections-secret-refs` | asserted | a connection with a file secret checks ok without printing it, a loose file refused, an inline secret refused by name, check secret and read secret, a missing env reference named, a safe:// reference read through safe's… |
 | `show connection` | unit | `aoex-prvd` `the_other_order_is_the_command_in_both_forms` | test | the other order is the command in both forms |
 | `show connection` | integration | `aoex-prvd` `connections_never_print_a_secret` | test | connections never print a secret |
 | `show instance` | cli | `delivery-instances` | asserted | a part's delivery forms checked (the recipe must be in the family), every provider external by default, set instance (a form not offered refused, a secret refused), connect an external system (its connection by referenc… |
