@@ -14,7 +14,7 @@
 # the scenario delivery-provision-live.
 name: delivery-provision
 description: |-
-  Scenario: aoex prvd provision a container (the recipe run by aoex sdlc provider install through aoex vcft run container, a stand-in podman) and a VM (through aoex vvft create vm and start vm, a stand-in libvirt): the dry run, the real run, the instance recorded with its health, show instance --probe, a second provision refused, deprovision — and what was asked of each engine.
+  Scenario: aoex prvd provision a container (the recipe run by aoex sdlc provider install through aoex vcft run container, a stand-in podman; --persist false: no unit) and a VM (through aoex vvft create vm and start vm, a stand-in libvirt): the dry run, the real run, the instance recorded with its health, show instance --probe, a second provision refused; aoex prvd stop, start and update (a new pinned tag; an image that is not pinned refused); deprovision — and what was asked of each engine.
 runner: shell
 variables:
   WORK: ''   # the scratch for captures. Required.
@@ -69,14 +69,14 @@ tasks:
   depends_on: [an-installation-with-two-recipes]
   command: >-
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
-    aoex prvd provision acme --form container --platform podman:///user --set port=24000 --dry-run > "${WORK}/dry.txt";
+    aoex prvd provision acme --form container --platform podman:///user --persist false --set port=24000 --dry-run > "${WORK}/dry.txt";
     grep -q 'DRY RUN' "${WORK}/dry.txt";
     grep -q 'would run: aoex vcft run container --target podman:///user/ao-acme --image ghcr.io/letsencrypt/pebble:2.6.0' "${WORK}/dry.txt";
     grep -q -- '--publish 127.0.0.1:24000:14000/tcp' "${WORK}/dry.txt";
     test ! -e "${AO_HOME}/config/providers/acme/instance.yaml"; test ! -e "${AO_DATA}/state/sdlc/providers/installations.json";
-    aoex prvd provision acme --form container --platform podman:///user --set port=24000 > "${WORK}/provision.txt";
+    aoex prvd provision acme --form container --platform podman:///user --persist false --set port=24000 > "${WORK}/provision.txt";
     grep -q 'provided as a container — podman:///user/ao-acme' "${WORK}/provision.txt";
-    grep -q 'health ok' "${WORK}/provision.txt";
+    grep -q 'health ok' "${WORK}/provision.txt"; grep -q 'no unit: it runs until the host stops' "${WORK}/provision.txt";
     grep -q '^form: container' "${AO_HOME}/config/providers/acme/instance.yaml";
     grep -q '^target: podman:///user/ao-acme' "${AO_HOME}/config/providers/acme/instance.yaml";
     grep -q '^endpoint: https://127.0.0.1:24000/dir' "${AO_HOME}/config/providers/acme/instance.yaml";
@@ -86,8 +86,31 @@ tasks:
     aoex prvd show instance acme --probe > "${WORK}/probe.txt"; grep -q 'probe now           ok' "${WORK}/probe.txt";
     rc=0; aoex prvd provision acme --form vm --platform libvirt:///session 2> "${WORK}/twice.err" || rc=$?;
     test "$rc" = 4; grep -q 'already provided as a container' "${WORK}/twice.err"
-- name: the-container-removed
+- name: stopped-started-updated
   depends_on: [the-container-dry-then-real]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    aoex prvd stop acme --dry-run > "${WORK}/stop-dry.txt"; grep -q 'would run: aoex vcft stop container --target podman:///user/ao-acme' "${WORK}/stop-dry.txt";
+    test "$(cat "${STUB_DIR}/c.ao-acme")" = running;
+    aoex prvd stop acme > "${WORK}/stop.txt"; grep -q 'acme: the container podman:///user/ao-acme is stopped — its instance and its data stay' "${WORK}/stop.txt";
+    test "$(cat "${STUB_DIR}/c.ao-acme")" = exited;
+    aoex prvd show instance acme > "${WORK}/stopped.txt"; grep -q 'health              stopped' "${WORK}/stopped.txt";
+    aoex prvd start acme > "${WORK}/start.txt"; grep -q 'acme: the container podman:///user/ao-acme is started — health ok' "${WORK}/start.txt";
+    test "$(cat "${STUB_DIR}/c.ao-acme")" = running;
+    rc=0; aoex prvd update acme 2> "${WORK}/nothing.err" || rc=$?; test "$rc" = 2; grep -q 'what changes?' "${WORK}/nothing.err";
+    rc=0; aoex prvd update acme --image ghcr.io/letsencrypt/pebble:latest 2> "${WORK}/unpinned.err" || rc=$?;
+    test "$rc" = 2; grep -q 'is not pinned' "${WORK}/unpinned.err";
+    aoex prvd update acme --set tag=2.7.0 --dry-run > "${WORK}/update-dry.txt";
+    grep -q 'would be updated: ghcr.io/letsencrypt/pebble:2.6.0 → ghcr.io/letsencrypt/pebble:2.7.0' "${WORK}/update-dry.txt";
+    test "$(cat "${STUB_DIR}/img.ao-acme")" = ghcr.io/letsencrypt/pebble:2.6.0;
+    aoex prvd update acme --set tag=2.7.0 > "${WORK}/update.txt";
+    grep -q 'acme: podman:///user/ao-acme is updated: ghcr.io/letsencrypt/pebble:2.6.0 → ghcr.io/letsencrypt/pebble:2.7.0 — health ok' "${WORK}/update.txt";
+    test "$(cat "${STUB_DIR}/img.ao-acme")" = ghcr.io/letsencrypt/pebble:2.7.0; test "$(cat "${STUB_DIR}/c.ao-acme")" = running;
+    grep -q '"image": "ghcr.io/letsencrypt/pebble:2.7.0"' "${AO_DATA}/state/sdlc/providers/installations.json";
+    grep -q '"previous_image": "ghcr.io/letsencrypt/pebble:2.6.0"' "${AO_DATA}/state/sdlc/providers/installations.json";
+    for v in stop start update; do grep -q "\"verb\":\"$v\"" "${AO_DATA}/state/prvd/instances.jsonl"; done
+- name: the-container-removed
+  depends_on: [stopped-started-updated]
   command: >-
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
     aoex prvd deprovision acme --dry-run > "${WORK}/deprovision-dry.txt";

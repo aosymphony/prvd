@@ -1,0 +1,37 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-update 1  "aoex-prvd-update " 
+.SH NAME
+aoex\-prvd\-update \- Update the container AO runs for a provider to a new pinned image
+.SH SYNOPSIS
+\fBaoex\-prvd\-update\fR [\fB\-\-image\fR] [\fB\-\-set\fR] [\fB\-\-dry\-run\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIPROVIDER\fR> 
+.SH DESCRIPTION
+Update the container AO runs for a provider to a new pinned image.
+.PP
+The recipe runs again (sdlc\*(Aqs `provider update`) with the image named — a tag that is not `latest`, or a digest — or with new settings (\-\-set tag=…); the recorded settings, secrets and volumes stay. Its health check decides: when the new container does not start or is not healthy, the image before is put back and checked (the ROLLBACK) and the exit code is 1. Exit 2 an image that is not pinned, 3 no instance, 4 refused (a VM, an external system).
+.SH OPTIONS
+.TP
+\fB\-\-image\fR \fI<IMAGE>\fR
+The new image, pinned: a tag that is not `latest`, or a digest (…@sha256:…); empty = the recipe\*(Aqs image with \-\-set
+.TP
+\fB\-\-set\fR \fI<SETTING>\fR
+A setting of the recipe that changes, <setting>=<value> (tag=16.11\-alpine); the others stay as recorded; repeatable
+.TP
+\fB\-\-dry\-run\fR [\fI<DRY_RUN>\fR] [default: false]
+true = change nothing: say the image before and after and what would be run; false (default) = do it
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+<\fIPROVIDER\fR>
+

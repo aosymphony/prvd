@@ -56,6 +56,8 @@ pub const PRVD_VERBS: &[&str] = &[
     "activate", "deactivate", "suspend", "resume", "probe", "admit", "audit",
     // the delivery (provider-concept §2.1f): the form an estate uses
     "provision", "deprovision", "connect", "set",
+    // what AO runs for a provider: started, stopped, its image updated
+    "start", "stop", "update",
 ];
 
 /// One finding of a check: an error fails it, a warning is reported.

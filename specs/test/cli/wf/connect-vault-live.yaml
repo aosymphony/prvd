@@ -1,0 +1,76 @@
+# AO workflow — scenario: connect-vault-live
+#
+# LIVE, AGAINST A REAL OPENBAO (a development server of this case in a
+# rootless podman container): `aoex prvd connect --credentials
+# vault:<connection>/<path>#<field>` — the credentials of an external
+# provider stay in the vault. The connection file holds the REFERENCE
+# (`<field>_ref: vault:…`), the secret is read through the installation's
+# `vault` connection when it is needed (KV version 2 — HashiCorp Vault's
+# and OpenBao's API; the reference ao-safe's vault-kv backend reads too):
+# the connect's health, `check connection`, `show instance --probe`, `read
+# secret` into a pipe. A value changed in the vault is the value read next —
+# nothing of AO is touched; a token the vault refuses is a failed health
+# that names the vault connection, never a token.
+#
+# The server's token and the secret are made here from the system's
+# randomness, kept in files only the owner reads, and compared by digest —
+# never printed. The container has a name of this case (ao-prvd-bao-<pid>)
+# and is removed by that exact name whatever happens. SKIPs (77) without
+# AO_PRVD_LIVE=1, podman or curl. The image is pulled when absent (quay.io).
+name: connect-vault-live
+description: |-
+  Scenario (live): aoex prvd connect an external provider with --credentials vault:<connection>/<path>#<field> against a real OpenBao (a dev server in a rootless podman container) — only the reference is written, the secret read through the vault connection (connect's health, check connection, show instance --probe, read secret compared by digest), a value changed in the vault read next, a refused token a failed health; the secret is in no file of the installation.
+runner: shell
+variables:
+  WORK: ''   # the scratch for captures. Required.
+  PORT: '24643'   # the host port on the loopback the OpenBao API is published on
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+tier: journey
+audience: live
+kinds: [integration]
+needs:
+  - "podman (rootless), curl and AO_PRVD_LIVE=1"
+  - "the image quay.io/openbao/openbao (2.7.3 by digest; pulled when absent)"
+tasks:
+- name: the-secret-stays-in-the-vault
+  command: >-
+    set -e; no() { if "$@"; then return 1; fi; }; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE VAULT_TOKEN BAO_TOKEN;
+    [ "${AO_PRVD_LIVE:-}" = 1 ] || { echo "SKIP: live — set AO_PRVD_LIVE=1 on a host with podman"; exit 77; };
+    command -v podman > /dev/null || { echo "SKIP: podman is not installed"; exit 77; };
+    command -v curl > /dev/null || { echo "SKIP: curl is not installed"; exit 77; };
+    name="ao-prvd-bao-$$"; trap 'podman rm --force "$name" > /dev/null 2>&1 || true' EXIT;
+    umask 077; s="${CASE_TMP}/private"; mkdir -p "$s" "${WORK}" "${AO_DATA}" "${AO_HOME}/fgui/specs/providers" "${AO_HOME}/config/connections/vault";
+    rnd() { head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 32; };
+    rnd > "$s/token"; rnd > "$s/value1"; rnd > "$s/value2"; echo not-the-token > "$s/wrong";
+    printf 'BAO_DEV_ROOT_TOKEN_ID=%s\n' "$(cat "$s/token")" > "$s/bao.env"; printf 'X-Vault-Token: %s\n' "$(cat "$s/token")" > "$s/header";
+    printf '{"data":{"client_secret":"%s"}}' "$(cat "$s/value1")" > "$s/put1.json"; printf '{"data":{"client_secret":"%s"}}' "$(cat "$s/value2")" > "$s/put2.json";
+    podman run --detach --name "$name" --env-file "$s/bao.env" --publish "127.0.0.1:${PORT}:8200/tcp"
+    quay.io/openbao/openbao@sha256:b9418c63e2185157d8ee8689a8a93265d5aadad677d6320156172bd42ad3b10b server -dev -dev-listen-address=0.0.0.0:8200 > /dev/null;
+    bao="http://127.0.0.1:${PORT}";
+    for i in $(seq 1 60); do curl -fsS -o /dev/null "$bao/v1/sys/health" 2> /dev/null && break; sleep 1; done;
+    curl -fsS -o /dev/null -H @"$s/header" -X POST --data @"$s/put1.json" "$bao/v1/secret/data/ao/sso";
+    printf '%s\n' 'family: fgui' 'points:' '  - {id: fgui.login, contract: 1, what: a login, external: false}' > "${AO_HOME}/fgui/specs/extension-points.yaml";
+    printf '%s\n' 'provider: keycloak' 'title: Keycloak' 'vendor: CNCF' 'what: an identity server' 'class: identity' 'version: 0.1.0' 'state: partial' 'licence: Proprietary'
+    'connections: [keycloak]' 'contributes:' '  - {point: fgui.login, name: keycloak, load: builtin, crate: fgui-daemon}'
+    > "${AO_HOME}/fgui/specs/providers/keycloak.yaml";
+    printf '%s\n' "address: $bao" "token_file: $s/token" > "${AO_HOME}/config/connections/vault/main.yaml";
+    ref='vault:main/ao/sso#client_secret'; conn="${AO_HOME}/config/connections/keycloak/main.yaml";
+    aoex prvd check secret "$ref" > "${WORK}/check-secret.txt"; grep -q 'ok, it can be read' "${WORK}/check-secret.txt";
+    rc=0; aoex prvd connect keycloak --endpoint "$bao" --credentials 'vault:main/ao/sso' 2> "${WORK}/shape.err" || rc=$?; test "$rc" = 2; test ! -e "$conn";
+    aoex prvd connect keycloak --endpoint "$bao" --credentials "$ref" --field realm=ao --field client_id=ao-gui > "${WORK}/connect.txt";
+    grep -q 'connected as an external system' "${WORK}/connect.txt"; grep -q 'health ok' "${WORK}/connect.txt";
+    grep -qx "client_secret_ref: $ref" "$conn"; grep -q '^connection: keycloak/main' "${AO_HOME}/config/providers/keycloak/instance.yaml";
+    aoex prvd check connection keycloak/main > "${WORK}/check-conn.txt";
+    aoex prvd show instance keycloak --probe > "${WORK}/probe.txt"; grep -q 'probe now           ok' "${WORK}/probe.txt";
+    test "$(aoex prvd read secret "$ref" | sha256sum)" = "$(sha256sum < "$s/value1")";
+    curl -fsS -o /dev/null -H @"$s/header" -X POST --data @"$s/put2.json" "$bao/v1/secret/data/ao/sso";
+    test "$(aoex prvd read secret "$ref" | sha256sum)" = "$(sha256sum < "$s/value2")";
+    for v in value1 value2 token; do no grep -rqF "$(cat "$s/$v")" "${AO_HOME}/config/connections/keycloak" "${AO_HOME}/config/providers" "${AO_DATA}" "${WORK}"; done;
+    printf '%s\n' "address: $bao" "token_file: $s/wrong" > "${AO_HOME}/config/connections/vault/main.yaml";
+    rc=0; aoex prvd connect keycloak --endpoint "$bao" --credentials "$ref" --replace > "${WORK}/refused.txt" 2> "${WORK}/refused.err" || rc=$?;
+    test "$rc" = 1; grep -q 'credentials: vault/main' "${WORK}/refused.err"; no grep -q 'not-the-token' "${WORK}/refused.err" "${WORK}/refused.txt";
+    rc=0; aoex prvd show instance keycloak --probe > "${WORK}/probe-refused.txt" 2>&1 || rc=$?; test "$rc" = 1

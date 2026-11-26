@@ -38,6 +38,14 @@ case "$*" in
      echo '{"started":true,"target":"podman:///user/ao-postgresql","endpoint":"postgresql://127.0.0.1:5433","health":{"status":"ok","detail":"127.0.0.1:5433 accepts connections"},"exit":0}' ;;
   *"provider uninstall"*"--dry-run true"*) echo '{"dry_run":true,"removed":false,"calls":["aoex vcft delete container --target podman:///user/ao-postgresql --force"],"exit":0}' ;;
   *"provider uninstall"*) echo '{"removed":true,"left":[],"exit":0}' ;;
+  *"provider start"*"--dry-run true"*) echo '{"dry_run":true,"changed":false,"calls":["systemctl --user start ao-postgresql.service"],"exit":0}' ;;
+  *"provider start"*) if [ -n "$SDLC_UNHEALTHY" ]; then echo '{"changed":true,"health":{"status":"failed","detail":"127.0.0.1:5433 does not answer"},"error":"it was started but is not healthy","exit":1}'; exit 1; fi
+     echo '{"changed":true,"health":{"status":"ok","detail":"127.0.0.1:5433 accepts connections"},"exit":0}' ;;
+  *"provider stop"*) echo '{"changed":true,"health":{"status":"stopped","detail":"stopped by op1"},"note":"its unit ao-postgresql.service stays: it starts again with the next boot","exit":0}' ;;
+  *"provider update"*"--image postgres:latest"*) echo '{"error":"update: `postgres:latest` is not pinned","updated":false,"exit":2}'; exit 2 ;;
+  *"provider update"*"--dry-run true"*) echo '{"dry_run":true,"updated":false,"from":"docker.io/library/postgres:16.10-alpine","to":"docker.io/library/postgres:16.11-alpine","calls":["systemctl --user restart ao-postgresql.service"],"exit":0}' ;;
+  *"provider update"*"tag=99-broken"*) echo '{"updated":false,"rolled_back":true,"from":"docker.io/library/postgres:16.10-alpine","to":"docker.io/library/postgres:99-broken","health":{"status":"ok","detail":"127.0.0.1:5433 accepts connections"},"error":"docker.io/library/postgres:99-broken is not healthy — rolled back to docker.io/library/postgres:16.10-alpine, which is healthy again","exit":1}'; exit 1 ;;
+  *"provider update"*) echo '{"updated":true,"rolled_back":false,"from":"docker.io/library/postgres:16.10-alpine","to":"docker.io/library/postgres:16.11-alpine","endpoint":"postgresql://127.0.0.1:5433","health":{"status":"ok","detail":"127.0.0.1:5433 accepts connections"},"exit":0}' ;;
   *"provider status"*) echo '{"providers":[{"provider":"postgresql","health":{"status":"ok","detail":"it answers"}}],"exit":0}' ;;
   *) echo '{"error":"unexpected call"}'; exit 2 ;;
 esac
@@ -189,7 +197,7 @@ fn provision_hands_the_recipe_to_sdlc_and_records_the_instance() {
     assert!(out(&o).contains("provided as a container — podman:///user/ao-postgresql") && out(&o).contains("health ok"), "{}", out(&o));
     let recipe = e.home.join("migr/specs/provision/postgresql.container.yaml");
     let last = e.calls().lines().last().unwrap().to_string();
-    assert_eq!(last, format!("provider install postgresql --family migr --recipe {} --form container --platform podman:///user --name ao-postgresql --set port=5544 --json", recipe.display()));
+    assert_eq!(last, format!("provider install postgresql --family migr --recipe {} --form container --platform podman:///user --name ao-postgresql --set port=5544 --json --persist auto", recipe.display()), "the estate's instance: a unit where sdlc can install one");
     let v = e.json(&["show", "instance", "postgresql"]);
     assert_eq!(v["form"], "container");
     assert_eq!(v["platform"], "podman:///user");
@@ -305,4 +313,153 @@ fn under_the_latch_nothing_is_provided_connected_or_recorded() {
     assert!(o.status.success() && out(&o).contains("postgresql") && !out(&o).contains("DRY RUN"), "{}{}", out(&o), err(&o));
     let o = latched(&["show", "instance", "postgresql"]);
     assert!(o.status.success() && !out(&o).contains("DRY RUN"), "{}{}", out(&o), err(&o));
+}
+
+// tests: provision
+#[test]
+fn a_unit_is_asked_for_the_estates_instance_and_never_for_a_familys_own() {
+    let e = estate();
+    let last = |e: &Estate| e.calls().lines().last().unwrap().to_string();
+    let prov = ["provision", "postgresql", "--form", "container", "--dry-run"];
+    let run = |more: &[&str]| {
+        let a: Vec<&str> = prov.iter().chain(more).copied().collect();
+        let o = e.run(&a);
+        assert!(o.status.success(), "{a:?}: {}", err(&o));
+        last(&e)
+    };
+    // the estate's: sdlc installs the unit where it can (and says why where it cannot)
+    assert!(run(&["--platform", "podman:///user"]).contains("--persist auto"));
+    assert!(run(&["--platform", "podman://h1"]).contains("--persist auto"));
+    // told not to; a family's own instance
+    assert!(!run(&["--platform", "podman:///user", "--persist", "false"]).contains("--persist"));
+    let o = e.run(&["--family", "migr", "provision", "postgresql", "--form", "container", "--platform", "podman:///user", "--scope", "family", "--dry-run"]);
+    assert!(o.status.success() && !last(&e).contains("--persist"), "{}{}", err(&o), last(&e));
+    // asked for: handed on as asked (sdlc refuses where it cannot)
+    assert!(run(&["--platform", "podman://h1", "--persist"]).contains("--persist true"));
+    let o = e.run(&["--family", "migr", "provision", "postgresql", "--form", "container", "--platform", "podman:///user", "--scope", "family", "--persist", "true", "--dry-run"]);
+    assert!(o.status.success() && last(&e).contains("--persist true"), "{}", err(&o));
+    let v = e.json(&["provision", "postgresql", "--form", "container", "--platform", "podman:///user", "--dry-run"]);
+    assert_eq!(v["persist"], "auto");
+    assert_eq!(e.run(&["provision", "postgresql", "--form", "container", "--platform", "podman:///user", "--persist", "sometimes"]).status.code(), Some(2));
+}
+
+// tests: start, stop, update
+#[test]
+fn start_stop_and_update_go_through_sdlc_and_the_instance_keeps_the_health() {
+    let e = estate();
+    // nothing AO runs: no instance (3), an external system or a hand-recorded one (4)
+    for verb in ["start", "stop"] {
+        assert_eq!(e.run(&[verb, "postgresql"]).status.code(), Some(3), "{verb}");
+    }
+    assert_eq!(e.run(&["update", "postgresql", "--image", "postgres:17.1"]).status.code(), Some(3));
+    let o = e.run(&["set", "instance", "postgresql", "--form", "external", "--endpoint", "db1:5432"]);
+    assert!(o.status.success(), "{}", err(&o));
+    let o = e.run(&["stop", "postgresql"]);
+    assert!(o.status.code() == Some(4) && err(&o).contains("it is an external system"), "{}", err(&o));
+    let o = e.run(&["set", "instance", "postgresql", "--form", "container", "--platform", "podman:///user", "--target", "podman:///user/pg1"]);
+    assert!(o.status.success(), "{}", err(&o));
+    let o = e.run(&["update", "postgresql", "--image", "postgres:17.1"]);
+    assert!(o.status.code() == Some(4) && err(&o).contains("recorded by hand"), "{}", err(&o));
+    assert!(e.calls().is_empty(), "nothing reached sdlc: {}", e.calls());
+    std::fs::remove_file(e.instance("postgresql")).unwrap();
+    let o = e.run(&["provision", "postgresql", "--form", "container", "--platform", "podman:///user"]);
+    assert!(o.status.success(), "{}", err(&o));
+
+    // stop: the instance stays and says stopped; start: healthy again
+    let o = e.run(&["stop", "postgresql", "--dry-run"]);
+    assert!(o.status.success() && out(&o).contains("DRY RUN"), "{}{}", out(&o), err(&o));
+    assert_eq!(e.json(&["show", "instance", "postgresql"])["health"]["status"], "ok");
+    let o = e.run(&["stop", "postgresql"]);
+    assert!(o.status.success() && out(&o).contains("is stopped — its instance and its data stay") && out(&o).contains("starts again with the next boot"), "{}{}", out(&o), err(&o));
+    assert_eq!(e.calls().lines().last().unwrap(), "provider stop postgresql --json");
+    assert_eq!(e.json(&["show", "instance", "postgresql"])["health"]["status"], "stopped");
+    let o = e.run(&["start", "postgresql", "--dry-run"]);
+    assert!(o.status.success() && out(&o).contains("would run: systemctl --user start ao-postgresql.service"), "{}", out(&o));
+    let o = e.run(&["start", "postgresql"]);
+    assert!(o.status.success() && out(&o).contains("is started — health ok"), "{}{}", out(&o), err(&o));
+    assert_eq!(e.json(&["show", "instance", "postgresql"])["health"]["status"], "ok");
+    // started, not healthy: exit 1 and the instance says failed
+    let o = e.cmd(&["start", "postgresql"]).env("SDLC_UNHEALTHY", "1").output().unwrap();
+    assert!(o.status.code() == Some(1) && err(&o).contains("its health check failed"), "{}", err(&o));
+    assert_eq!(e.json(&["show", "instance", "postgresql"])["health"]["status"], "failed");
+
+    // update: something must change; an image that is not pinned is a usage error (sdlc's word)
+    let o = e.run(&["update", "postgresql"]);
+    assert!(o.status.code() == Some(2) && err(&o).contains("what changes?"), "{}", err(&o));
+    let o = e.run(&["update", "postgresql", "--image", "postgres:latest"]);
+    assert!(o.status.code() == Some(2) && err(&o).contains("is not pinned"), "{}", err(&o));
+    let o = e.run(&["update", "postgresql", "--set", "tag=16.11-alpine", "--dry-run"]);
+    assert!(o.status.success() && out(&o).contains("would be updated: docker.io/library/postgres:16.10-alpine → docker.io/library/postgres:16.11-alpine"), "{}{}", out(&o), err(&o));
+    assert_eq!(e.calls().lines().last().unwrap(), "provider update postgresql --json --set tag=16.11-alpine --dry-run true");
+    // a new image that is not healthy: rolled back, exit 1 — what runs again is healthy
+    let o = e.run(&["update", "postgresql", "--set", "tag=99-broken"]);
+    assert!(o.status.code() == Some(1) && err(&o).contains("not updated") && err(&o).contains("rolled back to docker.io/library/postgres:16.10-alpine"), "{}", err(&o));
+    assert_eq!(e.json(&["show", "instance", "postgresql"])["health"]["status"], "ok");
+    // a healthy one
+    let o = e.run(&["update", "postgresql", "--image", "docker.io/library/postgres:16.11-alpine"]);
+    assert!(o.status.success() && out(&o).contains("is updated: docker.io/library/postgres:16.10-alpine → docker.io/library/postgres:16.11-alpine"), "{}{}", out(&o), err(&o));
+    assert_eq!(e.calls().lines().last().unwrap(), "provider update postgresql --json --image docker.io/library/postgres:16.11-alpine");
+    let audit = std::fs::read_to_string(e.data.join("state/prvd/instances.jsonl")).unwrap();
+    for (verb, n) in [("stop", 1), ("start", 2), ("update", 2)] {
+        assert_eq!(audit.matches(&format!("\"verb\":\"{verb}\"")).count(), n, "{verb}: {audit}");
+    }
+    assert!(audit.contains("\"detail\":\"rolled back\"") && audit.contains("\"detail\":\"updated\""), "{audit}");
+}
+
+/// A stand-in vault on the loopback: KV v2 `kv/data/ao/sso` for the token
+/// `tok-789`, for as many reads as the test makes.
+fn vault_stand_in() -> u16 {
+    use std::io::{Read, Write};
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = l.local_addr().unwrap().port();
+    std::thread::spawn(move || {
+        for c in l.incoming() {
+            let Ok(mut c) = c else { break };
+            let mut buf = [0u8; 4096];
+            let n = c.read(&mut buf).unwrap_or(0);
+            let req = String::from_utf8_lossy(&buf[..n]).to_string();
+            let ok = req.starts_with("GET /v1/kv/data/ao/sso ") && req.to_ascii_lowercase().contains("x-vault-token: tok-789");
+            let body = if ok { r#"{"data":{"data":{"client_secret":"kept-in-the-vault"}}}"# } else { r#"{"errors":["permission denied"]}"# };
+            let _ = write!(c, "HTTP/1.1 {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", if ok { "200 OK" } else { "403 Forbidden" }, body.len());
+        }
+    });
+    port
+}
+
+// tests: connect, show instance, check connection
+#[test]
+fn connect_takes_a_vault_reference_and_the_secret_stays_in_the_vault() {
+    let e = estate();
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let ep = format!("http://127.0.0.1:{}", l.local_addr().unwrap().port());
+    let vault = vault_stand_in();
+    write(&e.home.join("config/connections/vault/main.yaml"), &format!("address: http://127.0.0.1:{vault}\nkv_mount: kv\ntoken_env: VAULT_TEST_TOKEN\n"), 0o640);
+    let conn = e.home.join("config/connections/keycloak/main.yaml");
+    // not a reference of that shape: refused before anything is written
+    for bad in ["vault:", "vault:main/ao/sso", "vault:main/../sso#client_secret"] {
+        let o = e.run(&["connect", "keycloak", "--endpoint", &ep, "--credentials", bad]);
+        assert!(o.status.code() == Some(2) && !conn.exists(), "{bad}: {}", err(&o));
+    }
+    // the reference is what the connection holds; the vault is asked now (and the value dropped)
+    let o = e.cmd(&["connect", "keycloak", "--endpoint", &ep, "--credentials", "vault:main/ao/sso#client_secret", "--field", "realm=ao"]).env("VAULT_TEST_TOKEN", "tok-789").output().unwrap();
+    assert!(o.status.success() && out(&o).contains("health ok"), "{}{}", out(&o), err(&o));
+    let text = std::fs::read_to_string(&conn).unwrap();
+    assert!(text.contains("client_secret_ref: vault:main/ao/sso#client_secret"), "{text}");
+    let inst = std::fs::read_to_string(e.instance("keycloak")).unwrap();
+    for t in [&text, &inst, &out(&o), &err(&o)] {
+        assert!(!t.contains("kept-in-the-vault") && !t.contains("tok-789"), "the secret and the token are nowhere: {t}");
+    }
+    // read where it is needed — the connection's check and the instance's probe go through the vault connection
+    let o = e.cmd(&["check", "connection", "keycloak/main"]).env("VAULT_TEST_TOKEN", "tok-789").output().unwrap();
+    assert!(o.status.success() && !out(&o).contains("kept-in-the-vault"), "{}{}", out(&o), err(&o));
+    let o = e.cmd(&["show", "instance", "keycloak", "--probe"]).env("VAULT_TEST_TOKEN", "tok-789").output().unwrap();
+    assert!(o.status.success() && out(&o).contains("probe now           ok"), "{}{}", out(&o), err(&o));
+    // the vault refuses (no token): recorded, exit 1, the reason names the vault connection — never a token
+    let o = e.cmd(&["connect", "keycloak", "--endpoint", &ep, "--credentials", "vault:main/ao/sso#client_secret", "--replace"]).env("VAULT_TEST_TOKEN", "wrong").output().unwrap();
+    assert!(o.status.code() == Some(1) && err(&o).contains("credentials: vault/main") && err(&o).contains("403") && !err(&o).contains("wrong"), "{}", err(&o));
+    // a provider with no connection type: the reference alone in the instance, probed the same way
+    let o = e.cmd(&["connect", "postgresql", "--endpoint", &ep, "--credentials", "vault:main/ao/sso#client_secret"]).env("VAULT_TEST_TOKEN", "tok-789").output().unwrap();
+    assert!(o.status.success(), "{}{}", out(&o), err(&o));
+    assert!(std::fs::read_to_string(e.instance("postgresql")).unwrap().contains("credentials: vault:main/ao/sso#client_secret"));
+    drop(l);
 }

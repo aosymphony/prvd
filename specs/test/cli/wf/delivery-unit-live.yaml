@@ -1,0 +1,94 @@
+# AO workflow — scenario: delivery-unit-live
+#
+# LIVE, AGAINST THE REAL SYSTEMD USER MANAGER AND THE REAL PODMAN of the
+# account that runs it (rootless, podman:///user): a small provider —
+# Pebble, the ACME test server — provisioned by `aoex prvd provision` as a
+# USER QUADLET (the service <name>.service; its file in the user's own
+# ~/.config/containers/systemd, which this case names by AO_SDLC_QUADLET_DIR
+# — AO's default, /etc/containers/systemd/users/<uid>/, is an
+# administrator's to make): its port really answering; restarted through `systemctl
+# --user restart` (a new container, healthy again); still running after a
+# `systemctl --user daemon-reload`; stopped and started by `aoex prvd stop |
+# start`; updated to a pinned tag by `aoex prvd update`; an update to an
+# image that never answers on its port ROLLED BACK to the image before; and
+# deprovisioned — the unit gone.
+#
+# The unit and the container have a name of this case (ao-prvd-unit-<pid>)
+# and are removed by that exact name whatever happens; no other unit,
+# container, image or volume of the account is touched, and never a system
+# unit. SKIPs (77) without AO_PRVD_LIVE=1, without podman or a user service
+# manager, as root, or where family sdlc or vcft is not built. The images
+# are pulled when the engine does not hold them (ghcr.io).
+name: delivery-unit-live
+description: |-
+  Scenario (live): aoex prvd provision a Pebble container as a rootless Podman quadlet (a real systemd user unit) — active, its port answering; systemctl --user restart and daemon-reload survived; aoex prvd stop and start; aoex prvd update to a pinned tag; an update to an image that never answers rolled back (exit 1, the image before healthy again); deprovision removes the unit. Unit and container removed by their exact name whatever happens.
+runner: shell
+variables:
+  WORK: ''   # the scratch for captures. Required.
+  PORT: '24642'   # the host port on the loopback the ACME directory is published on
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+tier: journey
+audience: live
+kinds: [integration, failure]
+needs:
+  - "podman (rootless), a systemd user service manager and AO_PRVD_LIVE=1"
+  - "the images ghcr.io/letsencrypt/pebble and pebble-challtestsrv 2.8.0 (pulled when absent)"
+tasks:
+- name: unit-restart-reload-stop-start-update-rollback-deprovision
+  command: >-
+    set -e; no() { if "$@"; then return 1; fi; }; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE AO_VCFT_PODMAN STUB_DIR AO_SDLC_SYSTEMCTL AO_SDLC_LOGINCTL;
+    [ "${AO_PRVD_LIVE:-}" = 1 ] || { echo "SKIP: live — set AO_PRVD_LIVE=1 on a host with podman and a user service manager"; exit 77; };
+    command -v podman > /dev/null || { echo "SKIP: podman is not installed"; exit 77; };
+    [ "$(id -u)" != 0 ] || { echo "SKIP: rootless — not run as root (a system unit is never touched)"; exit 77; };
+    export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}";
+    systemctl --user show-environment > /dev/null 2>&1 || { echo "SKIP: no systemd user service manager for this account"; exit 77; };
+    for f in sdlc vcft; do aoex "$f" --help > /dev/null 2>&1 || { echo "SKIP: family $f is not built here"; exit 77; }; done;
+    name="ao-prvd-unit-$$"; qdir="${XDG_CONFIG_HOME:-$HOME/.config}/containers/systemd"; unit="$qdir/$name.container";
+    export AO_SDLC_QUADLET_DIR="$qdir";
+    trap 'systemctl --user stop "$name.service" > /dev/null 2>&1 || true; rm -f "$unit"; systemctl --user daemon-reload > /dev/null 2>&1 || true;
+    systemctl --user reset-failed "$name.service" > /dev/null 2>&1 || true; podman rm --force "$name" > /dev/null 2>&1 || true' EXIT;
+    mkdir -p "${WORK}" "${AO_DATA}" "${AO_HOME}/cert/specs/providers" "${AO_HOME}/cert/specs/provision";
+    printf '%s\n' 'family: cert' 'points:' '  - {id: cert.issuer, contract: 1, what: issues certificates, external: false}'
+    > "${AO_HOME}/cert/specs/extension-points.yaml";
+    printf '%s\n' 'provider: acme' 'title: ACME' 'vendor: IETF' 'what: an ACME CA' 'class: other' 'version: 0.1.0' 'state: partial' 'licence: Proprietary'
+    'delivery:' '  container: {recipe: specs/provision/acme.container.yaml}' '  external: {}'
+    'contributes:' '  - {point: cert.issuer, name: acme, load: builtin, crate: cert-drv-acme}'
+    > "${AO_HOME}/cert/specs/providers/acme.yaml";
+    printf '%s\n' 'recipe: acme' 'form: container'
+    'image: ghcr.io/letsencrypt/pebble@sha256:b436c398c723ca209129218e907a3c3fdcaeab71bc42e5bdef819645ad94ac37'
+    'ports: ["127.0.0.1:{port}:14000/tcp"]' 'cpus: 0.5' 'memory: 128M'
+    'settings:' '  port: {default: 14000, what: the host port}'
+    'health: {kind: tcp, port: "{port}", timeout: 40}' 'endpoint: "https://127.0.0.1:{port}/dir"'
+    > "${AO_HOME}/cert/specs/provision/acme.container.yaml";
+    answers() { python3 -c "import socket,sys; s=socket.create_connection(('127.0.0.1', ${PORT}), 3); s.settimeout(0.5); exec('try:\n d=s.recv(1)\nexcept socket.timeout:\n d=b\"x\"'); sys.exit(0 if d else 1)"; };
+    healthy() { for i in 1 2 3 4 5 6 7 8 9 10; do answers 2> /dev/null && return 0; sleep 1; done; return 1; };
+    aoex prvd provision acme --form container --platform podman:///user --name "$name" --set "port=${PORT}" > "${WORK}/provision.txt";
+    grep -q "provided as a container — podman:///user/$name" "${WORK}/provision.txt";
+    grep -q "health ok — 127.0.0.1:${PORT} accepts connections" "${WORK}/provision.txt"; grep -q "unit $name.service — a user unit" "${WORK}/provision.txt";
+    test -f "$unit"; grep -qx "ContainerName=$name" "$unit"; grep -qx 'WantedBy=default.target' "$unit";
+    test "$(systemctl --user is-active "$name.service")" = active;
+    test "$(podman inspect -f '{{.State.Running}} {{index .Config.Labels "ao.provider"}}' "$name")" = "true acme"; answers;
+    first="$(podman inspect -f '{{.Id}}' "$name")";
+    systemctl --user restart "$name.service"; test "$(systemctl --user is-active "$name.service")" = active; healthy;
+    second="$(podman inspect -f '{{.Id}}' "$name")"; test "$second" != "$first";
+    aoex prvd show instance acme --probe > "${WORK}/probe.txt"; grep -q 'probe now           ok' "${WORK}/probe.txt";
+    systemctl --user daemon-reload; test "$(systemctl --user is-active "$name.service")" = active;
+    test "$(podman inspect -f '{{.Id}}' "$name")" = "$second"; answers;
+    aoex prvd stop acme > "${WORK}/stop.txt"; grep -q 'is stopped' "${WORK}/stop.txt";
+    no podman container exists "$name"; test -f "$unit"; test "$(systemctl --user is-active "$name.service" || true)" != active;
+    aoex prvd start acme > "${WORK}/start.txt"; grep -q 'is started — health ok' "${WORK}/start.txt"; test "$(systemctl --user is-active "$name.service")" = active;
+    aoex prvd update acme --image ghcr.io/letsencrypt/pebble:2.8.0 > "${WORK}/update.txt"; grep -q '→ ghcr.io/letsencrypt/pebble:2.8.0 — health ok' "${WORK}/update.txt";
+    grep -qx 'Image=ghcr.io/letsencrypt/pebble:2.8.0' "$unit"; test "$(podman inspect -f '{{.ImageName}}' "$name")" = ghcr.io/letsencrypt/pebble:2.8.0; answers;
+    rc=0; aoex prvd update acme --image ghcr.io/letsencrypt/pebble-challtestsrv:2.8.0 2> "${WORK}/rollback.err" || rc=$?;
+    test "$rc" = 1; grep -q 'acme: not updated' "${WORK}/rollback.err";
+    grep -q 'rolled back to ghcr.io/letsencrypt/pebble:2.8.0, which is healthy again' "${WORK}/rollback.err";
+    grep -qx 'Image=ghcr.io/letsencrypt/pebble:2.8.0' "$unit"; test "$(podman inspect -f '{{.ImageName}}' "$name")" = ghcr.io/letsencrypt/pebble:2.8.0;
+    test "$(systemctl --user is-active "$name.service")" = active; answers;
+    aoex prvd show instance acme > "${WORK}/after.txt"; grep -q 'health              ok' "${WORK}/after.txt";
+    aoex prvd deprovision acme > "${WORK}/deprovision.txt"; grep -q 'it is external again' "${WORK}/deprovision.txt";
+    test ! -e "$unit"; no podman container exists "$name"; no systemctl --user cat "$name.service" > /dev/null 2>&1;
+    test ! -e "${AO_HOME}/config/providers/acme/instance.yaml"

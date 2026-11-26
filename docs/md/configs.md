@@ -26,7 +26,7 @@ topic: configs
 | `AO_CONNECTION_<TYPE>` | the connection name of a type when no flag or step names one, else `default` |
 | `AO_OUTPUT`, `AO_MODE` | `--output text\|json`; json when `AO_MODE=agent` |
 | `AO_ACCOUNT`, `AO_USER` | who a lifecycle transition is recorded for (else `USER`, `LOGNAME`) |
-| `AO_PRVD_SDLC` | the program `provision` and `deprovision` call instead of `aoex sdlc` (its leading words) |
+| `AO_PRVD_SDLC` | the program `provision`, `deprovision`, `start`, `stop` and `update` call instead of `aoex sdlc` (its leading words) |
 
 ## Where a connection is found
 
@@ -49,8 +49,10 @@ The form this estate uses for a provider; first match wins:
 - `form` is `container`, `vm` or `external`.
 - A container or VM names `platform` (the vcft or vvft platform), `target`, the recipe's `family` and `recipe`, and its `endpoint`.
 - An external system names its `endpoint` and its `connection` (`<type>/<name>`), or `credentials` as a reference where it has no connection type.
-- `health` (ok · failed · unknown, when, why) and `provisioned` (when, by whom) are written by `provision` and `connect`.
+- `health` (ok · failed · stopped · unknown, when, why) and `provisioned` (when, by whom) are written by `provision` and `connect`; `start`, `stop` and `update` write the health again.
 - It is written by `set instance`, `provision` and `connect`, removed by `deprovision`; an AO update never touches it.
+- The unit of a container that survives a reboot is not in it: sdlc's installation record names it (`aoex sdlc provider status <provider> --json`, `persist`).
+- A connection `connect` writes holds the credentials as a reference: `<field>_env`, `<field>_file`, or `<field>_ref` for `vault:<connection>/<path>#<field>` and the store references.
 - The same directory holds the provider's `settings.yaml` (the values of its recipe's settings) and `secrets/` (the secret files sdlc made, the directory mode 0700).
 
 ## The files it ships
@@ -68,7 +70,7 @@ The form this estate uses for a provider; first match wins:
 |---|---|
 | `$AO_DATA/state/prvd/lifecycle.json` | the decisions per (provider, family): active · suspended · deactivated, and the last probe |
 | `$AO_DATA/state/prvd/audit.jsonl` | one line per transition |
-| `$AO_DATA/state/prvd/instances.jsonl` | one line per change of an instance: set instance, provision, deprovision, connect |
+| `$AO_DATA/state/prvd/instances.jsonl` | one line per change of an instance: set instance, provision, deprovision, start, stop, update (updated · rolled back · failed), connect |
 | `$AO_HOME/<family>/providers/<provider>/` | a provider installed for one family (local scope) |
 | `$AO_HOME/prvd/providers/<provider>/` | a provider shared by every family whose point it fills |
 

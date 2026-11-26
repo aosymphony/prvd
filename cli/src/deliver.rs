@@ -9,7 +9,13 @@
 //! - `provision` · `deprovision` — AO runs it: the family's recipe is
 //!   executed by sdlc (`aoex sdlc provider install | uninstall`), which
 //!   starts the container through vcft or the VM through vvft, checks its
-//!   health and keeps the installation record; the instance is written here;
+//!   health and keeps the installation record; the instance is written
+//!   here. The estate's container on this host's Podman is installed as a
+//!   unit (a quadlet): it starts again after a reboot;
+//! - `start` · `stop` · `update` — what AO runs for a provider is started,
+//!   stopped, or made again with a new pinned image (health-checked; the
+//!   image before is put back when the new one is not healthy) — sdlc's
+//!   `provider start | stop | update`; the instance's health is kept here;
 //! - `connect` — an external system: its connection (a type of
 //!   specs/connections, the secret by reference) and its endpoint.
 //!
@@ -273,7 +279,7 @@ fn probe_instance(cli: &Cli, i: &Instance) -> InstanceHealth {
                 match (resolver(cli), types(cli)) {
                     (Ok(r), Ok(all)) => match all.get(t) {
                         Some(ty) => match r.resolve(ty, n) {
-                            Ok(c) => problems.extend(c.secrets.iter().filter_map(|(f, rf)| rf.probe().err().map(|e| format!("secret {f}: {e}")))),
+                            Ok(c) => problems.extend(c.secrets.iter().filter_map(|(f, rf)| rf.probe_in(&r).err().map(|e| format!("secret {f}: {e}")))),
                             Err(e) => problems.push(e.to_string()),
                         },
                         None => problems.push(format!("connection type `{t}` is not known")),
@@ -527,7 +533,30 @@ pub(crate) struct ProvisionArgs<'a> {
     pub set: &'a [String],
     pub secret: &'a [String],
     pub scope: Option<ScopeArg>,
+    pub persist: PersistArg,
     pub dry_run: bool,
+}
+
+/// `--persist`: is the container installed as a unit that survives a reboot?
+#[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub(crate) enum PersistArg {
+    /// the estate's instance: a unit where sdlc can install one
+    Auto,
+    True,
+    False,
+}
+
+/// What `provision` asks of sdlc (`--persist <word>`; None = nothing: no
+/// unit). `auto`: the ESTATE's instance gets a unit where one can be
+/// installed — sdlc says so (a container, this host's Podman, a unit
+/// directory the user writes) — a family's own instance gets none.
+pub(crate) fn persists(arg: PersistArg, scope: InstanceScope) -> Option<&'static str> {
+    match (arg, scope) {
+        (PersistArg::True, _) => Some("true"),
+        (PersistArg::False, _) => None,
+        (PersistArg::Auto, InstanceScope::Estate) => Some("auto"),
+        (PersistArg::Auto, InstanceScope::Family) => None,
+    }
 }
 
 /// `provision <provider> --form container|vm --platform P`
@@ -588,19 +617,30 @@ pub(crate) fn provision(cli: &Cli, a: &ProvisionArgs, json: bool) -> Result<(), 
         }
     }
     args.push("--json".to_string());
+    let persist = persists(a.persist, scope);
+    if let Some(p) = persist {
+        args.extend(["--persist".to_string(), p.into()]);
+    }
     if a.dry_run {
         args.extend(["--dry-run".to_string(), "true".into()]);
     }
     let (code, out, err) = sdlc(cli, &args)?;
     let v: Value = serde_json::from_str(&out).map_err(|_| Fail { code: 1, error: "sdlc-failed", message: format!("aoex sdlc provider install {}: exit {code}\n{}{}", a.provider, out, err) })?;
+    if v["error"].is_string() && v["started"] != true && code == 2 {
+        // sdlc refused the call (a unit on a remote engine, a VM as a unit)
+        return Err(usage(format!("{}: {}", a.provider, v["error"].as_str().unwrap_or(""))));
+    }
     let healthy = v["health"]["status"] == "ok";
     if a.dry_run {
         if json {
-            return emit(&json!({ "dry_run": true, "provider": a.provider, "form": form.as_str(), "platform": platform, "family": l.family, "recipe": rel(&recipe_file, &l.root()), "would": v, "instance": file.display().to_string() }));
+            return emit(&json!({ "dry_run": true, "provider": a.provider, "form": form.as_str(), "platform": platform, "family": l.family, "recipe": rel(&recipe_file, &l.root()), "persist": persist, "would": v, "instance": file.display().to_string() }));
         }
         println!("DRY RUN — {} would be provided as a {} on {} (recipe {} of family {}); it was not run", a.provider, form.as_str(), platform, rel(&recipe_file, &l.root()), l.family);
         for c in v["calls"].as_array().into_iter().flatten() {
             println!("  would run: {}", c.as_str().unwrap_or(""));
+        }
+        if let Some(why) = v["persist_note"].as_str() {
+            println!("  {why}");
         }
         println!("  would record: {}", file.display());
         return Ok(());
@@ -627,6 +667,11 @@ pub(crate) fn provision(cli: &Cli, a: &ProvisionArgs, json: bool) -> Result<(), 
             println!("  reached at {e}");
         }
         println!("  health {}{}", i.health.as_ref().map(|h| h.status.as_str()).unwrap_or(""), i.health.as_ref().filter(|h| !h.detail.is_empty()).map(|h| format!(" — {}", h.detail)).unwrap_or_default());
+        match (v["persist"]["unit"].as_str(), v["persist_note"].as_str()) {
+            (Some(u), _) => println!("  unit {u} — {}", v["boot"].as_str().unwrap_or("")),
+            (None, Some(why)) => println!("  {why}; it runs until the host stops"),
+            (None, None) => println!("  no unit: it runs until the host stops (--persist true installs one on this host's Podman)"),
+        }
         println!("  recorded in {}", file.display());
     }
     if !healthy {
@@ -680,6 +725,147 @@ pub(crate) fn deprovision(cli: &Cli, provider: &str, purge: bool, dry_run: bool,
     Ok(())
 }
 
+/// The instance AO runs (a container or a VM), or why the verb does not
+/// apply.
+fn run_instance(cli: &Cli, provider: &str, verb: &str) -> Result<(Instance, InstanceScope, PathBuf), Fail> {
+    let home = home_of(cli)?;
+    let Some((i, scope, file)) = Instance::find(home, cli.family.as_deref(), provider).map_err(Fail::from)? else {
+        return Err(not_found(format!("{provider}: no instance is recorded — nothing to {verb} (aoex prvd provision {provider} --form container|vm --platform <platform>)")));
+    };
+    if !i.form.provisioned() || i.provisioned.is_none() {
+        return Err(Fail { code: 4, error: "refused", message: format!("{provider}: AO does not run it ({}) — {verb} is for a container or a VM that `aoex prvd provision` started", if i.form.provisioned() { "its instance was recorded by hand" } else { "it is an external system" }) });
+    }
+    Ok((i, scope, file))
+}
+
+/// sdlc's answer, or why there is none.
+fn sdlc_json(cli: &Cli, what: &str, provider: &str, args: &[String]) -> Result<(i32, Value, String), Fail> {
+    let (code, out, err) = sdlc(cli, args)?;
+    let v: Value = serde_json::from_str(&out).map_err(|_| Fail { code: 1, error: "sdlc-failed", message: format!("aoex sdlc provider {what} {provider}: exit {code}\n{out}{err}") })?;
+    Ok((code, v, err))
+}
+
+/// What an update came to, as the audit says it: `updated`, `rolled back`
+/// (the image before runs again and is healthy), or `failed` (neither).
+fn update_outcome(v: &Value) -> &'static str {
+    if v["updated"] == true {
+        "updated"
+    } else if v["rolled_back"] == true {
+        "rolled back"
+    } else {
+        "failed"
+    }
+}
+
+fn health_of(v: &Value) -> Option<InstanceHealth> {
+    v["health"]["status"].as_str().map(|s| InstanceHealth { status: s.to_string(), at: lc::iso(lc::now()), detail: v["health"]["detail"].as_str().unwrap_or("").to_string() })
+}
+
+/// `start <provider>` · `stop <provider>`: what AO runs for the provider —
+/// through its unit, or its engine — and the instance's health kept
+pub(crate) fn power(cli: &Cli, provider: &str, start: bool, dry_run: bool, json: bool) -> Result<(), Fail> {
+    let verb = if start { "start" } else { "stop" };
+    let (mut i, _scope, file) = run_instance(cli, provider, verb)?;
+    let mut args: Vec<String> = ["provider", verb, provider, "--json"].iter().map(|s| s.to_string()).collect();
+    if dry_run {
+        args.extend(["--dry-run".to_string(), "true".into()]);
+    }
+    let (code, v, err) = sdlc_json(cli, verb, provider, &args)?;
+    let target = i.target.clone().unwrap_or_default();
+    if dry_run {
+        if json {
+            return emit(&json!({ "dry_run": true, "provider": provider, "form": i.form, "target": target, "would": v }));
+        }
+        println!("DRY RUN — {provider} ({} {target}) would be {}; it was not run", i.form.as_str(), if start { "started" } else { "stopped" });
+        for c in v["calls"].as_array().into_iter().flatten() {
+            println!("  would run: {}", c.as_str().unwrap_or(""));
+        }
+        return Ok(());
+    }
+    if v["changed"] != true {
+        return Err(Fail { code: 1, error: if start { "start-failed" } else { "stop-failed" }, message: format!("{provider}: not {} — {}{}", if start { "started" } else { "stopped" }, v["error"].as_str().unwrap_or("sdlc could not"), if err.trim().is_empty() || v["error"].is_string() { String::new() } else { format!("\n{}", err.trim()) }) });
+    }
+    i.health = health_of(&v).or(i.health);
+    i.write(&file).map_err(Fail::from)?;
+    audit(verb, provider, i.form.as_str(), i.form.as_str(), &target);
+    if json {
+        emit(&json!({ "provider": provider, "form": i.form, "target": target, if start { "started" } else { "stopped" }: true, "health": i.health, "sdlc": v }))?;
+    } else if start {
+        println!("{provider}: the {} {target} is started — health {}{}", i.form.as_str(), i.health.as_ref().map(|h| h.status.as_str()).unwrap_or(""), i.health.as_ref().filter(|h| !h.detail.is_empty()).map(|h| format!(" — {}", h.detail)).unwrap_or_default());
+    } else {
+        println!("{provider}: the {} {target} is stopped — its instance and its data stay", i.form.as_str());
+        if let Some(n) = v["note"].as_str() {
+            println!("  {n}");
+        }
+    }
+    if code != 0 {
+        return Err(Fail { code: 1, error: "unhealthy", message: format!("{provider}: it was started but its health check failed — {}", v["error"].as_str().unwrap_or("")) });
+    }
+    Ok(())
+}
+
+/// `update <provider> --image I | --set tag=…`: the container made again
+/// from its recipe with a new pinned image; rolled back when not healthy
+pub(crate) fn update(cli: &Cli, provider: &str, image: Option<&str>, set: &[String], dry_run: bool, json: bool) -> Result<(), Fail> {
+    let (mut i, _scope, file) = run_instance(cli, provider, "update")?;
+    if i.form != Form::Container {
+        return Err(Fail { code: 4, error: "refused", message: format!("{provider}: AO runs it as a {} — an update by a new image is a container's; a VM is updated inside its guest", i.form.as_str()) });
+    }
+    let image = given(image);
+    let sets: Vec<&String> = set.iter().filter(|s| !s.trim().is_empty()).collect();
+    if image.is_none() && sets.is_empty() {
+        return Err(usage("what changes? --image <pinned image> (a tag that is not `latest`, or a digest), or --set <setting>=<value> (the recipe's image with a new tag)"));
+    }
+    let mut args: Vec<String> = ["provider", "update", provider, "--json"].iter().map(|s| s.to_string()).collect();
+    if let Some(img) = &image {
+        args.extend(["--image".to_string(), img.clone()]);
+    }
+    for s in sets {
+        if !s.contains('=') {
+            return Err(usage(format!("--set {s}: <setting>=<value>")));
+        }
+        args.extend(["--set".to_string(), s.clone()]);
+    }
+    if dry_run {
+        args.extend(["--dry-run".to_string(), "true".into()]);
+    }
+    let (code, v, err) = sdlc_json(cli, "update", provider, &args)?;
+    let target = i.target.clone().unwrap_or_default();
+    let s = |k: &str| v[k].as_str().unwrap_or("").to_string();
+    if code == 2 {
+        // sdlc refused the call: an image that is not pinned, a setting the recipe has not
+        return Err(usage(format!("{provider}: {}", v["error"].as_str().map(str::to_string).unwrap_or_else(|| err.trim().to_string()))));
+    }
+    if dry_run {
+        if json {
+            return emit(&json!({ "dry_run": true, "provider": provider, "target": target, "from": s("from"), "to": s("to"), "would": v }));
+        }
+        println!("DRY RUN — {provider} ({target}) would be updated: {} → {}; it was not run", s("from"), s("to"));
+        for c in v["calls"].as_array().into_iter().flatten() {
+            println!("  would run: {}", c.as_str().unwrap_or(""));
+        }
+        return Ok(());
+    }
+    // what runs now — the new image, or the one before again — is what the instance says
+    i.health = health_of(&v).or(i.health);
+    if v["updated"] == true {
+        if let Some(e) = v["endpoint"].as_str().filter(|e| !e.is_empty()) {
+            i.endpoint = Some(e.to_string());
+        }
+    }
+    i.write(&file).map_err(Fail::from)?;
+    audit("update", provider, &s("from"), &s("to"), update_outcome(&v));
+    if json {
+        emit(&json!({ "provider": provider, "target": target, "updated": v["updated"] == true, "rolled_back": v["rolled_back"] == true, "from": s("from"), "to": s("to"), "health": i.health, "sdlc": v }))?;
+    } else if v["updated"] == true {
+        println!("{provider}: {target} is updated: {} → {} — health ok", s("from"), s("to"));
+    }
+    if v["updated"] != true {
+        return Err(Fail { code: 1, error: if v["rolled_back"] == true { "rolled-back" } else { "update-failed" }, message: format!("{provider}: not updated — {}", v["error"].as_str().unwrap_or("sdlc could not update it")) });
+    }
+    Ok(())
+}
+
 pub(crate) struct ConnectArgs<'a> {
     pub provider: &'a str,
     pub endpoint: &'a str,
@@ -714,13 +900,17 @@ fn endpoint_field(ty: &ConnType, named: Option<&str>) -> Result<String, Fail> {
 
 /// A credentials reference as a connection file's key and value:
 /// `env:NAME` → `<field>_env`, `file:/path` → `<field>_file`, a store
-/// reference (`keyfile:` · `vault-kv:` · `vault-transit:`) → `<field>_ref`.
+/// reference (`vault:<connection>/<path>#<field>` · `keyfile:` ·
+/// `vault-kv:` · `vault-transit:`) → `<field>_ref`.
 pub(crate) fn secret_key(field: &str, reference: &str) -> Result<(String, String), String> {
     match reference.split_once(':') {
         Some(("env", n)) if is_reference(reference) => Ok((format!("{field}_env"), n.to_string())),
         Some(("file", p)) if is_reference(reference) => Ok((format!("{field}_file"), p.to_string())),
+        // a field of a KV v2 secret, read through the `vault` connection named
+        // (HashiCorp Vault or OpenBao) — its shape is checked before it is written
+        Some(("vault", r)) => prvd_conn::KvRef::parse(r).map(|k| (format!("{field}_ref"), format!("vault:{}/{}#{}", k.connection, k.path, k.field))).map_err(|e| format!("--credentials: {e}")),
         Some(("keyfile" | "vault-kv" | "vault-transit", r)) if !r.is_empty() => Ok((format!("{field}_ref"), reference.to_string())),
-        _ => Err("--credentials: a reference — env:NAME, file:/path (mode 0600), or a store reference keyfile:… · vault-kv:… — never the secret itself".to_string()),
+        _ => Err("--credentials: a reference — env:NAME, file:/path (mode 0600), vault:<connection>/<path>#<field>, or a store reference keyfile:… · vault-kv:… — never the secret itself".to_string()),
     }
 }
 
@@ -838,6 +1028,8 @@ pub(crate) fn connect(cli: &Cli, a: &ConnectArgs, json: bool) -> Result<(), Fail
         let readable = match c.split_once(':') {
             Some(("env", n)) => prvd_conn::SecretRef::Env(n.to_string()).probe().map_err(|e| e.to_string()),
             Some(("file", f)) => prvd_conn::read_secret_file(Path::new(f)).map(drop).map_err(|e| e.to_string()),
+            // read through the vault connection now, and dropped: only that it can be read is kept
+            Some(("vault", _)) => prvd_conn::Reference::parse(c).map_err(|e| e.to_string()).and_then(|r| read_reference(cli, &r).map(drop).map_err(|f| f.message)),
             _ => Ok(()),
         };
         if let Err(e) = readable {
@@ -890,8 +1082,49 @@ mod tests {
         assert_eq!(secret_key("client_secret", "env:KC_SECRET").unwrap(), ("client_secret_env".into(), "KC_SECRET".into()));
         assert_eq!(secret_key("token", "file:/etc/ao/token").unwrap(), ("token_file".into(), "/etc/ao/token".into()));
         assert_eq!(secret_key("token", "vault-kv:addr=https://v;path=a;field=b").unwrap().0, "token_ref");
+        // the vault: reference the GUI offers: a field of a KV v2 secret behind a vault connection
+        assert_eq!(secret_key("client_secret", "vault:main/ao/sso#client_secret").unwrap(), ("client_secret_ref".into(), "vault:main/ao/sso#client_secret".into()));
+        assert_eq!(secret_key("token", "vault:api#token").unwrap().1, "vault:default/api#token", "no connection named: the connection `default`");
+        for bad in ["vault:", "vault:main/ao/sso", "vault:main/../x#f", "vault:#f"] {
+            assert!(secret_key("token", bad).is_err(), "{bad}");
+        }
         for bad in ["hunter2", "env:", "file:relative", "password:x", "env:A B"] {
             assert!(secret_key("token", bad).is_err(), "{bad}");
         }
+    }
+}
+
+#[cfg(test)]
+mod persist_tests {
+    use super::*;
+
+    // tests: stop, start
+    #[test]
+    fn a_stop_leaves_the_instance_with_the_health_sdlc_says() {
+        let stopped = json!({ "changed": true, "health": { "status": "stopped", "detail": "stopped by op1" } });
+        let h = health_of(&stopped).unwrap();
+        assert_eq!((h.status.as_str(), h.detail.as_str()), ("stopped", "stopped by op1"));
+        assert!(!h.at.is_empty(), "when it was seen");
+        // an answer without a health (a refusal) changes nothing of the instance's
+        assert!(health_of(&json!({ "changed": false, "error": "systemctl --user stop x.service — exit 1" })).is_none());
+    }
+
+    // tests: update
+    #[test]
+    fn an_update_is_audited_as_updated_rolled_back_or_failed() {
+        assert_eq!(update_outcome(&json!({ "updated": true, "rolled_back": false })), "updated");
+        assert_eq!(update_outcome(&json!({ "updated": false, "rolled_back": true })), "rolled back");
+        assert_eq!(update_outcome(&json!({ "updated": false, "rolled_back": false })), "failed", "the image before is not healthy either");
+        assert_eq!(update_outcome(&json!({})), "failed");
+    }
+
+    // tests: provision
+    #[test]
+    fn the_estates_instance_asks_for_a_unit_where_one_can_be() {
+        use InstanceScope::{Estate, Family};
+        assert_eq!(persists(PersistArg::Auto, Estate), Some("auto"), "sdlc installs it where it can and says why where not");
+        assert_eq!(persists(PersistArg::Auto, Family), None, "a family's own instance: no unit unless asked");
+        assert_eq!(persists(PersistArg::True, Family), Some("true"));
+        assert_eq!(persists(PersistArg::False, Estate), None);
     }
 }

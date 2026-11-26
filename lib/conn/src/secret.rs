@@ -44,7 +44,10 @@ pub enum SecretRef {
     /// `<field>_env`: a variable of the engine's or service's environment
     Env(String),
     /// `<field>_ref`: a secret store, fndn `ProviderSpec` grammar
-    /// (`keyfile:<path>`, `vault-kv:addr=…;path=…;field=…`, `vault-transit:…`)
+    /// (`keyfile:<path>`, `vault-kv:addr=…;path=…;field=…`, `vault-transit:…`),
+    /// or `vault:<connection>/<path>#<field>` — a field of a KV v2 secret
+    /// read through the `vault` connection `<connection>` (HashiCorp Vault
+    /// or OpenBao; the reference ao-safe's `vault-kv` backend reads too)
     Ref(String),
 }
 
@@ -68,9 +71,14 @@ impl SecretRef {
                 Ok(SecretRef::Env(v.to_string()))
             }
             "_ref" => {
-                let scheme = v.split_once(':').map(|(s, _)| s).unwrap_or("");
+                let (scheme, rest) = v.split_once(':').unwrap_or(("", ""));
+                if scheme == "vault" {
+                    // the shape is checked where it is written, not where it is read
+                    crate::reference::KvRef::parse(rest)?;
+                    return Ok(SecretRef::Ref(v.to_string()));
+                }
                 if !["keyfile", "vault-kv", "vault-transit"].contains(&scheme) {
-                    return Err(ConnError::Invalid(format!("secret reference `{v}`: the scheme is keyfile: · vault-kv: · vault-transit:")));
+                    return Err(ConnError::Invalid(format!("secret reference `{v}`: the scheme is keyfile: · vault: · vault-kv: · vault-transit:")));
                 }
                 Ok(SecretRef::Ref(v.to_string()))
             }
@@ -93,12 +101,20 @@ impl SecretRef {
         match self {
             SecretRef::File(p) => p.display().to_string(),
             SecretRef::Env(v) => v.clone(),
+            SecretRef::Ref(r) if r.starts_with("vault:") => r.clone(),
             SecretRef::Ref(r) => r.split(';').filter(|p| !p.contains("token")).collect::<Vec<_>>().join(";"),
         }
     }
 
-    /// Read the secret.
+    /// Read the secret; a `vault:` reference's connection is found from
+    /// the environment (`AO_HOME`, `AO_CONNECTIONS_DIR`).
     pub fn read(&self) -> Result<Secret, ConnError> {
+        self.read_in(None)
+    }
+
+    /// Read the secret; a `vault:` reference's connection is found by
+    /// `resolver` (None: from the environment).
+    pub fn read_in(&self, resolver: Option<&crate::Resolver>) -> Result<Secret, ConnError> {
         match self {
             SecretRef::File(p) => read_secret_file(p),
             SecretRef::Env(v) => std::env::var(v)
@@ -115,6 +131,9 @@ impl SecretRef {
                 if scheme == "vault-kv" {
                     return read_vault_kv(rest);
                 }
+                if scheme == "vault" {
+                    return read_vault_ref(rest, resolver);
+                }
                 Err(ConnError::Unsupported(format!(
                     "the secret store `{scheme}:` has no resolver in this build yet — reference the secret by _file, _env, keyfile: or vault-kv:"
                 )))
@@ -126,6 +145,11 @@ impl SecretRef {
     /// mode, the variable's presence) — the value is dropped at once.
     pub fn probe(&self) -> Result<(), ConnError> {
         self.read().map(drop)
+    }
+
+    /// The same, a `vault:` reference's connection found by `resolver`.
+    pub fn probe_in(&self, resolver: &crate::Resolver) -> Result<(), ConnError> {
+        self.read_in(Some(resolver)).map(drop)
     }
 }
 
@@ -302,4 +326,35 @@ fn read_vault_kv(rest: &str) -> Result<Secret, ConnError> {
 fn read_vault_kv(rest: &str) -> Result<Secret, ConnError> {
     VaultKvSpec::parse(rest)?;
     Err(ConnError::Unsupported("vault-kv: this build has no Vault reader (prvd-conn's feature `vault`)".into()))
+}
+
+/// THE `vault:` REFERENCE OF A CONNECTION FILE (`<field>_ref:
+/// vault:<connection>/<path>#<field>`): the secret stays in the vault — a
+/// HashiCorp Vault or an OpenBao — and is read when it is needed, through
+/// the `vault` connection `<connection>` of the installation (its address,
+/// its KV mount, its own token by reference). The vault connection's own
+/// secrets are never `vault:` references (no read would end).
+#[cfg(feature = "vault")]
+fn read_vault_ref(rest: &str, resolver: Option<&crate::Resolver>) -> Result<Secret, ConnError> {
+    let k = crate::reference::KvRef::parse(rest)?;
+    let found;
+    let resolver = match resolver {
+        Some(r) => r,
+        None => {
+            found = crate::Resolver::from_env(None)?;
+            &found
+        }
+    };
+    let ty = crate::ConnType::parse(include_str!("../../../specs/connections/vault.yaml"), "(built in) vault.yaml")?;
+    let c = resolver.resolve(&ty, &k.connection)?;
+    if c.secrets.values().any(|r| matches!(r, SecretRef::Ref(x) if x.starts_with("vault:"))) {
+        return Err(ConnError::Invalid(format!("vault/{}: its own token is a vault: reference — a vault connection logs on with a file, a variable or a key file", c.name)));
+    }
+    crate::vault::kv_read(&c, &k.path, &k.field)
+}
+
+#[cfg(not(feature = "vault"))]
+fn read_vault_ref(rest: &str, _resolver: Option<&crate::Resolver>) -> Result<Secret, ConnError> {
+    crate::reference::KvRef::parse(rest)?;
+    Err(ConnError::Unsupported("vault: this build has no Vault reader (prvd-conn's feature `vault`)".into()))
 }

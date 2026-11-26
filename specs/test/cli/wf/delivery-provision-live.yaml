@@ -3,7 +3,8 @@
 # LIVE, AGAINST THE REAL PODMAN of the account that runs it (rootless,
 # podman:///user): a small provider — Pebble, the ACME test server, 9 MB —
 # provisioned as a container by `aoex prvd provision` (sdlc's executor,
-# vcft's Podman engine), its port really answering, the instance recorded,
+# vcft's Podman engine; --persist false: no unit — the unit is the scenario
+# delivery-unit-live), its port really answering, the instance recorded,
 # probed, and deprovisioned. The container has a name of this case
 # (ao-prvd-live-<pid>) and is removed by that exact name whatever happens;
 # no other container, image or volume of the account is touched.
@@ -52,7 +53,7 @@ tasks:
     'health: {kind: tcp, port: "{port}", timeout: 120}' 'endpoint: "https://127.0.0.1:{port}/dir"'
     > "${AO_HOME}/cert/specs/provision/acme.container.yaml";
     aoex prvd check > "${WORK}/check.txt"; grep -q '0 error(s)' "${WORK}/check.txt";
-    aoex prvd provision acme --form container --platform podman:///user --name "$name" --set "port=${PORT}" > "${WORK}/provision.txt";
+    aoex prvd provision acme --form container --platform podman:///user --persist false --name "$name" --set "port=${PORT}" > "${WORK}/provision.txt";
     grep -q "provided as a container — podman:///user/$name" "${WORK}/provision.txt";
     grep -q "health ok — 127.0.0.1:${PORT} accepts connections" "${WORK}/provision.txt";
     test "$(podman inspect -f '{{.State.Running}} {{index .Config.Labels "ao.provider"}}' "$name")" = "true acme";

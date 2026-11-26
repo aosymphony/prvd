@@ -209,6 +209,7 @@ family's legacy key), else `AO_CONNECTION_<TYPE>`, else `default`.
 |---|---|
 | `password_file: /appl/ao/secrets/sap/PRD.password` | mode 0600 or stricter; a looser file is refused (`chmod 600`) |
 | `password_env: AO_SAP_PRD_PASSWORD` | the engine's or service's environment, never a card step's |
+| `password_ref: vault:<connection>/<path>#<field>` | one field of a KV v2 secret in HashiCorp Vault or OpenBao, read through the `vault` connection `<connection>` of the installation when the secret is needed (the one-word reference below; the reference ao-safe's `vault-kv` backend reads as `safe://<connection>/<path>#<field>`); the vault connection's own token is never a `vault:` reference |
 | `password_ref: keyfile:/path` · `vault-kv:addr=…;path=…;field=…` | a secret store: `keyfile:` a 0600 file; `vault-kv:` one field of a KV v2 secret at `addr` (optional `mount=` — default `secret` —, `namespace=`, the token by `token_env=` — default `VAULT_TOKEN` — or `token_file=`), the same read as the `vault:` reference below; `vault-transit:` has no resolver |
 | `password: …` | **refused**, naming the field |
 
@@ -367,3 +368,24 @@ The recipe, `specs/provision/<provider>.<form>.yaml` in the part's family:
 - A key the schema does not know, a word that is no setting, an image that is not pinned, a secret in `env`, a recipe of another provider or form: `aoex prvd check` refuses each by name.
 - `aoex prvd check` refuses a part whose recipe is not a file of its family.
 - The instance file and where it is found are in [`configs.md`](configs.md); the commands in [`commands.md`](commands.md).
+
+What AO runs, it also keeps running and current:
+
+| command | what happens | by |
+|---|---|---|
+| `provision --persist auto\|true\|false` | `true`: the container is installed as a Podman quadlet — a systemd unit that starts it again after a reboot; `auto` (default): the estate's instance gets a unit where one can be installed — a container, this host's Podman (`podman:///user` a user unit, `podman:///system` a system unit), a unit directory the account writes — and the reason is said where not; a family's own instance gets none | `aoex sdlc provider install --persist` |
+| `start` · `stop` | the container or VM started (health-checked) or stopped; a unit through systemd, another container through vcft, a VM through vvft | `aoex sdlc provider start \| stop` |
+| `update --image I` · `update --set tag=T` | the container made again from its recipe with a new pinned image, health-checked; not healthy: the image before is put back and checked, exit 1 | `aoex sdlc provider update` |
+| `deprovision` | the unit stopped and removed with the container | `aoex sdlc provider uninstall` |
+
+- A stopped unit starts again with the next boot; `deprovision` removes it.
+- A rootless unit starts at boot when the user lingers; the answer of `provision` says whether it does.
+- An external system is never started, stopped or updated by AO: the three verbs refuse it (exit 4).
+- The unit's file, the update's steps and the health check's rules are in sdlc's [`commands.md`](../../../sdlc/docs/md/commands.md).
+
+The credentials of an external system stay where they are kept:
+
+- `connect --credentials vault:<connection>/<path>#<field>` writes the reference into the connection (`<field>_ref`), never a value.
+- The secret is read through the `vault` connection when it is needed — `connect`'s health, `check connection`, `show instance --probe`, a family's use of the connection.
+- A value changed in the vault is the value read next; nothing of AO is written.
+- A vault that refuses is a failed health naming the vault connection and the HTTP status, never the token.

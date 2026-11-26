@@ -303,8 +303,69 @@ enum Top {
         /// family (--family's own).
         #[arg(long, value_enum, default_value = "estate")]
         scope: deliver::ScopeArg,
+        /// Does it survive a reboot? true = the container is installed as
+        /// a Podman quadlet (a systemd unit: a user unit on podman:///user,
+        /// a system unit on podman:///system); false = it runs until the
+        /// host stops; auto (default) = the estate's instance gets a unit
+        /// where one can be installed (a container, this host's Podman, a
+        /// unit directory the account writes) and the reason is said where
+        /// not; a family's own instance gets none.
+        #[arg(long, value_enum, num_args = 0..=1, default_value = "auto", default_missing_value = "true", value_name = "PERSIST")]
+        persist: deliver::PersistArg,
         /// true = change nothing: say what would be run (sdlc's calls of
         /// vcft or vvft) and recorded; false (default) = do it.
+        #[arg(long, num_args = 0..=1, default_value = "false", default_missing_value = "true", action = clap::ArgAction::Set, value_name = "DRY_RUN")]
+        dry_run: bool,
+    },
+    /// Start the container or VM AO runs for a provider.
+    ///
+    /// What `provision` started and `stop` (or its host) stopped is started
+    /// again — a container installed as a unit through systemd, another
+    /// through vcft, a VM through vvft (sdlc's `provider start`) — and its
+    /// health check runs; the instance keeps the health. Exit 1 when it
+    /// did not start or is not healthy, 3 no instance, 4 refused (an
+    /// external system: AO does not run it).
+    Start {
+        provider: String,
+        /// true = change nothing: say what would be run; false (default) =
+        /// do it.
+        #[arg(long, num_args = 0..=1, default_value = "false", default_missing_value = "true", action = clap::ArgAction::Set, value_name = "DRY_RUN")]
+        dry_run: bool,
+    },
+    /// Stop the container or VM AO runs for a provider; its data stays.
+    ///
+    /// sdlc's `provider stop`: a unit is stopped through systemd (it starts
+    /// again with the next boot — `deprovision` removes it), another
+    /// container through vcft, a VM through vvft. The instance stays and
+    /// says `stopped`. Exit 3 no instance, 4 refused (an external system).
+    Stop {
+        provider: String,
+        /// true = change nothing: say what would be run; false (default) =
+        /// do it.
+        #[arg(long, num_args = 0..=1, default_value = "false", default_missing_value = "true", action = clap::ArgAction::Set, value_name = "DRY_RUN")]
+        dry_run: bool,
+    },
+    /// Update the container AO runs for a provider to a new pinned image.
+    ///
+    /// The recipe runs again (sdlc's `provider update`) with the image
+    /// named — a tag that is not `latest`, or a digest — or with new
+    /// settings (--set tag=…); the recorded settings, secrets and volumes
+    /// stay. Its health check decides: when the new container does not
+    /// start or is not healthy, the image before is put back and checked
+    /// (the ROLLBACK) and the exit code is 1. Exit 2 an image that is not
+    /// pinned, 3 no instance, 4 refused (a VM, an external system).
+    Update {
+        provider: String,
+        /// The new image, pinned: a tag that is not `latest`, or a digest
+        /// (…@sha256:…); empty = the recipe's image with --set.
+        #[arg(long, value_name = "IMAGE")]
+        image: Option<String>,
+        /// A setting of the recipe that changes, <setting>=<value>
+        /// (tag=16.11-alpine); the others stay as recorded; repeatable.
+        #[arg(long = "set", value_name = "SETTING")]
+        set: Vec<String>,
+        /// true = change nothing: say the image before and after and what
+        /// would be run; false (default) = do it.
         #[arg(long, num_args = 0..=1, default_value = "false", default_missing_value = "true", action = clap::ArgAction::Set, value_name = "DRY_RUN")]
         dry_run: bool,
     },
@@ -340,8 +401,10 @@ enum Top {
         #[arg(long, value_name = "ENDPOINT")]
         endpoint: String,
         /// The credentials BY REFERENCE: env:NAME · file:/path (mode 0600)
-        /// · a store reference (keyfile:… · vault-kv:…) — never the secret;
-        /// empty = the system asks for none.
+        /// · vault:<connection>/<path>#<field> (a field of a KV v2 secret
+        /// in HashiCorp Vault or OpenBao, read through that `vault`
+        /// connection when needed) · a store reference (keyfile:… ·
+        /// vault-kv:…) — never the secret; empty = the system asks for none.
         #[arg(long, value_name = "CREDENTIALS")]
         credentials: Option<String>,
         /// The connection type, when the provider is reached by several
@@ -648,6 +711,13 @@ fn main() -> ExitCode {
     let argv = command_spec::clap_bridge::without_empty_values(argv);
     let mut matches = command_spec::clap_bridge::policy_defaults(cmd, &argv).get_matches_from(argv);
     let cli = <Cli as clap::FromArgMatches>::from_arg_matches_mut(&mut matches).unwrap_or_else(|e| e.exit());
+    // --home is the installation every reader of this run means: a
+    // connection's `vault:` reference finds its vault connection there
+    if let Some(h) = cli.home.as_ref().filter(|h| !h.as_os_str().is_empty()) {
+        if std::env::var_os("AO_HOME").is_none_or(|v| v.is_empty()) {
+            std::env::set_var("AO_HOME", h);
+        }
+    }
     let json = match cli.output {
         Some(o) => o == Output::Json,
         None => std::env::var("AO_MODE").is_ok_and(|m| m.eq_ignore_ascii_case("agent")),
@@ -686,11 +756,14 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
             &deliver::SetArgs { provider, form: *form, platform: platform.as_deref(), target: target.as_deref(), endpoint: endpoint.as_deref(), connection: connection.as_deref(), credentials: credentials.as_deref(), scope: Some(*scope) },
             json,
         ),
-        Top::Provision { provider, form, platform, name, set, secret, scope, dry_run } => deliver::provision(
+        Top::Provision { provider, form, platform, name, set, secret, scope, persist, dry_run } => deliver::provision(
             cli,
-            &deliver::ProvisionArgs { provider, form: *form, platform, name: name.as_deref(), set, secret, scope: Some(*scope), dry_run: *dry_run },
+            &deliver::ProvisionArgs { provider, form: *form, platform, name: name.as_deref(), set, secret, scope: Some(*scope), persist: *persist, dry_run: *dry_run },
             json,
         ),
+        Top::Start { provider, dry_run } => deliver::power(cli, provider, true, *dry_run, json),
+        Top::Stop { provider, dry_run } => deliver::power(cli, provider, false, *dry_run, json),
+        Top::Update { provider, image, set, dry_run } => deliver::update(cli, provider, image.as_deref(), set, *dry_run, json),
         Top::Deprovision { provider, purge, dry_run } => deliver::deprovision(cli, provider, *purge, *dry_run, json),
         Top::Connect { provider, endpoint, credentials, ty, name, field, secret_field, endpoint_field, replace, scope, dry_run } => deliver::connect(
             cli,
@@ -1544,12 +1617,26 @@ THE INSTANCE — the form this estate uses per provider
   aoex prvd list instances [--all]
   aoex prvd show instance <p> [--probe]
   aoex prvd set instance <p> --form container|vm|external [--platform P] [--target T] [--endpoint E] [--connection T/N]
-  aoex prvd provision <p> --form container|vm --platform <vcft or vvft platform> [--name N] [--set S=V] [--secret S=file:/path] [--dry-run]
+  aoex prvd provision <p> --form container|vm --platform <vcft or vvft platform> [--name N] [--set S=V] [--secret S=file:/path] [--persist auto|true|false] [--dry-run]
+  aoex prvd start <p> [--dry-run]
+  aoex prvd stop <p> [--dry-run]
+  aoex prvd update <p> --image <pinned image> | --set tag=T [--dry-run]
   aoex prvd deprovision <p> [--purge] [--dry-run]
-  aoex prvd connect <p> --endpoint URL --credentials env:NAME|file:/path [--type T] [--name N] [--field F=V] [--dry-run]
-sdlc executes a recipe (aoex sdlc provider install | uninstall | status):
-the settings from the recipe, $AO_HOME/config/[<family>/]providers/<p>/settings.yaml,
-AO_PROVIDER_<P>_<S> and --set; a secret is a private file, never a value.
+  aoex prvd connect <p> --endpoint URL --credentials env:NAME|file:/path|vault:<connection>/<path>#<field> [--type T] [--name N] [--field F=V] [--dry-run]
+sdlc executes a recipe (aoex sdlc provider install | uninstall | start | stop |
+update | status): the settings from the recipe,
+$AO_HOME/config/[<family>/]providers/<p>/settings.yaml, AO_PROVIDER_<P>_<S>
+and --set; a secret is a private file, never a value.
+A UNIT (--persist): a container on this host's Podman is installed as a
+Podman quadlet — a systemd unit that starts it again after a reboot (a user
+unit on podman:///user, a system unit on podman:///system). auto, the
+default, installs it for the estate's instance where it can.
+AN UPDATE takes a pinned image (a tag that is not `latest`, or a digest),
+checks the new container's health and puts the image before back when it is
+not healthy (exit 1).
+CREDENTIALS are a reference: vault:<connection>/<path>#<field> is one field
+of a KV v2 secret (HashiCorp Vault, OpenBao) read through that `vault`
+connection when it is needed — the connection holds the reference only.
 "),
     ("versions", "\
 VERSIONS

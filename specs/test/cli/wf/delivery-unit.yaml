@@ -1,0 +1,103 @@
+# AO workflow — scenario: delivery-unit
+#
+# THE ESTATE'S PROVIDER SURVIVES A REBOOT (provider-concept §2.1f): `aoex
+# prvd provision` of a container on this host's Podman asks sdlc for a UNIT
+# — a Podman quadlet, written and started through systemd — unless told
+# `--persist false`; a family's own instance gets none. Then `aoex prvd stop
+# | start | update` through the unit: an update to a new pinned image, and
+# one whose container does not come up ROLLED BACK to the image before
+# (exit 1, the instance healthy again); `deprovision` stops the unit and
+# removes its file.
+#
+# THE SERVICE MANAGER AND THE ENGINE ARE STAND-INS: systemctl and loginctl
+# are sdlc's stand-in (specs/test/cli/fixtures/systemctl-stand-in.sh — a
+# unit is its file in this case's directory), podman is vcft's. No unit and
+# no engine of this host is asked. The same against the real systemd and
+# podman is the scenario delivery-unit-live.
+name: delivery-unit
+description: |-
+  Scenario: aoex prvd provision installs the estate's container as a Podman quadlet (sdlc's unit; stand-in systemctl and podman) — the dry run, the unit file, the instance; a family's own instance gets no unit; aoex prvd stop and start through the unit; aoex prvd update to a new pinned image, and an image that does not come up rolled back (exit 1, the unit and the instance as before); deprovision removes the unit.
+runner: shell
+variables:
+  WORK: ''   # the scratch for captures. Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    HOME: $CASE_TMP/user
+    STUB_DIR: $CASE_TMP/engine
+    AO_VCFT_PODMAN: $_fleet/vcft/specs/test/cli/fixtures/podman-stand-in.sh
+    AO_VCFT_PODMAN_TIMEOUT: '20'
+    AO_SDLC_SYSTEMCTL: $_fleet/sdlc/specs/test/cli/fixtures/systemctl-stand-in.sh
+    AO_SDLC_LOGINCTL: $_fleet/sdlc/specs/test/cli/fixtures/systemctl-stand-in.sh
+    AO_SDLC_QUADLET_DIR: $CASE_TMP/units
+  dirs: [$CASE_TMP/engine, $CASE_TMP/user]
+tier: journey-fake
+tasks:
+- name: provisioned-as-a-unit
+  command: >-
+    set -e; no() { if "$@"; then return 1; fi; }; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    test -f "${AO_VCFT_PODMAN}" || { echo "SKIP: vcft's podman stand-in is not here (${AO_VCFT_PODMAN})"; exit 77; };
+    test -f "${AO_SDLC_SYSTEMCTL}" || { echo "SKIP: sdlc's systemctl stand-in is not here (${AO_SDLC_SYSTEMCTL})"; exit 77; };
+    for f in sdlc vcft; do aoex "$f" --help > /dev/null 2>&1 || { echo "SKIP: family $f is not built here"; exit 77; }; done;
+    mkdir -p "${WORK}" "${AO_DATA}" "${AO_HOME}/cert/specs/providers" "${AO_HOME}/cert/specs/provision";
+    printf '%s' 'sha256:77eb101c607d6e3d4f5ad0c8a02c2136c689b98aba1f359e6502ba517e5c57ec' > "${STUB_DIR}/index-digest";
+    printf '%s\n' 'family: cert' 'points:' '  - {id: cert.issuer, contract: 1, what: issues certificates, external: false}'
+    > "${AO_HOME}/cert/specs/extension-points.yaml";
+    printf '%s\n' 'provider: acme' 'title: ACME' 'vendor: IETF' 'what: an ACME CA' 'class: other' 'version: 0.1.0' 'state: partial' 'licence: Proprietary'
+    'delivery:' '  container: {recipe: specs/provision/acme.container.yaml}' '  external: {}'
+    'contributes:' '  - {point: cert.issuer, name: acme, load: builtin, crate: cert-drv-acme}'
+    > "${AO_HOME}/cert/specs/providers/acme.yaml";
+    printf '%s\n' 'recipe: acme' 'form: container' 'image: "ghcr.io/letsencrypt/pebble:{tag}"' 'ports: ["127.0.0.1:{port}:14000/tcp"]'
+    'env: {PEBBLE_VA_NOSLEEP: "1"}' 'cpus: 0.5' 'memory: 128M'
+    'settings:' '  tag: {default: "2.6.0", what: the image tag}' '  port: {default: 14000, what: the host port}'
+    'health: {kind: none}' 'endpoint: "https://127.0.0.1:{port}/dir"'
+    > "${AO_HOME}/cert/specs/provision/acme.container.yaml";
+    unit="${AO_SDLC_QUADLET_DIR}/ao-acme.container";
+    aoex prvd provision acme --form container --platform podman:///user --set port=24100 --dry-run > "${WORK}/dry.txt";
+    grep -q "would run: write $unit" "${WORK}/dry.txt"; grep -q 'would run: systemctl --user start ao-acme.service' "${WORK}/dry.txt";
+    test ! -e "$unit"; test ! -e "${STUB_DIR}/systemctl.calls";
+    aoex prvd --family cert provision acme --form container --platform podman:///user --scope family --dry-run > "${WORK}/dry-family.txt";
+    grep -q 'would run: aoex vcft run container' "${WORK}/dry-family.txt"; no grep -q systemctl "${WORK}/dry-family.txt";
+    aoex prvd provision acme --form container --platform podman:///user --persist false --dry-run > "${WORK}/dry-false.txt";
+    grep -q 'would run: aoex vcft run container' "${WORK}/dry-false.txt";
+    aoex prvd provision acme --form container --platform podman:///user --set port=24100 > "${WORK}/provision.txt";
+    grep -q 'provided as a container — podman:///user/ao-acme' "${WORK}/provision.txt"; grep -q 'health ok' "${WORK}/provision.txt";
+    grep -q 'unit ao-acme.service — a user unit and the user does not linger' "${WORK}/provision.txt";
+    grep -qx 'Image=ghcr.io/letsencrypt/pebble:2.6.0' "$unit"; grep -qx 'PublishPort=127.0.0.1:24100:14000/tcp' "$unit";
+    grep -qx 'Environment=PEBBLE_VA_NOSLEEP=1' "$unit"; grep -qx 'Label=ao.family=cert' "$unit"; grep -qx 'WantedBy=default.target' "$unit";
+    grep -q -- '--user start ao-acme.service' "${STUB_DIR}/systemctl.calls";
+    grep -q '^form: container' "${AO_HOME}/config/providers/acme/instance.yaml";
+    aoex prvd show instance acme --probe > "${WORK}/probe.txt"; grep -q 'probe now           ok' "${WORK}/probe.txt"
+- name: stop-start-update-rollback
+  depends_on: [provisioned-as-a-unit]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    unit="${AO_SDLC_QUADLET_DIR}/ao-acme.container";
+    aoex prvd stop acme > "${WORK}/stop.txt"; grep -q 'is stopped — its instance and its data stay' "${WORK}/stop.txt";
+    grep -q 'its unit ao-acme.service stays: it starts again with the next boot' "${WORK}/stop.txt";
+    test ! -e "${STUB_DIR}/c.ao-acme"; test -f "$unit";
+    rc=0; aoex prvd show instance acme --probe > "${WORK}/probe-stopped.txt" || rc=$?; test "$rc" = 1;
+    aoex prvd start acme --dry-run > "${WORK}/start-dry.txt"; grep -q 'would run: systemctl --user start ao-acme.service' "${WORK}/start-dry.txt";
+    aoex prvd start acme > "${WORK}/start.txt"; grep -q 'is started — health ok' "${WORK}/start.txt";
+    test "$(cat "${STUB_DIR}/c.ao-acme")" = running;
+    aoex prvd update acme --set tag=2.7.0 > "${WORK}/update.txt";
+    grep -q 'is updated: ghcr.io/letsencrypt/pebble:2.6.0 → ghcr.io/letsencrypt/pebble:2.7.0 — health ok' "${WORK}/update.txt";
+    grep -qx 'Image=ghcr.io/letsencrypt/pebble:2.7.0' "$unit"; grep -qx 'PublishPort=127.0.0.1:24100:14000/tcp' "$unit";
+    rc=0; aoex prvd update acme --image ghcr.io/letsencrypt/pebble:2.9-broken 2> "${WORK}/broken.err" || rc=$?;
+    test "$rc" = 1; grep -q 'acme: not updated' "${WORK}/broken.err";
+    grep -q 'rolled back to ghcr.io/letsencrypt/pebble:2.7.0, which is healthy again' "${WORK}/broken.err";
+    grep -qx 'Image=ghcr.io/letsencrypt/pebble:2.7.0' "$unit"; test "$(cat "${STUB_DIR}/img.ao-acme")" = ghcr.io/letsencrypt/pebble:2.7.0;
+    aoex prvd show instance acme > "${WORK}/after.txt"; grep -q 'health              ok' "${WORK}/after.txt";
+    grep -q '"detail":"rolled back"' "${AO_DATA}/state/prvd/instances.jsonl"; grep -q '"detail":"updated"' "${AO_DATA}/state/prvd/instances.jsonl"
+- name: deprovision-removes-the-unit
+  depends_on: [stop-start-update-rollback]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    unit="${AO_SDLC_QUADLET_DIR}/ao-acme.container";
+    aoex prvd deprovision acme --dry-run > "${WORK}/deprovision-dry.txt";
+    grep -q 'would run: systemctl --user stop ao-acme.service' "${WORK}/deprovision-dry.txt"; test -f "$unit";
+    aoex prvd deprovision acme > "${WORK}/deprovision.txt"; grep -q 'it is external again' "${WORK}/deprovision.txt";
+    test ! -e "$unit"; test ! -e "${STUB_DIR}/c.ao-acme"; test ! -e "${AO_HOME}/config/providers/acme/instance.yaml";
+    rc=0; aoex prvd stop acme 2> "${WORK}/gone.err" || rc=$?; test "$rc" = 3
