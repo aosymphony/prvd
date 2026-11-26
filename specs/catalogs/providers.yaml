@@ -18580,7 +18580,7 @@ providers:
           edition: enterprise
           load: builtin
           name: incus
-          note: 'scheme incus:// (lib/remote/src/incus.rs: the REST API /1.0 — the instances of type virtual-machine of every project (containers are not listed), PUT …/state (start · stop · restart · freeze · unfreeze, the operation waited for); the serial line = the console operation''s websocket with its control socket held beside it, joined by the GUI daemon; THE SCREEN IS SPICE (the vga console), handed out as such — the GUI''s console window shows VNC and opens the serial line. A TLS client certificate the server trusts (CLIENT_CERT_FILE), the server''s own certificate as CA_FILE. Live against the nested lab (Incus 6.0.7): add · verify · list · start · pause · resume · stop · serial console; tests: lib/remote/tests/recorded_incus.rs). migrate vm = POST /1.0/instances/<name>?target=<member> on a cluster, snapshots = /1.0/instances/<name>/snapshots with AO''s tags in user.ao.snapshot.<name> (lib/remote/src/ops/incus.rs) — live on Incus 6.0 (no cluster): snapshots; the move only as far as its refusal; recorded tests lib/remote/tests/ops_incus.rs (the lab''s answers rebuilt from the live runs; a move itself and what one host never answered written from the documented shape)'
+          note: 'scheme incus:// (lib/remote/src/incus.rs: the REST API /1.0 — the instances of type virtual-machine of every project (containers are not listed), PUT …/state (start · stop · restart · freeze · unfreeze, the operation waited for); the serial line = the console operation''s websocket with its control socket held beside it, joined by the GUI daemon; THE SCREEN IS SPICE (the vga console), handed out as such — the GUI''s console window shows VNC and opens the serial line. A TLS client certificate the server trusts (CLIENT_CERT_FILE), the server''s own certificate as CA_FILE. Live against the nested lab (Incus 6.0.7): add · verify · list · start · pause · resume · stop · serial console; tests: lib/remote/tests/recorded_incus.rs). migrate vm = POST /1.0/instances/<name>?target=<member> on a cluster, snapshots = /1.0/instances/<name>/snapshots with AO''s tags in user.ao.snapshot.<name> (lib/remote/src/ops/incus.rs) — live on Incus 6.0 (no cluster): snapshots; the move only as far as its refusal; recorded tests lib/remote/tests/ops_incus.rs (captures of the lab''s answers; a move itself and what one host never answered written from the documented shape)'
           operations:
           - verify
           - list
@@ -18603,7 +18603,7 @@ providers:
         supports:
         - Incus 6.0 LTS (tested)
         - Incus 6.x
-        version: 0.2.1
+        version: 0.2.2
       source: family
     scope: shared
     shareable: true
@@ -20754,7 +20754,7 @@ providers:
           edition: enterprise
           load: builtin
           name: kubevirt
-          note: 'scheme kubevirt:// (lib/remote/src/kubevirt.rs: kubevirt.io/v1 VirtualMachines (cluster-wide, or the token''s own namespaces), subresources.kubevirt.io start · stop · restart · pause · unpause; the screen = the VMI''s vnc subresource, the serial line = its console subresource (websockets, subprotocol plain.kubevirt.io). A service account''s bearer token. Tests: lib/remote/tests/recorded.rs; verify and list live against the lab''s KubeVirt 1.10 on Kubernetes 1.36, the power acts and the consoles against recorded answers and a stand-in API). migrate vm = a VirtualMachineInstanceMigration followed, snapshots = VirtualMachineSnapshot / VirtualMachineRestore (lib/remote/src/ops/kubevirt.rs) — live on KubeVirt 1.10 (one node): snapshots; the move only as far as KubeVirt''s refusal; recorded tests lib/remote/tests/ops_kubevirt.rs (the lab''s answers rebuilt from the live runs; a move itself and what one host never answered written from the documented shape)'
+          note: 'scheme kubevirt:// (lib/remote/src/kubevirt.rs: kubevirt.io/v1 VirtualMachines (cluster-wide, or the token''s own namespaces), subresources.kubevirt.io start · stop · restart · pause · unpause; the screen = the VMI''s vnc subresource, the serial line = its console subresource (websockets, subprotocol plain.kubevirt.io). A service account''s bearer token, or a client certificate the API server trusts (CLIENT_CERT_FILE, CLIENT_KEY_FILE: a kubeconfig''s user of that kind) — list, state, snapshots live with the lab''s admin certificate. Tests: lib/remote/tests/recorded.rs; verify and list live against the lab''s KubeVirt 1.10 on Kubernetes 1.36, the power acts and the consoles against recorded answers and a stand-in API). migrate vm = a VirtualMachineInstanceMigration followed, snapshots = VirtualMachineSnapshot / VirtualMachineRestore (lib/remote/src/ops/kubevirt.rs) — live on KubeVirt 1.10 (one node): snapshots; the move only as far as KubeVirt''s refusal; recorded tests lib/remote/tests/ops_kubevirt.rs (captures of the lab''s answers; a move itself and what one host never answered written from the documented shape)'
           operations:
           - verify
           - list
@@ -20778,7 +20778,7 @@ providers:
         - KubeVirt 1.10 on Kubernetes 1.36 (tested)
         - KubeVirt 1.4–1.9
         - OpenShift Virtualization 4.16–4.19 (KubeVirt's API on the cluster's API server; not run against)
-        version: 0.3.1
+        version: 0.3.2
       source: family
     scope: shared
     shareable: true
@@ -25735,7 +25735,7 @@ providers:
           edition: enterprise
           load: builtin
           name: opennebula
-          note: 'schemes opennebula:// · one:// to the front-end (lib/remote/src/opennebula.rs): XML-RPC POST /RPC2 — one.system.version, one.hostpool.info, one.vmpool.info, one.vm.info (STATE and LCM_STATE), one.vm.action resume · poweroff · poweroff-hard · reboot · reboot-hard · suspend; the screen = the VM''s GRAPHICS (VNC port and password) on the hypervisor of its last history record, joined over TCP by the GUI daemon, which answers the VNC password (relay tcp) — FireEdge''s Guacamole console is not used; NO SERIAL LINE (oned''s API has none). oned''s own listener (2633) is plain HTTP: any other port is taken as HTTPS, or the credentials'' URL names it. USER with PASSWORD or a login TOKEN. Live against the nested miniONE lab (OpenNebula 7.4.1, KVM): add · verify · list · stop · start · pause · resume · restart · the screen through the GUI daemon; tests: lib/remote/tests/recorded_opennebula.rs. migrate vm = one.vm.migrate (live) with the VM''s LCM_STATE followed, snapshots = oned''s system snapshots with AO''s tags in the snapshot''s NAME (lib/remote/src/ops/opennebula.rs) — live on OpenNebula 7.4 (one host): snapshots; the move only as far as its refusal; recorded tests lib/remote/tests/ops_opennebula.rs (a move itself written from oned''s documented shape)'
+          note: 'schemes opennebula:// · one:// to the front-end (lib/remote/src/opennebula.rs): XML-RPC POST /RPC2 — one.system.version, one.hostpool.info, one.vmpool.info, one.vm.info (STATE and LCM_STATE), one.vm.action resume · poweroff · poweroff-hard · reboot · reboot-hard · suspend; the screen = the VM''s GRAPHICS (VNC port and password) on the hypervisor of its last history record, joined over TCP by the GUI daemon, which answers the VNC password (relay tcp) — FireEdge''s Guacamole console is not used; NO SERIAL LINE (oned''s API has none). oned''s own listener (2633) is plain HTTP: any other port is taken as HTTPS, or the credentials'' URL names it. USER with PASSWORD or a login TOKEN. Live against the nested miniONE lab (OpenNebula 7.4.1, KVM): add · verify · list · stop · start · pause · resume · restart · the screen through the GUI daemon; tests: lib/remote/tests/recorded_opennebula.rs. migrate vm = one.vm.migrate (live) with the VM''s LCM_STATE followed until it runs on the target and the old host''s history record is closed (its ETIME), snapshots = oned''s system snapshots with AO''s tags in the snapshot''s NAME (lib/remote/src/ops/opennebula.rs) — live on OpenNebula 7.4 (one host): snapshots; the move only as far as its refusal; recorded tests lib/remote/tests/ops_opennebula.rs (a move itself written from oned''s documented shape)'
           operations:
           - verify
           - list
@@ -25760,7 +25760,7 @@ providers:
         - OpenNebula 6.8 LTS (KVM)
         - OpenNebula 6.10 (KVM)
         - OpenNebula 7.0 (KVM)
-        version: 0.2.1
+        version: 0.2.2
       source: family
     scope: shared
     shareable: true
