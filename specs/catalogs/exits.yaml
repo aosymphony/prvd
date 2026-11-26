@@ -264,6 +264,8 @@ families:
   ctpl:
     activities:
     - audit-export
+    - check
+    - check jwt-secret
     - migrate-users
     - new-totp
     - status
@@ -1968,6 +1970,8 @@ families:
     - render manifest
     - renew
     - renew leases
+    - resolve
+    - resolve ref
     - revoke
     - revoke lease
     - rotate
@@ -2187,6 +2191,8 @@ families:
     - check access
     - check break-glass
     - check identity
+    - check keys
+    - check service-account
     - compile
     - compile access
     - create
