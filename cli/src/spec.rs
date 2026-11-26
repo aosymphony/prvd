@@ -33,7 +33,7 @@ fn permission_of_pair(verb: &str, object: &str) -> Option<&'static str> {
 /// The spec as YAML, with its header.
 pub fn yaml(cmd: &clap::Command, family: &str, binary: &str) -> Result<String, String> {
     let cmd = command_spec::clap_bridge::with_policy(cmd.clone(), family);
-    let mut spec = command_spec::clap_bridge::dump(&cmd, family, binary, false);
+    let mut spec = command_spec::clap_bridge::dump_with_steps(&cmd, family, binary, crate::STEPS)?;
     for (name, node) in spec.commands.subcommands.iter_mut() {
         if let Some(p) = permission_of(name) {
             node.permission = Some(p.to_string());
