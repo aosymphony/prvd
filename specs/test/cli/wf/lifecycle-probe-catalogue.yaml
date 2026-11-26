@@ -98,7 +98,7 @@ tasks:
     aoex prvd --output json show slurm > "${WORK}/show.json";
     python3 -c 'import json,sys; v=json.load(open(sys.argv[1])); s=json.dumps(v); assert "slurm" in s and "wfen.runner" in s and "SchedMD" in s, v' "${WORK}/show.json";
     aoex prvd --fleet "${WORK}/fleet" show slurm > "${WORK}/show-fleet.txt";
-    grep -q 'slurm' "${WORK}/show-fleet.txt" && grep -q 'wfen.runner' "${WORK}/show-fleet.txt";
+    grep -q 'slurm' "${WORK}/show-fleet.txt" && grep -q 'wfen.runner' "${WORK}/show-fleet.txt" || exit 1;
     rc=0; aoex prvd show no-such-provider > /dev/null 2> "${WORK}/show-none.err" || rc=$?;
     test "$rc" -ne 0
 - name: the-catalogue-of-a-checkout
