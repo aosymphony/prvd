@@ -2194,7 +2194,7 @@ providers:
         - crate: cert-drv-acme
           load: builtin
           name: acme
-          note: 'RFC 8555 through the crate instant-acme (the requests over cert''s own https transport on the AO TLS provider): the account, the order, the challenges http-01 (a listener of the command for the time of the order, or a file under a web server''s root) and dns-01 (the record written by a DNS provider — cloudns, rfc2136 — waited for at the zone''s name servers, removed after; a wildcard name), the external account binding of an authority that makes accounts for its customers only, the order finalized with the CSR cert built; the issued chain checked against the spec, the policy, the request''s key and the trust store of its class before it is put in force. BUILT AND PROVEN WHERE: http-01, dns-01 and the external account binding live against Pebble (Let''s Encrypt''s test server; with pebble-challtestsrv as the DNS it asks, and an account refused without the binding) in containers — scenarios acme-pebble and acme-dns01; the binding''s signature also by a unit test against RFC 8555 §7.3.4. NOT PROVEN: against Let''s Encrypt (staging or production) or any other real authority — no certificate of a real authority has been issued through it; that is what keeps this part `partial`. Not built: tls-alpn-01, ACME renewal information (ARI), a dns-01 record behind a CNAME into another zone, revocation from the command line. The Let''s Encrypt certificates others renew (a front proxy''s) are read from their TLS endpoints and watched for expiry (`aoex cert show expiry`)'
+          note: 'RFC 8555 through the crate instant-acme (the requests over cert''s own https transport on the AO TLS provider): the account, the order, the challenges http-01 (a listener of the command for the time of the order, or a file under a web server''s root) and dns-01 (the record written by a DNS provider — cloudns, rfc2136 — waited for at the zone''s name servers, removed after; a wildcard name), the external account binding of an authority that makes accounts for its customers only, the order finalized with the CSR cert built; the issued chain checked against the spec, the policy, the request''s key and the trust store of its class before it is put in force. BUILT AND PROVEN WHERE: http-01, dns-01 and the external account binding live against Pebble (Let''s Encrypt''s test server; with pebble-challtestsrv as the DNS it asks, and an account refused without the binding) in containers — scenarios acme-pebble, acme-dns01 and acme-dns01-bind (Pebble asking a real BIND name server); the binding''s signature also by a unit test against RFC 8555 §7.3.4. NOT PROVEN: against Let''s Encrypt (staging or production) or any other real authority — no certificate of a real authority has been issued through it; that is what keeps this part `partial`. Not built: tls-alpn-01, ACME renewal information (ARI), a dns-01 record behind a CNAME into another zone, revocation from the command line. The Let''s Encrypt certificates others renew (a front proxy''s) are read from their TLS endpoints and watched for expiry (`aoex cert show expiry`)'
           operations:
           - issue
           - renew
@@ -31008,25 +31008,28 @@ providers:
         - crate: cert-drv-acme
           load: builtin
           name: rfc2136
-          note: 'lib/acme/src/dns01/rfc2136.rs and wire.rs: one update over TCP that adds, then deletes exactly that TXT record; signed with a TSIG key (hmac-sha256, -sha384, -sha512; RFC 8945), the key''s secret named by reference in the connection; the server''s answer counts only with the key''s valid signature, a refusal is said in the server''s code (REFUSED, NOTAUTH, BADSIG, BADKEY, BADTIME). PROVEN WHERE: unit tests of the messages and the signatures, and live through a stand-in server in front of Pebble''s DNS (scenario acme-dns01) — the stand-in verifies cert''s signature and signs its answers with code of its own, and BIND''s client nsupdate is sent through the same stand-in: what BIND signs it accepts, what it signs BIND accepts. NOT PROVEN: against a real name server (BIND named, Knot, PowerDNS, Windows DNS)'
+          note: 'lib/acme/src/dns01/rfc2136.rs and wire.rs: one update over TCP that adds, then deletes exactly that TXT record; signed with a TSIG key (hmac-sha256, -sha384, -sha512; RFC 8945), the key''s secret named by reference in the connection; the server''s answer counts only with the key''s valid signature, a refusal is said in the server''s code (REFUSED, NOTAUTH, BADSIG, BADKEY, BADTIME). Live: BIND 9.20 (named) in a container, authoritative for the zone, with Pebble asking that server for the dns-01 record — a name and a wildcard certificate issued, the records removed, BIND''s BADSIG and BADKEY passed on (scenario acme-dns01-bind). Also through a stand-in server cross-checked with BIND''s nsupdate (scenario acme-dns01) and by unit tests of the messages and signatures. NOT PROVEN: against Knot DNS, PowerDNS or Windows DNS, and hmac-sha384/-sha512 against a server (hmac-sha256 is what the live runs sign with)'
           operations:
           - set-txt
           - clear-txt
           point: cert.dns-challenge@1
-          state: partial
+          state: live
         delivery:
           external: {}
         docs:
         - docs/md/providers.md
         - docs/md/configs.md
         licence: MPL-2.0
-        state: partial
+        state: live
+        supports:
+        - BIND 9.20 (tested)
         version: 0.1.0
       source: family
     scope: local
     shareable: true
     subclass: null
-    supports: []
+    supports:
+    - BIND 9.20 (tested)
     title: DNS dynamic update (RFC 2136)
     vendor: the IETF (RFC 2136, RFC 8945) — BIND, Knot DNS, PowerDNS, Windows DNS
     what: a DNS server that takes dynamic updates signed with a TSIG key — cert writes the TXT record of an ACME dns-01 challenge into the zone by one signed update to the zone's primary, for the time of an order
