@@ -2180,7 +2180,7 @@ providers:
           state: planned
         docs:
         - docs/md/providers.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: planned
         version: 0.1.0
       source: family
@@ -6671,7 +6671,7 @@ providers:
           state: planned
         docs:
         - docs/md/drivers.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: planned
         version: 0.1.0
       source: family
@@ -8078,7 +8078,7 @@ providers:
           - check
           point: hlth.adapter@1
           state: partial
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -8290,7 +8290,7 @@ providers:
           state: planned
         docs:
         - docs/md/providers.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: planned
         version: 0.1.0
       source: family
@@ -9958,7 +9958,7 @@ providers:
           state: planned
         docs:
         - docs/md/drivers.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: planned
         version: 0.1.0
       source: family
@@ -9990,7 +9990,7 @@ providers:
           state: planned
         docs:
         - docs/md/drivers.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: planned
         version: 0.1.0
       source: family
@@ -10186,7 +10186,7 @@ providers:
           - check
           point: hlth.adapter@1
           state: partial
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -11923,7 +11923,7 @@ providers:
           state: planned
         docs:
         - docs/md/providers.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: planned
         version: 0.1.0
       source: family
@@ -12274,7 +12274,7 @@ providers:
           note: 'phase P3: `aoex iris refresh mds` is in the command table and answers IRIS1001E not built yet (exit 2); no code fetches or verifies the blob'
           point: iris.authenticator-metadata@1
           state: planned
-        licence: Proprietary
+        licence: Apache-2.0
         state: planned
         version: 0.1.0
       source: family
@@ -12928,7 +12928,7 @@ providers:
           state: planned
         docs:
         - docs/md/providers.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: planned
         version: 0.1.0
       source: family
@@ -12952,7 +12952,7 @@ providers:
           note: 'phase P3 (Kerberos and hardening): `aoex iris check kerberos` answers not built yet; the assurance a Kerberos ticket would assert is modelled in lib/claims (`aoex iris show assurance`)'
           point: iris.kerberos@1
           state: planned
-        licence: Proprietary
+        licence: Apache-2.0
         state: stub
         version: 0.1.0
       source: family
@@ -13658,7 +13658,7 @@ providers:
           - login
           point: hlth.provider-probe@1
           state: partial
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -14813,7 +14813,7 @@ providers:
           - check
           point: hlth.adapter@1
           state: partial
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -15167,7 +15167,7 @@ providers:
           - login
           point: hlth.provider-probe@1
           state: partial
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -15227,7 +15227,7 @@ providers:
         docs:
         - docs/md/drivers.md
         - docs/md/references.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -18874,7 +18874,7 @@ providers:
           - health
           point: hlth.provider-probe@1
           state: live
-        licence: Proprietary
+        licence: MPL-2.0
         state: live
         supports:
         - Foreman 5.0.1 with Katello 5.0.1, pulpcore 3.105 (tested)
@@ -19284,7 +19284,7 @@ providers:
           - check
           point: hlth.adapter@1
           state: partial
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -19602,7 +19602,7 @@ providers:
           state: planned
         docs:
         - docs/md/drivers.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: planned
         version: 0.1.0
       source: family
@@ -19705,7 +19705,7 @@ providers:
           - login
           point: hlth.provider-probe@1
           state: partial
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -20545,7 +20545,7 @@ providers:
           - check
           point: hlth.adapter@1
           state: partial
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -21760,7 +21760,7 @@ providers:
           state: planned
         docs:
         - docs/md/providers.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: planned
         version: 0.1.0
       source: family
@@ -24742,7 +24742,7 @@ providers:
           state: planned
         docs:
         - docs/md/providers.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: planned
         version: 0.1.0
       source: family
@@ -24772,7 +24772,7 @@ providers:
           state: planned
         docs:
         - docs/md/drivers.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -27405,7 +27405,7 @@ providers:
         docs:
         - docs/md/providers.md
         - docs/md/crate-evaluation.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: live
         supports:
         - SoftHSM 2.6 (tested)
@@ -27423,7 +27423,7 @@ providers:
           state: planned
         docs:
         - docs/md/drivers.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: planned
         version: 0.1.0
       source: family
@@ -27656,7 +27656,7 @@ providers:
           - check
           point: hlth.adapter@1
           state: partial
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -27823,7 +27823,7 @@ providers:
           - check
           point: hlth.adapter@1
           state: partial
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -31252,7 +31252,7 @@ providers:
           - login
           point: hlth.provider-probe@1
           state: partial
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -33115,7 +33115,7 @@ providers:
           state: partial
         docs:
         - docs/md/drivers.md
-        licence: Proprietary
+        licence: MPL-2.0
         requires:
           tools:
           - systemd-creds
@@ -34330,7 +34330,7 @@ providers:
           state: planned
         docs:
         - docs/md/providers.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: planned
         version: 0.1.0
       source: family
@@ -35030,7 +35030,7 @@ providers:
           - check
           point: hlth.adapter@1
           state: partial
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
