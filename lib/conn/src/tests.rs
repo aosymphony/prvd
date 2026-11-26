@@ -278,7 +278,7 @@ fn safe_references_through_safes_resolver() {
     let bin = d.path().join("aoex-safe");
     std::fs::write(
         &bin,
-        "#!/bin/sh\n[ \"$1 $2 $3 $4 $5\" = 'resolve ref safe://bao/kv/ao/connections/ssh/host1#password --for prvd-conn' ] && [ \"$AO_SAFE_RESOLVING\" = 1 ] && [ -z \"$AO_ACCESS_TOKEN\" ] && { printf 'pw-from-bao\\n'; exit 0; }\necho \"aoex safe: $3: no such secret in the store bao\" >&2; exit 1\n",
+        "#!/bin/sh\n[ \"$1 $2 $3 $4 $5\" = 'resolve ref safe://bao/kv/ao/connections/ssh/host1#password --family prvd' ] && [ \"$AO_SAFE_RESOLVING\" = 1 ] && [ -z \"$AO_ACCESS_TOKEN\" ] && { printf 'pw-from-bao\\n'; exit 0; }\necho \"aoex safe: $3: no such secret in the store bao\" >&2; exit 1\n",
     )
     .unwrap();
     std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();

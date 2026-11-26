@@ -2,7 +2,7 @@
 //! estate's secret store (`password_ref: safe://bao/kv/ao/connections/ssh/host1#password`,
 //! written by `aoex safe move secrets`). It is read through safe's
 //! resolver, the `aoex-safe` binary (`aoex-safe resolve ref <reference>
-//! --for prvd-conn`): the store from the estate's backends, AO's policy for
+//! --family prvd`): the store from the estate's backends, AO's policy for
 //! this account, safe's audit line — the value over a pipe. prvd-conn links
 //! no store driver and no policy code; the protocol is command-spec's
 //! `safe_ref` (the same environment names), kept here so the connection
@@ -54,7 +54,7 @@ pub fn read(reference: &str, what: &str) -> Result<Secret, ConnError> {
     }
     let bin = safe_bin().map_err(ConnError::Unsupported)?;
     let out = Command::new(&bin)
-        .args(["resolve", "ref", reference, "--for", "prvd-conn", "--what", what])
+        .args(["resolve", "ref", reference, "--family", "prvd", "--reason", what])
         .env(RESOLVING_ENV, "1")
         // checked as the account this process runs as, not as a step
         .env_remove("AO_ACCESS_TOKEN")
