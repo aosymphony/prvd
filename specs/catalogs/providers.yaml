@@ -1840,11 +1840,15 @@ points:
         operations:
         - get
         - store
+        - list
+        - versions
         - lease
+        - renew
+        - revoke
         - checkout
       rust: safe_core::SecretBackend
       selection: the backend's `kind` in $AO_HOME/config/safe/backends.yaml (file · vault-kv · bao · cyberark-ccp · conjur · kmip · pkcs11 · azure); a prvd vault connection is an implied vault-kv backend
-      what: 'resolves a secret reference (safe://<backend>/<path>[#<field>], or the legacy vault:<connection>/<path>#<field>) at the product behind the backend: reads the value once and, where the product can, stores, leases or checks it out — after AO''s access policy allowed it, every access a line of the audit'
+      what: 'resolves a secret reference (safe://<backend>/<path>[#<field>], or the legacy vault:<connection>/<path>#<field>) at the product behind the backend: reads the value once and, where the product can, stores it, lists names and versions, leases a dynamic credential (renewed and revoked by the lease tracker) or checks it out — after AO''s access policy allowed it, every access a line of the audit'
     - contract: 1
       external: false
       id: safe.key-backend
@@ -2163,6 +2167,8 @@ providers:
     also: []
     class: secrets
     connections: []
+    delivery:
+    - external
     families:
     - cert
     hosts:
@@ -2175,14 +2181,14 @@ providers:
         - crate: cert-drv-acme
           load: builtin
           name: acme
-          note: 'phase 1: the driver is not built — a spec naming it is rendered (`aoex cert render csr`) and its result imported (`aoex cert import certificate`); asking for issuance answers CERT1001E. The Let''s Encrypt certificates others renew (a front proxy''s) are only read from their TLS endpoints and watched for expiry (`aoex cert list certificates --sources`)'
+          note: 'RFC 8555 with the http-01 challenge (a listener of the command for the time of the order, or a file under a web server''s root): account, order, finalize with the CSR cert built, the chain checked against the spec, the policy and the request''s key; proven live against Pebble (Let''s Encrypt''s test server) in a container — against no production authority yet. Not built: dns-01 and tls-alpn-01 (a wildcard name is refused), external account binding, revocation from the command line. The Let''s Encrypt certificates others renew (a front proxy''s) are read from their TLS endpoints and watched for expiry (`aoex cert show expiry`)'
           point: cert.issuer@1
-          state: planned
+          state: partial
         docs:
         - docs/md/providers.md
         licence: MPL-2.0
-        state: planned
-        version: 0.1.0
+        state: partial
+        version: 0.2.0
       source: family
     scope: local
     shareable: true
@@ -2190,11 +2196,13 @@ providers:
     supports: []
     title: ACME certificate authorities
     vendor: the IETF (RFC 8555) — Let's Encrypt, step-ca and internal CAs
-    what: a certificate authority that issues over the ACME protocol (Let's Encrypt for public names, an internal CA such as step-ca, FreeIPA or EJBCA) — declared, not built
+    what: 'a certificate authority that issues over the ACME protocol (Let''s Encrypt for public names, an internal CA such as step-ca, FreeIPA or EJBCA): cert asks it for the certificates of the estate''s manifest and renews them'
   acronis-cyber-protect:
     also: []
     class: backup
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -2253,6 +2261,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -2414,6 +2424,8 @@ providers:
     also: []
     class: messaging
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - moni
@@ -2503,6 +2515,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -2613,6 +2627,8 @@ providers:
     also: []
     class: workload
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -2723,6 +2739,8 @@ providers:
     class: workflow
     connections:
     - anow
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -2921,6 +2939,8 @@ providers:
     class: other
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -3071,6 +3091,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - obsv
     hosts:
@@ -3104,6 +3126,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - disc
     hosts:
@@ -3137,6 +3161,8 @@ providers:
     also: []
     class: ai
     connections: []
+    delivery:
+    - external
     families:
     - fgui
     - wfen
@@ -3194,6 +3220,8 @@ providers:
     class: workflow
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -3394,6 +3422,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - extr
     - prot
@@ -3462,6 +3492,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -3594,6 +3626,8 @@ providers:
     also: []
     class: container
     connections: []
+    delivery:
+    - external
     families:
     - vcft
     hosts:
@@ -3643,6 +3677,8 @@ providers:
     also: []
     class: backup
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -3701,6 +3737,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -3863,6 +3901,8 @@ providers:
     also: []
     class: network
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -3968,6 +4008,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -4103,6 +4145,8 @@ providers:
     class: identity
     connections:
     - auth0
+    delivery:
+    - external
     families:
     - user
     hosts:
@@ -4145,6 +4189,8 @@ providers:
     class: identity
     connections:
     - authentik
+    delivery:
+    - external
     families:
     - user
     hosts:
@@ -4184,6 +4230,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -4269,10 +4317,14 @@ providers:
     class: workflow
     connections:
     - automic
+    - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     - wfen
@@ -4281,6 +4333,7 @@ providers:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     - wfen
@@ -4360,6 +4413,25 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/automic.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: wf/automic
+          note: '`aoex obsv poll system --spec wf/automic --connection <obsv-api connection>` — the system''s health, executions that ended not OK in the last 24 hours, agents not active; the spec is written against the AE REST API v1 (12.3, 21, 24); polled from recorded answers written from that contract only; the scenario poll-schedulers also polls it over HTTP from a stand-in API written from the same contract'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -4477,6 +4549,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -4639,6 +4713,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - extr
     hosts:
@@ -4690,6 +4766,8 @@ providers:
     also: []
     class: workload
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - moni
@@ -4770,6 +4848,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -4857,6 +4937,8 @@ providers:
     class: cloud
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - obsv
     hosts:
@@ -4893,6 +4975,8 @@ providers:
     class: cloud
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - obsv
@@ -4971,6 +5055,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - obsv
@@ -5024,6 +5110,8 @@ providers:
     class: messaging
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - obsv
@@ -5079,6 +5167,8 @@ providers:
     class: cloud
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - obsv
     hosts:
@@ -5115,6 +5205,8 @@ providers:
     class: messaging
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - obsv
@@ -5169,6 +5261,8 @@ providers:
     also: []
     class: cloud
     connections: []
+    delivery:
+    - external
     families:
     - wfen
     hosts:
@@ -5203,6 +5297,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - obsv
@@ -5255,6 +5351,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -5388,6 +5486,8 @@ providers:
     class: database
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - extr
     - obsv
@@ -5472,6 +5572,8 @@ providers:
     - cloud
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - prot
     hosts:
@@ -5513,6 +5615,8 @@ providers:
     class: messaging
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - ntfr
@@ -5588,6 +5692,8 @@ providers:
     class: messaging
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - obsv
@@ -5642,6 +5748,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -5804,6 +5912,8 @@ providers:
     also: []
     class: file-transfer
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -5935,6 +6045,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -6021,14 +6133,19 @@ providers:
     also:
     - cloud
     class: storage
-    connections: []
+    connections:
+    - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - extr
+    - obsv
     - prot
     hosts:
     - disc
     - extr
+    - obsv
     - prot
     parts:
     - family: disc
@@ -6077,6 +6194,25 @@ providers:
         state: stub
         version: 0.1.0
       source: family
+    - family: obsv
+      file: op/obsv/specs/providers/azure-blob-storage.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: objstor/azure-blob
+          note: '`aoex obsv poll system --spec objstor/azure-blob --connection <obsv-api connection>` — availability and end-to-end latency, requests by response type, used capacity, blobs and containers; the spec is written against the Azure Monitor platform metrics of Microsoft.Storage/storageAccounts; polled from recorded answers written from that contract only'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
     - family: prot
       file: op/prot/specs/providers/azure-blob-storage.yaml
       part:
@@ -6109,6 +6245,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - obsv
@@ -6162,6 +6300,8 @@ providers:
     - workflow
     class: data-integration
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -6322,6 +6462,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - extr
     hosts:
@@ -6361,6 +6503,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - extr
     hosts:
@@ -6398,17 +6542,22 @@ providers:
   azure-devops-pipelines:
     also: []
     class: workflow
-    connections: []
+    connections:
+    - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     hosts:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     parts:
@@ -6466,6 +6615,25 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/azure-devops-pipelines.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: wf/azure-devops
+          note: '`aoex obsv poll system --spec wf/azure-devops --connection <obsv-api connection>` — builds that failed in the last 24 hours, builds not yet started, the offline agents of one agent pool; the spec is written against the Azure DevOps REST API 7.1; polled from recorded answers written from that contract only; the scenario poll-schedulers also polls it over HTTP from a stand-in API written from the same contract'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -6531,11 +6699,16 @@ providers:
   azure-event-grid:
     also: []
     class: messaging
-    connections: []
+    connections:
+    - obsv-api
+    delivery:
+    - external
     families:
     - disc
+    - obsv
     hosts:
     - disc
+    - obsv
     parts:
     - family: disc
       file: op/disc/specs/providers/azure-event-grid.yaml
@@ -6554,7 +6727,26 @@ providers:
         state: partial
         version: 0.1.0
       source: family
-    scope: local
+    - family: obsv
+      file: op/obsv/specs/providers/azure-event-grid.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: msg/azure-event-grid
+          note: '`aoex obsv poll system --spec msg/azure-event-grid --connection <obsv-api connection>` — events published and publishes failed, events delivered, delivery attempts failed, events dropped and dead-lettered; the spec is written against the Azure Monitor platform metrics of Microsoft.EventGrid topics; polled from recorded answers written from that contract only'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: shared
     shareable: true
     subclass: null
     supports: []
@@ -6566,6 +6758,8 @@ providers:
     class: messaging
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - obsv
@@ -6620,6 +6814,8 @@ providers:
     also: []
     class: cloud
     connections: []
+    delivery:
+    - external
     families:
     - wfen
     hosts:
@@ -6654,6 +6850,8 @@ providers:
     also: []
     class: secrets
     connections: []
+    delivery:
+    - external
     families:
     - safe
     hosts:
@@ -6687,6 +6885,8 @@ providers:
     - cloud
     class: virtualization
     connections: []
+    delivery:
+    - external
     families:
     - vvft
     hosts:
@@ -6735,6 +6935,8 @@ providers:
     class: data-integration
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -6867,6 +7069,8 @@ providers:
     class: cloud
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - obsv
     hosts:
@@ -6903,6 +7107,8 @@ providers:
     class: messaging
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - obsv
@@ -6957,6 +7163,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - extr
     hosts:
@@ -7003,6 +7211,8 @@ providers:
     also: []
     class: cloud
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - prot
@@ -7060,6 +7270,8 @@ providers:
     also: []
     class: filesystem
     connections: []
+    delivery:
+    - external
     families:
     - extr
     hosts:
@@ -7093,6 +7305,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -7177,6 +7391,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -7261,6 +7477,8 @@ providers:
     also: []
     class: file-transfer
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - extr
@@ -7371,6 +7589,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -7456,6 +7676,8 @@ providers:
     also: []
     class: network
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - obsv
@@ -7511,6 +7733,8 @@ providers:
     also: []
     class: filesystem
     connections: []
+    delivery:
+    - external
     families:
     - frze
     - moni
@@ -7589,6 +7813,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -7724,6 +7950,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - fgui
     hosts:
@@ -7763,6 +7991,8 @@ providers:
     class: workflow
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -7897,6 +8127,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - iclc
     hosts:
@@ -7932,6 +8164,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - arti
     hosts:
@@ -7973,6 +8207,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - frze
@@ -8219,12 +8455,16 @@ providers:
     also: []
     class: filesystem
     connections: []
+    delivery:
+    - external
     families:
     - frze
     - moni
+    - obsv
     hosts:
     - frze
     - moni
+    - obsv
     parts:
     - family: frze
       file: op/frze/specs/providers/cephfs.yaml
@@ -8262,6 +8502,23 @@ providers:
         state: live
         version: 0.1.0
       source: family
+    - family: obsv
+      file: op/obsv/specs/providers/cephfs.yaml
+      part:
+        contributes:
+        - crate: obsv-lib-systems-live
+          edition: enterprise
+          load: builtin
+          name: fs-cephfs
+          note: '`aoex obsv poll system --kind fs-cephfs` — active, standby, failed and damaged metadata servers, degraded file systems, the MDS and file-system health checks — the manager''s Prometheus module, or ceph mds stat and ceph fs status with a read-only key; tested against answers written from Ceph''s documented output only: the lab''s manager exports no Prometheus module and no read key was at hand'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
     scope: shared
     shareable: true
     subclass: distributed
@@ -8273,6 +8530,8 @@ providers:
     also: []
     class: secrets
     connections: []
+    delivery:
+    - external
     families:
     - cert
     hosts:
@@ -8305,6 +8564,8 @@ providers:
     also: []
     class: container
     connections: []
+    delivery:
+    - external
     families:
     - vcft
     hosts:
@@ -8345,6 +8606,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -8429,6 +8692,8 @@ providers:
     also: []
     class: network
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -8534,6 +8799,8 @@ providers:
     also: []
     class: network
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - obsv
@@ -8586,6 +8853,8 @@ providers:
     also: []
     class: virtualization
     connections: []
+    delivery:
+    - external
     families:
     - prot
     - vvft
@@ -8662,6 +8931,8 @@ providers:
     also: []
     class: security
     connections: []
+    delivery:
+    - external
     families:
     - prot
     hosts:
@@ -8706,6 +8977,8 @@ providers:
     also: []
     class: file-transfer
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -8837,6 +9110,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - prot
     hosts:
@@ -8882,6 +9157,8 @@ providers:
     also: []
     class: virtualization
     connections: []
+    delivery:
+    - external
     families:
     - vvft
     hosts:
@@ -8918,6 +9195,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - prot
     hosts:
@@ -8959,6 +9238,8 @@ providers:
     class: backup
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -9078,6 +9359,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - dmsp
     - fgui
@@ -9137,6 +9420,8 @@ providers:
     class: backup
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -9276,6 +9561,8 @@ providers:
     also: []
     class: container
     connections: []
+    delivery:
+    - external
     families:
     - vcft
     hosts:
@@ -9341,6 +9628,8 @@ providers:
     class: workflow
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -9543,6 +9832,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - prot
     hosts:
@@ -9586,6 +9877,8 @@ providers:
     also: []
     class: file-transfer
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -9717,6 +10010,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - arti
     hosts:
@@ -9754,6 +10049,8 @@ providers:
     also: []
     class: ai
     connections: []
+    delivery:
+    - external
     families:
     - wfen
     hosts:
@@ -9788,6 +10085,8 @@ providers:
     also: []
     class: container
     connections: []
+    delivery:
+    - external
     families:
     - vcft
     hosts:
@@ -9836,6 +10135,8 @@ providers:
     also: []
     class: network
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -9941,6 +10242,8 @@ providers:
     also: []
     class: secrets
     connections: []
+    delivery:
+    - external
     families:
     - safe
     hosts:
@@ -9973,6 +10276,8 @@ providers:
     also: []
     class: secrets
     connections: []
+    delivery:
+    - external
     families:
     - safe
     hosts:
@@ -10005,6 +10310,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -10166,12 +10473,16 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - hlth
     - moni
+    - obsv
     hosts:
     - hlth
     - moni
+    - obsv
     parts:
     - family: hlth
       file: op/hlth/specs/providers/daos.yaml
@@ -10216,6 +10527,23 @@ providers:
         state: live
         version: 0.1.0
       source: family
+    - family: obsv
+      file: op/obsv/specs/providers/daos.yaml
+      part:
+        contributes:
+        - crate: obsv-lib-systems-live
+          edition: enterprise
+          load: builtin
+          name: stor-daos
+          note: '`aoex obsv poll system --kind stor-daos` — engines, dead and degraded ranks, disabled targets, SCM and NVMe fill, NVMe warnings and media errors, scrubber findings — the server''s Prometheus telemetry (port 9191); the control plane is not read; live-proven read-only on a lab node''s daos_server (one engine, one pool, two NVMe devices; the node''s DAOS tools report 2.8.1)'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
     scope: shared
     shareable: true
     subclass: object
@@ -10227,6 +10555,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - wffd
     hosts:
@@ -10270,6 +10600,8 @@ providers:
     class: monitoring
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -10401,6 +10733,8 @@ providers:
     also: []
     class: backup
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -10459,6 +10793,8 @@ providers:
     also: []
     class: filesystem
     connections: []
+    delivery:
+    - external
     families:
     - moni
     - obsv
@@ -10520,6 +10856,8 @@ providers:
     also: []
     class: ai
     connections: []
+    delivery:
+    - external
     families:
     - fgui
     hosts:
@@ -10554,6 +10892,8 @@ providers:
     also: []
     class: ai
     connections: []
+    delivery:
+    - external
     families:
     - fgui
     hosts:
@@ -10590,6 +10930,8 @@ providers:
     also: []
     class: backup
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -10693,6 +11035,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - extr
@@ -10779,6 +11123,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - extr
     - prot
@@ -10839,6 +11185,8 @@ providers:
     class: backup
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -10960,6 +11308,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - extr
@@ -11110,6 +11460,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - extr
     - moni
@@ -11216,6 +11568,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - extr
     - prot
@@ -11275,6 +11629,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - arti
     hosts:
@@ -11323,6 +11679,8 @@ providers:
     also: []
     class: container
     connections: []
+    delivery:
+    - external
     families:
     - arti
     - disc
@@ -11458,6 +11816,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - moni
@@ -11538,6 +11898,8 @@ providers:
     also: []
     class: backup
     connections: []
+    delivery:
+    - external
     families:
     - migr
     hosts:
@@ -11577,6 +11939,8 @@ providers:
     also: []
     class: backup
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -11681,6 +12045,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - extr
     hosts:
@@ -11716,6 +12082,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -11906,6 +12274,8 @@ providers:
     also: []
     class: secrets
     connections: []
+    delivery:
+    - external
     families:
     - cert
     hosts:
@@ -11938,6 +12308,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - prot
     hosts:
@@ -11983,6 +12355,8 @@ providers:
     also: []
     class: container
     connections: []
+    delivery:
+    - external
     families:
     - vcft
     hosts:
@@ -12024,6 +12398,8 @@ providers:
     class: identity
     connections:
     - entra
+    delivery:
+    - external
     families:
     - idnt
     - user
@@ -12083,6 +12459,8 @@ providers:
     also: []
     class: security
     connections: []
+    delivery:
+    - external
     families:
     - prot
     hosts:
@@ -12121,6 +12499,8 @@ providers:
     also: []
     class: filesystem
     connections: []
+    delivery:
+    - external
     families:
     - moni
     hosts:
@@ -12154,6 +12534,8 @@ providers:
     also: []
     class: network
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -12259,6 +12641,8 @@ providers:
     also: []
     class: identity
     connections: []
+    delivery:
+    - external
     families:
     - iris
     hosts:
@@ -12290,6 +12674,8 @@ providers:
     - container
     class: virtualization
     connections: []
+    delivery:
+    - external
     families:
     - vcft
     - vvft
@@ -12363,6 +12749,8 @@ providers:
     class: workflow
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -12494,6 +12882,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -12629,6 +13019,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - wffd
     hosts:
@@ -12671,6 +13063,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - iclc
     hosts:
@@ -12707,6 +13101,8 @@ providers:
     also: []
     class: network
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -12812,6 +13208,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - wffd
     hosts:
@@ -12855,6 +13253,8 @@ providers:
     also: []
     class: container
     connections: []
+    delivery:
+    - external
     families:
     - vcft
     hosts:
@@ -12909,6 +13309,8 @@ providers:
     - secrets
     class: identity
     connections: []
+    delivery:
+    - external
     families:
     - cert
     - iris
@@ -12967,6 +13369,8 @@ providers:
     also: []
     class: filesystem
     connections: []
+    delivery:
+    - external
     families:
     - prot
     hosts:
@@ -13017,6 +13421,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - extr
@@ -13194,6 +13600,8 @@ providers:
     also: []
     class: cloud
     connections: []
+    delivery:
+    - external
     families:
     - wfen
     hosts:
@@ -13228,6 +13636,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - obsv
@@ -13281,6 +13691,8 @@ providers:
     class: cloud
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - obsv
     hosts:
@@ -13317,6 +13729,8 @@ providers:
     class: messaging
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - obsv
@@ -13371,6 +13785,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - dmsp
     - sdlc
@@ -13433,6 +13849,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - sdlc
     hosts:
@@ -13477,17 +13895,22 @@ providers:
   github-actions:
     also: []
     class: workflow
-    connections: []
+    connections:
+    - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     hosts:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     parts:
@@ -13544,6 +13967,25 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/github-actions.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: wf/github-actions
+          note: '`aoex obsv poll system --spec wf/github-actions --connection <obsv-api connection>` — workflow runs that failed in the last 24 hours, runs queued, self-hosted runners offline; the spec is written against the GitHub REST API (2022-11-28); polled from recorded answers written from that contract only; the scenario poll-schedulers also polls it over HTTP from a stand-in API written from the same contract'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -13613,6 +14055,8 @@ providers:
     connections:
     - gitlab
     - obsv-api
+    delivery:
+    - external
     families:
     - emit
     - hlth
@@ -13715,6 +14159,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -13828,6 +14274,8 @@ providers:
     also: []
     class: file-transfer
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -13960,6 +14408,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - arti
     - mftr
@@ -14027,6 +14477,8 @@ providers:
     class: identity
     connections:
     - google
+    delivery:
+    - external
     families:
     - user
     hosts:
@@ -14066,6 +14518,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -14198,6 +14652,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - extr
     hosts:
@@ -14250,6 +14706,8 @@ providers:
     - cloud
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - extr
     - prot
@@ -14315,6 +14773,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - wffd
     hosts:
@@ -14358,6 +14818,8 @@ providers:
     also: []
     class: cloud
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - prot
@@ -14415,6 +14877,8 @@ providers:
     also: []
     class: ai
     connections: []
+    delivery:
+    - external
     families:
     - fgui
     hosts:
@@ -14451,6 +14915,8 @@ providers:
     also: []
     class: messaging
     connections: []
+    delivery:
+    - external
     families:
     - ntfr
     hosts:
@@ -14489,6 +14955,8 @@ providers:
     class: monitoring
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -14635,6 +15103,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - extr
     - prot
@@ -14696,6 +15166,8 @@ providers:
     also: []
     class: monitoring
     connections: []
+    delivery:
+    - external
     families:
     - obsv
     hosts:
@@ -14743,6 +15215,8 @@ providers:
     also: []
     class: container
     connections: []
+    delivery:
+    - external
     families:
     - vcft
     hosts:
@@ -14795,6 +15269,8 @@ providers:
     also: []
     class: network
     connections: []
+    delivery:
+    - external
     families:
     - hlth
     hosts:
@@ -14828,6 +15304,8 @@ providers:
     also: []
     class: virtualization
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -14851,7 +15329,7 @@ providers:
           edition: enterprise
           load: builtin
           name: virt-harvester
-          note: 'fabric `virt-harvester` (`aoex disc virt harvester --config …`) — the crate''s own words: SUSE Harvester VM-layer discoverer; tested against recordings/stand-in: unit tests over a mocked transport, no run against a real Harvester HCI is recorded'
+          note: 'fabric `virt-harvester` (`aoex disc virt harvester --config …`) — the crate''s own words: SUSE Harvester VM-layer discoverer; tested against recordings/stand-in: unit tests over a mocked transport, no run against a real SUSE Harvester is recorded'
           operations:
           - discover
           point: disc.fabric@1
@@ -14961,7 +15439,7 @@ providers:
           edition: enterprise
           load: builtin
           name: harvester
-          note: 'scheme harvester:// — KubeVirt''s client under Harvester''s name (lib/remote/src/kubevirt.rs: kubevirt.io/v1 VirtualMachines (cluster-wide, or the token''s own namespaces), subresources.kubevirt.io start · stop · restart · pause · unpause; the screen = the VMI''s vnc subresource, the serial line = its console subresource (websockets, subprotocol plain.kubevirt.io). A service account''s bearer token. Tests: lib/remote/tests/recorded.rs). No Harvester was run against: proven on KubeVirt itself. migrate vm and snapshots are KubeVirt''s (lib/remote/src/ops/kubevirt.rs) — not run against a Harvester'
+          note: 'scheme harvester://<vip>[:443] — a provider of its own (lib/remote/src/harvester.rs, lib/remote/src/ops/harvester.rs), not KubeVirt''s client: Harvester''s resource API /v1/harvester/<type> on the VIP. Login: an API key of Harvester or its Rancher (TOKEN, token-xxxxx:<secret>, the bearer token) or Harvester''s kubeconfig (KUBECONFIG_FILE, read once by add platform: its token, CA and server). verify = the setting server-version, the nodes, and what the key may do (SelfSubjectAccessReviews); list = kubevirt.io.virtualmachines, and with --target the hosts (nodes with their maintenance state), the VM images (harvesterhci.io.virtualmachineimages), the volumes (persistentvolumeclaims, Longhorn''s, with image and VM) and the VM networks (network-attachment-definitions: VLAN, cluster network, route); power = the VM''s actions start · stop · restart · pause · unpause, the hard ones KubeVirt''s subresources with gracePeriod 0; console = the instance''s vnc and console subresources as the VIP serves them (websockets, subprotocol plain.kubevirt.io); migrate = the VM''s action migrate after findMigratableNodes, the VirtualMachineInstanceMigration followed; snapshot = harvesterhci.io VirtualMachineBackup of type snapshot, or with --backup of type backup to the cluster''s backup target (S3, NFS), quiesced by Harvester''s own controller where the guest agent is connected (vvft reads the agent''s connection: consistency app | crash), restored by a VirtualMachineRestore (the replaced volumes retained) — the contract vvft.snapshot/1 a backup reads (docs/md/protect-contract.md, The Harvester pattern). PROOF: recordings only — answers written from Harvester''s documented API shape (lib/remote/tests/recorded/harvester-*.json; tests lib/remote/tests/recorded_harvester.rs, cli/tests/console_api.rs), none captured; no Harvester was run against. Not built: creating VMs, images, volumes and networks; a host''s maintenance acts'
           operations:
           - verify
           - list
@@ -14985,7 +15463,7 @@ providers:
         - Harvester 1.3
         - Harvester 1.4
         - Harvester 1.5
-        version: 0.2.0
+        version: 0.3.0
       source: family
     scope: shared
     shareable: true
@@ -14994,7 +15472,7 @@ providers:
     - Harvester 1.3
     - Harvester 1.4
     - Harvester 1.5
-    title: Harvester HCI
+    title: SUSE Harvester
     vendor: SUSE
     what: SUSE's hyperconverged platform on KubeVirt — its virtual machines discovered through the cluster's API
   hashicorp-terraform:
@@ -15002,6 +15480,8 @@ providers:
     class: other
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -15142,6 +15622,8 @@ providers:
     class: secrets
     connections:
     - vault
+    delivery:
+    - external
     families:
     - hlth
     - mftr
@@ -15242,6 +15724,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - moni
@@ -15323,6 +15807,8 @@ providers:
     class: workflow
     connections:
     - hcl-workload-automation
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -15576,6 +16062,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - arti
     hosts:
@@ -15614,6 +16102,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -15814,6 +16304,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -15919,6 +16411,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -16032,6 +16526,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - moni
     - obsv
@@ -16119,6 +16615,8 @@ providers:
     also: []
     class: filesystem
     connections: []
+    delivery:
+    - external
     families:
     - moni
     - obsv
@@ -16180,6 +16678,8 @@ providers:
     also: []
     class: backup
     connections: []
+    delivery:
+    - external
     families:
     - migr
     hosts:
@@ -16219,6 +16719,8 @@ providers:
     also: []
     class: workload
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -16373,6 +16875,8 @@ providers:
     also: []
     class: virtualization
     connections: []
+    delivery:
+    - external
     families:
     - prot
     - vvft
@@ -16439,6 +16943,8 @@ providers:
     also: []
     class: network
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -16544,6 +17050,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - extr
@@ -16721,6 +17229,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - extr
@@ -16899,6 +17409,8 @@ providers:
     also: []
     class: file-transfer
     connections: []
+    delivery:
+    - external
     families:
     - mftr
     hosts:
@@ -16937,6 +17449,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -17050,6 +17564,8 @@ providers:
     class: cloud
     connections:
     - ibm-cloud
+    delivery:
+    - external
     families:
     - wlen
     hosts:
@@ -17093,6 +17609,8 @@ providers:
     also: []
     class: file-transfer
     connections: []
+    delivery:
+    - external
     families:
     - mftr
     hosts:
@@ -17129,6 +17647,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - extr
@@ -17311,6 +17831,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - extr
     hosts:
@@ -17346,6 +17868,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - prot
     hosts:
@@ -17384,6 +17908,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - extr
     - prot
@@ -17445,6 +17971,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -17529,6 +18057,8 @@ providers:
     also: []
     class: file-transfer
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -17660,6 +18190,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -17721,6 +18253,8 @@ providers:
     also: []
     class: backup
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -17833,6 +18367,8 @@ providers:
     also: []
     class: filesystem
     connections: []
+    delivery:
+    - external
     families:
     - emit
     - extr
@@ -17888,6 +18424,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - prot
     hosts:
@@ -17928,6 +18466,8 @@ providers:
     - container
     class: virtualization
     connections: []
+    delivery:
+    - external
     families:
     - vcft
     - vvft
@@ -18011,10 +18551,14 @@ providers:
     also: []
     class: network
     connections: []
+    delivery:
+    - external
     families:
     - disc
+    - obsv
     hosts:
     - disc
+    - obsv
     parts:
     - family: disc
       file: op/disc/specs/providers/infiniband.yaml
@@ -18036,7 +18580,24 @@ providers:
         state: partial
         version: 0.1.0
       source: family
-    scope: local
+    - family: obsv
+      file: op/obsv/specs/providers/infiniband.yaml
+      part:
+        contributes:
+        - crate: obsv-lib-systems-host-linux
+          edition: enterprise
+          load: builtin
+          name: fabric/rdma
+          note: '`poll system --kind fabric/rdma` over the local shell or OpenSSH (/sys/class/infiniband only; the switches and the subnet manager are not read) — polled on a lab node''s two RoCE devices (scenario poll-hosts-unix-fabric); an InfiniBand port, a down port and counted errors only on stand-in probe output — no InfiniBand fabric in the lab'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: shared
     shareable: true
     subclass: switching
     supports: []
@@ -18047,6 +18608,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -18105,6 +18668,8 @@ providers:
     also: []
     class: monitoring
     connections: []
+    delivery:
+    - external
     families:
     - obsv
     hosts:
@@ -18139,6 +18704,8 @@ providers:
     class: data-integration
     connections:
     - informatica
+    delivery:
+    - external
     families:
     - wfen
     hosts:
@@ -18176,6 +18743,8 @@ providers:
     also: []
     class: identity
     connections: []
+    delivery:
+    - external
     families:
     - idnt
     hosts:
@@ -18208,6 +18777,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -18319,6 +18890,8 @@ providers:
     class: workflow
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -18485,6 +19058,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - proj
     hosts:
@@ -18520,6 +19095,8 @@ providers:
     also: []
     class: file-transfer
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -18650,6 +19227,8 @@ providers:
     also: []
     class: network
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -18755,6 +19334,8 @@ providers:
     also: []
     class: container
     connections: []
+    delivery:
+    - external
     families:
     - vcft
     hosts:
@@ -18807,6 +19388,8 @@ providers:
     connections:
     - katello
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - hlth
@@ -19074,6 +19657,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -19237,15 +19822,19 @@ providers:
     class: identity
     connections:
     - keycloak
+    delivery:
+    - external
     families:
     - fgui
     - hlth
     - idnt
+    - obsv
     - user
     hosts:
     - fgui
     - hlth
     - idnt
+    - obsv
     - user
     parts:
     - family: fgui
@@ -19319,6 +19908,25 @@ providers:
         - Keycloak 26.8 (tested)
         version: 1.0.0
       source: family
+    - family: obsv
+      file: op/obsv/specs/providers/keycloak.yaml
+      part:
+        contributes:
+        - crate: obsv-lib-systems-live
+          edition: enterprise
+          load: builtin
+          name: idp-keycloak
+          note: '`aoex obsv poll system --kind idp-keycloak` — ready and live, JVM heap, the database pool, HTTP server errors, cluster size, open files; logins and sessions are not read; live-proven: a scratch Keycloak 26.8 container (start-dev), not a clustered production node'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        supports:
+        - Keycloak 26 (tested)
+        version: 0.1.0
+      source: family
     - family: user
       file: op/user/specs/providers/keycloak.yaml
       part:
@@ -19367,6 +19975,7 @@ providers:
     subclass: null
     supports:
     - Keycloak 26.8 (tested)
+    - Keycloak 26 (tested)
     title: Keycloak
     vendor: the Keycloak project (CNCF)
     what: an identity and access management server — the realm's redirect login and logout through the GUI daemon's SSO routes, one client for every family GUI
@@ -19374,6 +19983,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - moni
@@ -19455,6 +20066,8 @@ providers:
     class: monitoring
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -19585,6 +20198,8 @@ providers:
     also: []
     class: secrets
     connections: []
+    delivery:
+    - external
     families:
     - safe
     hosts:
@@ -19619,6 +20234,8 @@ providers:
     class: container
     connections:
     - kubernetes
+    delivery:
+    - external
     families:
     - disc
     - extr
@@ -19881,6 +20498,8 @@ providers:
     - container
     class: virtualization
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - extr
@@ -20102,6 +20721,8 @@ providers:
     also: []
     class: ai
     connections: []
+    delivery:
+    - external
     families:
     - wfen
     hosts:
@@ -20136,6 +20757,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - moni
     - obsv
@@ -20197,6 +20820,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - dmsp
     hosts:
@@ -20235,6 +20860,8 @@ providers:
     also: []
     class: virtualization
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - extr
@@ -20433,6 +21060,8 @@ providers:
     also: []
     class: workload
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - extr
@@ -20615,6 +21244,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - frze
     - prot
@@ -20698,6 +21329,8 @@ providers:
     also: []
     class: network
     connections: []
+    delivery:
+    - external
     families:
     - disc
     hosts:
@@ -20734,6 +21367,8 @@ providers:
     also: []
     class: workload
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -20863,6 +21498,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - emit
     - prot
@@ -20931,6 +21568,8 @@ providers:
     also: []
     class: filesystem
     connections: []
+    delivery:
+    - external
     families:
     - emit
     - extr
@@ -21003,6 +21642,8 @@ providers:
     also: []
     class: container
     connections: []
+    delivery:
+    - external
     families:
     - vcft
     hosts:
@@ -21053,6 +21694,8 @@ providers:
     - container
     class: virtualization
     connections: []
+    delivery:
+    - external
     families:
     - vcft
     - vvft
@@ -21136,10 +21779,14 @@ providers:
     also: []
     class: workload
     connections: []
+    delivery:
+    - external
     families:
     - disc
+    - obsv
     hosts:
     - disc
+    - obsv
     parts:
     - family: disc
       file: op/disc/specs/providers/macos.yaml
@@ -21158,7 +21805,24 @@ providers:
         state: stub
         version: 0.1.0
       source: family
-    scope: local
+    - family: obsv
+      file: op/obsv/specs/providers/macos.yaml
+      part:
+        contributes:
+        - crate: obsv-lib-systems-host-linux
+          edition: enterprise
+          load: builtin
+          name: host/mac
+          note: '`poll system --kind host/mac` over OpenSSH (a read-only probe: sysctl, vm_stat, df) — proven against a stand-in ssh answering probe output written from the commands'' documented formats (scenario poll-hosts-unix-fabric); no Mac in the lab'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: shared
     shareable: true
     subclass: hosts
     supports: []
@@ -21169,6 +21833,8 @@ providers:
     also: []
     class: data-integration
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -21301,6 +21967,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -21517,6 +22185,8 @@ providers:
     also: []
     class: messaging
     connections: []
+    delivery:
+    - external
     families:
     - ntfr
     hosts:
@@ -21551,6 +22221,8 @@ providers:
     also: []
     class: messaging
     connections: []
+    delivery:
+    - external
     families:
     - ntfr
     hosts:
@@ -21585,6 +22257,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - moni
@@ -21669,6 +22343,8 @@ providers:
     class: saas
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - extr
@@ -21743,6 +22419,8 @@ providers:
     also: []
     class: secrets
     connections: []
+    delivery:
+    - external
     families:
     - cert
     hosts:
@@ -21775,6 +22453,8 @@ providers:
     also: []
     class: security
     connections: []
+    delivery:
+    - external
     families:
     - prot
     hosts:
@@ -21816,6 +22496,8 @@ providers:
     also: []
     class: virtualization
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - extr
@@ -22003,6 +22685,8 @@ providers:
     also: []
     class: data-integration
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -22121,6 +22805,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - proj
     hosts:
@@ -22156,6 +22842,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - extr
@@ -22341,6 +23029,8 @@ providers:
     also: []
     class: messaging
     connections: []
+    delivery:
+    - external
     families:
     - ntfr
     hosts:
@@ -22375,6 +23065,8 @@ providers:
     also: []
     class: workload
     connections: []
+    delivery:
+    - external
     families:
     - disc
     hosts:
@@ -22426,6 +23118,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - moni
@@ -22515,6 +23209,8 @@ providers:
     also: []
     class: ai
     connections: []
+    delivery:
+    - external
     families:
     - fgui
     hosts:
@@ -22551,6 +23247,8 @@ providers:
     also: []
     class: workload
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - moni
@@ -22634,6 +23332,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - extr
@@ -22833,6 +23533,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - extr
     hosts:
@@ -22869,6 +23571,8 @@ providers:
     - cloud
     class: virtualization
     connections: []
+    delivery:
+    - external
     families:
     - prot
     - vvft
@@ -22939,6 +23643,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -23154,6 +23860,8 @@ providers:
     class: data-integration
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -23316,6 +24024,8 @@ providers:
     also: []
     class: messaging
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - moni
@@ -23399,6 +24109,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - prot
     hosts:
@@ -23442,6 +24154,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -23637,6 +24351,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - moni
@@ -23743,6 +24459,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - icas
     hosts:
@@ -23780,6 +24498,8 @@ providers:
     also: []
     class: filesystem
     connections: []
+    delivery:
+    - external
     families:
     - crwl
     - emit
@@ -23971,6 +24691,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -24055,6 +24777,8 @@ providers:
     also: []
     class: messaging
     connections: []
+    delivery:
+    - external
     families:
     - ntfr
     hosts:
@@ -24092,6 +24816,8 @@ providers:
     also: []
     class: virtualization
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - extr
@@ -24298,6 +25024,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - prot
     - snap
@@ -24358,6 +25086,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - prot
@@ -24416,6 +25146,8 @@ providers:
     also: []
     class: network
     connections: []
+    delivery:
+    - external
     families:
     - disc
     hosts:
@@ -24452,6 +25184,8 @@ providers:
     also: []
     class: network
     connections: []
+    delivery:
+    - external
     families:
     - disc
     hosts:
@@ -24488,6 +25222,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - dmsp
     hosts:
@@ -24526,6 +25262,8 @@ providers:
     class: identity
     connections:
     - okta
+    delivery:
+    - external
     families:
     - user
     hosts:
@@ -24567,6 +25305,8 @@ providers:
     also: []
     class: ai
     connections: []
+    delivery:
+    - external
     families:
     - fgui
     hosts:
@@ -24603,6 +25343,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - dmsp
     - fgui
@@ -24661,6 +25403,8 @@ providers:
     also: []
     class: ai
     connections: []
+    delivery:
+    - external
     families:
     - fgui
     - wfen
@@ -24717,6 +25461,8 @@ providers:
     also: []
     class: secrets
     connections: []
+    delivery:
+    - external
     families:
     - cert
     - safe
@@ -24750,10 +25496,24 @@ providers:
       file: op/safe/specs/providers/openbao.yaml
       part:
         contributes:
+        - crate: safe-drv-bao
+          load: builtin
+          name: bao
+          note: 'lib/drv-bao: KV v2 (one field read; a field written as a new version with check-and-set, the other fields kept; names below a path; versions) and the database secrets engine (a dynamic account leased, renewed and revoked by lease id); token and AppRole login (the AppRole token ended by the command that obtained it), namespace header, TLS on fndn-tls with ca_file as the only trust anchor; a sealed server, a refusal of OpenBao''s policy and a refused login are clean failures without data. Live: specs/test/e2e/openbao-e2e.sh (scenario openbao-live) against OpenBao 2.7.3 in a container — integrated Raft storage on disk, initialised and unsealed by the script, PostgreSQL 16 behind the database engine, PostgreSQL asked whether a revoked account is gone; with the workflow engine''s binary a step logs in to PostgreSQL with its dynamic account and the account is gone when the step ended. Not proven: a cluster and a leader change, HashiCorp Vault, database engines beside PostgreSQL, KV version 1. Not built: certificate and JWT logins'
+          operations:
+          - get
+          - store
+          - list
+          - versions
+          - lease
+          - renew
+          - revoke
+          point: safe.secret-backend@1
+          state: live
         - crate: aoex-safe
           load: builtin
           name: bao
-          note: 'cli/src/ops.rs render manifest: for a backend of kind bao, `openbao_policies` per principal (paths as AO references them — a KV v2 mount inserts /data/, a + is one segment — with the capabilities each operation needs) derived from policy.yaml — unit-tested and shown by the example of the manifest; never applied by AO, no OpenBao was asked'
+          note: 'cli/src/ops.rs render manifest: for a backend of kind bao, `openbao_policies` per principal (paths as AO references them — a KV v2 mount inserts /data/, a + is one segment — with the capabilities each operation needs, and sys/leases/renew, sys/leases/revoke, auth/token/renew-accessor, auth/token/revoke-accessor for a principal that takes dynamic credentials) derived from policy.yaml — unit-tested and shown by the example of the manifest; never applied by AO, and the live test''s OpenBao policy is written by hand, not from this rendering'
           operations:
           - render
           point: safe.manifest@1
@@ -24761,20 +25521,15 @@ providers:
         - crate: safe-drv-bao
           load: builtin
           name: bao
-          note: 'Phase 1: secrets get and lease (KV, database secrets) — the crate safe-drv-bao does not exist; a backend of kind bao is shown by `show capabilities` as planned and `set secret safe://bao/…` is refused (a vault takes no value from AO)'
-          point: safe.secret-backend@1
-          state: planned
-        - crate: safe-drv-bao
-          load: builtin
-          name: bao
-          note: 'Phase 1: Transit keys — wrap, generate, rotate, destroy, versions; not built, `aoex safe rotate key --dry-run` reports what a rotation would do and that the real run would be refused'
+          note: 'Transit keys — wrap, generate, rotate, destroy, versions; not built: `aoex safe show capabilities` shows no key capability for a bao backend and `aoex safe rotate key --dry-run` reports what a rotation would do and that the real run would be refused'
           point: safe.key-backend@1
           state: planned
         docs:
         - docs/md/drivers.md
+        - docs/md/leases.md
         licence: MPL-2.0
         state: partial
-        version: 0.1.0
+        version: 0.2.0
       source: family
     scope: shared
     shareable: true
@@ -24787,6 +25542,8 @@ providers:
     also: []
     class: virtualization
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -24893,18 +25650,21 @@ providers:
           edition: enterprise
           load: builtin
           name: opennebula
-          note: 'schemes opennebula:// · one:// to the front-end (lib/remote/src/opennebula.rs): XML-RPC POST /RPC2 — one.system.version, one.hostpool.info, one.vmpool.info, one.vm.info (STATE and LCM_STATE), one.vm.action resume · poweroff · poweroff-hard · reboot · reboot-hard · suspend; the screen = the VM''s GRAPHICS (VNC port and password) on the hypervisor of its last history record, joined over TCP by the GUI daemon, which answers the VNC password (relay tcp) — FireEdge''s Guacamole console is not used; NO SERIAL LINE (oned''s API has none). oned''s own listener (2633) is plain HTTP: any other port is taken as HTTPS, or the credentials'' URL names it. USER with PASSWORD or a login TOKEN. Live against the nested miniONE lab (OpenNebula 7.4.1, KVM): add · verify · list · stop · start · pause · resume · restart · the screen through the GUI daemon; tests: lib/remote/tests/recorded_opennebula.rs. Create, snapshots, migration: not built'
+          note: 'schemes opennebula:// · one:// to the front-end (lib/remote/src/opennebula.rs): XML-RPC POST /RPC2 — one.system.version, one.hostpool.info, one.vmpool.info, one.vm.info (STATE and LCM_STATE), one.vm.action resume · poweroff · poweroff-hard · reboot · reboot-hard · suspend; the screen = the VM''s GRAPHICS (VNC port and password) on the hypervisor of its last history record, joined over TCP by the GUI daemon, which answers the VNC password (relay tcp) — FireEdge''s Guacamole console is not used; NO SERIAL LINE (oned''s API has none). oned''s own listener (2633) is plain HTTP: any other port is taken as HTTPS, or the credentials'' URL names it. USER with PASSWORD or a login TOKEN. Live against the nested miniONE lab (OpenNebula 7.4.1, KVM): add · verify · list · stop · start · pause · resume · restart · the screen through the GUI daemon; tests: lib/remote/tests/recorded_opennebula.rs. migrate vm = one.vm.migrate (live) with the VM''s LCM_STATE followed, snapshots = oned''s system snapshots with AO''s tags in the snapshot''s NAME (lib/remote/src/ops/opennebula.rs) — live on OpenNebula 7.4 (one host): snapshots; the move only as far as its refusal'
           operations:
           - verify
           - list
           - state
           - power
           - console
+          - migrate
+          - snapshot
           point: vvft.platform@1
           state: partial
         docs:
         - docs/md/providers.md
         - docs/md/console.md
+        - docs/md/protect-contract.md
         licence: Proprietary
         requires:
           tools:
@@ -24915,7 +25675,7 @@ providers:
         - OpenNebula 6.8 LTS (KVM)
         - OpenNebula 6.10 (KVM)
         - OpenNebula 7.0 (KVM)
-        version: 0.1.0
+        version: 0.2.0
       source: family
     scope: shared
     shareable: true
@@ -24932,6 +25692,8 @@ providers:
     also: []
     class: workload
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -25061,6 +25823,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - prot
     hosts:
@@ -25107,6 +25871,8 @@ providers:
     - container
     class: virtualization
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -25247,6 +26013,8 @@ providers:
     class: workload
     connections:
     - ssh
+    delivery:
+    - external
     families:
     - wlen
     - wlfd
@@ -25309,6 +26077,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - mftr
     hosts:
@@ -25351,6 +26121,8 @@ providers:
     - cloud
     class: virtualization
     connections: []
+    delivery:
+    - external
     families:
     - prot
     hosts:
@@ -25398,6 +26170,8 @@ providers:
     also: []
     class: monitoring
     connections: []
+    delivery:
+    - external
     families:
     - obsv
     hosts:
@@ -25431,6 +26205,8 @@ providers:
     also: []
     class: data-integration
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -25543,6 +26319,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -25666,6 +26444,8 @@ providers:
     also: []
     class: filesystem
     connections: []
+    delivery:
+    - external
     families:
     - disc
     hosts:
@@ -25726,6 +26506,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -25860,6 +26642,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -25983,6 +26767,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -26067,6 +26853,8 @@ providers:
     also: []
     class: container
     connections: []
+    delivery:
+    - external
     families:
     - vcft
     hosts:
@@ -26109,6 +26897,8 @@ providers:
     also: []
     class: filesystem
     connections: []
+    delivery:
+    - external
     families:
     - frze
     - moni
@@ -26217,6 +27007,8 @@ providers:
     also: []
     class: messaging
     connections: []
+    delivery:
+    - external
     families:
     - ntfr
     hosts:
@@ -26252,6 +27044,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - migr
     hosts:
@@ -26294,6 +27088,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - extr
     hosts:
@@ -26332,6 +27128,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -26416,6 +27214,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -26695,6 +27495,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - prot
     hosts:
@@ -26736,6 +27538,8 @@ providers:
     also: []
     class: virtualization
     connections: []
+    delivery:
+    - external
     families:
     - prot
     - vvft
@@ -26809,6 +27613,8 @@ providers:
     also: []
     class: messaging
     connections: []
+    delivery:
+    - external
     families:
     - ntfr
     hosts:
@@ -26844,6 +27650,8 @@ providers:
     also: []
     class: network
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -26949,6 +27757,8 @@ providers:
     also: []
     class: workload
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -27058,6 +27868,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -27176,6 +27988,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - trfm
@@ -27242,6 +28056,8 @@ providers:
     class: monitoring
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -27382,6 +28198,8 @@ providers:
     also: []
     class: secrets
     connections: []
+    delivery:
+    - external
     families:
     - cert
     - safe
@@ -27439,6 +28257,8 @@ providers:
     also: []
     class: filesystem
     connections: []
+    delivery:
+    - external
     families:
     - disc
     hosts:
@@ -27481,6 +28301,8 @@ providers:
     also: []
     class: container
     connections: []
+    delivery:
+    - external
     families:
     - arti
     - disc
@@ -27638,6 +28460,8 @@ providers:
     also: []
     class: identity
     connections: []
+    delivery:
+    - external
     families:
     - hlth
     hosts:
@@ -27671,6 +28495,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - dmsp
     hosts:
@@ -27708,6 +28534,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -27998,6 +28826,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - trfm
@@ -28063,6 +28893,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -28224,6 +29056,8 @@ providers:
     also: []
     class: monitoring
     connections: []
+    delivery:
+    - external
     families:
     - migr
     - obsv
@@ -28291,6 +29125,8 @@ providers:
     also: []
     class: monitoring
     connections: []
+    delivery:
+    - external
     families:
     - migr
     - ntfr
@@ -28373,6 +29209,8 @@ providers:
     also: []
     class: container
     connections: []
+    delivery:
+    - external
     families:
     - vcft
     hosts:
@@ -28424,6 +29262,8 @@ providers:
     also: []
     class: virtualization
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - extr
@@ -28660,6 +29500,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - iclc
     hosts:
@@ -28700,6 +29542,8 @@ providers:
     also: []
     class: messaging
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - moni
@@ -28780,6 +29624,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -28865,6 +29711,8 @@ providers:
     class: other
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -28970,6 +29818,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -29162,6 +30012,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - extr
@@ -29333,6 +30185,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - prot
     hosts:
@@ -29373,6 +30227,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - prot
     hosts:
@@ -29414,6 +30270,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - snap
     hosts:
@@ -29449,6 +30307,8 @@ providers:
     also: []
     class: messaging
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - moni
@@ -29533,6 +30393,8 @@ providers:
     - workload
     class: container
     connections: []
+    delivery:
+    - external
     families:
     - prot
     - vcft
@@ -29620,6 +30482,8 @@ providers:
     - workload
     class: container
     connections: []
+    delivery:
+    - external
     families:
     - prot
     - vcft
@@ -29704,6 +30568,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - moni
@@ -29824,6 +30690,8 @@ providers:
     class: workflow
     connections:
     - redwood
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -30033,6 +30901,8 @@ providers:
     also: []
     class: network
     connections: []
+    delivery:
+    - external
     families:
     - disc
     hosts:
@@ -30066,6 +30936,8 @@ providers:
     also: []
     class: backup
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -30175,6 +31047,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - obsv
     hosts:
@@ -30209,6 +31083,8 @@ providers:
     - cloud
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - crwl
     - ctnr
@@ -30494,6 +31370,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - pkmg
     hosts:
@@ -30530,6 +31408,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -30614,6 +31494,8 @@ providers:
     also: []
     class: virtualization
     connections: []
+    delivery:
+    - external
     families:
     - vvft
     hosts:
@@ -30661,6 +31543,8 @@ providers:
     connections:
     - obsv-api
     - sap
+    delivery:
+    - external
     families:
     - disc
     - obsv
@@ -30803,6 +31687,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - extr
     - prot
@@ -30864,6 +31750,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -30950,6 +31838,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - extr
@@ -31087,6 +31977,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - extr
     hosts:
@@ -31124,6 +32016,8 @@ providers:
     also: []
     class: virtualization
     connections: []
+    delivery:
+    - external
     families:
     - vvft
     hosts:
@@ -31171,6 +32065,8 @@ providers:
     connections:
     - obsv-api
     - servicenow
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -31393,6 +32289,8 @@ providers:
     also: []
     class: container
     connections: []
+    delivery:
+    - external
     families:
     - vcft
     hosts:
@@ -31442,6 +32340,8 @@ providers:
     also: []
     class: messaging
     connections: []
+    delivery:
+    - external
     families:
     - ntfr
     hosts:
@@ -31476,6 +32376,8 @@ providers:
     also: []
     class: workload
     connections: []
+    delivery:
+    - external
     families:
     - ctnr
     - disc
@@ -31673,6 +32575,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - wffd
     hosts:
@@ -31716,6 +32620,8 @@ providers:
     also: []
     class: filesystem
     connections: []
+    delivery:
+    - external
     families:
     - crwl
     - disc
@@ -31916,6 +32822,8 @@ providers:
     also: []
     class: messaging
     connections: []
+    delivery:
+    - external
     families:
     - ntfr
     hosts:
@@ -31951,6 +32859,8 @@ providers:
     - monitoring
     class: network
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - obsv
@@ -32024,10 +32934,14 @@ providers:
     also: []
     class: workload
     connections: []
+    delivery:
+    - external
     families:
     - disc
+    - obsv
     hosts:
     - disc
+    - obsv
     parts:
     - family: disc
       file: op/disc/specs/providers/solaris.yaml
@@ -32055,7 +32969,33 @@ providers:
         state: stub
         version: 0.1.0
       source: family
-    scope: local
+    - family: obsv
+      file: op/obsv/specs/providers/solaris.yaml
+      part:
+        contributes:
+        - crate: obsv-lib-systems-host-linux
+          edition: enterprise
+          load: builtin
+          name: host/sol
+          note: '`poll system --kind host/sol` over OpenSSH (a read-only Bourne-shell probe: uptime, psrinfo, kstat, swap, df, svcs, zpool) — proven against a stand-in ssh answering probe output written from the commands'' documented formats (scenario poll-hosts-unix-fabric); no Solaris host in the lab'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        - crate: obsv-lib-systems-host-linux
+          edition: enterprise
+          load: builtin
+          name: host/sol-open
+          note: '`poll system --kind host/sol-open` — the Solaris collector for illumos distributions (OpenIndiana, OmniOS, SmartOS); proven against the same stand-in only; no illumos host in the lab'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: shared
     shareable: true
     subclass: hosts
     supports: []
@@ -32066,6 +33006,8 @@ providers:
     also: []
     class: container
     connections: []
+    delivery:
+    - external
     families:
     - vcft
     hosts:
@@ -32117,6 +33059,8 @@ providers:
     also: []
     class: file-transfer
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -32249,6 +33193,8 @@ providers:
     also: []
     class: network
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -32326,6 +33272,8 @@ providers:
     also: []
     class: network
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -32431,6 +33379,8 @@ providers:
     also: []
     class: security
     connections: []
+    delivery:
+    - external
     families:
     - prot
     hosts:
@@ -32467,6 +33417,8 @@ providers:
     also: []
     class: storage
     connections: []
+    delivery:
+    - external
     families:
     - prot
     hosts:
@@ -32508,6 +33460,8 @@ providers:
     also: []
     class: container
     connections: []
+    delivery:
+    - external
     families:
     - vcft
     hosts:
@@ -32559,6 +33513,8 @@ providers:
     class: monitoring
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -32689,6 +33645,8 @@ providers:
     also: []
     class: filesystem
     connections: []
+    delivery:
+    - external
     families:
     - disc
     hosts:
@@ -32731,12 +33689,16 @@ providers:
     also: []
     class: workflow
     connections:
+    - obsv-api
     - stonebranch-uac
+    delivery:
+    - external
     families:
     - disc
     - emit
     - extr
     - migr
+    - obsv
     - sens
     - trfm
     - wfen
@@ -32746,6 +33708,7 @@ providers:
     - emit
     - extr
     - migr
+    - obsv
     - sens
     - trfm
     - wfen
@@ -32842,6 +33805,25 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/stonebranch-uac.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: wf/stonebranch
+          note: '`aoex obsv poll system --spec wf/stonebranch --connection <obsv-api connection>` — the cluster nodes'' mode, task instances Failed, Start Failure or In Doubt in the last 24 hours, agents offline; the spec is written against the Universal Controller RESTful Web Services API (7.x); polled from recorded answers written from that contract only; the scenario poll-schedulers also polls it over HTTP from a stand-in API written from the same contract'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -32960,6 +33942,8 @@ providers:
     also: []
     class: file-transfer
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - migr
@@ -33050,6 +34034,8 @@ providers:
     also: []
     class: monitoring
     connections: []
+    delivery:
+    - external
     families:
     - ntfr
     - obsv
@@ -33103,6 +34089,8 @@ providers:
     also: []
     class: secrets
     connections: []
+    delivery:
+    - external
     families:
     - safe
     hosts:
@@ -33141,6 +34129,8 @@ providers:
     also: []
     class: container
     connections: []
+    delivery:
+    - external
     families:
     - vcft
     hosts:
@@ -33189,6 +34179,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -33357,6 +34349,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - dmsp
     hosts:
@@ -33394,6 +34388,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -33478,6 +34474,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -33640,6 +34638,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - ctpl
     hosts:
@@ -33674,6 +34674,8 @@ providers:
     also: []
     class: security
     connections: []
+    delivery:
+    - external
     families:
     - prot
     hosts:
@@ -33710,6 +34712,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - emit
     - trfm
@@ -33777,6 +34781,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     hosts:
@@ -33810,6 +34816,8 @@ providers:
     also: []
     class: messaging
     connections: []
+    delivery:
+    - external
     families:
     - ntfr
     hosts:
@@ -33845,6 +34853,8 @@ providers:
     class: workflow
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -33950,6 +34960,8 @@ providers:
     also: []
     class: database
     connections: []
+    delivery:
+    - external
     families:
     - moni
     - obsv
@@ -34042,6 +35054,8 @@ providers:
     class: secrets
     connections:
     - vault
+    delivery:
+    - external
     families:
     - user
     hosts:
@@ -34079,6 +35093,8 @@ providers:
     also: []
     class: monitoring
     connections: []
+    delivery:
+    - external
     families:
     - obsv
     hosts:
@@ -34114,6 +35130,8 @@ providers:
     connections:
     - obsv-api
     - veeam
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -34256,6 +35274,8 @@ providers:
     - container
     class: backup
     connections: []
+    delivery:
+    - external
     families:
     - extr
     - prot
@@ -34321,6 +35341,8 @@ providers:
     also: []
     class: secrets
     connections: []
+    delivery:
+    - external
     families:
     - cert
     hosts:
@@ -34353,6 +35375,8 @@ providers:
     also: []
     class: virtualization
     connections: []
+    delivery:
+    - external
     families:
     - vvft
     hosts:
@@ -34399,6 +35423,8 @@ providers:
     also: []
     class: backup
     connections: []
+    delivery:
+    - external
     families:
     - migr
     hosts:
@@ -34439,6 +35465,8 @@ providers:
     class: backup
     connections:
     - obsv-api
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -34560,6 +35588,8 @@ providers:
     also: []
     class: virtualization
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - extr
@@ -34743,7 +35773,7 @@ providers:
           edition: enterprise
           load: builtin
           name: vsphere
-          note: 'schemes vsphere:// · esxi:// (lib/remote/src/vsphere.rs): /api/session, /api/vcenter/vm, /api/vcenter/vm/<id>/power; the screen = the platform''s own console page (AcquireTicket webmks over SOAP) opened beside the audited record — no relay through the GUI daemon; no serial line. User and password. Tested against recorded answers (lib/remote/tests/recorded.rs) and against vcsim up to AcquireTicket, which vcsim does not implement; no real vCenter was run against. migrate vm = RelocateVM_Task (vMotion) after CheckRelocate_Task, snapshots = CreateSnapshot_Task · RemoveSnapshot_Task · RevertToSnapshot_Task, a snapshot''s disks with change ids and QueryChangedDiskAreas (lib/remote/src/ops/vsphere.rs) — run against govmomi''s simulator (vcsim) only, not an ESXi/vCenter; no recorded tests'
+          note: 'schemes vsphere:// · esxi:// (lib/remote/src/vsphere.rs): /api/session, /api/vcenter/vm, /api/vcenter/vm/<id>/power; the screen = the platform''s own console page (AcquireTicket webmks over SOAP) opened beside the audited record — no relay through the GUI daemon; no serial line. User and password. Tested against recorded answers (lib/remote/tests/recorded.rs) and against vcsim up to AcquireTicket, which vcsim does not implement; no real vCenter was run against. migrate vm = RelocateVM_Task (vMotion) after CheckRelocate_Task, snapshots = CreateSnapshot_Task · RemoveSnapshot_Task · RevertToSnapshot_Task, a snapshot''s disks with change ids and QueryChangedDiskAreas (lib/remote/src/ops/vsphere.rs) — run against govmomi''s simulator (vcsim) only, not an ESXi/vCenter; QueryChangedDiskAreas tested against answers written from the documented shape (lib/remote/tests/ops_vsphere.rs)'
           operations:
           - verify
           - list
@@ -34786,6 +35816,8 @@ providers:
     also: []
     class: virtualization
     connections: []
+    delivery:
+    - external
     families:
     - prot
     hosts:
@@ -34822,6 +35854,8 @@ providers:
     also: []
     class: container
     connections: []
+    delivery:
+    - external
     families:
     - vcft
     hosts:
@@ -34872,6 +35906,8 @@ providers:
     also: []
     class: container
     connections: []
+    delivery:
+    - external
     families:
     - vcft
     hosts:
@@ -34918,6 +35954,8 @@ providers:
     also: []
     class: filesystem
     connections: []
+    delivery:
+    - external
     families:
     - disc
     hosts:
@@ -34960,6 +35998,8 @@ providers:
     also: []
     class: messaging
     connections: []
+    delivery:
+    - external
     families:
     - ntfr
     hosts:
@@ -34994,6 +36034,8 @@ providers:
     also: []
     class: filesystem
     connections: []
+    delivery:
+    - external
     families:
     - extr
     hosts:
@@ -35027,6 +36069,8 @@ providers:
     also: []
     class: other
     connections: []
+    delivery:
+    - external
     families:
     - hlth
     hosts:
@@ -35060,6 +36104,8 @@ providers:
     also: []
     class: workload
     connections: []
+    delivery:
+    - external
     families:
     - obsv
     hosts:
@@ -35093,6 +36139,8 @@ providers:
     also: []
     class: container
     connections: []
+    delivery:
+    - external
     families:
     - vcft
     hosts:
@@ -35148,6 +36196,8 @@ providers:
     also: []
     class: workflow
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -35232,6 +36282,8 @@ providers:
     also: []
     class: virtualization
     connections: []
+    delivery:
+    - external
     families:
     - prot
     - vvft
@@ -35308,6 +36360,8 @@ providers:
     also: []
     class: filesystem
     connections: []
+    delivery:
+    - external
     families:
     - moni
     hosts:
@@ -35341,6 +36395,8 @@ providers:
     also: []
     class: security
     connections: []
+    delivery:
+    - external
     families:
     - prot
     hosts:
@@ -35383,6 +36439,8 @@ providers:
     also: []
     class: data-integration
     connections: []
+    delivery:
+    - external
     families:
     - disc
     - emit
@@ -35493,6 +36551,8 @@ providers:
     class: identity
     connections:
     - zitadel
+    delivery:
+    - external
     families:
     - idnt
     - user
