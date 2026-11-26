@@ -1,0 +1,44 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-deprovision 1  "aoex-prvd-deprovision " 
+.SH NAME
+aoex\-prvd\-deprovision \- Stop and remove the container or VM AO runs for a provider
+.SH SYNOPSIS
+\fBaoex\-prvd\-deprovision\fR [\fB\-\-purge\fR] [\fB\-\-dry\-run\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIPROVIDER\fR> 
+.SH DESCRIPTION
+Stop and remove the container or VM AO runs for a provider.
+.PP
+sdlc stops and deletes the container (vcft) or the VM (vvft) the instance names and closes its installation record; the instance file goes — the provider is external again — its settings stay.
+.SH OPTIONS
+.TP
+\fB\-\-purge\fR [\fI<PURGE>\fR] [default: false]
+true = its data goes too (the container\*(Aqs volumes, the VM\*(Aqs disks); false (default) = they stay
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-\-dry\-run\fR [\fI<DRY_RUN>\fR] [default: false]
+true = change nothing: say what would be stopped and removed; false (default) = do it
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+<\fIPROVIDER\fR>
+

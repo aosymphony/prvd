@@ -1,4 +1,4 @@
-//! THE DELIVERY (provider-concept §2.1d, user 2026-11-26: "the providers
+//! THE DELIVERY (provider-concept §2.1f, user 2026-11-26: "the providers
 //! can be provided as containers, VMs or as an API to an external system"):
 //! the form an estate USES per provider — its instance.
 //!
@@ -871,6 +871,7 @@ pub(crate) fn connect(cli: &Cli, a: &ConnectArgs, json: bool) -> Result<(), Fail
 mod tests {
     use super::*;
 
+    // tests: connect, show instance
     #[test]
     fn an_endpoint_names_its_host_and_port() {
         assert_eq!(host_port("https://sso.example.com"), Some(("sso.example.com".into(), 443)));
@@ -883,6 +884,7 @@ mod tests {
         assert_eq!(host_port("https://"), None);
     }
 
+    // tests: connect
     #[test]
     fn credentials_are_a_reference_never_a_secret() {
         assert_eq!(secret_key("client_secret", "env:KC_SECRET").unwrap(), ("client_secret_env".into(), "KC_SECRET".into()));

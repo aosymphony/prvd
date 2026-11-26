@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# provision.sh — standalone shell form of ../../../specs/run/wf/atomic/provision.yaml.
+# Provide a provider as a container or a VM that AO runs
+# 1 step(s).
+# Required (export as environment variables): PROVIDER, FORM, PLATFORM
+# Optional (--flag, or environment variable): --workflow, --workload,
+# --name, --setting, --secret, --scope, --dry-run, --time-limit,
+# --memory-limit
+# Generated from the wfen workflow by ao/gen-wf-scripts.py — edit the yaml.
+
+set -euo pipefail
+
+: "${PROVIDER:?required — set the PROVIDER environment variable}"
+: "${FORM:?required — set the FORM environment variable}"
+: "${PLATFORM:?required — set the PLATFORM environment variable}"
+
+WORKFLOW="${WORKFLOW:-wfen}"
+WORKLOAD="${WORKLOAD:-wlen}"
+NAME="${NAME:-}"
+SETTING="${SETTING:-}"
+SECRET="${SECRET:-}"
+SCOPE="${SCOPE:-estate}"
+DRY_RUN="${DRY_RUN:-false}"
+TIME_LIMIT="${TIME_LIMIT:-}"
+MEMORY_LIMIT="${MEMORY_LIMIT:-}"
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --workflow) WORKFLOW="$2"; shift 2 ;;
+    --workload) WORKLOAD="$2"; shift 2 ;;
+    --name) NAME="$2"; shift 2 ;;
+    --setting) SETTING="$2"; shift 2 ;;
+    --secret) SECRET="$2"; shift 2 ;;
+    --scope) SCOPE="$2"; shift 2 ;;
+    --dry-run) DRY_RUN="$2"; shift 2 ;;
+    --time-limit) TIME_LIMIT="$2"; shift 2 ;;
+    --memory-limit) MEMORY_LIMIT="$2"; shift 2 ;;
+    -h | --help) grep "^# " "$0" | sed "s/^# //"; exit 0 ;;
+    *) echo "unknown flag: $1" >&2; exit 2 ;;
+  esac
+done
+
+log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
+
+log "Step 1/1: provision"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd provision "${PROVIDER}" --form "${FORM}" --platform "${PLATFORM}" --name "${NAME}" --set "${SETTING}" --secret "${SECRET}" --scope "${SCOPE}" --dry-run "${DRY_RUN}"
+
+log "provision complete."

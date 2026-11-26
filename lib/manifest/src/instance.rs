@@ -39,6 +39,10 @@ impl InstanceScope {
     }
 }
 
+/// One instance file found: its scope, its family (a family's own), the
+/// file, and the instance — or why it does not read.
+pub type Found = (InstanceScope, Option<String>, PathBuf, Result<Instance, String>);
+
 /// When and by whom.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -192,7 +196,7 @@ impl Instance {
 
     /// Every instance file of the installation: the estate's, then each
     /// family's — (scope, family, file, the instance or why it does not read).
-    pub fn all(home: &Path) -> Vec<(InstanceScope, Option<String>, PathBuf, Result<Instance, String>)> {
+    pub fn all(home: &Path) -> Vec<Found> {
         let mut out = Vec::new();
         let config = home.join("config");
         let mut scan = |dir: PathBuf, scope: InstanceScope, family: Option<String>| {

@@ -1,0 +1,69 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-provision 1  "aoex-prvd-provision " 
+.SH NAME
+aoex\-prvd\-provision \- Provide a provider as a container or a VM that AO runs
+.SH SYNOPSIS
+\fBaoex\-prvd\-provision\fR <\fB\-\-form\fR> <\fB\-\-platform\fR> [\fB\-\-name\fR] [\fB\-\-set\fR] [\fB\-\-secret\fR] [\fB\-\-scope\fR] [\fB\-\-dry\-run\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIPROVIDER\fR> 
+.SH DESCRIPTION
+Provide a provider as a container or a VM that AO runs.
+.PP
+THE DELIVERY (provider\-concept §2.1f): the recipe of the family that holds the provider\*(Aqs part (its `delivery.container` or `delivery.vm`) is executed by sdlc — the container is started through vcft, the VM through vvft, on the platform named — its health is checked and the instance is recorded ($AO_HOME/config/providers/<provider>/instance.yaml). Several families with a recipe: \-\-family names the one that runs. Exit 1 when it started but is not healthy, 4 refused (not offered in that form, already provided).
+.SH OPTIONS
+.TP
+\fB\-\-form\fR \fI<FORM>\fR
+The form AO runs it in
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+container
+.IP \(bu 2
+vm
+.RE
+.TP
+\fB\-\-platform\fR \fI<PLATFORM>\fR
+The platform it runs on: a vcft platform for a container (podman:///user, a registered platform), a vvft platform for a VM (libvirt:///session) — `aoex vcft list platforms`, `aoex vvft list platforms`
+.TP
+\fB\-\-name\fR \fI<NAME>\fR
+The container\*(Aqs or VM\*(Aqs name; empty = the recipe\*(Aqs (ao\-<provider>)
+.TP
+\fB\-\-set\fR \fI<SETTING>\fR
+A setting of the recipe, <setting>=<value> (over the estate\*(Aqs settings.yaml and the recipe\*(Aqs default); repeatable
+.TP
+\fB\-\-secret\fR \fI<SECRET>\fR
+A secret of the recipe by reference, <secret>=file:/path (a private file, mode 0600); one not given is made once and kept in the provider\*(Aqs customization directory; repeatable
+.TP
+\fB\-\-scope\fR \fI<SCOPE>\fR [default: estate]
+Where the instance is recorded: estate (every family\*(Aqs) or family (\-\-family\*(Aqs own)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+estate
+.IP \(bu 2
+family
+.RE
+.TP
+\fB\-\-dry\-run\fR [\fI<DRY_RUN>\fR] [default: false]
+true = change nothing: say what would be run (sdlc\*(Aqs calls of vcft or vvft) and recorded; false (default) = do it
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+<\fIPROVIDER\fR>
+The provider id (`postgresql`, `keycloak`)

@@ -1,0 +1,61 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-set-instance 1  "aoex-prvd-set-instance " 
+.SH NAME
+aoex\-prvd\-set\-instance \- Record the form this estate uses for a provider, by hand
+.SH SYNOPSIS
+\fBaoex\-prvd\-set\-instance\fR <\fB\-\-form\fR> [\fB\-\-platform\fR] [\fB\-\-target\fR] [\fB\-\-endpoint\fR] [\fB\-\-connection\fR] [\fB\-\-credentials\fR] [\fB\-\-scope\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIPROVIDER\fR> 
+.SH DESCRIPTION
+Record the form this estate uses for a provider, by hand.
+.PP
+The instance of a provider ($AO_HOME/config/providers/<provider>/instance.yaml; \-\-scope family: $AO_HOME/config/<family>/providers/<provider>/instance.yaml): the form — container, vm or external — and where it runs or how it is reached. Nothing is started or reached: `provision` runs a container or VM and records it, `connect` an external system. A form no part of the provider offers is refused (exit 4).
+.SH OPTIONS
+.TP
+\fB\-\-form\fR \fI<FORM>\fR
+The form the estate uses
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+container
+.IP \(bu 2
+vm
+.IP \(bu 2
+external
+.RE
+.TP
+\fB\-\-platform\fR \fI<PLATFORM>\fR
+container · vm: the vcft or vvft platform it runs on
+.TP
+\fB\-\-target\fR \fI<TARGET>\fR
+container · vm: the container or VM (<platform>/<name>)
+.TP
+\fB\-\-endpoint\fR \fI<ENDPOINT>\fR
+How it is reached: a URL or host:port
+.TP
+\fB\-\-connection\fR \fI<CONNECTION>\fR
+external: the connection that reaches it, <type>/<name>
+.TP
+\fB\-\-credentials\fR \fI<CREDENTIALS>\fR
+external, no connection type: its credentials BY REFERENCE (env:NAME · file:/path · vault:<connection>/<path>#<field>)
+.TP
+\fB\-\-scope\fR \fI<SCOPE>\fR [default: estate]
+Where it is recorded: estate (every family\*(Aqs) or family (\-\-family\*(Aqs own)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+estate
+.IP \(bu 2
+family
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+<\fIPROVIDER\fR>
+

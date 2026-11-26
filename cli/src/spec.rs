@@ -12,7 +12,7 @@ fn permission_of(verb: &str) -> Option<&'static str> {
         "activate" | "deactivate" | "suspend" => Some("provider-admin"),
         "resume" | "probe" => Some("provider-operator"),
         "status" | "admit" | "audit" => Some("read"),
-        // THE DELIVERY'S RIGHTS (§2.1d): who decides how the estate gets a
+        // THE DELIVERY'S RIGHTS (§2.1f): who decides how the estate gets a
         // provider — runs it, removes it, connects it — is provider-admin
         "provision" | "deprovision" | "connect" => Some("provider-admin"),
         _ => None,

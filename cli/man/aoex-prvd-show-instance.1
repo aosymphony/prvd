@@ -1,0 +1,31 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-show-instance 1  "aoex-prvd-show-instance " 
+.SH NAME
+aoex\-prvd\-show\-instance \- The form this estate uses for one provider, and what it offers
+.SH SYNOPSIS
+\fBaoex\-prvd\-show\-instance\fR [\fB\-\-probe\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIPROVIDER\fR> 
+.SH DESCRIPTION
+The form this estate uses for one provider, and what it offers.
+.PP
+One provider\*(Aqs instance: the forms its parts offer (container · vm · external) with the families that hold a recipe, the form in use, where it runs or how it is reached, its health and who provided it. No instance recorded = external, the default.
+.SH OPTIONS
+.TP
+\fB\-\-probe\fR [\fI<PROBE>\fR] [default: false]
+Check it now: a container or VM through sdlc\*(Aqs record and its health check, an external system through its connection\*(Aqs secrets and a connect to its endpoint. Exit 1 when not healthy
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+<\fIPROVIDER\fR>
+

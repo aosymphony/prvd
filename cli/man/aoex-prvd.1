@@ -95,7 +95,16 @@ aoex\-prvd\-audit(1)
 The lifecycle\*(Aqs transitions: when, who, family, provider, from → to, why
 .TP
 aoex\-prvd\-set(1)
-Set a parameter policy (`set policy`)
+Set: instance (the form this estate uses for a provider); `set policy` is the fleet policy\*(Aqs
+.TP
+aoex\-prvd\-provision(1)
+Provide a provider as a container or a VM that AO runs
+.TP
+aoex\-prvd\-deprovision(1)
+Stop and remove the container or VM AO runs for a provider
+.TP
+aoex\-prvd\-connect(1)
+Connect a provider that runs outside AO: its endpoint and credentials
 .TP
 aoex\-prvd\-get(1)
 Show the stored parameter policies (`get policy`)

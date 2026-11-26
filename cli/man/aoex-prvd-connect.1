@@ -1,0 +1,78 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-connect 1  "aoex-prvd-connect " 
+.SH NAME
+aoex\-prvd\-connect \- Connect a provider that runs outside AO: its endpoint and credentials
+.SH SYNOPSIS
+\fBaoex\-prvd\-connect\fR <\fB\-\-endpoint\fR> [\fB\-\-credentials\fR] [\fB\-\-type\fR] [\fB\-\-name\fR] [\fB\-\-field\fR] [\fB\-\-secret\-field\fR] [\fB\-\-endpoint\-field\fR] [\fB\-\-replace\fR] [\fB\-\-scope\fR] [\fB\-\-dry\-run\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIPROVIDER\fR> 
+.SH DESCRIPTION
+Connect a provider that runs outside AO: its endpoint and credentials.
+.PP
+An EXTERNAL system (provider\-concept §2.1f): AO does not run it, it reaches its API. The connection is written as an instance of the provider\*(Aqs connection type (ao\-prvd specs/connections; $AO_HOME/config/connections/<type>/<name>.yaml) — the endpoint in its address field, the credentials ONLY by reference — and the instance is recorded as external. A provider with no connection type records the endpoint and the reference alone. Exit 1 when it is recorded but not reached.
+.SH OPTIONS
+.TP
+\fB\-\-endpoint\fR \fI<ENDPOINT>\fR
+Where the system answers: a URL or host:port
+.TP
+\fB\-\-credentials\fR \fI<CREDENTIALS>\fR
+The credentials BY REFERENCE: env:NAME · file:/path (mode 0600) · a store reference (keyfile:… · vault\-kv:…) — never the secret; empty = the system asks for none
+.TP
+\fB\-\-type\fR \fI<TYPE>\fR
+The connection type, when the provider is reached by several (`aoex prvd connections types`)
+.TP
+\fB\-\-name\fR \fI<NAME>\fR
+The connection\*(Aqs name; empty = main
+.TP
+\fB\-\-field\fR \fI<FIELD>\fR
+A further field of the connection type, <field>=<value> (realm=ao, client_id=ao\-gui); repeatable
+.TP
+\fB\-\-secret\-field\fR \fI<SECRET_FIELD>\fR
+The type\*(Aqs secret field the credentials are; empty = its first
+.TP
+\fB\-\-endpoint\-field\fR \fI<ENDPOINT_FIELD>\fR
+The type\*(Aqs field the endpoint is; empty = its address field (base_url, url, endpoint, address, server, host)
+.TP
+\fB\-\-replace\fR [\fI<REPLACE>\fR] [default: false]
+true = write an existing connection of that name again
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-\-scope\fR \fI<SCOPE>\fR [default: estate]
+Where the instance and the connection are recorded: estate or family (\-\-family\*(Aqs own)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+estate
+.IP \(bu 2
+family
+.RE
+.TP
+\fB\-\-dry\-run\fR [\fI<DRY_RUN>\fR] [default: false]
+true = change nothing: say what would be written; false (default) = do it
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+<\fIPROVIDER\fR>
+

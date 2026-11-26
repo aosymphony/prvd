@@ -1,4 +1,4 @@
-//! THE DELIVERY end to end (provider-concept §2.1d): the instance commands
+//! THE DELIVERY end to end (provider-concept §2.1f): the instance commands
 //! over a scratch installation — `list instances`, `show instance`, `set
 //! instance`, `provision` and `deprovision` (sdlc is a stand-in script that
 //! records its call and answers as sdlc does: no engine is touched),
@@ -92,6 +92,7 @@ fn err(o: &Output) -> String {
     String::from_utf8_lossy(&o.stderr).into_owned()
 }
 
+// tests: check
 #[test]
 fn check_refuses_a_part_whose_recipe_is_missing() {
     let e = estate();
@@ -103,6 +104,7 @@ fn check_refuses_a_part_whose_recipe_is_missing() {
     assert!(out(&o).contains("delivery.container: the recipe `specs/provision/postgresql.container.yaml` is not a file of family migr"), "{}", out(&o));
 }
 
+// tests: list instances, show instance
 #[test]
 fn every_provider_is_external_until_an_instance_says_otherwise() {
     let e = estate();
@@ -124,6 +126,7 @@ fn every_provider_is_external_until_an_instance_says_otherwise() {
     assert!(o.status.success() && out(&o).contains("postgresql"), "{}{}", out(&o), err(&o));
 }
 
+// tests: set instance, show instance, list instances
 #[test]
 fn set_instance_records_the_form_and_refuses_one_not_offered() {
     let e = estate();
@@ -159,6 +162,7 @@ fn set_instance_records_the_form_and_refuses_one_not_offered() {
     assert_eq!(audit.lines().count(), 2, "{audit}");
 }
 
+// tests: provision, deprovision, show instance
 #[test]
 fn provision_hands_the_recipe_to_sdlc_and_records_the_instance() {
     let e = estate();
@@ -218,6 +222,7 @@ fn provision_hands_the_recipe_to_sdlc_and_records_the_instance() {
     assert!(audit.contains("\"verb\":\"provision\"") && audit.contains("\"verb\":\"deprovision\""), "{audit}");
 }
 
+// tests: provision
 #[test]
 fn a_provision_that_is_not_healthy_is_recorded_and_fails() {
     let e = estate();
@@ -228,6 +233,7 @@ fn a_provision_that_is_not_healthy_is_recorded_and_fails() {
     assert_eq!((&v["form"], &v["health"]["status"]), (&serde_json::json!("container"), &serde_json::json!("failed")));
 }
 
+// tests: connect, show instance, check connection
 #[test]
 fn connect_writes_the_connection_by_reference_and_records_external() {
     let e = estate();
@@ -273,6 +279,7 @@ fn connect_writes_the_connection_by_reference_and_records_external() {
     assert!(inst.contains("form: external") && inst.contains("credentials: file:/etc/ao/pg-password"), "{inst}");
 }
 
+// tests: provision, connect, set instance, list instances, show instance
 #[test]
 fn under_the_latch_nothing_is_provided_connected_or_recorded() {
     let e = estate();

@@ -54,7 +54,7 @@ pub const PRVD_VERBS: &[&str] = &[
     "uninstall", "describe", "invoke", "status", "cancel", "logs", "secret", "read",
     // the lifecycle (provider-concept §2.1c)
     "activate", "deactivate", "suspend", "resume", "probe", "admit", "audit",
-    // the delivery (provider-concept §2.1d): the form an estate uses
+    // the delivery (provider-concept §2.1f): the form an estate uses
     "provision", "deprovision", "connect", "set",
 ];
 

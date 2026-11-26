@@ -478,12 +478,13 @@ fn the_provider_joins_the_supports_of_its_parts() {
     assert_eq!(v["providers"]["kubernetes"]["supports"][1], "Kubernetes 1.34 (tested)");
 }
 
-// ── the delivery forms (§2.1d) ─────────────────────────────────────────
+// ── the delivery forms (§2.1f) ─────────────────────────────────────────
 
 const PG: &str = "provider: postgresql\ntitle: PostgreSQL\nvendor: PGDG\nwhat: a database\nclass: database\nsubclass: relational\nversion: 0.1.0\nstate: partial\nlicence: Proprietary\ncontributes:\n  - {point: migr.target, name: postgresql, load: builtin, crate: migr-db}\n";
 
 const PG_RECIPE: &str = "recipe: postgresql\nform: container\nimage: \"docker.io/library/postgres:{tag}\"\nports: [\"127.0.0.1:{port}:5432/tcp\"]\nvolumes: [\"{name}-data:/var/lib/postgresql/data\"]\nenv: {POSTGRES_DB: \"{database}\"}\nsecrets:\n  password: {env: POSTGRES_PASSWORD_FILE, path: /run/secrets/pg, what: the owner's password}\nsettings:\n  tag: {default: 16.10-alpine, what: the image tag}\n  port: {default: 5433, what: the host port}\n  database: {default: migr, what: the database}\nhealth: {kind: exec, command: \"pg_isready -d {database}\", timeout: 60}\nendpoint: \"postgresql://127.0.0.1:{port}/{database}\"\n";
 
+// tests: list instances, show instance
 #[test]
 fn a_part_without_delivery_is_external() {
     let (p, f) = Part::load(PG, "postgresql.yaml", Some("postgresql"));
@@ -495,6 +496,7 @@ fn a_part_without_delivery_is_external() {
     assert!(!serde_yaml::to_string(&p).unwrap().contains("delivery"));
 }
 
+// tests: provision, set instance
 #[test]
 fn a_part_declares_the_forms_it_can_be_provided_in() {
     let t = format!("{PG}delivery:\n  container: {{recipe: specs/provision/postgresql.container.yaml}}\n  vm: {{recipe: specs/provision/postgresql.vm.yaml, note: EL9}}\n  external: {{}}\n");
@@ -525,6 +527,7 @@ fn the_rules_of_delivery() {
     assert!(bad("\n  external: true\n").iter().any(|m| m.contains("delivery.external: a mapping")));
 }
 
+// tests: provision, deprovision
 #[test]
 fn a_recipe_is_checked() {
     let (r, f) = Recipe::load(PG_RECIPE, "r.yaml", Some("postgresql"), Some(Form::Container));
@@ -571,6 +574,7 @@ fn a_recipe_is_checked() {
     assert!(e.iter().any(|m| m.contains("kind exec is a container's")) && e.iter().any(|m| m.contains("`volumes` does not belong to a vm recipe")), "{e:?}");
 }
 
+// tests: provision, check
 #[test]
 fn check_wants_the_recipe_in_the_family() {
     let d = tempfile::tempdir().unwrap();
@@ -604,6 +608,7 @@ fn check_wants_the_recipe_in_the_family() {
     assert_eq!(fleet(r).providers()["postgresql"].delivery(), vec![Form::External]);
 }
 
+// tests: set instance, list instances, show instance, connect, deprovision
 #[test]
 fn an_instance_is_the_form_an_estate_uses() {
     let d = tempfile::tempdir().unwrap();

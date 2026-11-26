@@ -83,7 +83,7 @@ enum Top {
     ///
     /// Explain providers: with no topic the whole of it; with a topic
     /// (forms, manifest, points, connections, secrets, protocol, scope,
-    /// versions, classes) that part in full.
+    /// delivery, versions, classes) that part in full.
     Help { topic: Option<String> },
     /// List the provider contributions to each extension point; `list
     /// connections`: the connections of the installation.
@@ -266,14 +266,15 @@ enum Top {
     },
     /// Provide a provider as a container or a VM that AO runs.
     ///
-    /// THE DELIVERY (provider-concept §2.1d): the recipe of the family that
+    /// THE DELIVERY (provider-concept §2.1f): the recipe of the family that
     /// holds the provider's part (its `delivery.container` or `delivery.vm`)
     /// is executed by sdlc — the container is started through vcft, the VM
     /// through vvft, on the platform named — its health is checked and the
-    /// instance is recorded ($AO_HOME/config/providers/<provider>/
-    /// instance.yaml). Several families with a recipe: --family names the
-    /// one that runs. Exit 1 when it started but is not healthy, 4 refused
-    /// (not offered in that form, already provided).
+    /// instance is recorded
+    /// ($AO_HOME/config/providers/<provider>/instance.yaml). Several
+    /// families with a recipe: --family names the one that runs. Exit 1
+    /// when it started but is not healthy, 4 refused (not offered in that
+    /// form, already provided).
     Provision {
         /// The provider id (`postgresql`, `keycloak`).
         provider: String,
@@ -291,12 +292,12 @@ enum Top {
         name: Option<String>,
         /// A setting of the recipe, <setting>=<value> (over the estate's
         /// settings.yaml and the recipe's default); repeatable.
-        #[arg(long = "set", value_name = "SETTING=VALUE")]
+        #[arg(long = "set", value_name = "SETTING")]
         set: Vec<String>,
         /// A secret of the recipe by reference, <secret>=file:/path (a
         /// private file, mode 0600); one not given is made once and kept in
         /// the provider's customization directory; repeatable.
-        #[arg(long, value_name = "SECRET=REFERENCE")]
+        #[arg(long, value_name = "SECRET")]
         secret: Vec<String>,
         /// Where the instance is recorded: estate (every family's) or
         /// family (--family's own).
@@ -325,12 +326,12 @@ enum Top {
     },
     /// Connect a provider that runs outside AO: its endpoint and credentials.
     ///
-    /// An EXTERNAL system (provider-concept §2.1d): AO does not run it, it
+    /// An EXTERNAL system (provider-concept §2.1f): AO does not run it, it
     /// reaches its API. The connection is written as an instance of the
-    /// provider's connection type (ao-prvd specs/connections; $AO_HOME/
-    /// config/connections/<type>/<name>.yaml) — the endpoint in its address
-    /// field, the credentials ONLY by reference — and the instance is
-    /// recorded as external. A provider with no connection type records
+    /// provider's connection type (ao-prvd specs/connections;
+    /// $AO_HOME/config/connections/<type>/<name>.yaml) — the endpoint in
+    /// its address field, the credentials ONLY by reference — and the
+    /// instance is recorded as external. A provider with no connection type records
     /// the endpoint and the reference alone. Exit 1 when it is recorded but
     /// not reached.
     Connect {
@@ -341,7 +342,7 @@ enum Top {
         /// The credentials BY REFERENCE: env:NAME · file:/path (mode 0600)
         /// · a store reference (keyfile:… · vault-kv:…) — never the secret;
         /// empty = the system asks for none.
-        #[arg(long, value_name = "REFERENCE")]
+        #[arg(long, value_name = "CREDENTIALS")]
         credentials: Option<String>,
         /// The connection type, when the provider is reached by several
         /// (`aoex prvd connections types`).
@@ -352,14 +353,14 @@ enum Top {
         name: Option<String>,
         /// A further field of the connection type, <field>=<value>
         /// (realm=ao, client_id=ao-gui); repeatable.
-        #[arg(long, value_name = "FIELD=VALUE")]
+        #[arg(long, value_name = "FIELD")]
         field: Vec<String>,
         /// The type's secret field the credentials are; empty = its first.
-        #[arg(long, value_name = "FIELD")]
+        #[arg(long, value_name = "SECRET_FIELD")]
         secret_field: Option<String>,
         /// The type's field the endpoint is; empty = its address field
         /// (base_url, url, endpoint, address, server, host).
-        #[arg(long, value_name = "FIELD")]
+        #[arg(long, value_name = "ENDPOINT_FIELD")]
         endpoint_field: Option<String>,
         /// true = write an existing connection of that name again.
         #[arg(long, num_args = 0..=1, default_value = "false", default_missing_value = "true", action = clap::ArgAction::Set, value_name = "REPLACE")]
@@ -391,14 +392,14 @@ enum Top {
 enum ListCmd {
     /// The provider instances: the form this estate uses per provider.
     ///
-    /// One row per instance recorded ($AO_HOME/config/[<family>/]providers/
-    /// <provider>/instance.yaml): provider, scope, form (container · vm ·
+    /// One row per instance recorded
+    /// ($AO_HOME/config/[<family>/]providers/<provider>/instance.yaml): provider, scope, form (container · vm ·
     /// external), the forms offered, health, where it runs, how it is
     /// reached.
     Instances {
         /// Every provider, also those with no instance recorded (external,
         /// the default).
-        #[arg(long)]
+        #[arg(long, num_args = 0..=1, default_value = "false", default_missing_value = "true", action = clap::ArgAction::Set, value_name = "ALL")]
         all: bool,
     },
     /// The connections: type, name, scope (local · shared · legacy), file.
@@ -413,9 +414,9 @@ enum ListCmd {
 enum SetCmd {
     /// Record the form this estate uses for a provider, by hand.
     ///
-    /// The instance of a provider ($AO_HOME/config/providers/<provider>/
-    /// instance.yaml; --scope family: $AO_HOME/config/<family>/providers/
-    /// <provider>/): the form — container, vm or external — and where it
+    /// The instance of a provider
+    /// ($AO_HOME/config/providers/<provider>/instance.yaml; --scope family:
+    /// $AO_HOME/config/<family>/providers/<provider>/instance.yaml): the form — container, vm or external — and where it
     /// runs or how it is reached. Nothing is started or reached: `provision`
     /// runs a container or VM and records it, `connect` an external system.
     /// A form no part of the provider offers is refused (exit 4).
@@ -438,7 +439,7 @@ enum SetCmd {
         connection: Option<String>,
         /// external, no connection type: its credentials BY REFERENCE
         /// (env:NAME · file:/path · vault:<connection>/<path>#<field>).
-        #[arg(long, value_name = "REFERENCE")]
+        #[arg(long, value_name = "CREDENTIALS")]
         credentials: Option<String>,
         /// Where it is recorded: estate (every family's) or family
         /// (--family's own).
@@ -460,7 +461,7 @@ enum ShowCmd {
         /// Check it now: a container or VM through sdlc's record and its
         /// health check, an external system through its connection's
         /// secrets and a connect to its endpoint. Exit 1 when not healthy.
-        #[arg(long)]
+        #[arg(long, num_args = 0..=1, default_value = "false", default_missing_value = "true", action = clap::ArgAction::Set, value_name = "PROBE")]
         probe: bool,
     },
     /// One connection: its fields and how each secret is referenced (a
@@ -638,6 +639,9 @@ fn main() -> ExitCode {
     // the parser: `read secret` still hands its secret to the pipe);
     // `catalogue` is a change (`--out` writes the catalogue)
     let argv = command_spec::clap_bridge::dry_run_taken(&cmd, argv);
+    // AN EMPTY VALUE IS "NOT GIVEN" (card rule 2): a card passes every flag
+    // (`--name "${NAME}"`, `--dry-run "${DRY_RUN}"`) — `--flag ""` is not sent
+    let argv = command_spec::clap_bridge::without_empty_values(argv);
     let mut matches = command_spec::clap_bridge::policy_defaults(cmd, &argv).get_matches_from(argv);
     let cli = <Cli as clap::FromArgMatches>::from_arg_matches_mut(&mut matches).unwrap_or_else(|e| e.exit());
     let json = match cli.output {
@@ -1514,6 +1518,33 @@ INSTALL SCOPE (D16)
   shared  $AO_HOME/prvd/providers/<provider>/       every family whose point it fills
 A family looks in its own providers/ first, then the shared tree.
 `shareable: false` in a manifest forbids sharing it.
+"),
+    ("delivery", "\
+THE DELIVERY FORMS — how an estate gets a provider (provider-concept §2.1f)
+  container     an OCI image AO runs through vcft, from the family's recipe
+  vm            an OS image and its first boot AO runs through vvft, from the family's recipe
+  external      it runs outside AO; AO reaches its API through a connection
+A part declares them:
+  delivery:
+    container: {recipe: specs/provision/<provider>.container.yaml}
+    vm:        {recipe: specs/provision/<provider>.vm.yaml}
+    external:  {}
+No `delivery:` = external only. A recipe is a file of the part's family
+(image, ports, volumes, env, secrets, sizing, cloud_init, settings, health,
+endpoint); `aoex prvd check` wants it there and sound.
+THE INSTANCE — the form this estate uses per provider
+  $AO_HOME/config/providers/<p>/instance.yaml            the estate's
+  $AO_HOME/config/<family>/providers/<p>/instance.yaml   one family's own (it wins for it)
+  none = external, the default
+  aoex prvd list instances [--all]
+  aoex prvd show instance <p> [--probe]
+  aoex prvd set instance <p> --form container|vm|external [--platform P] [--target T] [--endpoint E] [--connection T/N]
+  aoex prvd provision <p> --form container|vm --platform <vcft or vvft platform> [--name N] [--set S=V] [--secret S=file:/path] [--dry-run]
+  aoex prvd deprovision <p> [--purge] [--dry-run]
+  aoex prvd connect <p> --endpoint URL --credentials env:NAME|file:/path [--type T] [--name N] [--field F=V] [--dry-run]
+sdlc executes a recipe (aoex sdlc provider install | uninstall | status):
+the settings from the recipe, $AO_HOME/config/[<family>/]providers/<p>/settings.yaml,
+AO_PROVIDER_<P>_<S> and --set; a secret is a private file, never a value.
 "),
     ("versions", "\
 VERSIONS

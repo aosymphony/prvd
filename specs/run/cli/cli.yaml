@@ -199,6 +199,101 @@ commands:
             vault:<connection>/<path>#<field>
           type: string
           required: true
+  connect:
+    about: |-
+      Connect a provider that runs outside AO: its endpoint and
+      credentials
+    about_long: |-
+      Connect a provider that runs outside AO: its endpoint and
+      credentials.
+
+      An EXTERNAL system (provider-concept §2.1f): AO does not run
+      it, it reaches its API. The connection is written as an instance
+      of the provider's connection type (ao-prvd specs/connections;
+      $AO_HOME/config/connections/<type>/<name>.yaml) — the endpoint
+      in its address field, the credentials ONLY by reference — and
+      the instance is recorded as external. A provider with no
+      connection type records the endpoint and the reference alone.
+      Exit 1 when it is recorded but not reached.
+    permission: provider-admin
+    parameters:
+      endpoint:
+        help: |-
+          Where the system answers: a URL or host:port
+        type: string
+        value: ENDPOINT
+        required: true
+      credentials:
+        help: |-
+          The credentials BY REFERENCE: env:NAME · file:/path
+          (mode 0600) · a store reference (keyfile:… ·
+          vault-kv:…) — never the secret; empty = the system
+          asks for none
+        type: string
+        value: CREDENTIALS
+      type:
+        help: |-
+          The connection type, when the provider is reached by
+          several (`aoex prvd connections types`)
+        type: string
+        value: TYPE
+      name:
+        help: |-
+          The connection's name; empty = main
+        type: string
+        value: NAME
+      field:
+        help: |-
+          A further field of the connection type, <field>=<value>
+          (realm=ao, client_id=ao-gui); repeatable
+        type: string
+        value: FIELD
+        repeatable: true
+      secret-field:
+        help: |-
+          The type's secret field the credentials are; empty = its
+          first
+        type: string
+        value: SECRET_FIELD
+      endpoint-field:
+        help: |-
+          The type's field the endpoint is; empty = its address
+          field (base_url, url, endpoint, address, server, host)
+        type: string
+        value: ENDPOINT_FIELD
+      replace:
+        help: |-
+          true = write an existing connection of that name again
+        type: enum
+        value: REPLACE
+        default: 'false'
+        possible_values:
+        - 'true'
+        - 'false'
+      scope:
+        help: |-
+          Where the instance and the connection are recorded:
+          estate or family (--family's own)
+        type: enum
+        value: SCOPE
+        default: estate
+        possible_values:
+        - estate
+        - family
+      dry-run:
+        help: |-
+          true = change nothing: say what would be written; false
+          (default) = do it
+        type: enum
+        value: DRY_RUN
+        default: 'false'
+        possible_values:
+        - 'true'
+        - 'false'
+    positionals:
+    - name: provider
+      type: string
+      required: true
   connections:
     about: |-
       The connection types (`connections types`); alone, the
@@ -218,6 +313,41 @@ commands:
           empty = none kept
         type: string
         value: REASON
+    positionals:
+    - name: provider
+      type: string
+      required: true
+  deprovision:
+    about: Stop and remove the container or VM AO runs for a provider
+    about_long: |-
+      Stop and remove the container or VM AO runs for a provider.
+
+      sdlc stops and deletes the container (vcft) or the VM (vvft) the
+      instance names and closes its installation record; the instance
+      file goes — the provider is external again — its settings
+      stay.
+    permission: provider-admin
+    parameters:
+      purge:
+        help: |-
+          true = its data goes too (the container's volumes, the
+          VM's disks); false (default) = they stay
+        type: enum
+        value: PURGE
+        default: 'false'
+        possible_values:
+        - 'true'
+        - 'false'
+      dry-run:
+        help: |-
+          true = change nothing: say what would be stopped and
+          removed; false (default) = do it
+        type: enum
+        value: DRY_RUN
+        default: 'false'
+        possible_values:
+        - 'true'
+        - 'false'
     positionals:
     - name: provider
       type: string
@@ -265,7 +395,7 @@ commands:
 
       Explain providers: with no topic the whole of it; with a topic
       (forms, manifest, points, connections, secrets, protocol, scope,
-      versions, classes) that part in full.
+      delivery, versions, classes) that part in full.
     positionals:
     - name: topic
       type: string
@@ -319,6 +449,27 @@ commands:
               Only connections of this type
             type: string
             value: TYPE
+      instances:
+        about: 'The provider instances: the form this estate uses per provider'
+        about_long: |-
+          The provider instances: the form this estate uses per provider.
+
+          One row per instance recorded
+          ($AO_HOME/config/[<family>/]providers/<provider>/instance.yaml):
+          provider, scope, form (container · vm · external), the forms
+          offered, health, where it runs, how it is reached.
+        permission: read
+        parameters:
+          all:
+            help: |-
+              Every provider, also those with no instance recorded
+              (external, the default)
+            type: enum
+            value: ALL
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
   points:
     about: |-
       The extension points the families host: id, contract, external
@@ -354,6 +505,90 @@ commands:
         The provider; empty = every part of the family (no
         --family: of the installation)
       type: string
+  provision:
+    about: Provide a provider as a container or a VM that AO runs
+    about_long: |-
+      Provide a provider as a container or a VM that AO runs.
+
+      THE DELIVERY (provider-concept §2.1f): the recipe of the family
+      that holds the provider's part (its `delivery.container` or
+      `delivery.vm`) is executed by sdlc — the container is started
+      through vcft, the VM through vvft, on the platform named — its
+      health is checked and the instance is recorded
+      ($AO_HOME/config/providers/<provider>/instance.yaml). Several
+      families with a recipe: --family names the one that runs. Exit 1
+      when it started but is not healthy, 4 refused (not offered in
+      that form, already provided).
+    permission: provider-admin
+    parameters:
+      form:
+        help: |-
+          The form AO runs it in
+        type: enum
+        value: FORM
+        required: true
+        possible_values:
+        - container
+        - vm
+      platform:
+        help: |-
+          The platform it runs on: a vcft platform for a container
+          (podman:///user, a registered platform), a vvft platform
+          for a VM (libvirt:///session) — `aoex vcft list
+          platforms`, `aoex vvft list platforms`
+        type: string
+        value: PLATFORM
+        required: true
+      name:
+        help: |-
+          The container's or VM's name; empty = the recipe's
+          (ao-<provider>)
+        type: string
+        value: NAME
+      set:
+        help: |-
+          A setting of the recipe, <setting>=<value> (over the
+          estate's settings.yaml and the recipe's default);
+          repeatable
+        type: string
+        value: SETTING
+        repeatable: true
+      secret:
+        help: |-
+          A secret of the recipe by reference, <secret>=file:/path
+          (a private file, mode 0600); one not given is made once
+          and kept in the provider's customization directory;
+          repeatable
+        type: string
+        value: SECRET
+        repeatable: true
+      scope:
+        help: |-
+          Where the instance is recorded: estate (every family's)
+          or family (--family's own)
+        type: enum
+        value: SCOPE
+        default: estate
+        possible_values:
+        - estate
+        - family
+      dry-run:
+        help: |-
+          true = change nothing: say what would be run (sdlc's
+          calls of vcft or vvft) and recorded; false (default) =
+          do it
+        type: enum
+        value: DRY_RUN
+        default: 'false'
+        possible_values:
+        - 'true'
+        - 'false'
+    positionals:
+    - name: provider
+      help: |-
+        The provider id (`postgresql`, `keycloak`)
+      type: string
+      required: true
   read:
     about: Read one secret reference into a pipe — `read secret`
     about_long: |-
@@ -389,9 +624,78 @@ commands:
       type: string
       required: true
   set:
-    about: Set a parameter policy (`set policy`)
+    about: |-
+      Set: instance (the form this estate uses for a provider); `set
+      policy` is the fleet policy's
     compiled: true
     commands:
+      instance:
+        about: Record the form this estate uses for a provider, by hand
+        about_long: |-
+          Record the form this estate uses for a provider, by hand.
+
+          The instance of a provider
+          ($AO_HOME/config/providers/<provider>/instance.yaml; --scope
+          family:
+          $AO_HOME/config/<family>/providers/<provider>/instance.yaml):
+          the form — container, vm or external — and where it runs or
+          how it is reached. Nothing is started or reached: `provision`
+          runs a container or VM and records it, `connect` an external
+          system. A form no part of the provider offers is refused (exit
+          4).
+        permission: provider-admin
+        parameters:
+          form:
+            help: |-
+              The form the estate uses
+            type: enum
+            value: FORM
+            required: true
+            possible_values:
+            - container
+            - vm
+            - external
+          platform:
+            help: |-
+              container · vm: the vcft or vvft platform it runs on
+            type: string
+            value: PLATFORM
+          target:
+            help: |-
+              container · vm: the container or VM (<platform>/<name>)
+            type: string
+            value: TARGET
+          endpoint:
+            help: |-
+              How it is reached: a URL or host:port
+            type: string
+            value: ENDPOINT
+          connection:
+            help: |-
+              external: the connection that reaches it, <type>/<name>
+            type: string
+            value: CONNECTION
+          credentials:
+            help: |-
+              external, no connection type: its credentials BY
+              REFERENCE (env:NAME · file:/path ·
+              vault:<connection>/<path>#<field>)
+            type: string
+            value: CREDENTIALS
+          scope:
+            help: |-
+              Where it is recorded: estate (every family's) or family
+              (--family's own)
+            type: enum
+            value: SCOPE
+            default: estate
+            possible_values:
+            - estate
+            - family
+        positionals:
+        - name: provider
+          type: string
+          required: true
       policy:
         about: Set a parameter policy as its next version
         about_long: |-
@@ -412,8 +716,10 @@ commands:
             required: true
             possible_values:
             - list
+            - list instances
             - list connections
             - show
+            - show instance
             - show connection
             - check
             - check connection
@@ -430,6 +736,10 @@ commands:
             - probe
             - admit
             - audit
+            - set instance
+            - provision
+            - deprovision
+            - connect
           name:
             help: |-
               The policy's name (the next version is written; a set
@@ -491,12 +801,28 @@ commands:
               Check that one connection can be read and its secrets resolved
           check secret:
             about: Check that a secret can be read now, without showing it
+          connect:
+            about: |-
+              Connect a provider that runs outside AO: its endpoint and
+              credentials
+            parameters:
+            - endpoint
+            - credentials
+            - type
+            - field
+            - secret-field
+            - endpoint-field
+            - replace
           connections types:
             about: 'The connection types: id, title, secret fields, variants'
           deactivate:
             about: Stop a family using a provider until it is activated again
             parameters:
             - reason
+          deprovision:
+            about: Stop and remove the container or VM AO runs for a provider
+            parameters:
+            - purge
           list:
             about: |-
               List the provider contributions to each extension point; `list
@@ -512,6 +838,11 @@ commands:
               file
             parameters:
             - type
+          list instances:
+            about: |-
+              The provider instances: the form this estate uses per provider
+            parameters:
+            - all
           points:
             about: |-
               The extension points the families host: id, contract, external
@@ -524,10 +855,27 @@ commands:
             about: |-
               Probe a family's providers: their tools on PATH, their
               connections
+          provision:
+            about: Provide a provider as a container or a VM that AO runs
+            parameters:
+            - form
+            - platform
+            - set
+            - secret
           read secret:
             about: Write a secret to a pipe for a host that needs it
           resume:
             about: Resume a suspended provider for a family
+          set instance:
+            about: Record the form this estate uses for a provider, by hand
+            parameters:
+            - form
+            - platform
+            - endpoint
+            - connection
+            - credentials
+          set policy:
+            about: Set a parameter policy as its next version
           show:
             about: |-
               Show one provider with its connections, contributions and
@@ -536,6 +884,11 @@ commands:
             about: |-
               One connection: its fields and how each secret is referenced (a
               file, a variable, a store) — never the secret
+          show instance:
+            about: |-
+              The form this estate uses for one provider, and what it offers
+            parameters:
+            - probe
           status:
             about: Each provider's state at this installation, per family
           suspend:
@@ -572,6 +925,33 @@ commands:
         - name: connection
           help: |-
             `<type>/<name>` (`sap/PRD`)
+          type: string
+          required: true
+      instance:
+        about: The form this estate uses for one provider, and what it offers
+        about_long: |-
+          The form this estate uses for one provider, and what it offers.
+
+          One provider's instance: the forms its parts offer (container ·
+          vm · external) with the families that hold a recipe, the form
+          in use, where it runs or how it is reached, its health and who
+          provided it. No instance recorded = external, the default.
+        permission: read
+        parameters:
+          probe:
+            help: |-
+              Check it now: a container or VM through sdlc's record
+              and its health check, an external system through its
+              connection's secrets and a connect to its endpoint. Exit
+              1 when not healthy
+            type: enum
+            value: PROBE
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
+        positionals:
+        - name: provider
           type: string
           required: true
   status:

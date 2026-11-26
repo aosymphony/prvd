@@ -1,0 +1,125 @@
+# AO workflow — scenario: delivery-provision
+#
+# AO RUNS THE PROVIDER (provider-concept §2.1f): `aoex prvd provision` hands
+# the family's recipe to sdlc, sdlc starts the container through vcft and
+# the VM through vvft — the REAL commands of all three families — checks its
+# health and keeps the installation record; prvd records the estate's
+# instance; `deprovision` takes it away again.
+#
+# THE ENGINES ARE STAND-INS: vcft's podman is vcft's own stand-in
+# (specs/test/cli/fixtures/podman-stand-in.sh — its containers are files of
+# this case, its registry's index a digest of this case), vvft's libvirt is vvft's (specs/example/fixtures/
+# virsh-stand-in.sh, its image a 16 MiB file made here). No engine of this
+# host is asked, nothing is pulled. The same run against the real podman is
+# the scenario delivery-provision-live.
+name: delivery-provision
+description: |-
+  Scenario: aoex prvd provision a container (the recipe run by aoex sdlc provider install through aoex vcft run container, a stand-in podman) and a VM (through aoex vvft create vm and start vm, a stand-in libvirt): the dry run, the real run, the instance recorded with its health, show instance --probe, a second provision refused, deprovision — and what was asked of each engine.
+runner: shell
+variables:
+  WORK: ''   # the scratch for captures. Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    HOME: $CASE_TMP/user
+    STUB_DIR: $CASE_TMP/engine
+    AO_VCFT_PODMAN: $_fleet/vcft/specs/test/cli/fixtures/podman-stand-in.sh
+    AO_VCFT_PODMAN_TIMEOUT: '20'
+    VVFT_FIXTURES: $_fleet/vvft/specs/example/fixtures
+    AO_VVFT_VIRSH: $CASE_TMP/vm/virsh
+    AO_VVFT_CURL: $CASE_TMP/vm/curl
+    CURL_FILES: $CASE_TMP/vm/site
+    AO_VVFT_PLATFORMS: $CASE_TMP/vm/platforms.yaml
+    AO_VVFT_EVENTS: $CASE_TMP/vm/events.jsonl
+    AO_VVFT_VM_SSH_KEY: $CASE_TMP/vm/id_case.pub
+  dirs: [$CASE_TMP/engine, $CASE_TMP/user, $CASE_TMP/vm/site, $CASE_TMP/vmengine]
+tier: journey-fake
+tasks:
+- name: an-installation-with-two-recipes
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    test -f "${AO_VCFT_PODMAN}" || { echo "SKIP: vcft's podman stand-in is not here (${AO_VCFT_PODMAN}) — the scenario needs the vcft checkout or the installed vcft"; exit 77; };
+    test -f "${VVFT_FIXTURES}/virsh-stand-in.sh" || { echo "SKIP: vvft's libvirt stand-in is not here (${VVFT_FIXTURES})"; exit 77; };
+    command -v qemu-img > /dev/null || { echo "SKIP: qemu-img is not installed — vvft reads every image with it"; exit 77; };
+    for f in sdlc vcft vvft; do aoex "$f" --help > /dev/null 2>&1 || { echo "SKIP: family $f is not built here"; exit 77; }; done;
+    mkdir -p "${WORK}" "${AO_DATA}" "${AO_HOME}/cert/specs/providers" "${AO_HOME}/cert/specs/provision";
+    printf '%s' 'sha256:77eb101c607d6e3d4f5ad0c8a02c2136c689b98aba1f359e6502ba517e5c57ec' > "${STUB_DIR}/index-digest";
+    printf '%s\n' 'family: cert' 'points:' '  - {id: cert.issuer, contract: 1, what: issues certificates, external: false}'
+    > "${AO_HOME}/cert/specs/extension-points.yaml";
+    printf '%s\n' 'provider: acme' 'title: ACME' 'vendor: IETF' 'what: an ACME CA' 'class: other' 'version: 0.1.0' 'state: partial' 'licence: Proprietary'
+    'delivery:' '  container: {recipe: specs/provision/acme.container.yaml}' '  vm: {recipe: specs/provision/acme.vm.yaml}' '  external: {}'
+    'contributes:' '  - {point: cert.issuer, name: acme, load: builtin, crate: cert-drv-acme}'
+    > "${AO_HOME}/cert/specs/providers/acme.yaml";
+    printf '%s\n' 'recipe: acme' 'form: container' 'image: "ghcr.io/letsencrypt/pebble:{tag}"' 'ports: ["127.0.0.1:{port}:14000/tcp"]' 'volumes: ["{name}-data:/data"]'
+    'env: {PEBBLE_VA_NOSLEEP: "1"}' 'cpus: 0.5' 'memory: 128M'
+    'settings:' '  tag: {default: "2.6.0", what: the image tag}' '  port: {default: 14000, what: the host port}'
+    'health: {kind: none}' 'endpoint: "https://127.0.0.1:{port}/dir"'
+    > "${AO_HOME}/cert/specs/provision/acme.container.yaml";
+    printf '%s\n' 'recipe: acme' 'form: vm' 'image: "vmimage://{platform}/{pool}/{image}"' 'cpus: 2' 'memory: 2G' 'disks: ["{pool}:10G"]' 'nics: [user]'
+    'cloud_init: specs/provision/acme.cloud-init.yaml'
+    'settings:' '  pool: {default: vvft-images, what: the image pool}' '  image: {default: el9.img, what: the OS image}'
+    'health: {kind: none}'
+    > "${AO_HOME}/cert/specs/provision/acme.vm.yaml";
+    printf '%s\n' '#cloud-config' 'packages: [step-ca]' > "${AO_HOME}/cert/specs/provision/acme.cloud-init.yaml";
+    aoex prvd check > "${WORK}/check.txt"; grep -q '0 error(s)' "${WORK}/check.txt";
+    aoex prvd show instance acme > "${WORK}/show0.txt"; grep -q 'can be provided as  container · vm · external' "${WORK}/show0.txt"
+- name: the-container-dry-then-real
+  depends_on: [an-installation-with-two-recipes]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    aoex prvd provision acme --form container --platform podman:///user --set port=24000 --dry-run > "${WORK}/dry.txt";
+    grep -q 'DRY RUN' "${WORK}/dry.txt";
+    grep -q 'would run: aoex vcft run container --target podman:///user/ao-acme --image ghcr.io/letsencrypt/pebble:2.6.0' "${WORK}/dry.txt";
+    grep -q -- '--publish 127.0.0.1:24000:14000/tcp' "${WORK}/dry.txt";
+    test ! -e "${AO_HOME}/config/providers/acme/instance.yaml"; test ! -e "${AO_DATA}/state/sdlc/providers/installations.json";
+    aoex prvd provision acme --form container --platform podman:///user --set port=24000 > "${WORK}/provision.txt";
+    grep -q 'provided as a container — podman:///user/ao-acme' "${WORK}/provision.txt";
+    grep -q 'health ok' "${WORK}/provision.txt";
+    grep -q '^form: container' "${AO_HOME}/config/providers/acme/instance.yaml";
+    grep -q '^target: podman:///user/ao-acme' "${AO_HOME}/config/providers/acme/instance.yaml";
+    grep -q '^endpoint: https://127.0.0.1:24000/dir' "${AO_HOME}/config/providers/acme/instance.yaml";
+    grep -q '"target": "podman:///user/ao-acme"' "${AO_DATA}/state/sdlc/providers/installations.json";
+    grep -qF 'create|--name|ao-acme' "${STUB_DIR}/calls"; grep -q 'ao.provider=acme' "${STUB_DIR}/calls";
+    aoex prvd list instances > "${WORK}/list.txt"; grep -q 'acme .*container .*ok .*podman:///user/ao-acme' "${WORK}/list.txt";
+    aoex prvd show instance acme --probe > "${WORK}/probe.txt"; grep -q 'probe now           ok' "${WORK}/probe.txt";
+    rc=0; aoex prvd provision acme --form vm --platform libvirt:///session 2> "${WORK}/twice.err" || rc=$?;
+    test "$rc" = 4; grep -q 'already provided as a container' "${WORK}/twice.err"
+- name: the-container-removed
+  depends_on: [the-container-dry-then-real]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    aoex prvd deprovision acme --dry-run > "${WORK}/deprovision-dry.txt";
+    grep -q 'would run: aoex vcft delete container --target podman:///user/ao-acme --force' "${WORK}/deprovision-dry.txt";
+    test -f "${AO_HOME}/config/providers/acme/instance.yaml";
+    aoex prvd deprovision acme > "${WORK}/deprovision.txt";
+    grep -q 'it is external again' "${WORK}/deprovision.txt";
+    test ! -e "${AO_HOME}/config/providers/acme/instance.yaml";
+    aoex sdlc provider status > "${WORK}/sdlc-status.txt"; grep -q 'sdlc runs no provider here' "${WORK}/sdlc-status.txt";
+    grep -q '^rm|.*ao-acme' "${STUB_DIR}/calls";
+    rc=0; aoex prvd deprovision acme 2> "${WORK}/again.err" || rc=$?; test "$rc" = 3
+- name: the-vm-through-vvft
+  depends_on: [the-container-removed]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    export STUB_DIR="${CASE_TMP}/vmengine";
+    install -m 0755 "${VVFT_FIXTURES}/virsh-stand-in.sh" "${AO_VVFT_VIRSH}"; install -m 0755 "${VVFT_FIXTURES}/curl-stand-in.sh" "${AO_VVFT_CURL}";
+    qemu-img create -q -f qcow2 "${CURL_FILES}/el9.img" 16M; (cd "${CURL_FILES}" && sha256sum el9.img | sed 's/  / */' > SHA256SUMS);
+    echo "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleKeyOfThePrvdCaseNotARealOne000000000000 ao-case" > "${AO_VVFT_VM_SSH_KEY}";
+    aoex vvft add platform --target libvirt:///session > "${WORK}/platform.txt" 2>&1;
+    aoex vvft import image --target vmimage://libvirt:///session/vvft-images/el9.img --source https://images.example.invalid/el9/el9.img > "${WORK}/image.txt" 2>&1;
+    aoex prvd provision acme --form vm --platform libvirt:///session --name ao-acme-vm --dry-run > "${WORK}/vm-dry.txt";
+    grep -q 'would run: aoex vvft create vm --target libvirt:///session/ao-acme-vm --image vmimage://libvirt:///session/vvft-images/el9.img --cpus 2 --memory 2G --disk vvft-images:10G --nic user --cloud-init' "${WORK}/vm-dry.txt";
+    grep -q 'would run: aoex vvft start vm --target libvirt:///session/ao-acme-vm' "${WORK}/vm-dry.txt";
+    aoex prvd provision acme --form vm --platform libvirt:///session --name ao-acme-vm > "${WORK}/vm.txt";
+    grep -q 'provided as a vm — libvirt:///session/ao-acme-vm' "${WORK}/vm.txt"; grep -q 'health ok — it runs' "${WORK}/vm.txt";
+    grep -q '^form: vm' "${AO_HOME}/config/providers/acme/instance.yaml";
+    grep -q '^platform: libvirt:///session' "${AO_HOME}/config/providers/acme/instance.yaml";
+    grep -q 'define' "${STUB_DIR}/calls"; grep -q 'start|ao-acme-vm' "${STUB_DIR}/calls";
+    aoex prvd show instance acme --probe > "${WORK}/vm-probe.txt"; grep -q 'probe now           ok — it runs' "${WORK}/vm-probe.txt";
+    aoex prvd deprovision acme > "${WORK}/vm-gone.txt"; grep -q 'the vm libvirt:///session/ao-acme-vm is removed' "${WORK}/vm-gone.txt";
+    grep -q 'undefine|ao-acme-vm' "${STUB_DIR}/calls";
+    test ! -e "${AO_HOME}/config/providers/acme/instance.yaml";
+    test "$(grep -c '"verb":"provision"' "${AO_DATA}/state/prvd/instances.jsonl")" = 2;
+    test "$(grep -c '"verb":"deprovision"' "${AO_DATA}/state/prvd/instances.jsonl")" = 2

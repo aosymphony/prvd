@@ -9,7 +9,7 @@ topic: commands
 
 Sources:
 
-- `cli/src/main.rs` and `cli/src/life.rs` — the clap tree of `aoex-prvd`;
+- `cli/src/main.rs`, `cli/src/life.rs` and `cli/src/deliver.rs` — the clap tree of `aoex-prvd`;
 - `specs/run/cli/cli.yaml` — the generated surface spec;
 - `specs/run/wf/atomic/` — the generated cards.
 
@@ -17,7 +17,7 @@ Sources:
 
 | Command | Sub-command | Card group | Permission | What it does |
 |---|---|---|---|---|
-| `help [topic]` | | execute | — | providers explained; topics: forms, manifest, points, connections, secrets, protocol, scope, versions, classes |
+| `help [topic]` | | execute | — | providers explained; topics: forms, manifest, points, connections, secrets, protocol, scope, delivery, versions, classes |
 | `list` | | execute | — | one row per contribution: provider, class, point, name, load, state, version, family, scope; `--point`, `--state`, `--class` |
 | `show <provider>` | | execute | — | one provider joined from its parts: class, scope, connections, contributions, certification |
 | `check [<provider>]` | | execute | — | each part's rules and the joined rules; exit 1 on an error, `--strict` on a warning too |
@@ -33,6 +33,12 @@ Sources:
 | `probe [<provider>]` | | prove | provider-operator | the vendor tools on PATH, the connections and their secrets; exit 1 when one failed |
 | `admit <name>` | | survey | read | the host's question before it uses a provider: exit 0 yes, 4 refused |
 | `audit [<provider>]` | | survey | read | the lifecycle's transitions: when, who, family, provider, from → to, why |
+| `list instances` | | survey | read | the form this estate uses per provider: one row per instance recorded; `--all` every provider, those with none shown as external (the default) |
+| `show instance <provider>` | | survey | read | the forms offered with the families that hold a recipe, the form in use, where it runs or how it is reached, its health; `--probe` checks it now |
+| `set instance <provider>` | | govern | provider-admin | records the form by hand: `--form container\|vm\|external`, `--platform`, `--target`, `--endpoint`, `--connection`, `--credentials` (a reference), `--scope estate\|family` |
+| `provision <provider>` | | govern | provider-admin | AO runs it: `--form container\|vm --platform P`; the family's recipe executed by sdlc through vcft or vvft, the instance recorded, its health checked; `--name`, `--set`, `--secret`, `--scope`, `--dry-run` |
+| `deprovision <provider>` | | govern | provider-admin | the container or VM stopped and removed, the instance file gone; `--purge` its data too, `--dry-run` |
+| `connect <provider>` | | govern | provider-admin | an external system: `--endpoint`, `--credentials` (a reference), `--type`, `--name`, `--field`, `--secret-field`, `--endpoint-field`, `--replace`, `--scope`, `--dry-run` |
 | `policy` | `set` · `get` | govern | — | a parameter policy of one command, as its next version; the stored policies, or one ([`policies.md`](policies.md)) |
 
 ## Global flags
@@ -48,19 +54,22 @@ Sources:
 - The lifecycle verbs act on one family's use of a provider: they need `--family` (or a family word).
 - A two-word command may be typed in the other order: `connections list` is `list connections`, `secret check` is `check secret`, `connections show` is `show connection` (the object in its other number) — the family-first form too (`aoex prvd wfen list connections`).
 - Two commands in the other order are refused: PRVD8130E, exit 2.
+- `provision`, `deprovision` and `connect` have a dry run of their own (`--dry-run`, or `AO_DRY_RUN`): what would be run and recorded is said, nothing is started or written.
+- `set instance` has none: under `AO_DRY_RUN` it is reported and not run.
+- A card passes every flag; a flag given an empty value is not given.
 
 ## Exit codes
 
 | Code | Meaning |
 |---|---|
 | 0 | done |
-| 1 | failed: a check with errors, a probe that failed, a secret that cannot be read |
+| 1 | failed: a check with errors, a probe that failed, a secret that cannot be read, a provider provisioned or connected that is not healthy |
 | 2 | usage |
 | 3 | no such provider, family or connection |
-| 4 | `admit`: refused |
+| 4 | refused: `admit` (suspended or deactivated), a delivery form no part offers, a provider already provided |
 
 ## The cards
 
-- `specs/run/wf/atomic/` — 22 generated atomic cards, one per compiled sub-command (`policy.set` and `policy.get` among them); PRVD has no `specs/run/wf/base/`.
+- `specs/run/wf/atomic/` — 28 generated atomic cards, one per compiled sub-command (`policy.set` and `policy.get` among them); PRVD has no `specs/run/wf/base/`.
 - They are written by `ao/scripts/build/gen-atomic-cards.py` from `specs/run/cli/cli.yaml`; never edited by hand.
 - `policy` is added by the fleet's parse hook: it is not a clap verb of `aoex-prvd`, `aoex prvd policy --help` shows it ([`policies.md`](policies.md)).

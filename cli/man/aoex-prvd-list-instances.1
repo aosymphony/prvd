@@ -1,0 +1,28 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-list-instances 1  "aoex-prvd-list-instances " 
+.SH NAME
+aoex\-prvd\-list\-instances \- The provider instances: the form this estate uses per provider
+.SH SYNOPSIS
+\fBaoex\-prvd\-list\-instances\fR [\fB\-\-all\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+The provider instances: the form this estate uses per provider.
+.PP
+One row per instance recorded ($AO_HOME/config/[<family>/]providers/<provider>/instance.yaml): provider, scope, form (container · vm · external), the forms offered, health, where it runs, how it is reached.
+.SH OPTIONS
+.TP
+\fB\-\-all\fR [\fI<ALL>\fR] [default: false]
+Every provider, also those with no instance recorded (external, the default)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

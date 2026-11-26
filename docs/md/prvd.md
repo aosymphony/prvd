@@ -48,6 +48,7 @@ file is named after the provider.
 | `requires` | | `protocol: [1]` (required of an external contribution), `points: {wfen.runner: 1}`, `families: {wfen: ">=1.0.71"}` |
 | `certification` | | `[{by, scenario, catalogue, version, status, valid_until, certificate}]`, status `planned` · `in-test` · `certified` · `expired` |
 | `install` | | `scope: local | shared` and `shareable: false` (§6) |
+| `delivery` | | the forms it can be provided in: `container: {recipe: …}`, `vm: {recipe: …}`, `external: {}` (§9); not set = external only |
 | `contributes` | yes | one entry per contribution, below |
 | `docs`, `gui` | | repo-relative docs; form specs |
 
@@ -293,7 +294,11 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 | `aoex prvd probe [<provider>]` | the vendor tools the part requires on `PATH`, its connections configured and their secrets readable; the result is kept (an active provider whose probe fails reads degraded) and a change is audited; exit 1 when one failed |
 | `aoex prvd admit <name>` | the host's question before it uses a provider (a card's `runner:`, a `--vendor`, a scan engine): exit 0 yes, 4 refused (suspended or deactivated for the family, the reason on stderr) |
 | `aoex prvd audit [<provider>]` | the lifecycle's transitions: when, who, family, provider, from → to, why |
-| `aoex prvd help [<topic>]` | forms, manifest, points, connections, secrets, protocol, scope, versions, classes |
+| `aoex prvd list instances [--all]` · `show instance <provider> [--probe]` | the form this estate uses per provider (§9): the instances recorded, or one with what its parts offer and its health |
+| `aoex prvd set instance <provider> --form container\|vm\|external …` | record the form by hand; a form no part offers is refused |
+| `aoex prvd provision <provider> --form container\|vm --platform P` · `deprovision <provider>` | AO runs it from the family's recipe (sdlc executes it through vcft or vvft) and records the instance · stops and removes it |
+| `aoex prvd connect <provider> --endpoint E --credentials <reference>` | an external system: its connection written, the secret by reference, the instance recorded |
+| `aoex prvd help [<topic>]` | forms, manifest, points, connections, secrets, protocol, scope, delivery, versions, classes |
 
 Every verb takes `--output text|json` (default json when `AO_MODE=agent`), `--fleet <dir>` (a checkout instead of the installation), `--home <dir>` (the installation, `$AO_HOME`) and `--family <family>`.
 
@@ -325,3 +330,40 @@ Planned:
 - the gate `check-provider-versions`;
 - wfen's `ExternalRunner` with `aoex-sapi prvd`;
 - the parts of the families that hold none yet.
+
+## 9. The delivery forms
+
+A provider is provided as a container, as a VM, or as an external system; the concept is provider-concept §2.1f.
+
+| form | AO runs it | through | the part names |
+|---|---|---|---|
+| `container` | yes | vcft, on a container platform | `delivery.container.recipe` |
+| `vm` | yes | vvft, on a VM platform | `delivery.vm.recipe` |
+| `external` | no: AO reaches its API | a connection (§4) | `delivery.external: {}` |
+
+The recipe, `specs/provision/<provider>.<form>.yaml` in the part's family:
+
+| field | form | meaning |
+|---|---|---|
+| `recipe` | both | the provider id |
+| `form` | both | `container` or `vm` |
+| `what` | both | one line for a person |
+| `name` | both | the instance's default name; not set = `ao-<provider>` |
+| `image` | both | the OCI image, pinned by a tag or a digest · the OS image `vmimage://{platform}/<pool>/<name>` |
+| `command` | container | the command, as a shell line (an image whose entrypoint runs what it is given) |
+| `args` | container | the arguments of the image's own entrypoint, as words; not with `command` |
+| `ports` | both | published ports `[<address>:]<host>:<container>[/tcp\|udp]` · the guest's ports |
+| `volumes` | container | mounts `<volume-or-path>:<path-inside>[:options]` |
+| `env` | container | environment variables; never a secret |
+| `secrets` | container | `<name>: {env, path, template, what}` — a private file mounted read-only at `path`, `env` the variable that names it; `template` the file's text with `{secret}` |
+| `cpus`, `memory` | both | the sizing |
+| `disks`, `nics` | vm | `<pool>:<size>[:<bus>]` · `<network>[:<model>]` |
+| `cloud_init` | vm | the first boot: a `#cloud-config` file of the family |
+| `settings` | both | `<name>: {default, what}` — what an operator may change; used as `{name}` |
+| `health` | both | `kind: tcp \| http \| exec \| none`, `host`, `port`, `path`, `scheme`, `expect`, `command`, `timeout` |
+| `endpoint` | both | how the provided system is reached |
+
+- The built-in words of a value are `{name}`, `{platform}`, `{data}` and `{config}`.
+- A key the schema does not know, a word that is no setting, an image that is not pinned, a secret in `env`, a recipe of another provider or form: `aoex prvd check` refuses each by name.
+- `aoex prvd check` refuses a part whose recipe is not a file of its family.
+- The instance file and where it is found are in [`configs.md`](configs.md); the commands in [`commands.md`](commands.md).
