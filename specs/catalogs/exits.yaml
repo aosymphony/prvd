@@ -1825,10 +1825,15 @@ families:
     - backup
     - backup asset
     - backup asset execute
+    - backup class
+    - backup class execute
+    - backup snapshot
+    - backup snapshot execute
     - backup vm
     - backup vm execute
     - check
     - check governance
+    - check vms
     - export
     - export evidence
     - get
