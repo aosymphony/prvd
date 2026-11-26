@@ -69,7 +69,7 @@ tasks:
     rc=0; aoex prvd set instance postgresql --form container 2> "${WORK}/noplatform.err" || rc=$?;
     test "$rc" = 2; grep -q '`platform` is required' "${WORK}/noplatform.err";
     rc=0; aoex prvd set instance postgresql --form external --endpoint db1.example.com:5432 --credentials hunter2 2> "${WORK}/secret.err" || rc=$?;
-    test "$rc" = 2; grep -q 'never the secret' "${WORK}/secret.err"; ! grep -q hunter2 "${WORK}/secret.err";
+    test "$rc" = 2; grep -q 'never the secret' "${WORK}/secret.err"; ! grep -q hunter2 "${WORK}/secret.err" || exit 1;
     test ! -e "${AO_HOME}/config/providers/postgresql/instance.yaml";
     aoex prvd set instance postgresql --form container --platform podman:///user --target podman:///user/pg1 --endpoint 127.0.0.1:5432 > "${WORK}/set1.txt";
     grep -q 'external (default) → container' "${WORK}/set1.txt";
@@ -91,7 +91,7 @@ tasks:
     trap 'kill "$listener" 2>/dev/null || true' EXIT;
     for i in 1 2 3 4 5 6 7 8 9 10; do python3 -c "import socket; socket.create_connection(('127.0.0.1',$port),1)" 2>/dev/null && break; sleep 0.3; done;
     rc=0; aoex prvd connect keycloak --endpoint "http://127.0.0.1:$port" --credentials hunter2 2> "${WORK}/connect-secret.err" || rc=$?;
-    test "$rc" = 2; grep -q 'never the secret' "${WORK}/connect-secret.err"; ! grep -q hunter2 "${WORK}/connect-secret.err";
+    test "$rc" = 2; grep -q 'never the secret' "${WORK}/connect-secret.err"; ! grep -q hunter2 "${WORK}/connect-secret.err" || exit 1;
     aoex prvd connect keycloak --endpoint "http://127.0.0.1:$port" --credentials env:KC_CASE_SECRET --field realm=ao --dry-run > "${WORK}/connect-dry.txt";
     grep -q 'DRY RUN' "${WORK}/connect-dry.txt"; test ! -e "${AO_HOME}/config/connections/keycloak/main.yaml";
     export KC_CASE_SECRET=the-case-secret-value;
@@ -99,7 +99,7 @@ tasks:
     grep -q 'connected as an external system' "${WORK}/connect.txt"; grep -q 'health ok' "${WORK}/connect.txt";
     grep -q "^base_url: http://127.0.0.1:$port" "${AO_HOME}/config/connections/keycloak/main.yaml";
     grep -q '^client_secret_env: KC_CASE_SECRET' "${AO_HOME}/config/connections/keycloak/main.yaml";
-    ! grep -rq the-case-secret-value "${AO_HOME}/config";
+    ! grep -rq the-case-secret-value "${AO_HOME}/config" || exit 1;
     grep -q '^connection: keycloak/main' "${AO_HOME}/config/providers/keycloak/instance.yaml";
     aoex prvd check connection keycloak/main > "${WORK}/conn-check.txt"; grep -q 'every secret reference can be read' "${WORK}/conn-check.txt";
     aoex prvd show instance keycloak --probe > "${WORK}/probe-ok.txt"; grep -q 'probe now           ok' "${WORK}/probe-ok.txt";
