@@ -23,11 +23,12 @@ variables:
   SETTING: ''  # A setting of the recipe, <setting>=<value> (over the estate's settings.yaml and the recipe's default); repeatable
   SECRET: ''  # A secret of the recipe by reference, <secret>=file:/path (a private file, mode 0600); one not given is made once and kept in the provider's customization directory; repeatable
   SCOPE: 'estate'  # Where the instance is recorded: estate (every family's) or family (--family's own)
+  PERSIST: 'auto'  # Does it survive a reboot? true = the container is installed as a Podman quadlet (a systemd unit: a user unit on podman:///user, a system unit on podman:///system); false = it runs until the host stops; auto (default) = the estate's instance gets a unit where one can be installed (a container, this host's Podman, a unit directory the account writes) and the reason is said where not; a family's own instance gets none — auto | true | false
   DRY_RUN: 'false'  # true = change nothing: say what would be run (sdlc's calls of vcft or vvft) and recorded; false (default) = do it — true | false
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
   MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
 - name: provision
   command: >-
-    aoex prvd provision "${PROVIDER}" --form "${FORM}" --platform "${PLATFORM}" --name "${NAME}" --set "${SETTING}" --secret "${SECRET}" --scope "${SCOPE}" --dry-run "${DRY_RUN}"
+    aoex prvd provision "${PROVIDER}" --form "${FORM}" --platform "${PLATFORM}" --name "${NAME}" --set "${SETTING}" --secret "${SECRET}" --scope "${SCOPE}" --persist "${PERSIST}" --dry-run "${DRY_RUN}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

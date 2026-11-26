@@ -1945,8 +1945,11 @@ families:
     - show
     - show connection
     - show instance
+    - start
     - status
+    - stop
     - suspend
+    - update
     files: []
     points: []
   safe:
@@ -2074,8 +2077,11 @@ families:
     - list gates
     - provider
     - provider install
+    - provider start
     - provider status
+    - provider stop
     - provider uninstall
+    - provider update
     - run
     - run benchmark
     - run gate

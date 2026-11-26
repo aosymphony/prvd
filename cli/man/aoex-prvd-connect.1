@@ -15,7 +15,7 @@ An EXTERNAL system (provider\-concept §2.1f): AO does not run it, it reaches it
 Where the system answers: a URL or host:port
 .TP
 \fB\-\-credentials\fR \fI<CREDENTIALS>\fR
-The credentials BY REFERENCE: env:NAME · file:/path (mode 0600) · a store reference (keyfile:… · vault\-kv:…) — never the secret; empty = the system asks for none
+The credentials BY REFERENCE: env:NAME · file:/path (mode 0600) · vault:<connection>/<path>#<field> (a field of a KV v2 secret in HashiCorp Vault or OpenBao, read through that `vault` connection when needed) · a store reference (keyfile:… · vault\-kv:…) — never the secret; empty = the system asks for none
 .TP
 \fB\-\-type\fR \fI<TYPE>\fR
 The connection type, when the provider is reached by several (`aoex prvd connections types`)

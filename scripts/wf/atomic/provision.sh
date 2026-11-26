@@ -4,8 +4,8 @@
 # 1 step(s).
 # Required (export as environment variables): PROVIDER, FORM, PLATFORM
 # Optional (--flag, or environment variable): --workflow, --workload,
-# --name, --setting, --secret, --scope, --dry-run, --time-limit,
-# --memory-limit
+# --name, --setting, --secret, --scope, --persist, --dry-run, --time-
+# limit, --memory-limit
 # Generated from the wfen workflow by ao/gen-wf-scripts.py — edit the yaml.
 
 set -euo pipefail
@@ -20,6 +20,7 @@ NAME="${NAME:-}"
 SETTING="${SETTING:-}"
 SECRET="${SECRET:-}"
 SCOPE="${SCOPE:-estate}"
+PERSIST="${PERSIST:-auto}"
 DRY_RUN="${DRY_RUN:-false}"
 TIME_LIMIT="${TIME_LIMIT:-}"
 MEMORY_LIMIT="${MEMORY_LIMIT:-}"
@@ -32,6 +33,7 @@ while [ $# -gt 0 ]; do
     --setting) SETTING="$2"; shift 2 ;;
     --secret) SECRET="$2"; shift 2 ;;
     --scope) SCOPE="$2"; shift 2 ;;
+    --persist) PERSIST="$2"; shift 2 ;;
     --dry-run) DRY_RUN="$2"; shift 2 ;;
     --time-limit) TIME_LIMIT="$2"; shift 2 ;;
     --memory-limit) MEMORY_LIMIT="$2"; shift 2 ;;
@@ -43,6 +45,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: provision"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd provision "${PROVIDER}" --form "${FORM}" --platform "${PLATFORM}" --name "${NAME}" --set "${SETTING}" --secret "${SECRET}" --scope "${SCOPE}" --dry-run "${DRY_RUN}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd provision "${PROVIDER}" --form "${FORM}" --platform "${PLATFORM}" --name "${NAME}" --set "${SETTING}" --secret "${SECRET}" --scope "${SCOPE}" --persist "${PERSIST}" --dry-run "${DRY_RUN}"
 
 log "provision complete."

@@ -36,9 +36,12 @@ Sources:
 | `list instances` | | survey | read | the form this estate uses per provider: one row per instance recorded; `--all` every provider, those with none shown as external (the default) |
 | `show instance <provider>` | | survey | read | the forms offered with the families that hold a recipe, the form in use, where it runs or how it is reached, its health; `--probe` checks it now |
 | `set instance <provider>` | | govern | provider-admin | records the form by hand: `--form container\|vm\|external`, `--platform`, `--target`, `--endpoint`, `--connection`, `--credentials` (a reference), `--scope estate\|family` |
-| `provision <provider>` | | govern | provider-admin | AO runs it: `--form container\|vm --platform P`; the family's recipe executed by sdlc through vcft or vvft, the instance recorded, its health checked; `--name`, `--set`, `--secret`, `--scope`, `--dry-run` |
-| `deprovision <provider>` | | govern | provider-admin | the container or VM stopped and removed, the instance file gone; `--purge` its data too, `--dry-run` |
-| `connect <provider>` | | govern | provider-admin | an external system: `--endpoint`, `--credentials` (a reference), `--type`, `--name`, `--field`, `--secret-field`, `--endpoint-field`, `--replace`, `--scope`, `--dry-run` |
+| `provision <provider>` | | govern | provider-admin | AO runs it: `--form container\|vm --platform P`; the family's recipe executed by sdlc through vcft or vvft, the instance recorded, its health checked; `--name`, `--set`, `--secret`, `--scope`, `--persist auto\|true\|false` (a container as a unit that starts again after a reboot; `auto` = the estate's instance, where a unit can be installed), `--dry-run` |
+| `deprovision <provider>` | | govern | provider-admin | the container or VM stopped and removed (its unit too), the instance file gone; `--purge` its data too, `--dry-run` |
+| `start <provider>` | | govern | provider-operator | the container or VM AO runs started (its unit, or its engine) and its health checked; the instance keeps the health; `--dry-run` |
+| `stop <provider>` | | govern | provider-operator | the same stopped; the instance stays and says `stopped`, the data stays; `--dry-run` |
+| `update <provider>` | | govern | provider-admin | the container made again from its recipe with a new pinned image: `--image` (a tag that is not `latest`, or a digest) or `--set tag=…`; health-checked, the image before put back when the new one is not healthy (exit 1); `--dry-run` |
+| `connect <provider>` | | govern | provider-admin | an external system: `--endpoint`, `--credentials` (a reference: `env:NAME`, `file:/path`, `vault:<connection>/<path>#<field>`, a store reference), `--type`, `--name`, `--field`, `--secret-field`, `--endpoint-field`, `--replace`, `--scope`, `--dry-run` |
 | `policy` | `set` · `get` | govern | — | a parameter policy of one command, as its next version; the stored policies, or one ([`policies.md`](policies.md)) |
 
 ## Global flags
@@ -54,7 +57,7 @@ Sources:
 - The lifecycle verbs act on one family's use of a provider: they need `--family` (or a family word).
 - A two-word command may be typed in the other order: `connections list` is `list connections`, `secret check` is `check secret`, `connections show` is `show connection` (the object in its other number) — the family-first form too (`aoex prvd wfen list connections`).
 - Two commands in the other order are refused: PRVD8130E, exit 2.
-- `provision`, `deprovision` and `connect` have a dry run of their own (`--dry-run`, or `AO_DRY_RUN`): what would be run and recorded is said, nothing is started or written.
+- `provision`, `deprovision`, `start`, `stop`, `update` and `connect` have a dry run of their own (`--dry-run`, or `AO_DRY_RUN`): what would be run and recorded is said, nothing is started or written.
 - `set instance` has none: under `AO_DRY_RUN` it is reported and not run.
 - A card passes every flag; a flag given an empty value is not given.
 
@@ -63,10 +66,10 @@ Sources:
 | Code | Meaning |
 |---|---|
 | 0 | done |
-| 1 | failed: a check with errors, a probe that failed, a secret that cannot be read, a provider provisioned or connected that is not healthy |
-| 2 | usage |
+| 1 | failed: a check with errors, a probe that failed, a secret that cannot be read, a provider provisioned, started or connected that is not healthy, an update that was rolled back |
+| 2 | usage: a credentials value that is no reference, an update that names no change or an image that is not pinned, a unit asked on a platform that holds none |
 | 3 | no such provider, family or connection |
-| 4 | refused: `admit` (suspended or deactivated), a delivery form no part offers, a provider already provided |
+| 4 | refused: `admit` (suspended or deactivated), a delivery form no part offers, a provider already provided, `start` · `stop` · `update` of a provider AO does not run (an external system, an instance recorded by hand), `update` of a VM |
 
 ## The cards
 

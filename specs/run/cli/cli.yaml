@@ -226,9 +226,11 @@ commands:
       credentials:
         help: |-
           The credentials BY REFERENCE: env:NAME · file:/path
-          (mode 0600) · a store reference (keyfile:… ·
-          vault-kv:…) — never the secret; empty = the system
-          asks for none
+          (mode 0600) · vault:<connection>/<path>#<field> (a
+          field of a KV v2 secret in HashiCorp Vault or OpenBao,
+          read through that `vault` connection when needed) · a
+          store reference (keyfile:… · vault-kv:…) — never
+          the secret; empty = the system asks for none
         type: string
         value: CREDENTIALS
       type:
@@ -572,6 +574,23 @@ commands:
         possible_values:
         - estate
         - family
+      persist:
+        help: |-
+          Does it survive a reboot? true = the container is
+          installed as a Podman quadlet (a systemd unit: a user
+          unit on podman:///user, a system unit on
+          podman:///system); false = it runs until the host stops;
+          auto (default) = the estate's instance gets a unit where
+          one can be installed (a container, this host's Podman, a
+          unit directory the account writes) and the reason is
+          said where not; a family's own instance gets none
+        type: enum
+        value: PERSIST
+        default: auto
+        possible_values:
+        - auto
+        - 'true'
+        - 'false'
       dry-run:
         help: |-
           true = change nothing: say what would be run (sdlc's
@@ -743,6 +762,9 @@ commands:
             - audit
             - set instance
             - provision
+            - start
+            - stop
+            - update
             - deprovision
             - connect
           name:
@@ -867,6 +889,7 @@ commands:
             - platform
             - set
             - secret
+            - persist
           read secret:
             about: Write a secret to a pipe for a host that needs it
           resume:
@@ -894,8 +917,13 @@ commands:
               The form this estate uses for one provider, and what it offers
             parameters:
             - probe
+          start:
+            about: Start the container or VM AO runs for a provider
           status:
             about: Each provider's state at this installation, per family
+          stop:
+            about: |-
+              Stop the container or VM AO runs for a provider; its data stays
           suspend:
             about: |-
               Suspend a provider for a family: a run naming it is refused, a
@@ -903,6 +931,13 @@ commands:
             parameters:
             - reason
             - until
+          update:
+            about: |-
+              Update the container AO runs for a provider to a new pinned
+              image
+            parameters:
+            - image
+            - set
   show:
     about: |-
       Show one provider with its connections, contributions and
@@ -959,6 +994,34 @@ commands:
         - name: provider
           type: string
           required: true
+  start:
+    about: Start the container or VM AO runs for a provider
+    about_long: |-
+      Start the container or VM AO runs for a provider.
+
+      What `provision` started and `stop` (or its host) stopped is
+      started again — a container installed as a unit through
+      systemd, another through vcft, a VM through vvft (sdlc's
+      `provider start`) — and its health check runs; the instance
+      keeps the health. Exit 1 when it did not start or is not
+      healthy, 3 no instance, 4 refused (an external system: AO does
+      not run it).
+    permission: provider-operator
+    parameters:
+      dry-run:
+        help: |-
+          true = change nothing: say what would be run; false
+          (default) = do it
+        type: enum
+        value: DRY_RUN
+        default: 'false'
+        possible_values:
+        - 'true'
+        - 'false'
+    positionals:
+    - name: provider
+      type: string
+      required: true
   status:
     about: Each provider's state at this installation, per family
     about_long: |-
@@ -976,6 +1039,32 @@ commands:
       help: |-
         Only this provider
       type: string
+  stop:
+    about: Stop the container or VM AO runs for a provider; its data stays
+    about_long: |-
+      Stop the container or VM AO runs for a provider; its data stays.
+
+      sdlc's `provider stop`: a unit is stopped through systemd (it
+      starts again with the next boot — `deprovision` removes it),
+      another container through vcft, a VM through vvft. The instance
+      stays and says `stopped`. Exit 3 no instance, 4 refused (an
+      external system).
+    permission: provider-operator
+    parameters:
+      dry-run:
+        help: |-
+          true = change nothing: say what would be run; false
+          (default) = do it
+        type: enum
+        value: DRY_RUN
+        default: 'false'
+        possible_values:
+        - 'true'
+        - 'false'
+    positionals:
+    - name: provider
+      type: string
+      required: true
   suspend:
     about: |-
       Suspend a provider for a family: a run naming it is refused, a
@@ -994,6 +1083,53 @@ commands:
           or 2026-11-07T06:00:00Z
         type: string
         value: UNTIL
+    positionals:
+    - name: provider
+      type: string
+      required: true
+  update:
+    about: |-
+      Update the container AO runs for a provider to a new pinned
+      image
+    about_long: |-
+      Update the container AO runs for a provider to a new pinned
+      image.
+
+      The recipe runs again (sdlc's `provider update`) with the image
+      named — a tag that is not `latest`, or a digest — or with
+      new settings (--set tag=…); the recorded settings, secrets and
+      volumes stay. Its health check decides: when the new container
+      does not start or is not healthy, the image before is put back
+      and checked (the ROLLBACK) and the exit code is 1. Exit 2 an
+      image that is not pinned, 3 no instance, 4 refused (a VM, an
+      external system).
+    permission: provider-admin
+    parameters:
+      image:
+        help: |-
+          The new image, pinned: a tag that is not `latest`, or a
+          digest (…@sha256:…); empty = the recipe's image with
+          --set
+        type: string
+        value: IMAGE
+      set:
+        help: |-
+          A setting of the recipe that changes, <setting>=<value>
+          (tag=16.11-alpine); the others stay as recorded;
+          repeatable
+        type: string
+        value: SETTING
+        repeatable: true
+      dry-run:
+        help: |-
+          true = change nothing: say the image before and after
+          and what would be run; false (default) = do it
+        type: enum
+        value: DRY_RUN
+        default: 'false'
+        possible_values:
+        - 'true'
+        - 'false'
     positionals:
     - name: provider
       type: string

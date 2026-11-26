@@ -14,7 +14,9 @@ fn permission_of(verb: &str) -> Option<&'static str> {
         "status" | "admit" | "audit" => Some("read"),
         // THE DELIVERY'S RIGHTS (§2.1f): who decides how the estate gets a
         // provider — runs it, removes it, connects it — is provider-admin
-        "provision" | "deprovision" | "connect" => Some("provider-admin"),
+        "provision" | "deprovision" | "connect" | "update" => Some("provider-admin"),
+        // who starts and stops what AO runs for a provider is its operator
+        "start" | "stop" => Some("provider-operator"),
         _ => None,
     }
 }

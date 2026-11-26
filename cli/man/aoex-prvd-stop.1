@@ -1,0 +1,31 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-stop 1  "aoex-prvd-stop " 
+.SH NAME
+aoex\-prvd\-stop \- Stop the container or VM AO runs for a provider; its data stays
+.SH SYNOPSIS
+\fBaoex\-prvd\-stop\fR [\fB\-\-dry\-run\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIPROVIDER\fR> 
+.SH DESCRIPTION
+Stop the container or VM AO runs for a provider; its data stays.
+.PP
+sdlc\*(Aqs `provider stop`: a unit is stopped through systemd (it starts again with the next boot — `deprovision` removes it), another container through vcft, a VM through vvft. The instance stays and says `stopped`. Exit 3 no instance, 4 refused (an external system).
+.SH OPTIONS
+.TP
+\fB\-\-dry\-run\fR [\fI<DRY_RUN>\fR] [default: false]
+true = change nothing: say what would be run; false (default) = do it
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+<\fIPROVIDER\fR>
+

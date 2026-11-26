@@ -17,7 +17,7 @@ variables:
   WORKLOAD: 'wlen'  # wlen | slurm — the workload engine that places its work
   PROVIDER: ''  # the positional <provider>
   ENDPOINT: ''  # Where the system answers: a URL or host:port
-  CREDENTIALS: ''  # The credentials BY REFERENCE: env:NAME · file:/path (mode 0600) · a store reference (keyfile:… · vault-kv:…) — never the secret; empty = the system asks for none
+  CREDENTIALS: ''  # The credentials BY REFERENCE: env:NAME · file:/path (mode 0600) · vault:<connection>/<path>#<field> (a field of a KV v2 secret in HashiCorp Vault or OpenBao, read through that `vault` connection when needed) · a store reference (keyfile:… · vault-kv:…) — never the secret; empty = the system asks for none
   TYPE: ''  # The connection type, when the provider is reached by several (`aoex prvd connections types`)
   NAME: ''  # The connection's name; empty = main
   FIELD: ''  # A further field of the connection type, <field>=<value> (realm=ao, client_id=ao-gui); repeatable

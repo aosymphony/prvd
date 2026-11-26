@@ -1,0 +1,31 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-start 1  "aoex-prvd-start " 
+.SH NAME
+aoex\-prvd\-start \- Start the container or VM AO runs for a provider
+.SH SYNOPSIS
+\fBaoex\-prvd\-start\fR [\fB\-\-dry\-run\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIPROVIDER\fR> 
+.SH DESCRIPTION
+Start the container or VM AO runs for a provider.
+.PP
+What `provision` started and `stop` (or its host) stopped is started again — a container installed as a unit through systemd, another through vcft, a VM through vvft (sdlc\*(Aqs `provider start`) — and its health check runs; the instance keeps the health. Exit 1 when it did not start or is not healthy, 3 no instance, 4 refused (an external system: AO does not run it).
+.SH OPTIONS
+.TP
+\fB\-\-dry\-run\fR [\fI<DRY_RUN>\fR] [default: false]
+true = change nothing: say what would be run; false (default) = do it
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+<\fIPROVIDER\fR>
+

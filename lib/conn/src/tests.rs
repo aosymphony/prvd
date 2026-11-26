@@ -222,3 +222,47 @@ fn a_vault_kv_reference_reads_the_field() {
     // the reference's own text names no token
     assert!(!r.target().contains("tok-123"));
 }
+
+/// `<field>_ref: vault:<connection>/<path>#<field>` — the secret stays in
+/// the vault and is read through the installation's `vault` connection
+/// (here a stand-in server on the loopback; the token by a variable).
+#[cfg(feature = "vault")]
+#[test]
+fn a_vault_reference_in_a_connection_reads_through_the_vault_connection() {
+    use std::io::{Read, Write};
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = l.local_addr().unwrap().port();
+    let server = std::thread::spawn(move || {
+        let (mut c, _) = l.accept().unwrap();
+        let mut buf = [0u8; 4096];
+        let n = c.read(&mut buf).unwrap();
+        let req = String::from_utf8_lossy(&buf[..n]).to_string();
+        let ok = req.starts_with("GET /v1/kv/data/ao/sso ") && req.to_ascii_lowercase().contains("x-vault-token: tok-456");
+        let body = if ok { r#"{"data":{"data":{"client_secret":"from-the-vault"}}}"# } else { r#"{"errors":["permission denied"]}"# };
+        write!(c, "HTTP/1.1 {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", if ok { "200 OK" } else { "403 Forbidden" }, body.len()).unwrap();
+    });
+    let d = tempfile::tempdir().unwrap();
+    let vdir = d.path().join("config/connections/vault");
+    std::fs::create_dir_all(&vdir).unwrap();
+    std::fs::write(vdir.join("main.yaml"), format!("address: http://127.0.0.1:{port}\nkv_mount: kv\ntoken_env: PRVD_TEST_VREF_TOKEN\n")).unwrap();
+    std::fs::write(vdir.join("loop.yaml"), "address: http://127.0.0.1:1\ntoken_ref: 'vault:main/ao/x#token'\n").unwrap();
+    std::env::set_var("PRVD_TEST_VREF_TOKEN", "tok-456");
+    let resolver = Resolver::new(d.path(), None);
+
+    // the reference form is checked where it is written
+    let r = SecretRef::from_form("_ref", "vault:main/ao/sso#client_secret", d.path()).unwrap();
+    assert_eq!(r, SecretRef::Ref("vault:main/ao/sso#client_secret".into()));
+    for bad in ["vault:main/ao/sso", "vault:#x", "vault:main/../x#f"] {
+        assert!(SecretRef::from_form("_ref", bad, d.path()).is_err(), "{bad}");
+    }
+    // where it points is the reference itself — also when its field is named `token`
+    assert_eq!(r.target(), "vault:main/ao/sso#client_secret");
+    assert_eq!(SecretRef::Ref("vault:main/ao/api#token".into()).target(), "vault:main/ao/api#token");
+    assert_eq!(r.read_in(Some(&resolver)).unwrap().expose(), "from-the-vault");
+    server.join().unwrap();
+    // a vault connection that is not there is named; one whose own token is in a vault is refused
+    let e = SecretRef::Ref("vault:nope/ao/sso#x".into()).read_in(Some(&resolver)).unwrap_err().to_string();
+    assert!(e.contains("nope"), "{e}");
+    let e = SecretRef::Ref("vault:loop/ao/sso#x".into()).read_in(Some(&resolver)).unwrap_err().to_string();
+    assert!(e.contains("its own token is a vault: reference"), "{e}");
+}

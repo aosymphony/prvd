@@ -4,7 +4,7 @@
 .SH NAME
 aoex\-prvd\-provision \- Provide a provider as a container or a VM that AO runs
 .SH SYNOPSIS
-\fBaoex\-prvd\-provision\fR <\fB\-\-form\fR> <\fB\-\-platform\fR> [\fB\-\-name\fR] [\fB\-\-set\fR] [\fB\-\-secret\fR] [\fB\-\-scope\fR] [\fB\-\-dry\-run\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIPROVIDER\fR> 
+\fBaoex\-prvd\-provision\fR <\fB\-\-form\fR> <\fB\-\-platform\fR> [\fB\-\-name\fR] [\fB\-\-set\fR] [\fB\-\-secret\fR] [\fB\-\-scope\fR] [\fB\-\-persist\fR] [\fB\-\-dry\-run\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIPROVIDER\fR> 
 .SH DESCRIPTION
 Provide a provider as a container or a VM that AO runs.
 .PP
@@ -47,6 +47,21 @@ Where the instance is recorded: estate (every family\*(Aqs) or family (\-\-famil
 estate
 .IP \(bu 2
 family
+.RE
+.TP
+\fB\-\-persist\fR [\fI<PERSIST>\fR] [default: auto]
+Does it survive a reboot? true = the container is installed as a Podman quadlet (a systemd unit: a user unit on podman:///user, a system unit on podman:///system); false = it runs until the host stops; auto (default) = the estate\*(Aqs instance gets a unit where one can be installed (a container, this host\*(Aqs Podman, a unit directory the account writes) and the reason is said where not; a family\*(Aqs own instance gets none
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+auto: the estate\*(Aqs instance: a unit where sdlc can install one
+.IP \(bu 2
+true
+.IP \(bu 2
+false
 .RE
 .TP
 \fB\-\-dry\-run\fR [\fI<DRY_RUN>\fR] [default: false]
