@@ -167,13 +167,11 @@ families:
     - render csr
     - renew
     - renew certificate
-    - renew certificates
     - revoke
     - revoke certificate
     - show
     - show certificate
     - show expiry
-    - show manifest
     - show policy
     files: []
     points: []
@@ -1842,6 +1840,7 @@ families:
     - housekeeping prune execute
     - housekeeping prune plan
     - housekeeping retention
+    - housekeeping snapshots
     - list
     - list history
     - list recoveries
@@ -1925,25 +1924,18 @@ families:
     - check
     - check connection
     - check secret
-    - connect
     - connections
     - connections types
     - deactivate
-    - deprovision
     - list
     - list connections
-    - list instances
     - points
     - probe
-    - provision
     - read
     - read secret
     - resume
-    - set
-    - set instance
     - show
     - show connection
-    - show instance
     - status
     - suspend
     files: []
@@ -1956,21 +1948,14 @@ families:
     - info
     - list
     - list events
-    - list leases
-    - list secrets
     - render
     - render manifest
-    - renew
-    - renew leases
-    - revoke
-    - revoke lease
     - rotate
     - rotate key
     - set
     - set secret
     - show
     - show capabilities
-    - show secret
     - test
     - test ref
     files: []
@@ -2071,10 +2056,6 @@ families:
     - list
     - list benchmarks
     - list gates
-    - provider
-    - provider install
-    - provider status
-    - provider uninstall
     - run
     - run benchmark
     - run gate
@@ -2176,6 +2157,7 @@ families:
     - change directory-account
     - check
     - check access
+    - check break-glass
     - check identity
     - compile
     - compile access
@@ -2183,6 +2165,7 @@ families:
     - create directory-account
     - create service-account
     - define
+    - define break-glass
     - define login-policy
     - define role
     - delete
@@ -2216,6 +2199,7 @@ families:
     - list directory-accounts
     - list identities
     - list login-policies
+    - list requirements
     - list roles
     - list service-accounts
     - list sessions
@@ -2241,7 +2225,9 @@ families:
     - service-account session
     - show
     - show approval
+    - show break-glass
     - show directory-account
+    - show session
     - sync
     - unbind
     - unbind cert
@@ -2454,6 +2440,7 @@ families:
   vvft:
     activities:
     - add
+    - add node
     - add platform
     - attach
     - attach volume
@@ -2488,6 +2475,7 @@ families:
     - export image
     - import
     - import image
+    - import platforms
     - info
     - list
     - list catalog
@@ -2495,6 +2483,7 @@ families:
     - list hosts
     - list images
     - list networks
+    - list nodes
     - list platforms
     - list snapshots
     - list templates
@@ -2509,6 +2498,7 @@ families:
     - probe
     - probe platform
     - remove
+    - remove node
     - remove platform
     - reset
     - reset vm

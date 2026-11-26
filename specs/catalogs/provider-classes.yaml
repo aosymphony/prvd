@@ -179,7 +179,7 @@ classes:
     fabrics: [net]
     what: "a network device — a switch, a router, a firewall, a load balancer, a Fibre Channel SAN switch — and the interconnect fabrics: Arista, Cisco, Juniper, Cumulus, F5, FortiGate, PAN-OS, Brocade, Cisco MDS, InfiniBand"
     subclasses:
-      - {key: switching, title: Switches and routers, fabrics: [fabric, net-arista, net-cisco, net-cumulus, net-huawei, net-juniper, net-sonic], what: "a switch or router and the interconnect fabrics — Arista, Cisco, Juniper, Cumulus, Huawei, Edgecore, InfiniBand"}
+      - {key: switching, title: Switches and routers, fabrics: [fabric, net-arista, net-cisco, net-cumulus, net-huawei, net-juniper, net-sonic], what: "a switch or router and the interconnect fabrics — Arista, Cisco, Juniper, Cumulus, Huawei, InfiniBand"}
       - {key: firewalls, title: Firewalls, fabrics: [net-fortinet, net-palo-alto, net-sonicwall], what: "a firewall — FortiGate, PAN-OS, SonicWall"}
       - {key: load-balancers, title: Load balancers, fabrics: [net-f5], what: "a load balancer or application delivery controller — F5 BIG-IP"}
       # FIBRE CHANNEL is a subclass of network, not of storage: the

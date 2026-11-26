@@ -41,7 +41,7 @@ file is named after the provider.
 | `also` | | further classes it is of too, never the primary one (`kubernetes`: `class: container`, `also: [workload]`) |
 | `version` | yes | the provider's own semver for this part — never a crate version (crates stay at 1.0.0) |
 | `state` | yes | `live` · `partial` · `planned` · `stub` |
-| `licence` | yes | `MIT` · `Proprietary` |
+| `licence` | yes | the licence of the part's code, the family's own: an SPDX identifier — `MIT` · `MPL-2.0` · `Apache-2.0` · `AGPL-3.0-only` — or `Proprietary` |
 | `systems` | | ao-onto ids the provider covers (`ontos-wl-slurm`) |
 | `aliases` | | the id it has in each family's selection key (`disc: prot/veeam`, `migr-registry: net_backup`) |
 | `connections` | | connection type ids (defined in ao-prvd, §4) |
@@ -153,7 +153,7 @@ One record per subclass, in display order.
 | `virtualization` › `hypervisors` | Hypervisors | `virt-vsphere`, `virt-hyperv`, `virt-nutanix`, `virt-proxmox`, `virt-libvirt` | citrix-xenserver, huawei-fusioncompute, libvirt, microsoft-hyper-v, nutanix-ahv, proxmox-ve, vmware-vsphere, vmware-workstation, xcp-ng |
 | `virtualization` › `managers` | Virtualization managers | `virt-opennebula` | morpheus, opennebula, openstack, ovirt |
 | `virtualization` › `kubernetes-based` | Kubernetes-based | `virt-kubevirt`, `virt-harvester`, `virt-openshift-virt`, `virt-ibm-ove` | harvester, kubevirt, openshift-virtualization |
-| `network` › `switching` | Switches and routers | `fabric`, `net-arista`, `net-cisco`, `net-cumulus`, `net-huawei`, `net-juniper`, `net-sonic` | arista, cisco, cumulus, edge-core, huawei-network, juniper |
+| `network` › `switching` | Switches and routers | `fabric`, `net-arista`, `net-cisco`, `net-cumulus`, `net-huawei`, `net-juniper`, `net-sonic` | arista, cisco, cumulus, huawei-network, juniper |
 | `network` › `firewalls` | Firewalls | `net-fortinet`, `net-palo-alto`, `net-sonicwall` | fortinet, palo-alto, sonicwall |
 | `network` › `load-balancers` | Load balancers | `net-f5` | f5 |
 | `security` › `malware-scan` | Malware scanners | — | clamav, eset-endpoint-linux, microsoft-defender-endpoint, sophos-protection-linux, trellix-endpoint-linux, yara |

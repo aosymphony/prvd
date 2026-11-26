@@ -1449,7 +1449,8 @@ THE MANIFEST PART — specs/providers/<provider>.yaml, in the family that holds 
                 end = a real run proved it, the rest = written for (vendor docs).
                 A live part names a tested one; a planned or stub part none
   state         live · partial · planned · stub
-  licence       MIT · Proprietary
+  licence       the licence of the part's code: an SPDX id — MIT · MPL-2.0 ·
+                Apache-2.0 · AGPL-3.0-only — or Proprietary
   systems       ao-onto ids (ontos-prot-veeam)
   aliases       the id it has in each family's selection key (disc: prot/veeam)
   connections   connection type ids (ao-prvd/specs/connections/<type>.yaml)

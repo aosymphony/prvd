@@ -38,7 +38,7 @@ The families that hold parts in the checkout:
 | k8op | 1 |
 | mftr | 5 |
 | migr | 127 |
-| moni | 70 |
+| moni | 69 |
 | ntfr | 15 |
 | obsv | 125 |
 | pkcm | 4 |
@@ -59,7 +59,7 @@ The families that hold parts in the checkout:
 | wlen | 5 |
 | wlfd | 6 |
 
-- 1126 parts in 39 families; each of these families also hosts extension points (`specs/extension-points.yaml`).
+- 1125 parts in 39 families; each of these families also hosts extension points (`specs/extension-points.yaml`).
 - At run time `aoex prvd` joins the INSTALLED parts (`$AO_HOME/<family>/specs/providers/` and the drop-ins), not the catalogue file.
 - `aoex prvd check` checks every part and the joined rules; exit 1 on an error.
 

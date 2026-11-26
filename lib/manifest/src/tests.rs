@@ -73,6 +73,28 @@ fn a_bad_enum_value_is_a_finding_not_a_panic() {
     assert!(errors(&f).iter().any(|m| m.contains("shiny")), "{f:?}");
 }
 
+#[test]
+fn a_part_states_its_licence_as_an_spdx_id_or_proprietary() {
+    for l in ["MIT", "MPL-2.0", "Apache-2.0", "AGPL-3.0-only", "Proprietary"] {
+        let t = SAP.replace("licence: Proprietary", &format!("licence: {l}"));
+        let (p, f) = Part::load(&t, "sap.yaml", None);
+        assert!(errors(&f).is_empty(), "{l}: {f:?}");
+        let p = p.unwrap();
+        assert_eq!(p.licence.as_str(), l);
+        assert_eq!(p.licence.is_open(), l != "Proprietary");
+        assert!(Licence::ALL.contains(&p.licence));
+    }
+    assert_eq!(Licence::ALL.len(), 5);
+    // not a licence of the list: refused, and the message names it and what is allowed
+    for bad in ["GPL-2.0-only", "mpl-2.0", "Apache 2.0"] {
+        let t = SAP.replace("licence: Proprietary", &format!("licence: {bad}"));
+        let (p, f) = Part::load(&t, "sap.yaml", None);
+        assert!(p.is_none(), "{bad}");
+        let e = errors(&f);
+        assert!(e.iter().any(|m| m.contains(bad) && m.contains("MPL-2.0") && m.contains("Proprietary")), "{bad}: {e:?}");
+    }
+}
+
 // tests: check
 #[test]
 fn the_rules_of_one_part() {
