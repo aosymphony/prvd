@@ -61,5 +61,5 @@ tasks:
     aoex prvd show instance acme --probe > "${WORK}/probe.txt"; grep -q 'probe now           ok' "${WORK}/probe.txt";
     aoex sdlc provider status acme --verify > "${WORK}/sdlc.txt"; grep -q "container .*podman:///user/$name .*ok" "${WORK}/sdlc.txt";
     aoex prvd deprovision acme > "${WORK}/deprovision.txt"; grep -q 'it is external again' "${WORK}/deprovision.txt";
-    ! podman container exists "$name";
+    ! podman container exists "$name" || exit 1;
     test ! -e "${AO_HOME}/config/providers/acme/instance.yaml"

@@ -130,8 +130,8 @@ tasks:
     printf 'hunter2-secret\n' > "${AO_HOME}/secrets/PRD.password"; chmod 600 "${AO_HOME}/secrets/PRD.password";
     printf 'transport: mock\nrfc: {ashost: h, sysnr: "00"}\npassword_file: %s\n' "${AO_HOME}/secrets/PRD.password" > "${AO_HOME}/config/connections/sap/PRD.yaml";
     aoex prvd list connections > "${WORK}/conns.txt";
-    grep -Eq '^sap +PRD +' "${WORK}/conns.txt"; grep -qx '1 connection(s)' "${WORK}/conns.txt"; ! grep -q hunter2 "${WORK}/conns.txt";
+    grep -Eq '^sap +PRD +' "${WORK}/conns.txt"; grep -qx '1 connection(s)' "${WORK}/conns.txt"; ! grep -q hunter2 "${WORK}/conns.txt" || exit 1;
     aoex prvd list connections --type sap | grep -q PRD;
-    aoex prvd list connections --type anow > "${WORK}/other.txt"; ! grep -q PRD "${WORK}/other.txt";
+    aoex prvd list connections --type anow > "${WORK}/other.txt"; ! grep -q PRD "${WORK}/other.txt" || exit 1;
     rc=0; aoex prvd list connections --type no-such-type 2> "${WORK}/notype.err" || rc=$?;
     test "$rc" = 3; grep -q 'no connection type `no-such-type`' "${WORK}/notype.err"
