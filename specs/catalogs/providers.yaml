@@ -1613,9 +1613,9 @@ points:
         - run
         - serve
         - health
-      rust: aoex_migr::automic
-      selection: '`aoex migr run automic --export <file> --object <name>`, `aoex migr automic serve`'
-      what: runs a foreign scheduler's job on AO as it is — the object's scripts evaluated from an export, the generated job run by the shell
+      rust: aoex_migr::automic, aoex_migr::ansible
+      selection: '`aoex migr run automic --export <file> --object <name>`, `aoex migr automic serve`; `aoex migr run ansible --bundle <directory> --step <id>` (the step of a migrated playbook''s workflow; run alone, no daemon)'
+      what: runs a foreign product's work on AO as it is — a scheduler's job (automic; the object's scripts evaluated from an export, the generated job run by the shell) or one task of a migrated playbook (ansible; run natively or faithfully, with the project's bundle)
     - contract: 1
       external: false
       id: migr.cutover-gate
@@ -18513,7 +18513,7 @@ providers:
           edition: enterprise
           load: builtin
           name: incus
-          note: 'scheme incus:// (lib/remote/src/incus.rs: the REST API /1.0 — the instances of type virtual-machine of every project (containers are not listed), PUT …/state (start · stop · restart · freeze · unfreeze, the operation waited for); the serial line = the console operation''s websocket with its control socket held beside it, joined by the GUI daemon; THE SCREEN IS SPICE (the vga console), handed out as such — the GUI''s console window shows VNC and opens the serial line. A TLS client certificate the server trusts (CLIENT_CERT_FILE), the server''s own certificate as CA_FILE. Live against the nested lab (Incus 6.0.7): add · verify · list · start · pause · resume · stop · serial console; tests: lib/remote/tests/recorded_incus.rs). migrate vm = POST /1.0/instances/<name>?target=<member> on a cluster, snapshots = /1.0/instances/<name>/snapshots with AO''s tags in user.ao.snapshot.<name> (lib/remote/src/ops/incus.rs) — live on Incus 6.0 (no cluster): snapshots; the move only as far as its refusal; no recorded tests'
+          note: 'scheme incus:// (lib/remote/src/incus.rs: the REST API /1.0 — the instances of type virtual-machine of every project (containers are not listed), PUT …/state (start · stop · restart · freeze · unfreeze, the operation waited for); the serial line = the console operation''s websocket with its control socket held beside it, joined by the GUI daemon; THE SCREEN IS SPICE (the vga console), handed out as such — the GUI''s console window shows VNC and opens the serial line. A TLS client certificate the server trusts (CLIENT_CERT_FILE), the server''s own certificate as CA_FILE. Live against the nested lab (Incus 6.0.7): add · verify · list · start · pause · resume · stop · serial console; tests: lib/remote/tests/recorded_incus.rs). migrate vm = POST /1.0/instances/<name>?target=<member> on a cluster, snapshots = /1.0/instances/<name>/snapshots with AO''s tags in user.ao.snapshot.<name> (lib/remote/src/ops/incus.rs) — live on Incus 6.0 (no cluster): snapshots; the move only as far as its refusal; recorded tests lib/remote/tests/ops_incus.rs (the lab''s answers rebuilt from the live runs; a move itself and what one host never answered written from the documented shape)'
           operations:
           - verify
           - list
@@ -18536,7 +18536,7 @@ providers:
         supports:
         - Incus 6.0 LTS (tested)
         - Incus 6.x
-        version: 0.2.0
+        version: 0.2.1
       source: family
     scope: shared
     shareable: true
@@ -20677,7 +20677,7 @@ providers:
           edition: enterprise
           load: builtin
           name: kubevirt
-          note: 'scheme kubevirt:// (lib/remote/src/kubevirt.rs: kubevirt.io/v1 VirtualMachines (cluster-wide, or the token''s own namespaces), subresources.kubevirt.io start · stop · restart · pause · unpause; the screen = the VMI''s vnc subresource, the serial line = its console subresource (websockets, subprotocol plain.kubevirt.io). A service account''s bearer token. Tests: lib/remote/tests/recorded.rs; verify and list live against the lab''s KubeVirt 1.10 on Kubernetes 1.36, the power acts and the consoles against recorded answers and a stand-in API). migrate vm = a VirtualMachineInstanceMigration followed, snapshots = VirtualMachineSnapshot / VirtualMachineRestore (lib/remote/src/ops/kubevirt.rs) — live on KubeVirt 1.10 (one node): snapshots; the move only as far as KubeVirt''s refusal; no recorded tests'
+          note: 'scheme kubevirt:// (lib/remote/src/kubevirt.rs: kubevirt.io/v1 VirtualMachines (cluster-wide, or the token''s own namespaces), subresources.kubevirt.io start · stop · restart · pause · unpause; the screen = the VMI''s vnc subresource, the serial line = its console subresource (websockets, subprotocol plain.kubevirt.io). A service account''s bearer token. Tests: lib/remote/tests/recorded.rs; verify and list live against the lab''s KubeVirt 1.10 on Kubernetes 1.36, the power acts and the consoles against recorded answers and a stand-in API). migrate vm = a VirtualMachineInstanceMigration followed, snapshots = VirtualMachineSnapshot / VirtualMachineRestore (lib/remote/src/ops/kubevirt.rs) — live on KubeVirt 1.10 (one node): snapshots; the move only as far as KubeVirt''s refusal; recorded tests lib/remote/tests/ops_kubevirt.rs (the lab''s answers rebuilt from the live runs; a move itself and what one host never answered written from the documented shape)'
           operations:
           - verify
           - list
@@ -20701,7 +20701,7 @@ providers:
         - KubeVirt 1.10 on Kubernetes 1.36 (tested)
         - KubeVirt 1.4–1.9
         - OpenShift Virtualization 4.16–4.19 (KubeVirt's API on the cluster's API server; not run against)
-        version: 0.3.0
+        version: 0.3.1
       source: family
     scope: shared
     shareable: true
@@ -24989,24 +24989,27 @@ providers:
           edition: enterprise
           load: builtin
           name: nutanix
-          note: 'schemes nutanix:// · prism:// to Prism Central (lib/remote/src/nutanix.rs): the VMs and their power state over the v3 API (vms/list, a VM by name or uuid); the screen = the v4 VMM API''s generate-console-token and its task, then the console/launch websocket (VNC) joined by the GUI daemon — Prism Central without the v4 VMM API has no console outside its own page. POWER ACTS ARE NOT BUILT (Client::power refuses them: Prism''s own page has them); verify platform counts the VMs, without version or nodes; no serial line. User and password. Tested against recorded answers only (lib/remote/tests/recorded.rs); no Prism Central was run against, the v4 token flow''s answer is to be verified on a live one'
+          note: 'schemes nutanix:// · prism:// to Prism Central (lib/remote/src/nutanix.rs): the VMs and their power state over the v3 API (vms/list, a VM by name or uuid); the screen = the v4 VMM API''s generate-console-token and its task, then the console/launch websocket (VNC) joined by the GUI daemon — Prism Central without the v4 VMM API has no console outside its own page. POWER ACTS ARE NOT BUILT (Client::power refuses them: Prism''s own page has them); verify platform counts the VMs, without version or nodes; no serial line. User and password. Tested against recorded answers only (lib/remote/tests/recorded.rs); no Prism Central was run against, the v4 token flow''s answer is to be verified on a live one. migrate vm (v4 vmm $actions/migrate-to-host with the VM''s ETag, the prism task followed; pre-checks: on, a host of the VM''s cluster not in maintenance, no passed-through GPU) and snapshots = recovery points of the one VM (v4 dataprotection recovery-points: name and AO''s tags in the name; APPLICATION_CONSISTENT through Guest Tools; revert = vmm $actions/revert) — lib/remote/src/ops/nutanix.rs, RECORDINGS ONLY (lib/remote/tests/ops_nutanix.rs, answers of the documented shape; every answer says proof: recordings)'
           operations:
           - list
           - state
           - console
+          - migrate
+          - snapshot
           point: vvft.platform@1
           state: partial
         docs:
         - docs/md/providers.md
         - docs/md/console.md
+        - docs/md/protect-contract.md
         licence: Proprietary
         requires:
           tools:
           - curl
         state: partial
         supports:
-        - Prism Central pc.2024.x (v3 API; the console needs the v4 VMM API)
-        version: 0.1.0
+        - 'Prism Central pc.2024.x (v3 API; the console, the live move and the recovery points need the v4 APIs: pc.2024.3 and later)'
+        version: 0.2.0
       source: family
     scope: shared
     shareable: true
@@ -25016,7 +25019,7 @@ providers:
     - AOS 6.10 (AHV)
     - AOS 7.0 (AHV)
     - Prism Element v2.0 REST API
-    - Prism Central pc.2024.x (v3 API; the console needs the v4 VMM API)
+    - 'Prism Central pc.2024.x (v3 API; the console, the live move and the recovery points need the v4 APIs: pc.2024.3 and later)'
     title: Nutanix AHV
     vendor: Nutanix
     what: Nutanix's hypervisor — its virtual machines discovered read-only through Prism
@@ -25650,7 +25653,7 @@ providers:
           edition: enterprise
           load: builtin
           name: opennebula
-          note: 'schemes opennebula:// · one:// to the front-end (lib/remote/src/opennebula.rs): XML-RPC POST /RPC2 — one.system.version, one.hostpool.info, one.vmpool.info, one.vm.info (STATE and LCM_STATE), one.vm.action resume · poweroff · poweroff-hard · reboot · reboot-hard · suspend; the screen = the VM''s GRAPHICS (VNC port and password) on the hypervisor of its last history record, joined over TCP by the GUI daemon, which answers the VNC password (relay tcp) — FireEdge''s Guacamole console is not used; NO SERIAL LINE (oned''s API has none). oned''s own listener (2633) is plain HTTP: any other port is taken as HTTPS, or the credentials'' URL names it. USER with PASSWORD or a login TOKEN. Live against the nested miniONE lab (OpenNebula 7.4.1, KVM): add · verify · list · stop · start · pause · resume · restart · the screen through the GUI daemon; tests: lib/remote/tests/recorded_opennebula.rs. migrate vm = one.vm.migrate (live) with the VM''s LCM_STATE followed, snapshots = oned''s system snapshots with AO''s tags in the snapshot''s NAME (lib/remote/src/ops/opennebula.rs) — live on OpenNebula 7.4 (one host): snapshots; the move only as far as its refusal'
+          note: 'schemes opennebula:// · one:// to the front-end (lib/remote/src/opennebula.rs): XML-RPC POST /RPC2 — one.system.version, one.hostpool.info, one.vmpool.info, one.vm.info (STATE and LCM_STATE), one.vm.action resume · poweroff · poweroff-hard · reboot · reboot-hard · suspend; the screen = the VM''s GRAPHICS (VNC port and password) on the hypervisor of its last history record, joined over TCP by the GUI daemon, which answers the VNC password (relay tcp) — FireEdge''s Guacamole console is not used; NO SERIAL LINE (oned''s API has none). oned''s own listener (2633) is plain HTTP: any other port is taken as HTTPS, or the credentials'' URL names it. USER with PASSWORD or a login TOKEN. Live against the nested miniONE lab (OpenNebula 7.4.1, KVM): add · verify · list · stop · start · pause · resume · restart · the screen through the GUI daemon; tests: lib/remote/tests/recorded_opennebula.rs. migrate vm = one.vm.migrate (live) with the VM''s LCM_STATE followed, snapshots = oned''s system snapshots with AO''s tags in the snapshot''s NAME (lib/remote/src/ops/opennebula.rs) — live on OpenNebula 7.4 (one host): snapshots; the move only as far as its refusal; recorded tests lib/remote/tests/ops_opennebula.rs (a move itself written from oned''s documented shape)'
           operations:
           - verify
           - list
@@ -25675,7 +25678,7 @@ providers:
         - OpenNebula 6.8 LTS (KVM)
         - OpenNebula 6.10 (KVM)
         - OpenNebula 7.0 (KVM)
-        version: 0.2.0
+        version: 0.2.1
       source: family
     scope: shared
     shareable: true
@@ -27576,18 +27579,21 @@ providers:
           edition: enterprise
           load: builtin
           name: ovirt
-          note: 'schemes ovirt:// · rhv:// · olvm:// (one client, lib/remote/src/ovirt.rs): GET /ovirt-engine/api (version, hosts), /vms, POST /vms/{id}/start|shutdown|stop|reboot|reset|suspend; the screen = graphicsconsoles?current=true → POST …/graphicsconsoles/{vnc}/ticket → the host''s VNC port joined by the GUI daemon (relay tcp), the ticket answered as the VNC password; a SPICE-only display and the serial line are refused, said. TESTED AGAINST RECORDINGS ONLY (lib/remote/tests/recorded_ovirt.rs, answers written from the API''s documentation) — no live engine yet. Create, snapshots, migration: not built'
+          note: 'schemes ovirt:// · rhv:// · olvm:// (one client, lib/remote/src/ovirt.rs): GET /ovirt-engine/api (version, hosts), /vms, POST /vms/{id}/start|shutdown|stop|reboot|reset|suspend; the screen = graphicsconsoles?current=true → POST …/graphicsconsoles/{vnc}/ticket → the host''s VNC port joined by the GUI daemon (relay tcp), the ticket answered as the VNC password; a SPICE-only display and the serial line are refused, said. TESTED AGAINST RECORDINGS ONLY (lib/remote/tests/recorded_ovirt.rs, answers written from the API''s documentation) — no live engine yet. migrate vm (POST /vms/{id}/migrate, the VM followed to its target, a failed move said with the engine''s event; pre-checks: up, an up host of the VM''s cluster, not pinned, a passed-through host CPU) and snapshots (/vms/{id}/snapshots: name and AO''s tags in the description; revert = previewsnapshot + commitsnapshot of a VM that is down, undosnapshot where the commit is refused) — lib/remote/src/ops/ovirt.rs, RECORDINGS ONLY (lib/remote/tests/ops_ovirt.rs, answers of the documented shape; every answer says proof: recordings). Create: not built'
           operations:
           - verify
           - list
           - state
           - power
           - console
+          - migrate
+          - snapshot
           point: vvft.platform@1
           state: partial
         docs:
         - docs/md/providers.md
         - docs/md/console.md
+        - docs/md/protect-contract.md
         licence: Proprietary
         requires:
           tools:
@@ -27597,7 +27603,7 @@ providers:
         - oVirt 4.5
         - Red Hat Virtualization 4.4
         - Oracle Linux Virtualization Manager 4.5
-        version: 0.1.0
+        version: 0.2.0
       source: family
     scope: shared
     shareable: true
@@ -35718,7 +35724,7 @@ providers:
           edition: tiny
           load: builtin
           name: vmware
-          note: 'backup (--source-type vm/vsphere --source-freeze-kind vadp) → lib/vmware: ReconfigVM_Task changeTrackingEnabled where it is off, CreateSnapshot_Task (memory false, quiesce through VMware Tools) by vvft''s snapshot contract where it answers, QueryChangedDiskAreas since the parent''s change id (`*`: the areas in use), the disks by range through VDDK (nbdkit''s vddk plugin; the library itself in a build with the feature vddk) or whole over ExportSnapshot''s HttpNfcLease, RemoveSnapshot_Task on every path, a janitor (housekeeping snapshots). VDDK is Broadcom''s licensed SDK: the operator downloads and unpacks it (VDDK_LIBDIR; 7.0 U3 or 8.0) — AO neither ships nor downloads it; without it whole disks travel over the NFC lease. The chain holds each disk as 4 MiB segments; an incremental writes the changed ones and lists the rest unchanged. Over NFC an incremental''s READ is the whole disk — only its package is a delta, and the record says so. restore vm execute on such a chain → OvfManager.CreateImportSpec, ResourcePool.ImportVApp, each disk as a stream-optimized VMDK over the import lease (or an empty disk and its segments through VDDK); a VM of that name replaced only under four eyes. Not built: instant restore, single-disk rollback in place, file-level restore, vSAN/vVol specifics, encrypted VMs. PROOF: recorded SOAP answers written from VMware''s API reference + vcsim 0.56.2 live (session, ReconfigVM, snapshots, the export and import leases, the import spec; vcsim has no QueryChangedDiskAreas, no CreateDescriptor and keeps no disk bytes) + the stream-optimized VMDK against qemu-img + the NBD client against nbdkit + the VDDK binding against a stub library. NOT run against a real ESXi or vCenter, NOT against Broadcom''s VDDK, no quiesced snapshot of a real guest'
+          note: 'backup (--source-type vm/vsphere --source-freeze-kind vadp) → lib/vmware: ReconfigVM_Task changeTrackingEnabled where it is off, CreateSnapshot_Task (memory false, quiesce through VMware Tools) by vvft''s snapshot contract where it answers, QueryChangedDiskAreas since the parent''s change id (`*`: the areas in use), the disks by range through VDDK (nbdkit''s vddk plugin; the library itself in a build with the feature vddk) or whole over ExportSnapshot''s HttpNfcLease, RemoveSnapshot_Task on every path, a janitor (housekeeping snapshots). Every task and the lease''s wait under a time ceiling (TASK_TIMEOUT, 3600 s): one that outlives it is given up by its id and the time it was followed, and goes on at vCenter. VDDK is Broadcom''s licensed SDK: the operator downloads and unpacks it (VDDK_LIBDIR; 7.0 U3 or 8.0) — AO neither ships nor downloads it; without it whole disks travel over the NFC lease. The chain holds each disk as 4 MiB segments; an incremental writes the changed ones and lists the rest unchanged. Over NFC an incremental''s READ is the whole disk — only its package is a delta, and the record says so. restore vm execute on such a chain → OvfManager.CreateImportSpec, ResourcePool.ImportVApp, each disk as a stream-optimized VMDK over the import lease (or an empty disk and its segments through VDDK); a VM of that name replaced only under four eyes. Not built: instant restore, single-disk rollback in place, file-level restore, vSAN/vVol specifics, encrypted VMs. PROOF: recorded SOAP answers written from VMware''s API reference + vcsim 0.56.2 live (session, ReconfigVM, snapshots, the export and import leases, the import spec; vcsim has no QueryChangedDiskAreas, no CreateDescriptor and keeps no disk bytes) + the stream-optimized VMDK against qemu-img + the NBD client against nbdkit + the VDDK binding against a stub library. NOT run against a real ESXi or vCenter, NOT against Broadcom''s VDDK, no quiesced snapshot of a real guest'
           operations:
           - backup
           - restore
@@ -35742,7 +35748,7 @@ providers:
         - ESXi 8.0
         - vCenter Server Appliance 7.0
         - vCenter Server Appliance 8.0
-        version: 0.2.0
+        version: 0.2.1
       source: family
     - family: snap
       file: op/snap/specs/providers/vmware-vsphere.yaml
@@ -36322,7 +36328,7 @@ providers:
           edition: enterprise
           load: builtin
           name: xapi
-          note: 'schemes xapi:// · xcp:// to the pool''s master (lib/remote/src/xapi.rs): POST /jsonrpc — session.login_with_password, VM.get_all_records (no templates, snapshots, control domain), Async.VM.start|clean_shutdown|hard_shutdown|clean_reboot|hard_reboot|pause, VM.unpause|resume; the screen = the VM''s rfb console''s location, HTTP CONNECT with the session as its cookie by the GUI daemon (relay connect); the serial line = a PV guest''s vt100 console. Tests: lib/remote/tests/recorded_xapi.rs; live against a nested XCP-ng 8.3.0 (one host): verify, list, start, pause, resume, restart, stop, a refused start, the screen through the GUI daemon''s relay code (RFB ServerInit). migrate vm = Async.VM.pool_migrate after VM.assert_can_boot_here, snapshots = VM.snapshot · checkpoint · revert (lib/remote/src/ops/xapi.rs) — live on XCP-ng 8.3 (one host): snapshots; the move only as far as its refusal; no recorded tests'
+          note: 'schemes xapi:// · xcp:// to the pool''s master (lib/remote/src/xapi.rs): POST /jsonrpc — session.login_with_password, VM.get_all_records (no templates, snapshots, control domain), Async.VM.start|clean_shutdown|hard_shutdown|clean_reboot|hard_reboot|pause, VM.unpause|resume; the screen = the VM''s rfb console''s location, HTTP CONNECT with the session as its cookie by the GUI daemon (relay connect); the serial line = a PV guest''s vt100 console. Tests: lib/remote/tests/recorded_xapi.rs; live against a nested XCP-ng 8.3.0 (one host): verify, list, start, pause, resume, restart, stop, a refused start, the screen through the GUI daemon''s relay code (RFB ServerInit). migrate vm = Async.VM.pool_migrate after VM.assert_can_boot_here, snapshots = VM.snapshot · checkpoint · revert (lib/remote/src/ops/xapi.rs) — live on XCP-ng 8.3 (one host): snapshots; the move only as far as its refusal; recorded tests lib/remote/tests/ops_xapi.rs (the lab''s answers rebuilt from the live runs; a move itself and what one host never answered written from the documented shape)'
           operations:
           - verify
           - list
@@ -36345,7 +36351,7 @@ providers:
         supports:
         - XCP-ng 8.2 LTS
         - XCP-ng 8.3 (tested)
-        version: 0.2.0
+        version: 0.2.1
       source: family
     scope: shared
     shareable: true
