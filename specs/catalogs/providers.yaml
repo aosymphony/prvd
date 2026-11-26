@@ -449,7 +449,6 @@ classes:
   - aws-s3-glacier
   - azure-blob-storage
   - ceph
-  - daos
   - dell-centera
   - dell-ecs
   - dell-powerscale
@@ -538,7 +537,6 @@ classes:
     - aws-s3-glacier
     - azure-blob-storage
     - ceph
-    - daos
     - dell-centera
     - dell-ecs
     - google-cloud-storage
@@ -1417,7 +1415,7 @@ points:
         operations:
         - check
       rust: hlth_lib::adapters
-      selection: the adapter switched on in the estate's hlth.yaml (node, ceph, daos, formations, keycloak, pomerium, haproxy, wikijs)
+      selection: the adapter switched on in the estate's hlth.yaml (node, ceph, formations, keycloak, pomerium, haproxy, wikijs)
       what: reads the native health signal of a platform service AO runs on and turns it into checks with warn and fail thresholds
     - contract: 1
       external: false
@@ -10531,88 +10529,6 @@ providers:
     title: Dagster
     vendor: Dagster Labs
     what: the data orchestrator — its assets, jobs, runs, schedules, sensors and code locations
-  daos:
-    also: []
-    class: storage
-    connections: []
-    delivery:
-    - external
-    families:
-    - hlth
-    - moni
-    - obsv
-    hosts:
-    - hlth
-    - moni
-    - obsv
-    parts:
-    - family: hlth
-      file: op/hlth/specs/providers/daos.yaml
-      part:
-        contributes:
-        - crate: hlth-lib
-          edition: tiny
-          load: builtin
-          name: daos
-          note: the adapter `daos` of hlth.yaml — `server`, `agent`, `pool:<pool>`, `mount:<path>`; read through the units' state, the pool query command of hlth.yaml and the mount table; proven by unit tests on recorded command output and answers; no run against the service is on record
-          operations:
-          - check
-          point: hlth.adapter@1
-          state: partial
-        licence: MPL-2.0
-        state: partial
-        version: 0.1.0
-      source: family
-    - family: moni
-      file: op/moni/specs/providers/daos.yaml
-      part:
-        contributes:
-        - crate: moni-lib-engine-check
-          edition: tiny
-          load: builtin
-          name: daos
-          note: 'its availability: a check of kind tcp or http against its endpoint (tcp 10001 (daos_server control)) — up or down, the round trip'
-          operations:
-          - availability
-          point: moni.probe@1
-          state: live
-        - crate: moni-lib-engine-check
-          edition: enterprise
-          load: builtin
-          name: daos
-          note: 'its own gauges — pool free space, ranks joined, disabled targets, the dfuse mount: no collector yet'
-          operations:
-          - poll
-          point: moni.collector@1
-          state: planned
-        licence: Proprietary
-        state: live
-        version: 0.1.0
-      source: family
-    - family: obsv
-      file: op/obsv/specs/providers/daos.yaml
-      part:
-        contributes:
-        - crate: obsv-lib-systems-live
-          edition: enterprise
-          load: builtin
-          name: stor-daos
-          note: '`aoex obsv poll system --kind stor-daos` — engines, dead and degraded ranks, disabled targets, SCM and NVMe fill, NVMe warnings and media errors, scrubber findings — the server''s Prometheus telemetry (port 9191); the control plane is not read; live-proven read-only on a lab node''s daos_server (one engine, one pool, two NVMe devices; the node''s DAOS tools report 2.8.1)'
-          operations:
-          - poll
-          point: obsv.collector@1
-          state: live
-        licence: Proprietary
-        state: live
-        version: 0.1.0
-      source: family
-    scope: shared
-    shareable: true
-    subclass: object
-    supports: []
-    title: DAOS
-    vendor: the DAOS Foundation (Linux Foundation)
-    what: the DAOS system under AO — server, agent, pool fill and the dfuse mount
   databricks-jobs:
     also: []
     class: workflow
