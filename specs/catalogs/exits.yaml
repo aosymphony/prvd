@@ -1006,6 +1006,21 @@ families:
     - supplier model
     files: []
     points: []
+  invt:
+    activities:
+    - check
+    - check classes
+    - collect
+    - collect node
+    - import
+    - import findings
+    - list
+    - list containers
+    - list platforms
+    - list security
+    - list vms
+    files: []
+    points: []
   iris:
     activities:
     - add
