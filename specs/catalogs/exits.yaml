@@ -1870,6 +1870,8 @@ families:
     - restore k8s
     - restore k8s execute
     - restore plan
+    - restore snapshot
+    - restore snapshot execute
     - restore storage
     - restore storage execute
     - restore vm
