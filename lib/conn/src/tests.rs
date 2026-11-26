@@ -266,3 +266,36 @@ fn a_vault_reference_in_a_connection_reads_through_the_vault_connection() {
     let e = SecretRef::Ref("vault:loop/ao/sso#x".into()).read_in(Some(&resolver)).unwrap_err().to_string();
     assert!(e.contains("its own token is a vault: reference"), "{e}");
 }
+
+/// `safe://` in a `_ref`: read through safe's resolver (a stand-in
+/// `aoex-safe` here: the value for the one reference it knows, the store's
+/// refusal otherwise); the connection keeps the reference, the value is
+/// never in an error.
+#[test]
+fn safe_references_through_safes_resolver() {
+    use std::os::unix::fs::PermissionsExt;
+    let d = tempfile::tempdir().unwrap();
+    let bin = d.path().join("aoex-safe");
+    std::fs::write(
+        &bin,
+        "#!/bin/sh\n[ \"$1 $2 $3 $4 $5\" = 'resolve ref safe://bao/kv/ao/connections/ssh/host1#password --for prvd-conn' ] && [ \"$AO_SAFE_RESOLVING\" = 1 ] && [ -z \"$AO_ACCESS_TOKEN\" ] && { printf 'pw-from-bao\\n'; exit 0; }\necho \"aoex safe: $3: no such secret in the store bao\" >&2; exit 1\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+    std::env::set_var(crate::safe::BIN_ENV, &bin);
+    let r = SecretRef::from_form("_ref", "safe://bao/kv/ao/connections/ssh/host1#password", d.path()).unwrap();
+    assert_eq!(r.target(), "safe://bao/kv/ao/connections/ssh/host1#password");
+    std::env::set_var("AO_ACCESS_TOKEN", "a-step-token");
+    assert_eq!(r.read().unwrap().expose(), "pw-from-bao", "one trailing newline dropped; the step token not handed on");
+    std::env::remove_var("AO_ACCESS_TOKEN");
+    let e = SecretRef::Ref("safe://bao/kv/ao/connections/ssh/other#password".into()).read().unwrap_err().to_string();
+    assert!(e.contains("no such secret"), "{e}");
+    // inside safe's resolver no reference is followed again
+    std::env::set_var(crate::safe::RESOLVING_ENV, "1");
+    assert!(r.read().unwrap_err().to_string().contains("wait on itself"));
+    std::env::remove_var(crate::safe::RESOLVING_ENV);
+    std::env::remove_var(crate::safe::BIN_ENV);
+    // a reference with a blank, or of no known scheme, is refused where it is written
+    assert!(SecretRef::from_form("_ref", "safe://bao/kv a#b", d.path()).is_err());
+    assert!(SecretRef::from_form("_ref", "conjur:x", d.path()).unwrap_err().to_string().contains("safe://"));
+}
