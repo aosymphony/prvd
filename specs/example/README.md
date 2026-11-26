@@ -4,7 +4,7 @@ What ships under `specs/example`: one runnable workflow per example (`wf/`) and 
 
 - Every example runs in its own sandbox: `AO_HOME`, `AO_DATA` and `HOME` are directories of the run, and nothing is read from or written to an installation.
 - The scratch installation (`fixtures/scratch-installation.sh`, the parts under `fixtures/installation/`): wfen hosting `wfen.runner`, prot hosting `prot.scanner`, three provider parts (Slurm, ClamAV and a fictitious external `remote-shell`) and one ssh connection.
-- No outside system is contacted: a connection is read and its secret references checked, never used; the probe looks for tools on PATH (a stand-in `sbatch` of the run in `probe`).
+- No outside system is contacted: a connection is read and its secret references checked, never used; the probe looks for tools on PATH (a stand-in `sbatch` of the run in `probe`); a container is run by vcft's podman stand-in (`start-stop-update`).
 - Secret values are made by the run and never printed; names and addresses are fictitious: `192.0.2.10`, `192.0.2.20`, `192.0.2.21`.
 
 ## Run them
@@ -39,3 +39,9 @@ scripts/aoex.sh prvd example lifecycle
 | `lifecycle` | `status`, `activate`, `suspend`, `admit`, `resume`, `deactivate`, `audit` | an external provider activated; a suspension with a reason (admit refuses, exit 4), resumed; a deactivation; the audit trail |
 | `probe` | `probe` | Slurm without `sbatch` fails and reads degraded, with a stand-in passes; the audit of the change |
 | `set-policy-get-policy` | `set policy`, `get policy` | a parameter policy of `list` set, shown and used with `--policy` |
+
+## The container AO runs — group `govern`
+
+| Example | Command | What it shows |
+|---|---|---|
+| `start-stop-update` | `stop`, `start`, `update` | a provider's container (provisioned through sdlc and vcft's stand-in podman) stopped with its data kept, started with health ok, updated to a new pinned tag — each first as a dry run; an update naming nothing new and an unpinned image refused (exit 2) |

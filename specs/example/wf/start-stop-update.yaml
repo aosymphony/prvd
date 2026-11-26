@@ -1,0 +1,84 @@
+# AO example workflow — the example IS this file.
+# Run it with: scripts/aoex.sh prvd example start-stop-update
+#
+# THE CONTAINER AO RUNS FOR A PROVIDER — `stop`, `start`, `update`: an
+# instance `provision` made is stopped (its instance and its data stay),
+# started again (its health check runs) and updated to a new pinned image
+# tag (the recipe runs again; the image before is kept for the rollback).
+# Each one first as a dry run. An update that names nothing new, and one to
+# an image that is not pinned, are refused (exit 2).
+#
+# THE ENGINE IS A STAND-IN: vcft's podman stand-in (vcft's
+# specs/test/cli/fixtures/podman-stand-in.sh — its containers are files of
+# this run); nothing is pulled, no engine of the host is asked. The provider
+# (`acme`, a recipe for the pebble ACME test server) is a part of the run.
+
+name: start-stop-update
+kind: atomic
+group: govern
+card: update
+description: |-
+  The container AO runs for a provider: provisioned through sdlc and vcft (a stand-in podman), stopped (the data stays), started (health ok) and updated to a new pinned tag — each first as a dry run; an update naming nothing new and an unpinned image refused (exit 2).
+runner: shell
+variables:
+  PROVIDER: 'acme'      # the provider whose container is stopped, started and updated
+  NEW_TAG: '2.7.0'      # --set tag=…: the pinned tag of the update
+  WORK: ''              # the run's scratch (bound by the sandbox)
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    HOME: $CASE_TMP/user
+    STUB_DIR: $CASE_TMP/engine
+    AO_VCFT_PODMAN: $_fleet/vcft/specs/test/cli/fixtures/podman-stand-in.sh
+    AO_VCFT_PODMAN_TIMEOUT: '20'
+    AO_SESSION_FILE: $CASE_TMP/no-session
+    AO_USERS_FILE: $CASE_TMP/no-accounts.toml
+    AO_ROLES_FILE: $CASE_TMP/no-roles.yaml
+  dirs: [$CASE_TMP/engine, $CASE_TMP/user]
+tier: single
+tasks:
+- name: a-provider-with-a-container-recipe
+  # the provider part and its recipe in the run's AO_HOME: the image's tag is a setting (2.6.0)
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    test -f "${AO_VCFT_PODMAN}" || { echo "SKIP: vcft's podman stand-in is not here (${AO_VCFT_PODMAN})"; exit 77; };
+    for f in sdlc vcft; do aoex "$f" --help > /dev/null 2>&1 || { echo "SKIP: family $f is not built here"; exit 77; }; done;
+    mkdir -p "${WORK}" "${AO_DATA}" "${AO_HOME}/cert/specs/providers" "${AO_HOME}/cert/specs/provision";
+    printf '%s' 'sha256:77eb101c607d6e3d4f5ad0c8a02c2136c689b98aba1f359e6502ba517e5c57ec' > "${STUB_DIR}/index-digest";
+    printf '%s\n' 'family: cert' 'points:' '  - {id: cert.issuer, contract: 1, what: issues certificates, external: false}'
+    > "${AO_HOME}/cert/specs/extension-points.yaml";
+    printf '%s\n' "provider: ${PROVIDER}" 'title: ACME' 'vendor: IETF' 'what: an ACME CA' 'class: other' 'version: 0.1.0' 'state: partial' 'licence: Proprietary'
+    'delivery:' "  container: {recipe: specs/provision/${PROVIDER}.container.yaml}" '  external: {}'
+    'contributes:' "  - {point: cert.issuer, name: ${PROVIDER}, load: builtin, crate: cert-drv-acme}"
+    > "${AO_HOME}/cert/specs/providers/${PROVIDER}.yaml";
+    printf '%s\n' "recipe: ${PROVIDER}" 'form: container' 'image: "ghcr.io/letsencrypt/pebble:{tag}"' 'ports: ["127.0.0.1:{port}:14000/tcp"]' 'volumes: ["{name}-data:/data"]'
+    'env: {PEBBLE_VA_NOSLEEP: "1"}' 'cpus: 0.5' 'memory: 128M'
+    'settings:' '  tag: {default: "2.6.0", what: the image tag}' '  port: {default: 14000, what: the host port}'
+    'health: {kind: none}' 'endpoint: "https://127.0.0.1:{port}/dir"'
+    > "${AO_HOME}/cert/specs/provision/${PROVIDER}.container.yaml";
+    aoex prvd provision "${PROVIDER}" --form container --platform podman:///user --persist false --set port=24000 | tee "${WORK}/provision.txt";
+    grep -q 'health ok' "${WORK}/provision.txt"
+- name: stopped-its-data-stays
+  depends_on: [a-provider-with-a-container-recipe]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    aoex prvd stop "${PROVIDER}" --dry-run true | tee "${WORK}/stop-dry.txt"; grep -q "DRY RUN — ${PROVIDER} (container podman:///user/ao-${PROVIDER}) would be stopped" "${WORK}/stop-dry.txt";
+    aoex prvd stop "${PROVIDER}" | tee "${WORK}/stop.txt"; grep -q 'is stopped — its instance and its data stay' "${WORK}/stop.txt";
+    aoex prvd show instance "${PROVIDER}" | tee "${WORK}/stopped.txt"; grep -q 'health              stopped' "${WORK}/stopped.txt"
+- name: started-health-ok
+  depends_on: [stopped-its-data-stays]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    aoex prvd start "${PROVIDER}" --dry-run true | tee "${WORK}/start-dry.txt"; grep -q 'DRY RUN' "${WORK}/start-dry.txt";
+    aoex prvd start "${PROVIDER}" | tee "${WORK}/start.txt"; grep -q 'is started — health ok' "${WORK}/start.txt"
+- name: updated-to-a-pinned-tag
+  depends_on: [started-health-ok]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    rc=0; aoex prvd update "${PROVIDER}" 2> "${WORK}/nothing.err" || rc=$?; cat "${WORK}/nothing.err"; test "$rc" = 2; grep -q 'what changes?' "${WORK}/nothing.err";
+    rc=0; aoex prvd update "${PROVIDER}" --image ghcr.io/letsencrypt/pebble:latest 2> "${WORK}/unpinned.err" || rc=$?; cat "${WORK}/unpinned.err"; test "$rc" = 2; grep -q 'is not pinned' "${WORK}/unpinned.err";
+    aoex prvd update "${PROVIDER}" --set "tag=${NEW_TAG}" --dry-run true | tee "${WORK}/update-dry.txt"; grep -q 'DRY RUN' "${WORK}/update-dry.txt"; grep -q "${NEW_TAG}" "${WORK}/update-dry.txt";
+    aoex prvd update "${PROVIDER}" --set "tag=${NEW_TAG}" | tee "${WORK}/update.txt"; grep -q "pebble:2.6.0 → ghcr.io/letsencrypt/pebble:${NEW_TAG} — health ok" "${WORK}/update.txt";
+    aoex prvd deprovision "${PROVIDER}" | tee "${WORK}/deprovision.txt"; grep -q 'it is external again' "${WORK}/deprovision.txt"
