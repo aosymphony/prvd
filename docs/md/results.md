@@ -14,7 +14,7 @@ topic: results
 | `catalogue --fleet <dir> --out F` | **the fleet provider catalogue** | `specs/catalogs/providers.yaml` |
 | `catalogue --fleet <dir> --events --out F` | **the event-type catalogue** | `specs/catalogs/events.yaml` |
 | `catalogue --fleet <dir> --exits --out F` | **the exit-point catalogue** | `specs/catalogs/exits.yaml` |
-| `read secret <ref>` | the secret's value | a pipe only, never a terminal |
+| `read secret <ref>` | the secret's value | a pipe only, never a terminal; a step, no card — never a run's output |
 | `list`, `show`, `points`, `connections …`, `help` | a report | stdout (`--output json` for an agent) |
 
 - The three catalogues are generated, never edited; `--check` compares and exits 1 when one is stale.
