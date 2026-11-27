@@ -482,6 +482,7 @@ classes:
   - rustfs
   - s3
   - s3-gateway
+  - smartmontools
   - spectra-logic
   subclasses:
   - fabrics:
@@ -503,6 +504,7 @@ classes:
     - infinidat-infinibox
     - lenovo-thinksystem-de
     - pure-flasharray
+    - smartmontools
     title: Block arrays
     what: a SAN or all-flash array serving volumes and LUNs — PowerStore, Unity, Alletra, FlashSystem, FlashArray, OceanStor Dorado, ETERNUS
   - fabrics:
@@ -2221,15 +2223,18 @@ providers:
   acronis-cyber-protect:
     also: []
     class: backup
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - migr
+    - obsv
     hosts:
     - disc
     - migr
+    - obsv
     parts:
     - family: disc
       file: op/disc/specs/providers/acronis-cyber-protect.yaml
@@ -2269,6 +2274,25 @@ providers:
         - docs/md/providers.md
         licence: Proprietary
         state: stub
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/acronis-cyber-protect.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: prot/acronis
+          note: '`aoex obsv poll system --spec prot/acronis --connection <obsv-api connection>` — machine-backup tasks of the last 24 hours by result, workloads in error or warning, the oldest last successful backup; the spec is written against the Acronis Cyber Platform Task Manager API v2 and Resource Management API v4 (OAuth 2.0 client credentials); polled from recorded answers written from that contract only'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
         version: 0.1.0
       source: family
     scope: shared
@@ -2535,18 +2559,21 @@ providers:
   activiti:
     also: []
     class: workflow
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
     - migr
+    - obsv
     - trfm
     hosts:
     - disc
     - emit
     - migr
+    - obsv
     - trfm
     parts:
     - family: disc
@@ -2603,6 +2630,25 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/activiti.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: bpms/activiti
+          note: '`aoex obsv poll system --spec bpms/activiti --connection <obsv-api connection>` — the engine, process instances active and suspended, jobs with an exception, dead-letter jobs (6.x); the spec is written against the Activiti REST API (5.x / 6.x); polled from recorded answers written from that contract only; the scenario poll-automation also polls it over HTTP from a stand-in API written from the same contract'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -3512,19 +3558,22 @@ providers:
   apache-dolphinscheduler:
     also: []
     class: workflow
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     hosts:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     parts:
@@ -3581,6 +3630,25 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/apache-dolphinscheduler.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: wf/dolphinscheduler
+          note: '`aoex obsv poll system --spec wf/dolphinscheduler --connection <obsv-api connection>` — workflow instances started in the last 24 hours that FAILED, RUNNING_EXECUTION, SUBMITTED_SUCCESS, the masters and workers registered; the spec is written against the DolphinScheduler 3.2 REST API; polled from recorded answers written from that contract only; the scenario poll-schedulers-more also polls it over HTTP from a stand-in API answering the same recorded answers'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -3757,13 +3825,15 @@ providers:
   argo-workflows:
     also: []
     class: workflow
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     - wffd
@@ -3771,6 +3841,7 @@ providers:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     - wffd
@@ -3829,6 +3900,25 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/argo-workflows.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: wf/argo-workflows
+          note: '`aoex obsv poll system --spec wf/argo-workflows --connection <obsv-api connection>` — workflows Failed or Error in the last 24 hours, Running, Pending, the age of the newest that Succeeded; the spec is written against the Argo Server REST API v1 (swagger.json of argoproj/argo-workflows); polled from recorded answers written from that contract only; the scenario poll-schedulers-more also polls it over HTTP from a stand-in API answering the same recorded answers'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -4028,19 +4118,22 @@ providers:
   astronomer-astro:
     also: []
     class: workflow
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     hosts:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     parts:
@@ -4099,6 +4192,25 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/astronomer-astro.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: wf/astro
+          note: '`aoex obsv poll system --spec wf/astro --connection <obsv-api connection>` — the scheduler''s and metadatabase''s health, failed DAG runs of the last 24 hours, queued DAG runs, DAG import errors; the spec is written against the Airflow 2 REST API of the Deployment (an Astro API token); polled from recorded answers written from that contract only; the scenario poll-schedulers-more also polls it over HTTP from a stand-in API answering the same recorded answers'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -4569,13 +4681,15 @@ providers:
   autosys:
     also: []
     class: workflow
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     - wffd
@@ -4583,6 +4697,7 @@ providers:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     - wffd
@@ -4641,6 +4756,25 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/autosys.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: wf/autosys
+          note: '`aoex obsv poll system --spec wf/autosys --connection <obsv-api connection>` — jobs FAILURE or TERMINATED, running, on hold or on ice, jobs per status, the machines defined; the spec is written against the AutoSys REST web services (AEWS) R24.1; polled from recorded answers written from that contract only; the scenario poll-schedulers-more also polls it over HTTP from a stand-in API answering the same recorded answers'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -4868,16 +5002,19 @@ providers:
   aws-cloudformation:
     also: []
     class: other
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
+    - obsv
     - trfm
     hosts:
     - disc
     - emit
+    - obsv
     - trfm
     parts:
     - family: disc
@@ -4914,6 +5051,25 @@ providers:
           state: stub
         licence: Proprietary
         state: stub
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/aws-cloudformation.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: iac/cloudformation
+          note: '`aoex obsv poll system --spec iac/cloudformation --connection <obsv-api connection>` — stacks, those failed or rolled back, those in progress, those drifted; the spec is written against the CloudFormation API 2010-05-15 DescribeStacks (Signature Version 4); polled from recorded answers written from that contract only; the scenario poll-schedulers-more also polls it over HTTP from a stand-in API answering the same recorded answers'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
         version: 0.1.0
       source: family
     - family: trfm
@@ -5371,19 +5527,22 @@ providers:
   aws-mwaa:
     also: []
     class: workflow
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     hosts:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     parts:
@@ -5440,6 +5599,25 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/aws-mwaa.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: wf/aws-mwaa
+          note: '`aoex obsv poll system --spec wf/aws-mwaa --connection <obsv-api connection>` — the scheduler''s and metadatabase''s health, failed DAG runs of the last 24 hours, queued DAG runs, DAG import errors; the spec is written against MWAA InvokeRestApi (Signature Version 4) over the Airflow 2 REST API; polled from recorded answers written from that contract only; the scenario poll-schedulers-more also polls it over HTTP from a stand-in API answering the same recorded answers'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -5768,13 +5946,15 @@ providers:
   aws-step-functions:
     also: []
     class: workflow
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     - wffd
@@ -5782,6 +5962,7 @@ providers:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     - wffd
@@ -5840,6 +6021,25 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/aws-step-functions.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: wf/aws-step-functions
+          note: '`aoex obsv poll system --spec wf/aws-step-functions --connection <obsv-api connection>` — executions FAILED and TIMED_OUT in the last 24 hours, RUNNING, the age of the newest SUCCEEDED; the spec is written against the Step Functions API 2016-11-23 ListExecutions (JSON 1.0, Signature Version 4); polled from recorded answers written from that contract only; the scenario poll-schedulers-more also polls it over HTTP from a stand-in API answering the same recorded answers'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -5932,7 +6132,8 @@ providers:
   axway-securetransport:
     also: []
     class: file-transfer
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
@@ -5940,12 +6141,14 @@ providers:
     - emit
     - extr
     - migr
+    - obsv
     - trfm
     hosts:
     - disc
     - emit
     - extr
     - migr
+    - obsv
     - trfm
     parts:
     - family: disc
@@ -6025,6 +6228,25 @@ providers:
         state: partial
         version: 0.1.0
       source: family
+    - family: obsv
+      file: op/obsv/specs/providers/axway-securetransport.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: mftr/axway
+          note: '`aoex obsv poll system --spec mftr/axway --connection <obsv-api connection>` — transfers of the last 24 hours whose latest status is Failed or Aborted, transfers Waiting and In Progress, the Administration Tool''s certificate; the spec is written against the SecureTransport 5.5 REST API v2.0; polled from recorded answers written from that contract only; the scenario poll-mftr also polls it over HTTP from a stand-in API written from the same documentation'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
     - family: trfm
       file: cl/trfm/specs/providers/axway-securetransport.yaml
       part:
@@ -6065,16 +6287,19 @@ providers:
   azure-bicep:
     also: []
     class: other
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
+    - obsv
     - trfm
     hosts:
     - disc
     - emit
+    - obsv
     - trfm
     parts:
     - family: disc
@@ -6111,6 +6336,25 @@ providers:
           state: stub
         licence: Proprietary
         state: stub
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/azure-bicep.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: iac/bicep
+          note: '`aoex obsv poll system --spec iac/bicep --connection <obsv-api connection>` — deployments, those failed in the last 24 hours, those running, the age of the newest succeeded; deployment stacks failed; the spec is written against the Azure Resource Manager deployments 2025-04-01 and deployment stacks 2025-07-01 APIs (OAuth 2.0 client credentials); polled from recorded answers written from that contract only; its token comes from Microsoft Entra ID or Google and cannot be pointed at a stand-in: polled from its recorded answers only'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
         version: 0.1.0
       source: family
     - family: trfm
@@ -6320,13 +6564,15 @@ providers:
     also:
     - workflow
     class: data-integration
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     - wffd
@@ -6334,6 +6580,7 @@ providers:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     - wffd
@@ -6391,6 +6638,25 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/azure-data-factory.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: wf/azure-data-factory
+          note: '`aoex obsv poll system --spec wf/azure-data-factory --connection <obsv-api connection>` — pipeline runs of the last 24 hours Failed, Queued, InProgress, the age of the newest Succeeded; the spec is written against the Data Factory REST API 2018-06-01 queryPipelineRuns (OAuth 2.0 client credentials); polled from recorded answers written from that contract only; its token comes from Microsoft Entra ID or Google and cannot be pointed at a stand-in: polled from its recorded answers only'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -7411,16 +7677,19 @@ providers:
   blue-prism:
     also: []
     class: workflow
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
+    - obsv
     - trfm
     hosts:
     - disc
     - emit
+    - obsv
     - trfm
     parts:
     - family: disc
@@ -7455,6 +7724,25 @@ providers:
           state: stub
         licence: Proprietary
         state: stub
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/blue-prism.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: rpa/blue-prism
+          note: '`aoex obsv poll system --spec rpa/blue-prism --connection <obsv-api connection>` — sessions terminated in the last 24 hours, running and pending, digital workers offline or missing, work queue items pending and exceptioned, the API''s health, concurrent sessions and runtime resources in use of the licence; the spec is written against the Blue Prism API 7.3.0 (OpenAPI); polled from recorded answers written from that contract only; the scenario poll-automation also polls it over HTTP from a stand-in API written from the same contract'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
         version: 0.1.0
       source: family
     - family: trfm
@@ -7497,18 +7785,21 @@ providers:
   bmc-control-m-mft:
     also: []
     class: file-transfer
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - extr
     - migr
+    - obsv
     - trfm
     hosts:
     - disc
     - extr
     - migr
+    - obsv
     - trfm
     parts:
     - family: disc
@@ -7569,6 +7860,25 @@ providers:
         state: partial
         version: 0.1.0
       source: family
+    - family: obsv
+      file: op/obsv/specs/providers/bmc-control-m-mft.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: mftr/bmc
+          note: '`aoex obsv poll system --spec mftr/bmc --connection <obsv-api connection>` — jobs of the transfer application ended not OK in the last 24 hours and executing, B2B gateways not OK; the spec is written against the Control-M Automation API (9.0.27); polled from recorded answers written from that contract only; the scenario poll-mftr also polls it over HTTP from a stand-in API written from the same documentation'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
     - family: trfm
       file: cl/trfm/specs/providers/bmc-control-m-mft.yaml
       part:
@@ -7609,16 +7919,19 @@ providers:
   bonita:
     also: []
     class: workflow
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
+    - obsv
     - trfm
     hosts:
     - disc
     - emit
+    - obsv
     - trfm
     parts:
     - family: disc
@@ -7651,6 +7964,25 @@ providers:
           - emit
           - plan
           point: emit.emitter@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/bonita.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: bpms/bonita
+          note: '`aoex obsv poll system --spec bpms/bonita --connection <obsv-api connection>` — flow nodes failed, human tasks ready, cases by state, the subscription''s case counter against its limit — Bonita Enterprise with OpenID Connect only; the spec is written against the Bonita REST API (2026.2, reference 1.0.9); polled from recorded answers written from that contract only'
+          operations:
+          - poll
+          point: obsv.collector@1
           state: partial
         licence: Proprietary
         state: partial
@@ -8626,16 +8958,19 @@ providers:
   chef:
     also: []
     class: other
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
+    - obsv
     - trfm
     hosts:
     - disc
     - emit
+    - obsv
     - trfm
     parts:
     - family: disc
@@ -8670,6 +9005,25 @@ providers:
           state: stub
         licence: Proprietary
         state: stub
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/chef.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: cm/chef
+          note: '`aoex obsv poll system --spec cm/chef --connection <obsv-api connection>` — nodes reported in, their last run succeeded or failed, nodes missing, the oldest check-in; the spec is written against the Chef Automate API v0 (cfgmgmt); polled from recorded answers written from that contract only; the scenario poll-schedulers-more also polls it over HTTP from a stand-in API answering the same recorded answers'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
         version: 0.1.0
       source: family
     - family: trfm
@@ -8997,7 +9351,8 @@ providers:
   cleo-harmony:
     also: []
     class: file-transfer
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
@@ -9005,12 +9360,14 @@ providers:
     - emit
     - extr
     - migr
+    - obsv
     - trfm
     hosts:
     - disc
     - emit
     - extr
     - migr
+    - obsv
     - trfm
     parts:
     - family: disc
@@ -9086,6 +9443,25 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/cleo-harmony.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: mftr/cleo
+          note: '`aoex obsv poll system --spec mftr/cleo --connection <obsv-api connection>` — transfers of the last 24 hours in error, exception or interrupted, active connections not ready, the days left of the first certificate in use, nodes in a failure status; the spec is written against the Cleo Harmony / VLTrader REST API (VersaLex); polled from recorded answers written from that contract only; the scenario poll-mftr also polls it over HTTP from a stand-in API written from the same documentation'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -9383,7 +9759,7 @@ providers:
           edition: enterprise
           load: builtin
           name: prot/cohesity
-          note: '`aoex obsv poll system --spec prot/cohesity --connection <obsv-api connection>` — protection runs of the last 24 hours by status; the spec is written against the Cohesity DataProtect REST API; polled from recorded answers written from that contract only'
+          note: '`aoex obsv poll system --spec prot/cohesity --connection <obsv-api connection>` — protection runs of the last 24 hours by status, the cluster''s physical capacity used; the spec is written against the Cohesity DataProtect REST API; polled from recorded answers written from that contract only'
           operations:
           - poll
           point: obsv.collector@1
@@ -9585,7 +9961,7 @@ providers:
           edition: enterprise
           load: builtin
           name: prot/commvault
-          note: '`aoex obsv poll system --spec prot/commvault --connection <obsv-api connection>` — jobs completed in the last 24 hours by status, and running; the spec is written against the Commvault REST API; polled from recorded answers written from that contract only'
+          note: '`aoex obsv poll system --spec prot/commvault --connection <obsv-api connection>` — jobs completed in the last 24 hours by status, and running, the fullest storage pool; the spec is written against the Commvault REST API; polled from recorded answers written from that contract only'
           operations:
           - poll
           point: obsv.collector@1
@@ -10371,13 +10747,15 @@ providers:
   dagster:
     also: []
     class: workflow
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     - wffd
@@ -10385,6 +10763,7 @@ providers:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     - wffd
@@ -10442,6 +10821,25 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/dagster.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: wf/dagster
+          note: '`aoex obsv poll system --spec wf/dagster --connection <obsv-api connection>` — the required daemons healthy, runs FAILURE in the last 24 hours, QUEUED, STARTING or STARTED; the spec is written against the Dagster GraphQL API 1.13; polled from recorded answers written from that contract only; the scenario poll-schedulers-more also polls it over HTTP from a stand-in API answering the same recorded answers'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -10712,15 +11110,18 @@ providers:
   datto:
     also: []
     class: backup
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - migr
+    - obsv
     hosts:
     - disc
     - migr
+    - obsv
     parts:
     - family: disc
       file: op/disc/specs/providers/datto.yaml
@@ -10760,6 +11161,25 @@ providers:
         - docs/md/providers.md
         licence: Proprietary
         state: stub
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/datto.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: prot/datto
+          note: '`aoex obsv poll system --spec prot/datto --connection <obsv-api connection>` — the appliances'' alerts of the past 24 hours, how long ago the quietest appliance checked in, the agents'' oldest last snapshot and failed screenshot verifications; the spec is written against the Datto Partner Portal REST API v1 (HTTP basic, key pair); polled from recorded answers written from that contract only'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
         version: 0.1.0
       source: family
     scope: shared
@@ -14272,7 +14692,8 @@ providers:
   globalscape-eft:
     also: []
     class: file-transfer
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
@@ -14280,12 +14701,14 @@ providers:
     - emit
     - extr
     - migr
+    - obsv
     - trfm
     hosts:
     - disc
     - emit
     - extr
     - migr
+    - obsv
     - trfm
     parts:
     - family: disc
@@ -14362,6 +14785,25 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/globalscape-eft.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: mftr/globalscape
+          note: '`aoex obsv poll system --spec mftr/globalscape --connection <obsv-api connection>` — nodes not started, sites not Running, the server module unregistered, connected users, running workflow tasks, the admin interface''s certificate; the spec is written against the Globalscape EFT REST Admin API (session login); polled from recorded answers written from that contract only; the scenario poll-mftr also polls it over HTTP from a stand-in API written from the same documentation'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -14516,19 +14958,22 @@ providers:
   google-cloud-composer:
     also: []
     class: workflow
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     hosts:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     parts:
@@ -14585,6 +15030,25 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/google-cloud-composer.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: wf/gcp-cloud-composer
+          note: '`aoex obsv poll system --spec wf/gcp-cloud-composer --connection <obsv-api connection>` — the scheduler''s and metadatabase''s health, failed DAG runs of the last 24 hours, queued DAG runs, DAG import errors; the spec is written against the Airflow 2 REST API of a Composer 2 environment (a Google service account); polled from recorded answers written from that contract only; its token comes from Microsoft Entra ID or Google and cannot be pointed at a stand-in: polled from its recorded answers only'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -15164,7 +15628,8 @@ providers:
   greptimedb:
     also: []
     class: monitoring
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - container
     - external
@@ -15176,6 +15641,8 @@ providers:
     - family: obsv
       file: op/obsv/specs/providers/greptimedb.yaml
       part:
+        connections:
+        - obsv-api
         contributes:
         - crate: obsv-lib-engine-stor-prs
           edition: tiny
@@ -15196,6 +15663,15 @@ providers:
           operations:
           - query
           point: obsv.backend@1
+          state: live
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: db/greptimedb
+          note: '`poll system --spec db/greptimedb --connection <obsv-api>` — the server''s health (GET /health), build (GET /status), regions'' storage and write / query counters (information_schema.region_statistics) and peers (information_schema.cluster_info) over the HTTP API, read-only SELECTs (documentation: docs.greptime.com, GreptimeDB 1.3) — polled live on the lab''s GreptimeDB 1.3.1 (scenario poll-greptimedb, live leg with AO_TEST_GREPTIMEDB_URL); the Prometheus /metrics text and HTTP basic auth are not read'
+          operations:
+          - poll
+          point: obsv.collector@1
           state: live
         delivery:
           container:
@@ -15811,12 +16287,14 @@ providers:
     class: workflow
     connections:
     - hcl-workload-automation
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     - wfen
@@ -15825,6 +16303,7 @@ providers:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     - wfen
@@ -15921,6 +16400,34 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/hcl-workload-automation.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: wf/iwa
+          note: '`aoex obsv poll system --spec wf/iwa --connection <obsv-api connection>` — jobs of the current plan in ERROR, late, running, ready; workstations unlinked — IBM Workload Automation; the spec is written against the engine REST API v1 (/twsd); polled from recorded answers written from that contract only; the scenario poll-schedulers-more also polls it over HTTP from a stand-in API answering the same recorded answers'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: wf/hcl
+          note: '`aoex obsv poll system --spec wf/hcl --connection <obsv-api connection>` — the same plan queries — HCL Workload Automation 10.2; the spec is written against the engine REST API v1 (/twsd); polled from recorded answers written from that contract only; the scenario poll-schedulers-more also polls it over HTTP from a stand-in API answering the same recorded answers'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -18193,15 +18700,18 @@ providers:
   ibm-storage-archive:
     also: []
     class: storage
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - migr
+    - obsv
     hosts:
     - disc
     - migr
+    - obsv
     parts:
     - family: disc
       file: op/disc/specs/providers/ibm-storage-archive.yaml
@@ -18244,6 +18754,25 @@ providers:
         - docs/md/providers.md
         licence: Proprietary
         state: stub
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/ibm-storage-archive.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: prot/spectrum-archive
+          note: '`aoex obsv poll system --spec prot/spectrum-archive --connection <obsv-api connection>` — tape tasks of the last 24 hours failed and succeeded, running tasks, the fullest tape pool, tapes in error or degraded, drives in error; the spec is written against the IBM Storage Archive EE REST API v1 (1.3.x, port 7100); polled from recorded answers written from that contract only'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
         version: 0.1.0
       source: family
     scope: shared
@@ -18554,7 +19083,8 @@ providers:
   infiniband:
     also: []
     class: network
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
@@ -18587,12 +19117,23 @@ providers:
     - family: obsv
       file: op/obsv/specs/providers/infiniband.yaml
       part:
+        connections:
+        - obsv-api
         contributes:
         - crate: obsv-lib-systems-host-linux
           edition: enterprise
           load: builtin
           name: fabric/rdma
           note: '`poll system --kind fabric/rdma` over the local shell or OpenSSH (/sys/class/infiniband only; the switches and the subnet manager are not read) — polled on a lab node''s two RoCE devices (scenario poll-hosts-unix-fabric); an InfiniBand port, a down port and counted errors only on stand-in probe output — no InfiniBand fabric in the lab'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: fabric/ufm
+          note: '`poll system --spec fabric/ufm --connection <obsv-api>` — NVIDIA UFM Enterprise''s REST API (basic auth, /ufmRest: ufm_version, systems, ports, alarms; documentation: UFM Enterprise REST API 6.26.1): switches, systems per severity, systems running the active SM, the UFM server''s HA role, ports not Active or Critical, alarms — proven only against answers written from the documentation''s example responses (scenario poll-fabric-ufm); no UFM in the lab; the SM''s master/standby state and the periodic fabric health report are not read (no documented fields)'
           operations:
           - poll
           point: obsv.collector@1
@@ -18617,9 +19158,13 @@ providers:
     families:
     - disc
     - migr
+    - moni
+    - obsv
     hosts:
     - disc
     - migr
+    - moni
+    - obsv
     parts:
     - family: disc
       file: op/disc/specs/providers/infinidat-infinibox.yaml
@@ -18659,6 +19204,49 @@ providers:
         - docs/md/providers.md
         licence: Proprietary
         state: stub
+        version: 0.1.0
+      source: family
+    - family: moni
+      file: op/moni/specs/providers/infinidat-infinibox.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: infinidat-infinibox
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 443) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: obsv-lib-systems-live
+          edition: enterprise
+          load: builtin
+          name: infinidat-infinibox
+          note: 'its own gauges — physical capacity and fill, the operational state, failed nodes, suspended replicas — the REST API with HTTP basic: obsv''s live collector (`aoex obsv poll system --kind stor-infinibox`), bound in moni''s collectors file as `kind: poll`; tested against written answers only (no InfiniBox in the lab)'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/infinidat-infinibox.yaml
+      part:
+        contributes:
+        - crate: obsv-lib-systems-live
+          edition: enterprise
+          load: builtin
+          name: stor-infinibox
+          note: '`aoex obsv poll system --kind stor-infinibox` — physical capacity and fill, the operational state, failed nodes, replicas suspended — the InfiniBox REST API (HTTP basic), written from Infinidat''s open-source InfiniSDK; no latency or IOPS (the API documents none); tested against recorded answers only'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
         version: 0.1.0
       source: family
     scope: shared
@@ -18780,18 +19368,21 @@ providers:
   jbpm:
     also: []
     class: workflow
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
     - migr
+    - obsv
     - trfm
     hosts:
     - disc
     - emit
     - migr
+    - obsv
     - trfm
     parts:
     - family: disc
@@ -18848,6 +19439,25 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/jbpm.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: bpms/jbpm
+          note: '`aoex obsv poll system --spec bpms/jbpm --connection <obsv-api connection>` — executor jobs in ERROR and QUEUED, active process instances, a container''s unacknowledged execution errors; the spec is written against the KIE Server REST API (jBPM 7.x); polled from recorded answers written from that contract only; the scenario poll-automation also polls it over HTTP from a stand-in API written from the same contract'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -19665,13 +20275,15 @@ providers:
   kestra:
     also: []
     class: workflow
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     - wffd
@@ -19679,6 +20291,7 @@ providers:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     - wffd
@@ -19737,6 +20350,25 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/kestra.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: wf/kestra
+          note: '`aoex obsv poll system --spec wf/kestra --connection <obsv-api connection>` — executions FAILED in the last 24 hours, RUNNING, QUEUED or CREATED; Enterprise: workers, executors and schedulers not running; the spec is written against the Kestra API 2.0 (OpenAPI kestra-io/client-sdk); polled from recorded answers written from that contract only; the scenario poll-schedulers-more also polls it over HTTP from a stand-in API answering the same recorded answers'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -21183,7 +21815,7 @@ providers:
           edition: tiny
           load: builtin
           name: node
-          note: the adapter `node` of hlth.yaml — disk and inodes per path (statvfs), memory and load (/proc), failed units (systemctl), time sync (chronyc, else timedatectl); the disk and failed-unit checks run on the gate host itself (scenario check-probes, the clock switched off there), the parsers are unit-tested on recorded output
+          note: the adapter `node` of hlth.yaml — disk and inodes per path (statvfs), memory and load (/proc), failed units (systemctl), time sync (chronyc, else timedatectl), the drives' SMART / NVMe health and multipath paths through the node kit's read-only helper ao-blk-health-read (`sudo -n`; check disk-health, a baseline per drive); the disk and failed-unit checks run on the gate host itself (scenario check-probes, the clock switched off there), disk-health runs the real helper in its test mode over stand-in smartctl, multipath and sudo (scenario disk-health) and its parser is unit-tested on the helper's output recorded on a lab node
           operations:
           - check
           point: hlth.adapter@1
@@ -21846,19 +22478,22 @@ providers:
   make:
     also: []
     class: data-integration
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     hosts:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     parts:
@@ -21915,6 +22550,25 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/make.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: ipaas/make
+          note: '`aoex obsv poll system --spec ipaas/make --connection <obsv-api connection>` — scenarios on, paused and invalid, incomplete executions waiting for a retry, the organisation''s operations of the last 30 days; the spec is written against the Make API v2; polled from recorded answers written from that contract only; the scenario poll-automation also polls it over HTTP from a stand-in API written from the same contract'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -22698,18 +23352,21 @@ providers:
   microsoft-power-automate:
     also: []
     class: data-integration
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
     - migr
+    - obsv
     - trfm
     hosts:
     - disc
     - emit
     - migr
+    - obsv
     - trfm
     parts:
     - family: disc
@@ -22774,6 +23431,25 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/microsoft-power-automate.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: ipaas/power-automate
+          note: '`aoex obsv poll system --spec ipaas/power-automate --connection <obsv-api connection>` — cloud flow runs failed in the last 24 hours (solution flows), cloud flows on and suspended; the spec is written against the Dataverse Web API v9.2 (flowrun, workflow); polled from recorded answers written from that contract only'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -27149,16 +27825,19 @@ providers:
   oracle-bpm:
     also: []
     class: workflow
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
+    - obsv
     - trfm
     hosts:
     - disc
     - emit
+    - obsv
     - trfm
     parts:
     - family: disc
@@ -27193,6 +27872,25 @@ providers:
           state: stub
         licence: Proprietary
         state: stub
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/oracle-bpm.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: bpms/oracle-bpm
+          note: '`aoex obsv poll system --spec bpms/oracle-bpm --connection <obsv-api connection>` — tasks assigned and tasks in ERROR over every assignee; the spec is written against the Oracle BPM REST API 3.0 (12.2.1.3); polled from recorded answers written from that contract only'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
         version: 0.1.0
       source: family
     - family: trfm
@@ -27892,18 +28590,21 @@ providers:
   pega:
     also: []
     class: workflow
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
     - migr
+    - obsv
     - trfm
     hosts:
     - disc
     - emit
     - migr
+    - obsv
     - trfm
     parts:
     - family: disc
@@ -27968,6 +28669,25 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/pega.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: bpms/pega
+          note: '`aoex obsv poll system --spec bpms/pega --connection <obsv-api connection>` — the node''s ping: healthy or not, the health checks it ran (8.2+); the spec is written against the Pega ping service (Pega 7.2–8.5 FAQ); polled from recorded answers written from that contract only; the scenario poll-automation also polls it over HTTP from a stand-in API written from the same contract'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -28855,14 +29575,17 @@ providers:
   power-automate-desktop:
     also: []
     class: workflow
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
+    - obsv
     - trfm
     hosts:
     - disc
+    - obsv
     - trfm
     parts:
     - family: disc
@@ -28880,6 +29603,25 @@ providers:
           state: stub
         licence: Proprietary
         state: stub
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/power-automate-desktop.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: rpa/power-automate-desktop
+          note: '`aoex obsv poll system --spec rpa/power-automate-desktop --connection <obsv-api connection>` — desktop flow runs failed, faulted or timed out in the last 24 hours, running and waiting, machines without a heartbeat for ten minutes or needing attention; the spec is written against the Dataverse Web API v9.2 (flowsession, flowmachine); polled from recorded answers written from that contract only'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
         version: 0.1.0
       source: family
     - family: trfm
@@ -28922,13 +29664,15 @@ providers:
   prefect:
     also: []
     class: workflow
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     - wffd
@@ -28936,6 +29680,7 @@ providers:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     - wffd
@@ -28993,6 +29738,25 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/prefect.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: wf/prefect
+          note: '`aoex obsv poll system --spec wf/prefect --connection <obsv-api connection>` — the health check, flow runs FAILED or CRASHED in the last 24 hours, Late, PENDING, RUNNING, the age of the newest COMPLETED, work pools NOT_READY; the spec is written against the Prefect REST API v3; polled from recorded answers written from that contract only; the scenario poll-schedulers-more also polls it over HTTP from a stand-in API answering the same recorded answers'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -29653,16 +30417,19 @@ providers:
   pulumi:
     also: []
     class: other
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
+    - obsv
     - trfm
     hosts:
     - disc
     - emit
+    - obsv
     - trfm
     parts:
     - family: disc
@@ -29697,6 +30464,25 @@ providers:
           state: stub
         licence: Proprietary
         state: stub
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/pulumi.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: iac/pulumi
+          note: '`aoex obsv poll system --spec iac/pulumi --connection <obsv-api connection>` — stacks and their resources, Deployments runs failed in the last 24 hours, queued, running, the age of the newest succeeded; the spec is written against the Pulumi Cloud REST API (OpenAPI api.pulumi.com); polled from recorded answers written from that contract only; the scenario poll-schedulers-more also polls it over HTTP from a stand-in API answering the same recorded answers'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
         version: 0.1.0
       source: family
     - family: trfm
@@ -30719,6 +31505,7 @@ providers:
     also: []
     class: workflow
     connections:
+    - obsv-api
     - redwood
     delivery:
     - external
@@ -30726,6 +31513,7 @@ providers:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     - wfen
@@ -30734,6 +31522,7 @@ providers:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     - wfen
@@ -30813,6 +31602,25 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/redwood.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: wf/redwood
+          note: '`aoex obsv poll system --spec wf/redwood --connection <obsv-api connection>` — process servers shut down, unknown or in error, overloaded or partially running, held queues (job states are not published); the spec is written against the Redwood REST API 1.1.0.0 (Inbound REST extension, X-API-KEY); polled from recorded answers written from that contract only; the scenario poll-schedulers-more also polls it over HTTP from a stand-in API answering the same recorded answers'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -31008,18 +31816,21 @@ providers:
   rubrik:
     also: []
     class: backup
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
     - migr
+    - obsv
     - snap
     hosts:
     - disc
     - emit
     - migr
+    - obsv
     - snap
     parts:
     - family: disc
@@ -31089,6 +31900,25 @@ providers:
         - docs/md/providers.md
         licence: Proprietary
         state: stub
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/rubrik.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: prot/rubrik
+          note: '`aoex obsv poll system --spec prot/rubrik --connection <obsv-api connection>` — the latest backup event per object of the last 24 hours by status, the storage fill, nodes not OK; the spec is written against the Rubrik CDM cluster REST API (5.2+, API token); polled from recorded answers written from that contract only'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
         version: 0.1.0
       source: family
     - family: snap
@@ -31480,16 +32310,19 @@ providers:
   salt:
     also: []
     class: other
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
+    - obsv
     - trfm
     hosts:
     - disc
     - emit
+    - obsv
     - trfm
     parts:
     - family: disc
@@ -31524,6 +32357,25 @@ providers:
           state: stub
         licence: Proprietary
         state: stub
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/salt.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: cm/salt
+          note: '`aoex obsv poll system --spec cm/salt --connection <obsv-api connection>` — minions up, minions down or unresponsive (manage.up, manage.down); the spec is written against salt-api rest_cherrypy (a login session); polled from recorded answers written from that contract only; the scenario poll-schedulers-more also polls it over HTTP from a stand-in API answering the same recorded answers'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
         version: 0.1.0
       source: family
     - family: trfm
@@ -32293,6 +33145,15 @@ providers:
           - poll
           point: obsv.collector@1
           state: partial
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: ipaas/servicenow-flow
+          note: '`aoex obsv poll system --spec ipaas/servicenow-flow --connection <obsv-api connection>` — Flow Designer runs in Error and presumed interrupted in the last 24 hours, running, queued and waiting for more than a day, the active flows; the spec is written against the ServiceNow Aggregate API over sys_flow_context and sys_hub_flow; polled from recorded answers written from that contract only; the scenario poll-automation also polls it over HTTP from a stand-in API written from the same contract'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -32689,6 +33550,41 @@ providers:
     title: SMA OpCon
     vendor: SMA Technologies
     what: a workflow product of another vendor a federated workflow's steps run in — delegated, sensed and signalled over its API, one run record across the products
+  smartmontools:
+    also: []
+    class: storage
+    connections: []
+    delivery:
+    - external
+    families:
+    - obsv
+    hosts:
+    - obsv
+    parts:
+    - family: obsv
+      file: op/obsv/specs/providers/smartmontools.yaml
+      part:
+        contributes:
+        - crate: obsv-lib-systems-host-linux
+          edition: enterprise
+          load: builtin
+          name: blk/disk
+          note: '`poll system --kind blk/disk` over the local shell or OpenSSH — runs the kit''s helper ao-blk-health-read (root, or sudo -n); the parser proven against the helper''s output recorded on a lab node (Samsung and Intel NVMe, SAS disks behind a MegaRAID controller), ATA attributes and multipath maps only against output written from smartmontools'', nvme-cli''s and device-mapper-multipath''s documented formats (scenario poll-hosts-unix-fabric) — no SATA disk and no multipath map in the lab'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: block
+    supports: []
+    title: smartmontools, nvme-cli and device-mapper-multipath
+    vendor: the smartmontools, nvme-cli and device-mapper-multipath projects
+    what: a host's drives read through the node kit's read-only helper — SMART and NVMe health (failed, critical warnings, media errors, reallocated and pending sectors, wear, spare, temperature) and the paths of its multipath maps
   smb:
     also: []
     class: filesystem
@@ -34014,16 +34910,19 @@ providers:
   stonebranch-udm:
     also: []
     class: file-transfer
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - migr
+    - obsv
     - trfm
     hosts:
     - disc
     - migr
+    - obsv
     - trfm
     parts:
     - family: disc
@@ -34062,6 +34961,25 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/stonebranch-udm.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: mftr/stonebranch
+          note: '`aoex obsv poll system --spec mftr/stonebranch --connection <obsv-api connection>` — File Transfer task instances (UDM, SFTP, FTPS, FTP) failed in the last 24 hours and waiting, agents offline, the node''s mode, the licence expired; the spec is written against the Universal Controller RESTful Web Services (8.1); polled from recorded answers written from that contract only; the scenario poll-mftr also polls it over HTTP from a stand-in API written from the same documentation'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -34251,13 +35169,15 @@ providers:
   temporal:
     also: []
     class: workflow
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     - wffd
@@ -34265,6 +35185,7 @@ providers:
     - disc
     - emit
     - migr
+    - obsv
     - sens
     - trfm
     - wffd
@@ -34327,6 +35248,25 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/temporal.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: wf/temporal
+          note: '`aoex obsv poll system --spec wf/temporal --connection <obsv-api connection>` — executions Failed in the last 24 hours and Running (visibility counts), the workers that polled one task queue in the last five minutes; the spec is written against the Temporal HTTP API (temporalio/api); polled from recorded answers written from that contract only; the scenario poll-schedulers-more also polls it over HTTP from a stand-in API answering the same recorded answers'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -35306,7 +36246,7 @@ providers:
           edition: enterprise
           load: builtin
           name: prot/veeam
-          note: '`aoex obsv poll system --spec prot/veeam --connection <obsv-api connection>` — backup job sessions of the last 24 hours by result, how long ago each job last ran; the spec is written against the Veeam Backup & Replication REST API v1 (12.x, port 9419); polled from recorded answers written from that contract only'
+          note: '`aoex obsv poll system --spec prot/veeam --connection <obsv-api connection>` — backup job sessions of the last 24 hours by result, how long ago each job last ran, the fullest repository; the spec is written against the Veeam Backup & Replication REST API v1 (12.x, port 9419); polled from recorded answers written from that contract only'
           operations:
           - poll
           point: obsv.collector@1
@@ -36511,18 +37451,21 @@ providers:
   zapier:
     also: []
     class: data-integration
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
     - emit
     - migr
+    - obsv
     - trfm
     hosts:
     - disc
     - emit
     - migr
+    - obsv
     - trfm
     parts:
     - family: disc
@@ -36578,6 +37521,25 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/zapier.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: ipaas/zapier
+          note: '`aoex obsv poll system --spec ipaas/zapier --connection <obsv-api connection>` — Zap runs that ended in an error in the last 24 hours, Zaps on and off; the spec is written against the Zapier Workflow API (Zap runs: experimental); polled from recorded answers written from that contract only; the scenario poll-automation also polls it over HTTP from a stand-in API written from the same contract'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
