@@ -360,6 +360,8 @@ families:
     - list engines
     - list history
     - list layers
+    - prune
+    - prune assets
     - reachable
     - start
     files:
