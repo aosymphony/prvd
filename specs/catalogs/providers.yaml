@@ -1160,9 +1160,10 @@ points:
         operations:
         - set-txt
         - clear-txt
+        - zone-updated
       rust: cert_drv_acme::DnsProvider
       selection: 'the `dns01:` block of an ACME connection (`$AO_HOME/config/connections/acme/<name>.yaml`): `cloudns:` or `rfc2136:`, exactly one, with the zone'
-      what: 'the DNS a `dns-01` challenge is answered in: the TXT record `_acme-challenge.<name>` published for the time of an order — added to what the name holds, waited for at the zone''s name servers, and exactly that record removed after'
+      what: 'the DNS a `dns-01` challenge is answered in: the TXT record `_acme-challenge.<name>` published for the time of an order — added to what the name holds, waited for (the provider''s own word where it has one: zone-updated, optional) and at the zone''s name servers, and exactly that record removed after'
   crwl:
     file: op/crwl/specs/extension-points.yaml
     points:
@@ -8677,7 +8678,7 @@ providers:
         docs:
         - docs/md/commands.md
         - docs/md/design.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: live
         version: 1.0.0
       source: family
@@ -9738,10 +9739,11 @@ providers:
         - crate: cert-drv-acme
           load: builtin
           name: cloudns
-          note: 'lib/acme/src/dns01/cloudns.rs: dns/add-record.json, dns/records.json and dns/delete-record.json of https://api.cloudns.net as POST forms; the login is an API user''s auth-id or — narrower — an API sub-user''s sub-auth-id with its auth-password, both named by reference in the connection (file:, env:), never written into it, never part of a URL or a message. PROVEN WHERE: unit tests against the API''s answers (the refused login recorded from api.cloudns.net; the others in the shapes of ClouDNS''s API documentation), and live through a stand-in of that API in front of Pebble''s DNS — a wildcard certificate issued by dns-01 (scenario acme-dns01). NOT PROVEN: against ClouDNS itself — no account of the estate''s existed; the first certificate of the estate proves it'
+          note: 'lib/acme/src/dns01/cloudns.rs: dns/add-record.json, dns/is-updated.json, dns/records.json and dns/delete-record.json of https://api.cloudns.net as POST forms; the login is an API sub-user''s sub-auth-id (or an API user''s auth-id) with its auth-password, both named by reference in the connection (safe://, file:, env:), never written into it, never part of a URL or a message. Calls paced (min_interval_ms 250; ClouDNS allows 20/s, 600/min, 36000/h per address), a rate-limited answer asked again (retries 3); refusals carry their meaning (login, IP whitelist, zone delegation, rate limit); every published record journalled and removed by the next order when an order did not end. PROVEN WHERE: unit tests against the API''s documented answers (wiki articles 42 45 57-59 121) and stand-in words for what ClouDNS documents no words for (an address off the whitelist, the rate limit); live through a stand-in of that API in front of Pebble''s DNS with injected faults (scenarios acme-dns01, acme-cloudns). NOT PROVEN: against ClouDNS itself — the API sub-user is requested from the DNS provider; the go-live runbook''s staging run proves it (docs/md/public-certificates.md)'
           operations:
           - set-txt
           - clear-txt
+          - zone-updated
           point: cert.dns-challenge@1
           state: partial
         delivery:
@@ -9751,7 +9753,7 @@ providers:
         - docs/md/configs.md
         licence: MPL-2.0
         state: partial
-        version: 0.1.0
+        version: 0.2.0
       source: family
     scope: local
     shareable: true
@@ -10603,7 +10605,7 @@ providers:
         docs:
         - docs/md/commands.md
         - docs/md/design.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -12195,7 +12197,7 @@ providers:
         docs:
         - docs/md/commands.md
         - docs/md/design.md
-        licence: Proprietary
+        licence: MPL-2.0
         requires:
           tools:
           - rpm
@@ -12246,7 +12248,7 @@ providers:
         docs:
         - docs/md/commands.md
         - docs/md/design.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -15067,7 +15069,7 @@ providers:
         docs:
         - docs/md/commands.md
         - docs/md/design.md
-        licence: Proprietary
+        licence: MPL-2.0
         requires:
           tools:
           - gpg
@@ -16834,7 +16836,7 @@ providers:
         docs:
         - docs/md/commands.md
         - docs/md/design.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -29477,7 +29479,7 @@ providers:
         docs:
         - docs/md/commands.md
         - docs/md/design.md
-        licence: Proprietary
+        licence: MPL-2.0
         state: live
         version: 1.0.0
       source: family
