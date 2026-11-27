@@ -2005,6 +2005,7 @@ families:
     - revoke lease
     - rotate
     - rotate key
+    - rotate secret
     - set
     - set secret
     - show
