@@ -1014,6 +1014,7 @@ families:
     - collect node
     - import
     - import findings
+    - import registry
     - list
     - list containers
     - list platforms
@@ -2079,8 +2080,11 @@ families:
     activities:
     - benchmark
     - benchmark check
+    - benchmark compare
     - benchmark history
+    - benchmark prune
     - benchmark record
+    - benchmark show
     - families
     - families available
     - families closure
