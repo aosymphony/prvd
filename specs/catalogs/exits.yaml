@@ -107,6 +107,7 @@ families:
     - add
     - add owner
     - allow
+    - allow anonymous
     - allow curate
     - compat
     - define
@@ -115,6 +116,7 @@ families:
     - delete
     - delete image
     - deny
+    - deny anonymous
     - deny curate
     - fetch
     - image
