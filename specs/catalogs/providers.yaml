@@ -84,6 +84,8 @@ classes:
   providers:
   - altair-grid-engine
   - aws-batch
+  - azure-batch
+  - google-batch
   - htcondor
   - linux
   - lsf
@@ -103,6 +105,8 @@ classes:
     providers:
     - altair-grid-engine
     - aws-batch
+    - azure-batch
+    - google-batch
     - htcondor
     - lsf
     - moab
@@ -1089,7 +1093,7 @@ classes:
   what: an outside system none of the classes above describes — say why in the part's what
 points:
   arti:
-    file: cl/arti/specs/extension-points.yaml
+    file: op/arti/specs/extension-points.yaml
     points:
     - contract: 1
       external: false
@@ -1496,9 +1500,9 @@ points:
         - render
         - diff
         - apply
-      rust: idnt_core::traits::IdpManager
-      selection: '`aoex idnt render manifest [--realm R] [--client C]` — the keycloak profile; any other profile answers not built yet'
-      what: AO's footprint in the provider — the client, its scopes, the claim mappers, the roles, the groups, the step-up levels — rendered for the provider's team; comparing it with the provider (diff) and applying it are not built
+      rust: idnt_mgmt::Manager
+      selection: '`aoex idnt render | diff | apply manifest [--profile P]` — render for every profile; diff and apply for keycloak and zitadel'
+      what: AO's footprint in the provider — the clients, their scopes, the claim mappers, the roles, the groups, the step-up levels — rendered for the provider's team, compared with the provider (diff) and applied
   iris:
     file: op/iris/specs/extension-points.yaml
     points:
@@ -2170,7 +2174,7 @@ points:
         - capacity
         - accounting
       rust: wlfd_lib_adapter::WorkloadAdapter (the site kinds wlfd_lib_model::SiteKind)
-      selection: 'the `--kind` of a site (`site define`, planned): wlen | slurm | htcondor | k8s | ssh | lsf | pbs | cloud-batch'
+      selection: 'the `--kind` of a site (`define site`): wlen | slurm | htcondor | k8s | ssh | lsf | pbs | aws-batch | azure-batch | google-batch'
       what: a site's workload manager work is placed on — probe, submit, status, cancel, capacity, accounting
 providers:
   acme:
@@ -2417,7 +2421,7 @@ providers:
           edition: enterprise
           load: builtin
           name: activebatch
-          note: 'a site with `product = "activebatch"` (aliases activebatch) over the ActiveBatch REST API: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; no signal call — a signal is a job submitted there (signal_job). Proven against a loopback stub of paths assumed (the state words are documented), each path is a site option (the adapter''s unit tests over lib/adapter/src/testkit.rs; the scenarios jobs and federated-run stub Airflow and Control-M) — no live instance was available'
+          note: 'a site with `product = "activebatch"` (aliases activebatch) over the ActiveBatch REST API: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; no signal call — a signal is a job submitted there (signal_job). Driven through the CLI against the adapter''s defaults (the vendor''s API reference is not public; every path a site option) (scenario standins) and by the adapter''s unit tests over lib/adapter/src/testkit.rs — no live instance.'
           operations:
           - check
           - submit
@@ -2931,7 +2935,7 @@ providers:
           edition: enterprise
           load: builtin
           name: anow
-          note: 'a site with `product = "anow"` (aliases anow · anow!) over the SmartGWT REST data sources: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; no signal call — a signal is a job submitted there (signal_job). Proven against a loopback stub of partly undocumented calls — read as ao-disc uses them, the paths are defaults and site options (the adapter''s unit tests over lib/adapter/src/testkit.rs; the scenarios jobs and federated-run stub Airflow and Control-M) — no live instance was available'
+          note: 'a site with `product = "anow"` (aliases anow · anow!) over the SmartGWT REST data sources: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; no signal call — a signal is a job submitted there (signal_job). Driven through the CLI against the adapter''s defaults (the vendor''s API reference is not public; every path a site option) (scenario standins) and by the adapter''s unit tests over lib/adapter/src/testkit.rs — no live instance.'
           operations:
           - check
           - submit
@@ -3412,7 +3416,7 @@ providers:
           edition: enterprise
           load: builtin
           name: airflow
-          note: 'a site with `product = "airflow"` (aliases airflow · mwaa · composer · astronomer) over the stable REST API /api/v1: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Proven against a loopback stub of the calls the vendor documents; Airflow has no cancel — the DAG run is marked failed and the step recorded cancelled (the adapter''s unit tests over lib/adapter/src/testkit.rs; the scenarios jobs and federated-run stub Airflow and Control-M) — no live instance was available'
+          note: 'a site with `product = "airflow"` (aliases airflow · mwaa · composer · astronomer) over the stable REST API /api/v1: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Verified live against Apache Airflow 2.10.5 in rootless podman — every verb, the dataset signal triggering a DAG (scenario live-airflow; specs/test/cli/fixtures/live); the adapter''s unit tests over lib/adapter/src/testkit.rs.'
           operations:
           - check
           - submit
@@ -3422,11 +3426,13 @@ providers:
           - sense
           - signal
           point: wffd.adapter@1
-          state: partial
+          state: live
         docs:
         - docs/md/products.md
         licence: Proprietary
-        state: partial
+        state: live
+        supports:
+        - Apache Airflow 2.10 (tested)
         version: 0.1.0
       source: family
     scope: shared
@@ -3435,6 +3441,7 @@ providers:
     supports:
     - Airflow 3.3.2
     - Airflow 2.x
+    - Apache Airflow 2.10 (tested)
     title: Apache Airflow
     vendor: Apache Software Foundation
     what: the workflow orchestrator — its DAGs, tasks, DAG runs and connections discovered over the Airflow REST API
@@ -3893,7 +3900,7 @@ providers:
           edition: enterprise
           load: builtin
           name: argo
-          note: 'a site with `product = "argo"` (aliases argo) over the argo-server API /api/v1: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Proven against a loopback stub of the calls the vendor documents (the adapter''s unit tests over lib/adapter/src/testkit.rs; the scenarios jobs and federated-run stub Airflow and Control-M) — no live instance was available'
+          note: 'a site with `product = "argo"` (aliases argo) over the argo-server API /api/v1: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Verified live against Argo Workflows 3.6.2 on a rootless kind cluster — every verb, resume of a suspend node (scenario live-argo); the adapter''s unit tests over lib/adapter/src/testkit.rs.'
           operations:
           - check
           - submit
@@ -3903,17 +3910,20 @@ providers:
           - sense
           - signal
           point: wffd.adapter@1
-          state: partial
+          state: live
         docs:
         - docs/md/products.md
         licence: Proprietary
-        state: partial
+        state: live
+        supports:
+        - Argo Workflows 3.6 (tested)
         version: 0.1.0
       source: family
     scope: shared
     shareable: true
     subclass: null
-    supports: []
+    supports:
+    - Argo Workflows 3.6 (tested)
     title: Argo Workflows
     vendor: the Argo project (CNCF)
     what: the Kubernetes workflow engine — its workflow templates, cron workflows and workflows discovered over the cluster's API
@@ -4542,7 +4552,7 @@ providers:
           edition: enterprise
           load: builtin
           name: automic
-          note: 'a site with `product = "automic"` (aliases automic · awa · uc4) over the AE REST API v1: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; no signal call — a signal is a job submitted there (signal_job). Proven against a loopback stub of the calls the vendor documents (the adapter''s unit tests over lib/adapter/src/testkit.rs; the scenarios jobs and federated-run stub Airflow and Control-M) — no live instance was available'
+          note: 'a site with `product = "automic"` (aliases automic · awa · uc4) over the AE REST API v1: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; no signal call — a signal is a job submitted there (signal_job). Driven through the CLI against a stand-in built from the vendor''s API documents (scenario standins) and by the adapter''s unit tests over lib/adapter/src/testkit.rs — no live instance.'
           operations:
           - check
           - submit
@@ -4705,7 +4715,7 @@ providers:
           edition: enterprise
           load: builtin
           name: autosys
-          note: 'a site with `product = "autosys"` (aliases autosys · aews) over the AutoSys REST web services (AEWS): delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Proven against a loopback stub of the calls the vendor documents; the field names are unverified (the paths are site options) (the adapter''s unit tests over lib/adapter/src/testkit.rs; the scenarios jobs and federated-run stub Airflow and Control-M) — no live instance was available'
+          note: 'a site with `product = "autosys"` (aliases autosys · aews) over the AutoSys REST web services (AEWS): delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Driven through the CLI against a stand-in built from the vendor''s API documents (the AEWS R24.1 OpenAPI: per-event calls, strStatus; scenario standins) and by the adapter''s unit tests over lib/adapter/src/testkit.rs — no live instance.'
           operations:
           - check
           - submit
@@ -4792,10 +4802,12 @@ providers:
     - disc
     - moni
     - obsv
+    - wlfd
     hosts:
     - disc
     - moni
     - obsv
+    - wlfd
     parts:
     - family: disc
       file: op/disc/specs/providers/aws-batch.yaml
@@ -4856,6 +4868,31 @@ providers:
         licence: Proprietary
         state: stub
         version: 0.1.0
+      source: family
+    - family: wlfd
+      file: cl/wlfd/specs/providers/aws-batch.yaml
+      part:
+        contributes:
+        - crate: wlfd-adapter-cloud
+          edition: enterprise
+          load: builtin
+          name: aws-batch
+          note: aws batch submit-job, describe-jobs, terminate-job, describe-job-queues and describe-compute-environments, list-jobs — written from the AWS CLI reference; the CLI keeps its own credentials (a profile named by reference); proven on a stand-in of the CLI only (scenario standin-aws-batch, specs/test/cli/fixtures/standins); no AWS account was used
+          operations:
+          - probe
+          - submit
+          - status
+          - cancel
+          - capacity
+          - accounting
+          point: wlfd.adapter@1
+          state: partial
+        docs:
+        - docs/md/providers.md
+        - docs/md/architecture.md
+        licence: Proprietary
+        state: partial
+        version: 0.2.0
       source: family
     scope: shared
     shareable: true
@@ -5904,7 +5941,7 @@ providers:
           edition: enterprise
           load: builtin
           name: stepfunctions
-          note: 'a site with `product = "stepfunctions"` (aliases stepfunctions · sfn) over the JSON 1.0 API with SigV4: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Proven against a loopback stub of the calls the vendor documents; the SigV4 signing is checked against AWS''s test vector (the adapter''s unit tests over lib/adapter/src/testkit.rs; the scenarios jobs and federated-run stub Airflow and Control-M) — no live instance was available'
+          note: 'a site with `product = "stepfunctions"` (aliases stepfunctions · sfn) over the JSON 1.0 API with SigV4: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Verified against AWS Step Functions in the LocalStack 4.0.3 emulator — every verb SigV4-signed, SendTaskSuccess with a task token through SQS (scenario live-stepfunctions); no live AWS account; the adapter''s unit tests over lib/adapter/src/testkit.rs.'
           operations:
           - check
           - submit
@@ -6061,6 +6098,49 @@ providers:
     title: Axway SecureTransport
     vendor: Axway
     what: the MFT product — its partners and transports discovered over its REST API
+  azure-batch:
+    also: []
+    class: workload
+    connections: []
+    delivery:
+    - external
+    families:
+    - wlfd
+    hosts:
+    - wlfd
+    parts:
+    - family: wlfd
+      file: cl/wlfd/specs/providers/azure-batch.yaml
+      part:
+        contributes:
+        - crate: wlfd-adapter-cloud
+          edition: enterprise
+          load: builtin
+          name: azure-batch
+          note: az batch task create, task show, task stop, pool show, job task-counts show — written from the Azure CLI reference; the CLI keeps its own credentials (az login); proven on a stand-in of the CLI only (scenario standin-azure-batch, specs/test/cli/fixtures/standins); no Azure account was used
+          operations:
+          - probe
+          - submit
+          - status
+          - cancel
+          - capacity
+          - accounting
+          point: wlfd.adapter@1
+          state: partial
+        docs:
+        - docs/md/providers.md
+        - docs/md/architecture.md
+        licence: Proprietary
+        state: partial
+        version: 0.2.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: hpc-batch
+    supports: []
+    title: Azure Batch
+    vendor: Microsoft
+    what: Azure Batch as a site of the workload federation — tasks placed in a job on a pool, followed, stopped and accounted through one adapter
   azure-bicep:
     also: []
     class: other
@@ -6455,7 +6535,7 @@ providers:
           edition: enterprise
           load: builtin
           name: adf
-          note: 'a site with `product = "adf"` (aliases adf · azure-data-factory) over the ARM REST API 2018-06-01: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; no signal call — a signal is a job submitted there (signal_job). Proven against a loopback stub of the calls the vendor documents (the adapter''s unit tests over lib/adapter/src/testkit.rs; the scenarios jobs and federated-run stub Airflow and Control-M) — no live instance was available'
+          note: 'a site with `product = "adf"` (aliases adf · azure-data-factory) over the ARM REST API 2018-06-01: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; no signal call — a signal is a job submitted there (signal_job). Driven through the CLI against a stand-in built from the vendor''s API documents (scenario standins) and by the adapter''s unit tests over lib/adapter/src/testkit.rs — no live instance.'
           operations:
           - check
           - submit
@@ -8192,7 +8272,7 @@ providers:
     - arti
     parts:
     - family: arti
-      file: cl/arti/specs/providers/cargo.yaml
+      file: op/arti/specs/providers/cargo.yaml
       part:
         contributes:
         - crate: arti-lib-registry
@@ -9864,7 +9944,7 @@ providers:
           edition: enterprise
           load: builtin
           name: controlm
-          note: 'a site with `product = "controlm"` (aliases controlm · control-m · ctm · helix) over the Automation API (REST; Helix by x-api-key): delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Proven against a loopback stub of the calls the vendor documents (the adapter''s unit tests over lib/adapter/src/testkit.rs; the scenarios jobs and federated-run stub Airflow and Control-M) — no live instance was available'
+          note: 'a site with `product = "controlm"` (aliases controlm · control-m · ctm · helix) over the Automation API (REST; Helix by x-api-key): delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Driven through the CLI against a stand-in built from the vendor''s API documents (scenario standins) and by the adapter''s unit tests over lib/adapter/src/testkit.rs — no live instance.'
           operations:
           - check
           - submit
@@ -10078,7 +10158,7 @@ providers:
     - arti
     parts:
     - family: arti
-      file: cl/arti/specs/providers/crates-io.yaml
+      file: op/arti/specs/providers/crates-io.yaml
       part:
         contributes:
         - crate: arti-lib-registry
@@ -10505,7 +10585,7 @@ providers:
           edition: enterprise
           load: builtin
           name: dagster
-          note: 'a site with `product = "dagster"` (aliases dagster · dagster-plus) over GraphQL: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Proven against a loopback stub of the calls the vendor documents (the adapter''s unit tests over lib/adapter/src/testkit.rs; the scenarios jobs and federated-run stub Airflow and Control-M) — no live instance was available'
+          note: 'a site with `product = "dagster"` (aliases dagster · dagster-plus) over GraphQL: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Verified live against Dagster 1.9.6 in rootless podman — every verb, a runless asset materialisation read back (scenario live-dagster); the adapter''s unit tests over lib/adapter/src/testkit.rs.'
           operations:
           - check
           - submit
@@ -10515,17 +10595,20 @@ providers:
           - sense
           - signal
           point: wffd.adapter@1
-          state: partial
+          state: live
         docs:
         - docs/md/products.md
         licence: Proprietary
-        state: partial
+        state: live
+        supports:
+        - Dagster 1.9 (tested)
         version: 0.1.0
       source: family
     scope: shared
     shareable: true
     subclass: null
-    supports: []
+    supports:
+    - Dagster 1.9 (tested)
     title: Dagster
     vendor: Dagster Labs
     what: the data orchestrator — its assets, jobs, runs, schedules, sensors and code locations
@@ -10550,7 +10633,7 @@ providers:
           edition: enterprise
           load: builtin
           name: databricks
-          note: 'a site with `product = "databricks"` (aliases databricks · dbx) over the Jobs API 2.1: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; no signal call — a signal is a job submitted there (signal_job). Proven against a loopback stub of the calls the vendor documents (the adapter''s unit tests over lib/adapter/src/testkit.rs; the scenarios jobs and federated-run stub Airflow and Control-M) — no live instance was available'
+          note: 'a site with `product = "databricks"` (aliases databricks · dbx) over the Jobs API 2.1: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; no signal call — a signal is a job submitted there (signal_job). Driven through the CLI against a stand-in built from the vendor''s API documents (scenario standins) and by the adapter''s unit tests over lib/adapter/src/testkit.rs — no live instance.'
           operations:
           - check
           - submit
@@ -11615,7 +11698,7 @@ providers:
     - arti
     parts:
     - family: arti
-      file: cl/arti/specs/providers/dnf.yaml
+      file: op/arti/specs/providers/dnf.yaml
       part:
         contributes:
         - crate: arti-lib-registry
@@ -11671,7 +11754,7 @@ providers:
     - vcft
     parts:
     - family: arti
-      file: cl/arti/specs/providers/docker.yaml
+      file: op/arti/specs/providers/docker.yaml
       part:
         contributes:
         - crate: arti-lib-registry
@@ -12389,17 +12472,31 @@ providers:
       file: op/idnt/specs/providers/entra.yaml
       part:
         contributes:
+        - crate: idnt-entra
+          load: builtin
+          name: entra
+          note: 'lib/core/src/profile.rs entra() + lib/entra (Graph getMemberGroups/getByIds with the app''s client-credentials token): groups by object id, the overage resolved, Graph refusing fails the login, another tenant refused; acrs through the estate''s table, AAL3 only with a confirming context; step-up by a claims request. Tested against a stand-in of login.microsoftonline.com and graph.microsoft.com built from Microsoft''s documented shapes (lib/entra/tests) — a live tenant is Later'
+          operations:
+          - map
+          - assess
+          - step-up
+          point: idnt.profile@1
+          state: partial
         - crate: idnt-core
           load: builtin
           name: entra
-          note: 'listed by `aoex idnt list profiles` as not built: phase 1 (group overage via Microsoft Graph, authentication contexts); the step-up would be asked by a claims request. The example check-token-entra-style checks a token of that shape against a stand-in issuer with the generic token rules — no Entra tenant was asked'
-          point: idnt.profile@1
-          state: planned
+          note: the app registrations (web, public client with device code), app roles, the groups claim, v2 tokens, acrs, the authentication contexts — YAML for the tenant's team; diff, apply and Terraform are Later
+          operations:
+          - render
+          point: idnt.manifest@1
+          state: partial
         docs:
         - docs/md/providers.md
         licence: Proprietary
-        state: planned
-        version: 0.1.0
+        state: partial
+        supports:
+        - Entra ID v2 endpoints (stand-in from Microsoft's public documentation; no tenant asked)
+        version: 1.0.0
       source: family
     - family: user
       file: op/user/specs/providers/entra.yaml
@@ -12429,10 +12526,11 @@ providers:
     scope: shared
     shareable: true
     subclass: null
-    supports: []
+    supports:
+    - Entra ID v2 endpoints (stand-in from Microsoft's public documentation; no tenant asked)
     title: Microsoft Entra ID
     vendor: Microsoft
-    what: Microsoft's cloud directory and OpenID Connect provider — a profile for its tokens is declared, not built
+    what: Microsoft's cloud directory and OpenID Connect provider — its v2 tokens become the AO principal (app roles, group object ids named, the group overage through Microsoft Graph, authentication contexts → AAL); AO's app registrations are rendered as a manifest
   eset-endpoint-linux:
     also: []
     class: security
@@ -13014,7 +13112,7 @@ providers:
           edition: enterprise
           load: builtin
           name: flyte
-          note: 'a site with `product = "flyte"` (aliases flyte · union) over the flyteadmin HTTP gateway /api/v1: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; no signal call — a signal is a job submitted there (signal_job). Proven against a loopback stub of the calls the vendor documents; inputs as string literals (the adapter''s unit tests over lib/adapter/src/testkit.rs; the scenarios jobs and federated-run stub Airflow and Control-M) — no live instance was available'
+          note: 'a site with `product = "flyte"` (aliases flyte · union) over the flyteadmin HTTP gateway /api/v1: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; no signal call — a signal is a job submitted there (signal_job). Driven through the CLI against a stand-in built from the vendor''s API documents (scenario standins) and by the adapter''s unit tests over lib/adapter/src/testkit.rs; inputs as string literals — no live instance.'
           operations:
           - check
           - submit
@@ -13203,7 +13301,7 @@ providers:
           edition: enterprise
           load: builtin
           name: jams
-          note: 'a site with `product = "jams"` (aliases jams) over the JAMS REST API: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Proven against a loopback stub of the field names are unverified (the adapter''s unit tests over lib/adapter/src/testkit.rs; the scenarios jobs and federated-run stub Airflow and Control-M) — no live instance was available'
+          note: 'a site with `product = "jams"` (aliases jams) over the JAMS REST API: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Driven through the CLI against a stand-in built from the vendor''s API documents (scenario standins) and by the adapter''s unit tests over lib/adapter/src/testkit.rs — no live instance.'
           operations:
           - check
           - submit
@@ -14396,7 +14494,7 @@ providers:
     - mftr
     parts:
     - family: arti
-      file: cl/arti/specs/providers/gnupg.yaml
+      file: op/arti/specs/providers/gnupg.yaml
       part:
         contributes:
         - crate: arti-lib-registry
@@ -14492,6 +14590,49 @@ providers:
     title: Google
     vendor: Google LLC
     what: Google accounts and Workspace domains — OpenID Connect logins
+  google-batch:
+    also: []
+    class: workload
+    connections: []
+    delivery:
+    - external
+    families:
+    - wlfd
+    hosts:
+    - wlfd
+    parts:
+    - family: wlfd
+      file: cl/wlfd/specs/providers/google-batch.yaml
+      part:
+        contributes:
+        - crate: wlfd-adapter-cloud
+          edition: enterprise
+          load: builtin
+          name: google-batch
+          note: gcloud batch jobs submit --config -, describe, delete, list — written from the gcloud reference; the CLI keeps its own credentials (a gcloud account); capacity is the site's max-cores less the running jobs' cores; proven on a stand-in of the CLI only (scenario standin-google-batch, specs/test/cli/fixtures/standins); no Google Cloud project was used
+          operations:
+          - probe
+          - submit
+          - status
+          - cancel
+          - capacity
+          - accounting
+          point: wlfd.adapter@1
+          state: partial
+        docs:
+        - docs/md/providers.md
+        - docs/md/architecture.md
+        licence: Proprietary
+        state: partial
+        version: 0.2.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: hpc-batch
+    supports: []
+    title: Google Cloud Batch
+    vendor: Google
+    what: Google Cloud Batch as a site of the workload federation — jobs placed in a project and location, followed, deleted and accounted through one adapter
   google-cloud-composer:
     also: []
     class: workflow
@@ -14768,7 +14909,7 @@ providers:
           edition: enterprise
           load: builtin
           name: gcpworkflows
-          note: 'a site with `product = "gcpworkflows"` (aliases gcpworkflows · cloud-workflows) over the Workflow Executions API v1: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Proven against a loopback stub of the calls the vendor documents; service-account keys are not implemented (the adapter''s unit tests over lib/adapter/src/testkit.rs; the scenarios jobs and federated-run stub Airflow and Control-M) — no live instance was available'
+          note: 'a site with `product = "gcpworkflows"` (aliases gcpworkflows · cloud-workflows) over the Workflow Executions API v1: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Driven through the CLI against a stand-in built from the vendor''s API documents (scenario standins) and by the adapter''s unit tests over lib/adapter/src/testkit.rs; service-account keys are not implemented — no live instance.'
           operations:
           - check
           - submit
@@ -15646,7 +15787,7 @@ providers:
           edition: enterprise
           load: builtin
           name: vault-transit
-          note: '`--encryption-key vault-transit:KEY[,addr=URL]` or `vault-kv:PATH` (cli/src/at_rest.rs) hands the data key of a file at rest to ao-fndn''s key provider (VAULT_ADDR, VAULT_TOKEN); written for Vault''s Transit and KV HTTP API — no scenario of this repo runs against a Vault'
+          note: '`--encryption-key vault-transit:KEY[,addr=URL]` or `vault-kv:PATH` (cli/src/at_rest.rs) hands the data key of a file at rest to ao-fndn''s key provider (VAULT_ADDR, VAULT_TOKEN); proven against OpenBao 2 (the Transit API Vault shares) by the live scenario vault-transit-live — sealed and opened byte-identical, a wrong token refused; no HashiCorp Vault has answered it here'
           operations:
           - wrap
           - unwrap
@@ -16018,7 +16159,7 @@ providers:
           edition: enterprise
           load: builtin
           name: iwa
-          note: 'a site with `product = "iwa"` (aliases iwa · tws · hwa) over the engine REST API (twsd): delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; no signal call — a signal is a job submitted there (signal_job). Proven against a loopback stub of IBM''s REST samples; cancel and query from the plan action set (the adapter''s unit tests over lib/adapter/src/testkit.rs; the scenarios jobs and federated-run stub Airflow and Control-M) — no live instance was available'
+          note: 'a site with `product = "iwa"` (aliases iwa · tws · hwa) over the engine REST API (twsd): delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; no signal call — a signal is a job submitted there (signal_job). Driven through the CLI against a stand-in built from the vendor''s API documents (scenario standins) and by the adapter''s unit tests over lib/adapter/src/testkit.rs — no live instance.'
           operations:
           - check
           - submit
@@ -16053,7 +16194,7 @@ providers:
     - arti
     parts:
     - family: arti
-      file: cl/arti/specs/providers/helm.yaml
+      file: op/arti/specs/providers/helm.yaml
       part:
         contributes:
         - crate: arti-lib-registry
@@ -16833,24 +16974,34 @@ providers:
       file: cl/wlfd/specs/providers/htcondor.yaml
       part:
         contributes:
-        - crate: wlfd-lib-adapter
+        - crate: wlfd-adapter-hpc
           edition: enterprise
           load: builtin
           name: htcondor
-          note: the site kind `htcondor` is in the model (wlfd_lib_model::SiteKind) and the adapter seam is defined (WorkloadAdapter); the adapter itself is not built — adapters/ is empty. Today this manager is reached through wlen's backends or wfen's runners (docs/md/providers.md)
+          note: 'condor_submit -terse (the description on stdin), condor_q -af, condor_history -af, condor_rm, condor_status; proven live against HTCondor 26.0.1 (the official htcondor/mini image in rootless podman: scenario live-htcondor)'
+          operations:
+          - probe
+          - submit
+          - status
+          - cancel
+          - capacity
+          - accounting
           point: wlfd.adapter@1
-          state: planned
+          state: live
         docs:
         - docs/md/providers.md
         - docs/md/architecture.md
         licence: Proprietary
-        state: planned
-        version: 0.1.0
+        state: live
+        supports:
+        - HTCondor 26.0 (tested)
+        version: 0.2.0
       source: family
     scope: shared
     shareable: true
     subclass: hpc-batch
-    supports: []
+    supports:
+    - HTCondor 26.0 (tested)
     title: HTCondor
     vendor: Center for High Throughput Computing, University of Wisconsin–Madison
     what: the high-throughput computing pool — discovered read-only through condor_status
@@ -17407,9 +17558,10 @@ providers:
           edition: enterprise
           load: builtin
           name: aspera
-          note: '`aoex mftr transfer --protocol aspera --direction send` shells out to IBM Aspera''s `ascp` (the SSH key by reference); ascp''s byte count is checked against the file and the audit chain completes the transfer; a file kept encrypted at rest is refused by name (E422). The live scenario send-aspera-live (specs/test/cli/wf) needs ascp on PATH and a server in $AO_HOME/config/mftr/aspera-test.env and skips without them — no Aspera server has answered it here; recv is not wired'
+          note: '`aoex mftr transfer --protocol aspera --direction send|recv` runs IBM Aspera''s `ascp` (the SSH key by reference; recv with `--resume true` = ascp -k 2); ascp''s byte count is checked against the file (send) and the landed file (recv), the audit chain completes the transfer; a file kept encrypted at rest is refused by name (E422). Proven against a stand-in of ascp built from IBM''s public usage (scenario aspera-standin); the live scenario send-aspera-live needs ascp and a server in $AO_HOME/config/mftr/aspera-test.env and skips without them'
           operations:
           - send
+          - recv
           point: mftr.transfer@1
           state: partial
         docs:
@@ -17427,7 +17579,7 @@ providers:
     supports: []
     title: IBM Aspera
     vendor: IBM
-    what: IBM's FASP high-speed transfer — a file sent to an Aspera transfer server through the customer's licensed `ascp`, the transfer audited by mftr
+    what: IBM's FASP high-speed transfer — a file sent to or fetched from an Aspera transfer server through the customer's licensed `ascp`, the transfer audited by mftr
   ibm-business-automation-workflow:
     also: []
     class: workflow
@@ -17607,17 +17759,20 @@ providers:
           edition: enterprise
           load: builtin
           name: connect-direct
-          note: 'the adapter crate exists (a connector around the node''s `ndmcli` / `direct` command line, the PSTATS / FSTATS parsers) but is not wired: `aoex mftr transfer --protocol connect-direct` is declared and refused by name (scenario not-wired-verbs)'
+          note: '`aoex mftr transfer --protocol connect-direct --direction send|recv` writes a Process (COPY with symbolic file names, the SNODEID password as a symbolic on stdin), submits it through `direct` with maxdelay=unlimited and reads its CTRC statistics (completion code, bytes read/written) — lib/protocol/connect-direct/src/cli.rs. Proven against a stand-in of the CLI built from IBM''s public C:D for UNIX documentation (scenario connect-direct-standin, cli/tests/protocols_e2e.rs); no Connect:Direct node has answered it here'
           operations:
           - send
           - recv
           point: mftr.transfer@1
-          state: stub
+          state: partial
         docs:
         - docs/md/providers.md
         licence: Proprietary
-        state: stub
-        version: 0.1.0
+        requires:
+          tools:
+          - direct
+        state: partial
+        version: 1.0.0
       source: family
     scope: local
     shareable: true
@@ -17625,7 +17780,7 @@ providers:
     supports: []
     title: IBM Sterling Connect:Direct
     vendor: IBM
-    what: IBM's point-to-point file transfer (formerly NDM) — to be orchestrated through the customer's licensed Connect:Direct node and its command line; AO embeds no Connect:Direct code
+    what: IBM's point-to-point file transfer (formerly NDM) — a copy run through the customer's licensed Connect:Direct node by its command line (direct); AO embeds no Connect:Direct code and speaks none of its node-to-node protocol
   ibm-db2:
     also: []
     class: database
@@ -18740,22 +18895,37 @@ providers:
         - crate: idnt-core
           load: builtin
           name: iris
-          note: 'listed by `aoex idnt list profiles` as not built: phase 1 (against iris, or Rauthy upstream until iris phase 1); the step-up would be asked by acr_values. No mapping, no assurance table'
+          note: 'lib/core/src/profile.rs iris(): groups from groups, roles from roles, acr urn:ao:acr:aalN, amr RFC 8176 plus Rauthy''s mfa (a passkey, aal2); step-up by acr_values. Live: the rauthy binary built from op/iris, one node with Hiqlite — device login (approved through Rauthy''s JSON API, its proof of work solved) and code login with PKCE (scenario live-iris)'
+          operations:
+          - map
+          - assess
+          - step-up
           point: idnt.profile@1
-          state: planned
+          state: live
+        - crate: idnt-core
+          load: builtin
+          name: iris
+          note: Rauthy's clients (flows, S256, EdDSA), roles and groups as YAML; diff and apply over iris's API are Later (iris phase 1)
+          operations:
+          - render
+          point: idnt.manifest@1
+          state: partial
         docs:
         - docs/md/providers.md
         licence: Proprietary
-        state: planned
-        version: 0.1.0
+        state: live
+        supports:
+        - op/iris (Rauthy 0.37.2) (tested)
+        version: 1.0.0
       source: family
     scope: local
     shareable: true
     subclass: null
-    supports: []
+    supports:
+    - op/iris (Rauthy 0.37.2) (tested)
     title: AO iris
     vendor: AOmation (a fork of Rauthy)
-    what: AO's own identity provider for an estate without an enterprise one (family iris, a fork of Rauthy) — a profile for its tokens is declared, not built
+    what: AO's own identity provider (family iris, a fork of Rauthy 0.37.2) — its tokens become the AO principal (groups, roles, iris's URNs and Rauthy's amr → AAL), the command line logs in at it (code + PKCE, device grant), AO's clients are rendered as a manifest
   jbpm:
     also: []
     class: workflow
@@ -19781,7 +19951,7 @@ providers:
           edition: enterprise
           load: builtin
           name: kestra
-          note: 'a site with `product = "kestra"` (aliases kestra) over the REST API /api/v1: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Proven against a loopback stub of the calls the vendor documents (the adapter''s unit tests over lib/adapter/src/testkit.rs; the scenarios jobs and federated-run stub Airflow and Control-M) — no live instance was available'
+          note: 'a site with `product = "kestra"` (aliases kestra) over the REST API /api/v1: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Verified live against Kestra 0.23.6 in rootless podman — every verb, a namespace KV key a flow reads (scenario live-kestra); the adapter''s unit tests over lib/adapter/src/testkit.rs.'
           operations:
           - check
           - submit
@@ -19791,17 +19961,20 @@ providers:
           - sense
           - signal
           point: wffd.adapter@1
-          state: partial
+          state: live
         docs:
         - docs/md/products.md
         licence: Proprietary
-        state: partial
+        state: live
+        supports:
+        - Kestra 0.23 (tested)
         version: 0.1.0
       source: family
     scope: shared
     shareable: true
     subclass: null
-    supports: []
+    supports:
+    - Kestra 0.23 (tested)
     title: Kestra
     vendor: Kestra Technologies
     what: the declarative orchestrator — its flows, executions, triggers, templates and namespaces
@@ -19877,7 +20050,7 @@ providers:
         - crate: idnt-core
           load: builtin
           name: keycloak
-          note: 'lib/core/src/profile.rs keycloak(): groups from `groups` (full paths, the leading / cut), roles from realm_access.roles and resource_access.<client>.roles, acr through the table (0 and 1 → AAL1, urn:ao:acr:aalN → AALN), amr by RFC 8176, step-up by acr_values + max_age. Live: Keycloak 26.8.2 in a container on the loopback — discovery, the realm''s keys, the access token of a browser login → the principal, and the refusals (another audience, a tampered token, a made-up key id) (scripts/test/keycloak-it.sh, lib/oidc/tests/keycloak.rs — ignored by default)'
+          note: 'lib/core/src/profile.rs keycloak(): groups from `groups` (full paths, the leading / cut), roles from realm_access.roles and resource_access.<client>.roles, acr through the table (0 and 1 → AAL1, urn:ao:acr:aalN → AALN), amr by RFC 8176, step-up by acr_values + max_age. Live: Keycloak 26.8.2 in a container on the loopback — discovery, the realm''s keys, the access token of a browser login → the principal, and the refusals (another audience, a tampered token, a made-up key id) (scripts/test/keycloak-it.sh, lib/oidc/tests/keycloak.rs — ignored by default); the logins (device grant with PKCE, code + PKCE) live in scenario live-keycloak-logins, Keycloak as SAML provider in live-keycloak-saml'
           operations:
           - map
           - assess
@@ -19887,11 +20060,13 @@ providers:
         - crate: idnt-core
           load: builtin
           name: keycloak
-          note: '`aoex idnt render manifest`: acr.loa.map with AO''s URNs, the client''s default scopes (acr, basic, roles, profile, email), the mappers groups, amr, audience, the realm roles, the group ao-users, the step-up levels — YAML for the realm''s team. `aoex idnt diff manifest` answers not built yet (exit 2); apply is not built'
+          note: 'acr.loa.map with AO''s URNs, the clients (the GUI''s code + PKCE, the command line''s device grant), default scopes, the mappers groups, amr, audience, the realm roles and groups — YAML and Terraform (keycloak/keycloak); diff and apply over the Admin REST API with a service-account client. Live: scenarios live-keycloak-manifest (drift, dry run, four eyes, apply, a change behind idnt''s back restored) and live-keycloak-terraform (OpenTofu applies the rendering, idnt''s diff agrees)'
           operations:
           - render
+          - diff
+          - apply
           point: idnt.manifest@1
-          state: partial
+          state: live
         docs:
         - docs/md/providers.md
         - docs/md/architecture.md
@@ -19899,7 +20074,7 @@ providers:
         state: live
         supports:
         - Keycloak 26.8 (tested)
-        version: 1.0.0
+        version: 1.1.0
       source: family
     - family: obsv
       file: op/obsv/specs/providers/keycloak.yaml
@@ -20462,19 +20637,28 @@ providers:
       file: cl/wlfd/specs/providers/kubernetes.yaml
       part:
         contributes:
-        - crate: wlfd-lib-adapter
+        - crate: wlfd-adapter-k8s
           edition: enterprise
           load: builtin
           name: k8s
-          note: the site kind `k8s` is in the model (wlfd_lib_model::SiteKind) and the adapter seam is defined (WorkloadAdapter); the adapter itself is not built — adapters/ is empty. Today this manager is reached through wlen's backends or wfen's runners (docs/md/providers.md)
+          note: 'run-to-completion batch/v1 Jobs through kubectl (apply, job and pod state, logs, delete, node capacity); the adapter moved here from ao-wfen, whose runner: k8s is a thin wrapper over it; proven live against Kubernetes v1.37 on kind with the podman provider (scenario live-k8s)'
+          operations:
+          - probe
+          - submit
+          - status
+          - cancel
+          - capacity
+          - accounting
           point: wlfd.adapter@1
-          state: planned
+          state: live
         docs:
         - docs/md/providers.md
         - docs/md/architecture.md
         licence: Proprietary
-        state: planned
-        version: 0.1.0
+        state: live
+        supports:
+        - Kubernetes 1.37 (tested)
+        version: 0.2.0
       source: family
     scope: shared
     shareable: true
@@ -21466,19 +21650,26 @@ providers:
       file: cl/wlfd/specs/providers/lsf.yaml
       part:
         contributes:
-        - crate: wlfd-lib-adapter
+        - crate: wlfd-adapter-hpc
           edition: enterprise
           load: builtin
           name: lsf
-          note: the site kind `lsf` is in the model (wlfd_lib_model::SiteKind) and the adapter seam is defined (WorkloadAdapter); the adapter itself is not built — adapters/ is empty — to be a stub over its documented CLI (bsub, bjobs, bkill); no live system. Today this manager is reached through wlen's backends or wfen's runners (docs/md/providers.md)
+          note: bsub, bjobs -o … -json, bkill, bhosts -w, bqueues -w, lsid — written from IBM's public CLI reference; proven on a stand-in of those tools only (scenario standin-lsf, specs/test/cli/fixtures/standins), the jobs run for real as local processes; no live LSF was reachable
+          operations:
+          - probe
+          - submit
+          - status
+          - cancel
+          - capacity
+          - accounting
           point: wlfd.adapter@1
-          state: planned
+          state: partial
         docs:
         - docs/md/providers.md
         - docs/md/architecture.md
         licence: Proprietary
-        state: planned
-        version: 0.1.0
+        state: partial
+        version: 0.2.0
       source: family
     scope: shared
     shareable: true
@@ -25799,19 +25990,26 @@ providers:
       file: cl/wlfd/specs/providers/openpbs.yaml
       part:
         contributes:
-        - crate: wlfd-lib-adapter
+        - crate: wlfd-adapter-hpc
           edition: enterprise
           load: builtin
           name: pbs
-          note: the site kind `pbs` is in the model (wlfd_lib_model::SiteKind) and the adapter seam is defined (WorkloadAdapter); the adapter itself is not built — adapters/ is empty — to be a stub over its documented CLI (qsub, qstat, qdel); no live system. Today this manager is reached through wlen's backends or wfen's runners (docs/md/providers.md)
+          note: qsub -- /bin/sh -c, qstat -x -f -F json, qdel, pbsnodes -a -F json, qstat -B -F json — written from the PBS public reference guide; proven on a stand-in of those tools only (scenario standin-pbs, specs/test/cli/fixtures/standins), the jobs run for real as local processes; no live PBS server was reachable
+          operations:
+          - probe
+          - submit
+          - status
+          - cancel
+          - capacity
+          - accounting
           point: wlfd.adapter@1
-          state: planned
+          state: partial
         docs:
         - docs/md/providers.md
         - docs/md/architecture.md
         licence: Proprietary
-        state: planned
-        version: 0.1.0
+        state: partial
+        version: 0.2.0
       source: family
     scope: shared
     shareable: true
@@ -26053,19 +26251,26 @@ providers:
       file: cl/wlfd/specs/providers/openssh.yaml
       part:
         contributes:
-        - crate: wlfd-lib-adapter
+        - crate: wlfd-adapter-ssh
           edition: enterprise
           load: builtin
           name: ssh
-          note: the site kind `ssh` is in the model (wlfd_lib_model::SiteKind) and the adapter seam is defined (WorkloadAdapter); the adapter itself is not built — adapters/ is empty. Today this manager is reached through wlen's backends or wfen's runners (docs/md/providers.md)
+          note: the system ssh in batch mode; a detached job with its own job directory, process group, exit file and cancel marker on the host; proven live against a Debian sshd in rootless podman (scenario live-ssh)
+          operations:
+          - probe
+          - submit
+          - status
+          - cancel
+          - capacity
+          - accounting
           point: wlfd.adapter@1
-          state: planned
+          state: live
         docs:
         - docs/md/providers.md
         - docs/md/architecture.md
         licence: Proprietary
-        state: planned
-        version: 0.1.0
+        state: live
+        version: 0.2.0
       source: family
     scope: shared
     shareable: true
@@ -28321,7 +28526,7 @@ providers:
     - vcft
     parts:
     - family: arti
-      file: cl/arti/specs/providers/podman.yaml
+      file: op/arti/specs/providers/podman.yaml
       part:
         contributes:
         - crate: arti-lib-registry
@@ -29037,7 +29242,7 @@ providers:
           edition: enterprise
           load: builtin
           name: prefect
-          note: 'a site with `product = "prefect"` (aliases prefect · prefect-cloud) over the Prefect REST API: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Proven against a loopback stub of the calls the vendor documents (the adapter''s unit tests over lib/adapter/src/testkit.rs; the scenarios jobs and federated-run stub Airflow and Control-M) — no live instance was available'
+          note: 'a site with `product = "prefect"` (aliases prefect · prefect-cloud) over the Prefect REST API: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Verified live against Prefect 3.9.5 in rootless podman — every verb, a variable read back (scenario live-prefect); the adapter''s unit tests over lib/adapter/src/testkit.rs.'
           operations:
           - check
           - submit
@@ -29047,17 +29252,20 @@ providers:
           - sense
           - signal
           point: wffd.adapter@1
-          state: partial
+          state: live
         docs:
         - docs/md/products.md
         licence: Proprietary
-        state: partial
+        state: live
+        supports:
+        - Prefect 3 (tested)
         version: 0.1.0
       source: family
     scope: shared
     shareable: true
     subclass: null
-    supports: []
+    supports:
+    - Prefect 3 (tested)
     title: Prefect
     vendor: Prefect Technologies
     what: the workflow orchestrator — its flows, deployments, flow runs, work pools and blocks
@@ -30882,7 +31090,7 @@ providers:
           edition: enterprise
           load: builtin
           name: redwood
-          note: 'a site with `product = "redwood"` (aliases redwood · runmyjobs · rmj) over the scheduler/api REST: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Proven against a loopback stub of paths assumed — the vendor''s public API reference was not available, each path is a site option (the adapter''s unit tests over lib/adapter/src/testkit.rs; the scenarios jobs and federated-run stub Airflow and Control-M) — no live instance was available'
+          note: 'a site with `product = "redwood"` (aliases redwood · runmyjobs · rmj) over the Redwood REST API 1.1.0.0 (Inbound REST, X-API-KEY): delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Driven through the CLI against a stand-in built from the vendor''s API documents (the Redwood REST API 1.1.0.0 swagger; scenario standins) and by the adapter''s unit tests over lib/adapter/src/testkit.rs — no live instance.'
           operations:
           - check
           - submit
@@ -32601,25 +32809,35 @@ providers:
       file: cl/wlfd/specs/providers/slurm.yaml
       part:
         contributes:
-        - crate: wlfd-lib-adapter
+        - crate: wlfd-adapter-hpc
           edition: enterprise
           load: builtin
           name: slurm
-          note: the site kind `slurm` is in the model (wlfd_lib_model::SiteKind) and the adapter seam is defined (WorkloadAdapter); the adapter itself is not built — adapters/ is empty. Today this manager is reached through wlen's backends or wfen's runners (docs/md/providers.md)
+          note: 'sbatch --parsable --wrap, scontrol show job -o, sacct where an accounting database answers, scancel, sinfo, squeue — here, on a login host over ssh or behind a command prefix; proven live against Slurm 26.05.6 (a single-container cluster built from CentOS Stream 10 + EPEL in rootless podman: scenario live-slurm) and in the failover between two live Slurm clusters, one stopped mid-run (scenario live-failover)'
+          operations:
+          - probe
+          - submit
+          - status
+          - cancel
+          - capacity
+          - accounting
           point: wlfd.adapter@1
-          state: planned
+          state: live
         docs:
         - docs/md/providers.md
         - docs/md/architecture.md
         licence: Proprietary
-        state: planned
-        version: 0.1.0
+        state: live
+        supports:
+        - Slurm 26.05.6 (tested)
+        version: 0.2.0
       source: family
     scope: shared
     shareable: true
     subclass: hpc-batch
     supports:
     - slurmrestd API v0.0.40
+    - Slurm 26.05.6 (tested)
     title: Slurm Workload Manager
     vendor: SchedMD
     what: the site's Slurm as the place a build's or an extract's work-units run — an sbatch job array plus a dependent gather
@@ -32644,7 +32862,7 @@ providers:
           edition: enterprise
           load: builtin
           name: opcon
-          note: 'a site with `product = "opcon"` (aliases opcon) over the OpCon REST API: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Proven against a loopback stub of the jobadds, joblog and events paths are assumed (the adapter''s unit tests over lib/adapter/src/testkit.rs; the scenarios jobs and federated-run stub Airflow and Control-M) — no live instance was available'
+          note: 'a site with `product = "opcon"` (aliases opcon) over the OpCon REST API: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Driven through the CLI against a stand-in built from the vendor''s API documents (scenario standins) and by the adapter''s unit tests over lib/adapter/src/testkit.rs — no live instance.'
           operations:
           - check
           - submit
@@ -33966,7 +34184,7 @@ providers:
           edition: enterprise
           load: builtin
           name: stonebranch
-          note: 'a site with `product = "stonebranch"` (aliases stonebranch · uac) over the Universal Controller web services: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Proven against a loopback stub of the calls the vendor documents (the adapter''s unit tests over lib/adapter/src/testkit.rs; the scenarios jobs and federated-run stub Airflow and Control-M) — no live instance was available'
+          note: 'a site with `product = "stonebranch"` (aliases stonebranch · uac) over the Universal Controller web services: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Driven through the CLI against a stand-in built from the vendor''s API documents (scenario standins) and by the adapter''s unit tests over lib/adapter/src/testkit.rs — no live instance.'
           operations:
           - check
           - submit
@@ -34371,7 +34589,7 @@ providers:
           edition: enterprise
           load: builtin
           name: temporal
-          note: 'a site with `product = "temporal"` (aliases temporal · temporal-cloud) over the Temporal HTTP API /api/v1: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Proven against a loopback stub of the calls the vendor documents (the adapter''s unit tests over lib/adapter/src/testkit.rs; the scenarios jobs and federated-run stub Airflow and Control-M) — no live instance was available'
+          note: 'a site with `product = "temporal"` (aliases temporal · temporal-cloud) over the Temporal HTTP API /api/v1: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Verified live against Temporal Server 1.28 (CLI dev server) with a Python SDK worker in rootless podman — every verb, a workflow signal (scenario live-temporal); the adapter''s unit tests over lib/adapter/src/testkit.rs.'
           operations:
           - check
           - submit
@@ -34381,11 +34599,13 @@ providers:
           - sense
           - signal
           point: wffd.adapter@1
-          state: partial
+          state: live
         docs:
         - docs/md/products.md
         licence: Proprietary
-        state: partial
+        state: live
+        supports:
+        - Temporal Server 1.28 (tested)
         version: 0.1.0
       source: family
     scope: shared
@@ -34394,6 +34614,7 @@ providers:
     supports:
     - Temporal Server 1.22 and later (its HTTP API)
     - Temporal Server 1.22 and later
+    - Temporal Server 1.28 (tested)
     title: Temporal
     vendor: Temporal Technologies
     what: the durable execution platform — its namespaces, schedules, workflow types and task queues discovered over its HTTP API
@@ -34662,7 +34883,7 @@ providers:
           edition: enterprise
           load: builtin
           name: tidal
-          note: 'a site with `product = "tidal"` (aliases tidal · tes) over the Tidal REST API: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Proven against a loopback stub of paths assumed (the state words are documented), each path is a site option (the adapter''s unit tests over lib/adapter/src/testkit.rs; the scenarios jobs and federated-run stub Airflow and Control-M) — no live instance was available'
+          note: 'a site with `product = "tidal"` (aliases tidal · tes) over the Tidal REST API: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; signal tells it an AO step ended. Driven through the CLI against the adapter''s defaults (the vendor''s API reference is not public; every path a site option) (scenario standins) and by the adapter''s unit tests over lib/adapter/src/testkit.rs — no live instance.'
           operations:
           - check
           - submit
@@ -36619,14 +36840,30 @@ providers:
         - crate: idnt-core
           load: builtin
           name: zitadel
-          note: 'listed by `aoex idnt list profiles` as not built: phase 3; the step-up would be asked by prompt=login. The claim mapper already reads ZITADEL''s role objects (lib/core/src/mapping.rs, a unit test) — no ZITADEL instance was asked'
+          note: 'lib/core/src/profile.rs zitadel(): roles from urn:zitadel:iam:org:project:roles (and the project-specific claim), no groups, amr pwd/password otp user mfa, step-up by prompt=login + max_age. Live: ZITADEL v4.20.6 + PostgreSQL 17 in containers — device and code logins, the principal with the granted project role (scenario live-zitadel)'
+          operations:
+          - map
+          - assess
+          - step-up
           point: idnt.profile@1
-          state: planned
+          state: live
+        - crate: idnt-mgmt
+          load: builtin
+          name: zitadel
+          note: 'the project (role assertion), its roles, the OIDC apps (web: JWT access tokens; native: the device grant and a loopback redirect) — YAML and Terraform (zitadel/zitadel); diff and apply over the Management API with a machine user''s PAT; the generated client ids reported; live in scenario live-zitadel (no drift after the apply, a change behind idnt''s back restored)'
+          operations:
+          - render
+          - diff
+          - apply
+          point: idnt.manifest@1
+          state: live
         docs:
         - docs/md/providers.md
         licence: Proprietary
-        state: planned
-        version: 0.1.0
+        state: live
+        supports:
+        - ZITADEL v4.20 (tested)
+        version: 1.0.0
       source: family
     - family: user
       file: op/user/specs/providers/zitadel.yaml
@@ -36654,7 +36891,8 @@ providers:
     scope: shared
     shareable: true
     subclass: null
-    supports: []
-    title: Zitadel
-    vendor: ZITADEL
-    what: the ZITADEL identity platform — a profile for its tokens is declared, not built
+    supports:
+    - ZITADEL v4.20 (tested)
+    title: ZITADEL
+    vendor: ZITADEL (CAOS AG)
+    what: an identity platform — its tokens become the AO principal (project role claims, amr → AAL), the command line logs in at it (code + PKCE, device grant), AO's project, roles and apps are rendered, compared and applied over its Management API

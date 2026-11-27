@@ -748,7 +748,10 @@ families:
     points: []
   idnt:
     activities:
+    - apply
+    - apply manifest
     - check
+    - check assertion
     - check assurance
     - check token
     - diff
@@ -758,6 +761,11 @@ families:
     - list
     - list profiles
     - list requirements
+    - login
+    - login code
+    - login device
+    - login saml
+    - logout
     - render
     - render manifest
     - show
@@ -1091,20 +1099,26 @@ families:
     - transfer decrypt
     - transfer encrypt
     - transfer list
+    - transfer list ftps
+    - transfer list https
     - transfer list sftp
-    - transfer partner
-    - transfer partner add
-    - transfer partner list
-    - transfer partner remove
-    - transfer partner test
     - transfer recv
     - transfer recv as2
+    - transfer recv aspera
     - transfer recv connect-direct
+    - transfer recv ftps
+    - transfer recv https
     - transfer recv oftp2
     - transfer recv pesit
     - transfer recv quic
     - transfer recv sftp
     - transfer recv tcp
+    - transfer route
+    - transfer route create
+    - transfer route delete
+    - transfer route list
+    - transfer route run
+    - transfer route status
     - transfer self-service
     - transfer self-service describe
     - transfer self-service list
@@ -1114,17 +1128,13 @@ families:
     - transfer send as2
     - transfer send aspera
     - transfer send connect-direct
+    - transfer send ftps
+    - transfer send https
     - transfer send oftp2
     - transfer send pesit
     - transfer send quic
     - transfer send sftp
     - transfer send tcp
-    - transfer transfer
-    - transfer transfer create
-    - transfer transfer delete
-    - transfer transfer list
-    - transfer transfer run
-    - transfer transfer status
     - update
     - update partner
     files: []
@@ -2767,6 +2777,7 @@ families:
     activities:
     - cancel
     - cancel job
+    - cancel run
     - check
     - check site
     - job
@@ -2775,6 +2786,8 @@ families:
     - list runs
     - list sites
     - products
+    - rerun
+    - rerun run
     - run
     - sense
     - show
@@ -2832,7 +2845,28 @@ families:
     files: []
     points: []
   wlfd:
-    activities: []
+    activities:
+    - cancel
+    - check
+    - check site
+    - define
+    - define placement
+    - define site
+    - delete
+    - delete placement
+    - delete site
+    - explain
+    - explain placement
+    - list
+    - list jobs
+    - list placements
+    - list sites
+    - report
+    - report accounting
+    - status
+    - submit
+    - sync
+    - sync jobs
     files: []
     points: []
   wlph:
