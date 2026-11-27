@@ -720,6 +720,9 @@ fn main() -> ExitCode {
     // AN EMPTY VALUE IS "NOT GIVEN" (card rule 2): a card passes every flag
     // (`--name "${NAME}"`, `--dry-run "${DRY_RUN}"`) — `--flag ""` is not sent
     let argv = command_spec::clap_bridge::without_empty_values(argv);
+    // A VALUE MAY BEGIN WITH `-` (an id, an offset, a number): handed to
+    // clap as a value (command_spec::clap_bridge::hyphen_values)
+    let argv = command_spec::clap_bridge::hyphen_values(&cmd, argv);
     let mut matches = command_spec::clap_bridge::policy_defaults(cmd, &argv).get_matches_from(argv);
     let cli = <Cli as clap::FromArgMatches>::from_arg_matches_mut(&mut matches).unwrap_or_else(|e| e.exit());
     // --home is the installation every reader of this run means: a
