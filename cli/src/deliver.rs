@@ -111,7 +111,7 @@ fn audit(verb: &str, provider: &str, from: &str, to: &str, detail: &str) {
     let line = json!({ "at": lc::iso(lc::now()), "by": actor(), "verb": verb, "provider": provider, "from": from, "to": to, "detail": detail });
     use std::io::Write;
     if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("instances.jsonl")) {
-        let _ = writeln!(f, "{line}");
+        let _ = f.write_all(format!("{line}\n").as_bytes());
     }
 }
 

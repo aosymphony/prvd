@@ -273,7 +273,6 @@ fn a_vault_reference_in_a_connection_reads_through_the_vault_connection() {
 /// never in an error.
 #[test]
 fn safe_references_through_safes_resolver() {
-    use std::os::unix::fs::PermissionsExt;
     let d = tempfile::tempdir().unwrap();
     let bin = d.path().join("aoex-safe");
     std::fs::write(
@@ -281,7 +280,7 @@ fn safe_references_through_safes_resolver() {
         "#!/bin/sh\n[ \"$1 $2 $3 $4 $5\" = 'resolve ref safe://bao/kv/ao/connections/ssh/host1#password --family prvd' ] && [ \"$AO_SAFE_RESOLVING\" = 1 ] && [ -z \"$AO_ACCESS_TOKEN\" ] && { printf 'pw-from-bao\\n'; exit 0; }\necho \"aoex safe: $3: no such secret in the store bao\" >&2; exit 1\n",
     )
     .unwrap();
-    std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+    make_executable(&bin);
     std::env::set_var(crate::safe::BIN_ENV, &bin);
     let r = SecretRef::from_form("_ref", "safe://bao/kv/ao/connections/ssh/host1#password", d.path()).unwrap();
     assert_eq!(r.target(), "safe://bao/kv/ao/connections/ssh/host1#password");
@@ -298,4 +297,20 @@ fn safe_references_through_safes_resolver() {
     // a reference with a blank, or of no known scheme, is refused where it is written
     assert!(SecretRef::from_form("_ref", "safe://bao/kv a#b", d.path()).is_err());
     assert!(SecretRef::from_form("_ref", "conjur:x", d.path()).unwrap_err().to_string().contains("safe://"));
+}
+
+/// MAKE A FILE THIS TEST WROTE RUNNABLE, without "Text file busy": a file
+/// written by this process is, for a moment, open for writing in every child
+/// another test's thread forks just then (the descriptor is closed at that
+/// child's exec, not at its fork) — and running a file someone holds open for
+/// writing is ETXTBSY. So the file that is run is a fresh copy a child process
+/// (`install`) writes and this process only renames into place: no process of
+/// this test ever holds the executable open for writing.
+fn make_executable(path: impl AsRef<std::path::Path>) {
+    let path = path.as_ref();
+    let mut fresh = path.as_os_str().to_owned();
+    fresh.push(".fresh");
+    let st = std::process::Command::new("install").args(["-m", "755"]).arg(path).arg(&fresh).status().expect("run install");
+    assert!(st.success(), "install {} failed", path.display());
+    std::fs::rename(&fresh, path).unwrap();
 }
