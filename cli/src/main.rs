@@ -155,7 +155,10 @@ enum Top {
     /// One secret reference — `env:NAME`, `file:/path` (0600) or
     /// `vault:<connection>/<path>#<field>` (a HashiCorp Vault KV v2 field,
     /// through the `vault` connection named): read it into a pipe (a host
-    /// engine resolving a credential); `check secret` checks it.
+    /// engine resolving a credential); `check secret` checks it. A STEP
+    /// (`STEPS`), not a command: no card, not in --help — a run of it as a
+    /// card would put the value into the engine's step output.
+    #[command(hide = true)]
     Read {
         #[command(subcommand)]
         cmd: ReadCmd,
@@ -573,11 +576,19 @@ enum ReadCmd {
     /// Write the secret to stdout — no newline, never onto a terminal:
     /// for a host that reads it through a pipe and hands it to its step
     /// by environment or a private file.
+    #[command(hide = true)]
     Secret {
         /// env:NAME · file:/path · vault:<connection>/<path>#<field>
         reference: String,
     },
 }
+
+/// THE STEPS (ao-ao docs/md/steps.md): compiled subcommands that are no
+/// commands of their own — kept in the spec as `step: true`, never given a
+/// card. `read secret` hands a value to the program that started it; as a
+/// card its value would land in the engine's step output (the run record,
+/// its messages, the GUI's run view).
+pub(crate) const STEPS: &[&str] = &["read", "read secret"];
 
 /// A failure and its exit code.
 struct Fail {
@@ -1576,7 +1587,7 @@ probe credentials):
   through the `vault` connection named (address, namespace, kv_mount, auth
   token | approle; plain http on the loopback only)
   aoex prvd check secret <ref>   it can be read now (the value dropped unseen)
-  aoex prvd read secret <ref>    the value into a pipe — never a terminal
+  aoex prvd read secret <ref>    the value into a pipe — never a terminal (a step: no card)
 "),
     ("protocol", "\
 THE PROVIDER PROTOCOL (an external contribution: a program)
@@ -1808,6 +1819,13 @@ mod tests {
         let man = command_spec::clap_bridge::with_policy(Cli::command(), "prvd");
         let p = |v: &str| man.find_subcommand(v).and_then(|c| c.find_subcommand("policy")).is_some();
         assert!(p("set") && p("get"), "the policy's man pages");
+        // `read secret` IS A STEP (no card, never a run's output): marked in
+        // the spec, out of the policy's commands and out of --help
+        let read = &spec.commands.subcommands["read"];
+        assert!(read.step && read.subcommands["secret"].step, "read secret is a step");
+        assert!(!set.by_command.contains_key("read secret"), "a step takes no policy");
+        let help = Cli::command().render_long_help().to_string();
+        assert!(!help.lines().any(|l| l.trim_start().starts_with("read ")), "read is not in --help: {help}");
     }
 
     #[test]
