@@ -107,6 +107,7 @@ families:
     - add
     - add owner
     - allow
+    - allow anonymous
     - allow curate
     - compat
     - define
@@ -115,6 +116,7 @@ families:
     - delete
     - delete image
     - deny
+    - deny anonymous
     - deny curate
     - fetch
     - image
@@ -2522,6 +2524,7 @@ families:
   vvft:
     activities:
     - add
+    - add app
     - add node
     - add platform
     - attach
@@ -2530,6 +2533,7 @@ families:
     - clone
     - clone vm
     - close
+    - close app
     - close console
     - config
     - convert
@@ -2550,6 +2554,8 @@ families:
     - delete volume
     - detach
     - detach volume
+    - detect
+    - detect apps
     - docs
     - evacuate
     - evacuate host
@@ -2560,6 +2566,7 @@ families:
     - import platforms
     - info
     - list
+    - list apps
     - list catalog
     - list events
     - list hosts
@@ -2574,12 +2581,14 @@ families:
     - migrate
     - migrate vm
     - open
+    - open app
     - open console
     - pause
     - pause vm
     - probe
     - probe platform
     - remove
+    - remove app
     - remove node
     - remove platform
     - reset
