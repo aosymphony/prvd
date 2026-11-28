@@ -1,15 +1,15 @@
 //! TELL SOMEBODY: a lifecycle transition — a provider suspended, resumed,
 //! deactivated, activated, or a probe that turns it degraded or ready — goes
-//! to the shared notifier, family ntfr (`aoex ntfr send`; `AO_NOTIFY_BIN`,
-//! else the installation's `$AO_HOME/bin/aoex-ntfr`), which routes it by
+//! to the shared notifier, family ntfr (`aoex ntfr send` through
+//! `fndn_prim::call::ntfr`: `AO_NOTIFY_BIN`, else ntfr's binary by the
+//! fleet's one search order), which routes it by
 //! `$AO_HOME/config/prvd/notify.toml` over `$AO_HOME/config/ntfr/notify.toml`.
 //! A process call, not a linked crate (prvd depends on no family): a host
 //! without the notifier notifies nobody, and a notification never fails the
 //! transition. `AO_PRVD_NOTIFY=off` switches it off. The events are declared
 //! in `specs/events/provider.yaml` (`ao.prvd.provider.<verb>`).
 
-use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use fndn_prim::call::ntfr;
 
 use crate::AuditLine;
 
@@ -28,34 +28,25 @@ pub fn event_of(line: &AuditLine) -> Option<(String, &'static str)> {
     Some((format!("prvd.provider.{what}"), sev))
 }
 
-/// The arguments of `aoex-ntfr` for a transition.
-pub fn args(line: &AuditLine) -> Option<Vec<String>> {
+/// The notifier's notice of a transition (`fndn_prim::call::ntfr`).
+pub fn notice(line: &AuditLine) -> Option<ntfr::Notice> {
     let (event, sev) = event_of(line)?;
     let title = format!("prvd: {} {} in {} ({} → {})", line.provider, event.rsplit('.').next().unwrap_or(""), line.family, line.from, line.to);
-    let mut a: Vec<String> = ["send", "--json", "--event", &event, "--severity", sev, "--title", &title].iter().map(|s| s.to_string()).collect();
-    if !line.reason.is_empty() {
-        a.extend(["--text".into(), line.reason.clone()]);
-    }
+    let mut n = ntfr::Notice::new(event, sev, title).text(&line.reason);
     for (k, v) in [("provider", line.provider.as_str()), ("family", line.family.as_str()), ("by", line.by.as_str()), ("from", line.from.as_str()), ("to", line.to.as_str())] {
         if !v.is_empty() {
-            a.extend(["--field".into(), format!("{k}={v}")]);
+            n.fields.push((k.to_string(), v.to_string()));
         }
     }
     if line.verb == "resume" || (line.verb == "probe" && line.to == "ready") {
-        a.extend(["--action".into(), "resolve".into()]);
+        n.action = Some("resolve".into());
     }
-    Some(a)
+    Some(n)
 }
 
-/// The notifier: `AO_NOTIFY_BIN`, else `aoex-ntfr` of the installation
-/// (`$AO_HOME/bin`). Never one found on the PATH: a scratch estate (a test,
-/// a sandbox) must not reach the live estate's notifier.
-fn notifier() -> Option<PathBuf> {
-    if let Some(b) = std::env::var_os("AO_NOTIFY_BIN").filter(|b| !b.is_empty()) {
-        return Some(PathBuf::from(b));
-    }
-    let h = std::env::var_os("AO_HOME").filter(|h| !h.is_empty())?;
-    Some(PathBuf::from(h).join("bin").join("aoex-ntfr")).filter(|p| p.is_file())
+/// The arguments of `aoex-ntfr` for a transition.
+pub fn args(line: &AuditLine) -> Option<Vec<String>> {
+    notice(line).map(|n| n.args())
 }
 
 fn off() -> bool {
@@ -68,20 +59,18 @@ pub fn send(line: &AuditLine) -> Option<String> {
     if off() {
         return None;
     }
-    let a = args(line)?;
-    if cfg!(test) && std::env::var_os("AO_NOTIFY_BIN").is_none() {
-        return None;
-    }
-    call(&notifier()?, &a)
+    let n = notice(line)?;
+    said(&n, &ntfr::send(&n))
 }
 
-/// One call of the notifier with the arguments of a transition.
-fn call(bin: &std::path::Path, a: &[String]) -> Option<String> {
-    match Command::new(bin).args(a).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped()).output() {
-        Ok(o) if o.status.success() => None,
-        Ok(o) => Some(format!("notify {}: not sent — {}", a[3], String::from_utf8_lossy(&o.stderr).trim())),
-        // no notifier on this host: nobody to tell
-        Err(_) => None,
+/// What went wrong with a notice, as one line: a notifier that refused
+/// (its stderr), one that did not answer, one not there where somebody is
+/// to be told; nothing when it was sent or nobody is to be told.
+fn said(n: &ntfr::Notice, sent: &ntfr::Sent) -> Option<String> {
+    match sent {
+        ntfr::Sent::Answered(r) if r.success => None,
+        ntfr::Sent::Answered(r) => Some(format!("notify {}: not sent — {}", n.event, r.stderr)),
+        other => other.lines(n, ntfr::Style::default()).into_iter().next(),
     }
 }
 
@@ -133,8 +122,69 @@ mod tests {
         make_executable(&bin);
         // not through AO_NOTIFY_BIN: the variable is process-wide, and the
         // transitions of tests running beside this one would call it too
-        assert_eq!(call(&bin, &args(&line("deactivate", "active", "deactivated")).unwrap()), None);
+        let n = notice(&line("deactivate", "active", "deactivated")).unwrap();
+        let sent = ntfr::send_by(fndn_prim::call::Call::program(&bin).args(n.args()), ntfr::DEFAULT_TIMEOUT);
+        assert_eq!(said(&n, &sent), None);
         let argv = std::fs::read_to_string(&log).unwrap();
         assert!(argv.contains("send --json --event prvd.provider.deactivated --severity warning"), "{argv}");
+    }
+
+    /// THE DIFFERENTIAL CHECK of the migration onto `call::ntfr`: the old
+    /// argv of every transition and the old failure line against the new.
+    mod differential {
+        use super::*;
+        use fndn_prim::fixtures::{assert_divergences, ntfr_payload, seeds, Gen};
+
+        fn old_args(line: &AuditLine) -> Option<Vec<String>> {
+            let (event, sev) = event_of(line)?;
+            let title = format!("prvd: {} {} in {} ({} → {})", line.provider, event.rsplit('.').next().unwrap_or(""), line.family, line.from, line.to);
+            let mut a: Vec<String> = ["send", "--json", "--event", &event, "--severity", sev, "--title", &title].iter().map(|s| s.to_string()).collect();
+            if !line.reason.is_empty() {
+                a.extend(["--text".into(), line.reason.clone()]);
+            }
+            for (k, v) in [("provider", line.provider.as_str()), ("family", line.family.as_str()), ("by", line.by.as_str()), ("from", line.from.as_str()), ("to", line.to.as_str())] {
+                if !v.is_empty() {
+                    a.extend(["--field".into(), format!("{k}={v}")]);
+                }
+            }
+            if line.verb == "resume" || (line.verb == "probe" && line.to == "ready") {
+                a.extend(["--action".into(), "resolve".into()]);
+            }
+            Some(a)
+        }
+
+        fn gen_line(seed: &str) -> AuditLine {
+            let mut g = Gen::new(seed);
+            let verb = ["suspend", "resume", "deactivate", "activate", "probe", "edit"][g.below(6)];
+            let to = ["probe failed", "ready", "active", ""][g.below(4)];
+            let from = ["probe failed", "unprobed", "suspended", ""][g.below(4)];
+            AuditLine { at: 1, by: g.word(), family: g.word(), provider: g.word(), verb: verb.into(), from: from.into(), to: to.into(), reason: g.word(), until: None }
+        }
+
+        #[test]
+        fn the_argv_is_the_old_one() {
+            assert_divergences("family-call", "op/prvd lifecycle notify.rs", &seeds(800), |s| old_args(&gen_line(s)), |s| args(&gen_line(s)), &[]);
+            assert_divergences("family-call", "op/prvd lifecycle notify.rs", &seeds(800), |s| old_args(&gen_line(s)).map(|a| ntfr_payload(&a)), |s| args(&gen_line(s)).map(|a| ntfr_payload(&a)), &[]);
+        }
+
+        #[test]
+        fn the_failure_line_is_the_old_one() {
+            // the old call: exit 0 → nothing; else `notify <event>: not sent — <stderr>` (stdout unread)
+            let n = ntfr::Notice::new("prvd.provider.suspended", "warning", "t");
+            assert_divergences(
+                "family-call",
+                "op/prvd lifecycle notify.rs",
+                &seeds(600),
+                |s| {
+                    let (ok, _, err) = Gen::new(s).ntfr_answer();
+                    (!ok).then(|| format!("notify prvd.provider.suspended: not sent — {}", String::from_utf8_lossy(&err).trim()))
+                },
+                |s| {
+                    let (ok, out, err) = Gen::new(s).ntfr_answer();
+                    said(&n, &ntfr::Sent::Answered(ntfr::Reply::read(ok, &out, &err)))
+                },
+                &[],
+            );
+        }
     }
 }
