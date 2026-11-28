@@ -30,6 +30,7 @@ fields:
   realm_roles: {kind: bool, default: true, help: "read the realm roles (realm_access.roles; Keycloak's default realm roles are left out)"}
   client_roles: {kind: list, help: "the clients whose roles are read (resource_access.<client>.roles); default: client_id"}
   timeout_secs: {kind: int, default: 10}
-secrets: [client_secret, admin_client_secret]
+  cli_client_id: {help: "the command-line client (aoex user login --no-browser): a dedicated client with direct access grants on and a direct-grant flow that requires the OTP — the only client of the realm with direct grants (op/ao fleet/nodes/install/kc-cli-login.py); unset: no command-line password login. A cli_client_secret makes it confidential"}
+secrets: [client_secret, admin_client_secret, cli_client_secret]
 check: {point: user.identity, operation: check}
 from: ao-user/lib/src/keycloak.rs (KeycloakSettings)
