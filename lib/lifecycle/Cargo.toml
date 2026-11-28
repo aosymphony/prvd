@@ -12,8 +12,6 @@ publish = false
 fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.27" }
 serde.workspace = true
 serde_json.workspace = true
-# THE NOTIFIER CALL (aoex ntfr send: its argv, lookup and answer — fndn_prim::call::ntfr; a leaf)
-fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.27" }
 
 [dev-dependencies]
 fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.27", features = ["fixtures"] }
