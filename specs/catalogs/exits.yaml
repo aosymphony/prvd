@@ -2333,6 +2333,8 @@ families:
     points: []
   util:
     activities:
+    - acquire
+    - acquire port
     - assert
     - change
     - change testdata

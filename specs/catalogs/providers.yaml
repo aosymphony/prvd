@@ -9221,7 +9221,7 @@ providers:
           edition: enterprise
           load: builtin
           name: net/cisco
-          note: 'registry coordinate `net/cisco` (`aoex disc net cisco`); tested against recordings/stand-in: unit tests over a mocked transport, no run against a real Cisco IOS-XR / NX-OS is recorded; 1 management path written from the vendor''s documentation, marked _UNVERIFIED in the code (docs/md/unverified-paths.md)'
+          note: 'registry coordinate `net/cisco` (`aoex disc net cisco`); tested against recordings/stand-in: unit tests over a mocked transport, no run against a real Cisco IOS-XR / NX-OS is recorded; 2 management paths written from the vendor''s documentation, marked _UNVERIFIED in the code (docs/md/unverified-paths.md)'
           operations:
           - discover
           point: disc.discoverer@1
@@ -13147,7 +13147,7 @@ providers:
           edition: enterprise
           load: builtin
           name: net/f5
-          note: 'registry coordinate `net/f5` (`aoex disc net f5`) — the crate''s own words: F5 BIG-IP discoverer adapter; tested against recordings/stand-in: unit tests over a mocked transport, no run against a real F5 BIG-IP is recorded'
+          note: 'registry coordinate `net/f5` (`aoex disc net f5`) — the crate''s own words: F5 BIG-IP discoverer adapter; tested against recordings/stand-in: unit tests over a mocked transport, no run against a real F5 BIG-IP is recorded; 1 management path written from the vendor''s documentation, marked _UNVERIFIED in the code (docs/md/unverified-paths.md)'
           operations:
           - discover
           point: disc.discoverer@1
@@ -20182,7 +20182,7 @@ providers:
           edition: enterprise
           load: builtin
           name: net/juniper
-          note: 'registry coordinate `net/juniper` (`aoex disc net juniper`); tested against recordings/stand-in: unit tests over a mocked transport, no run against a real Juniper Junos is recorded'
+          note: 'registry coordinate `net/juniper` (`aoex disc net juniper`); tested against recordings/stand-in: unit tests over a mocked transport, no run against a real Juniper Junos is recorded; 1 management path written from the vendor''s documentation, marked _UNVERIFIED in the code (docs/md/unverified-paths.md)'
           operations:
           - discover
           point: disc.discoverer@1
