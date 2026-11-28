@@ -53,11 +53,11 @@ tasks:
     'contributes:' '  - {point: cert.issuer, name: acme, load: builtin, crate: cert-drv-acme}'
     > "${AO_HOME}/cert/specs/providers/acme.yaml";
     printf '%s\n' 'recipe: acme' 'form: container' 'image: "ghcr.io/letsencrypt/pebble:{tag}"' 'ports: ["127.0.0.1:{port}:14000/tcp"]' 'volumes: ["{name}-data:/data"]'
-    'env: {PEBBLE_VA_NOSLEEP: "1"}' 'cpus: 0.5' 'memory: 128M'
+    'env: {PEBBLE_VA_NOSLEEP: "1"}' 'cpus: 0.5' 'memory: 128MiB'
     'settings:' '  tag: {default: "2.6.0", what: the image tag}' '  port: {default: 14000, what: the host port}'
     'health: {kind: none}' 'endpoint: "https://127.0.0.1:{port}/dir"'
     > "${AO_HOME}/cert/specs/provision/acme.container.yaml";
-    printf '%s\n' 'recipe: acme' 'form: vm' 'image: "vmimage://{platform}/{pool}/{image}"' 'cpus: 2' 'memory: 2G' 'disks: ["{pool}:10G"]' 'nics: [user]'
+    printf '%s\n' 'recipe: acme' 'form: vm' 'image: "vmimage://{platform}/{pool}/{image}"' 'cpus: 2' 'memory: 2GiB' 'disks: ["{pool}:10GiB"]' 'nics: [user]'
     'cloud_init: specs/provision/acme.cloud-init.yaml'
     'settings:' '  pool: {default: vvft-images, what: the image pool}' '  image: {default: el9.img, what: the OS image}'
     'health: {kind: none}'
@@ -133,7 +133,7 @@ tasks:
     aoex vvft add platform --target libvirt:///session > "${WORK}/platform.txt" 2>&1;
     aoex vvft import image --target vmimage://libvirt:///session/vvft-images/el9.img --source https://images.example.invalid/el9/el9.img > "${WORK}/image.txt" 2>&1;
     aoex prvd provision acme --form vm --platform libvirt:///session --name ao-acme-vm --dry-run > "${WORK}/vm-dry.txt";
-    grep -q 'would run: aoex vvft create vm --target libvirt:///session/ao-acme-vm --image vmimage://libvirt:///session/vvft-images/el9.img --cpus 2 --memory 2G --disk vvft-images:10G --nic user --cloud-init' "${WORK}/vm-dry.txt";
+    grep -q 'would run: aoex vvft create vm --target libvirt:///session/ao-acme-vm --image vmimage://libvirt:///session/vvft-images/el9.img --cpus 2 --memory 2GiB --disk vvft-images:10GiB --nic user --cloud-init' "${WORK}/vm-dry.txt";
     grep -q 'would run: aoex vvft start vm --target libvirt:///session/ao-acme-vm' "${WORK}/vm-dry.txt";
     aoex prvd provision acme --form vm --platform libvirt:///session --name ao-acme-vm > "${WORK}/vm.txt";
     grep -q 'provided as a vm — libvirt:///session/ao-acme-vm' "${WORK}/vm.txt"; grep -q 'health ok — it runs' "${WORK}/vm.txt";

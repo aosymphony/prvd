@@ -580,7 +580,7 @@ fn a_recipe_is_checked() {
     assert!(e.iter().any(|m| m.contains("`health` is required")), "{e:?}");
     let e = bad(&PG_RECIPE.replace("kind: exec", "kind: ping"), Form::Container);
     assert!(e.iter().any(|m| m.contains("health.kind `ping`")), "{e:?}");
-    let e = bad(&format!("{PG_RECIPE}disks: [\"default:20G\"]\n"), Form::Container);
+    let e = bad(&format!("{PG_RECIPE}disks: [\"default:20GiB\"]\n"), Form::Container);
     assert!(e.iter().any(|m| m.contains("`disks` does not belong to a container recipe")), "{e:?}");
     let e = bad(&format!("{PG_RECIPE}args: \"-c x\"\ncommand: \"postgres\"\n"), Form::Container);
     assert!(e.iter().any(|m| m.contains("one of them")), "{e:?}");
@@ -590,7 +590,7 @@ fn a_recipe_is_checked() {
     assert!(e.iter().any(|m| m.contains("`template` holds no `{secret}`")), "{e:?}");
 
     // a VM recipe: its own keys, no container's, no exec check
-    let vm = "recipe: postgresql\nform: vm\nimage: \"vmimage://{platform}/{pool}/el9.qcow2\"\ncpus: 2\nmemory: 4G\ndisks: [\"{pool}:40G\"]\nnics: [user]\nsettings:\n  pool: {default: vvft-images, what: the pool}\nhealth: {kind: none}\n";
+    let vm = "recipe: postgresql\nform: vm\nimage: \"vmimage://{platform}/{pool}/el9.qcow2\"\ncpus: 2\nmemory: 4GiB\ndisks: [\"{pool}:40GiB\"]\nnics: [user]\nsettings:\n  pool: {default: vvft-images, what: the pool}\nhealth: {kind: none}\n";
     assert!(bad(vm, Form::Vm).is_empty(), "{:?}", bad(vm, Form::Vm));
     let e = bad(&vm.replace("health: {kind: none}", "health: {kind: exec, command: \"true\"}\nvolumes: [a:/b]"), Form::Vm);
     assert!(e.iter().any(|m| m.contains("kind exec is a container's")) && e.iter().any(|m| m.contains("`volumes` does not belong to a vm recipe")), "{e:?}");
