@@ -17618,7 +17618,7 @@ providers:
           edition: enterprise
           load: builtin
           name: htcondor
-          note: 'a partition with backend = "htcondor" ([partitions.htcondor]: universe, pool, schedd, requirements, output_dir, poll_secs, extra_lines); the description on condor_submit''s stdin (getenv, never an environment line), condor_q / condor_history, condor_rm, condor_status; in every enterprise build of aoex-wlen'
+          note: 'a partition with backend = "htcondor" ([partitions.htcondor]: universe, pool, schedd, requirements, output_dir, poll_secs, extra_lines); the description on condor_submit''s stdin (getenv, never an environment line), the state and cancel through ao-wlfd''s HTCondor adapter (condor_q, then condor_history — a held job stays held; condor_rm), condor_status; in every enterprise build of aoex-wlen'
           operations:
           - submit
           - status
@@ -33937,7 +33937,7 @@ providers:
           edition: enterprise
           load: builtin
           name: slurm
-          note: 'a partition with backend = "slurm" ([partitions.slurm]: partition, account, qos, cluster, time, output_dir, poll_secs, extra_args); sbatch --parsable --wrap, squeue then sacct, scancel, sinfo; in every enterprise build of aoex-wlen'
+          note: 'a partition with backend = "slurm" ([partitions.slurm]: partition, account, qos, cluster, time, output_dir, poll_secs, extra_args); sbatch --parsable --wrap; the state and cancel through ao-wlfd''s Slurm adapter (scontrol show job, then sacct; scancel); sinfo; in every enterprise build of aoex-wlen'
           operations:
           - submit
           - status

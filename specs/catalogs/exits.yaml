@@ -2287,6 +2287,7 @@ families:
     - end session
     - enroll
     - enroll identity
+    - enroll key
     - grant
     - grant approval
     - handover
