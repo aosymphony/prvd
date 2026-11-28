@@ -8,6 +8,8 @@ description = "prvd — a provider's lifecycle at an installation (provider-conc
 publish = false
 
 [dependencies]
+# the fleet primitives (fndn_prim)
+fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.27" }
 serde.workspace = true
 serde_json.workspace = true
 # THE NOTIFIER CALL (aoex ntfr send: its argv, lookup and answer — fndn_prim::call::ntfr; a leaf)
