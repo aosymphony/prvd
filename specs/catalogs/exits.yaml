@@ -157,6 +157,26 @@ families:
     - yank
     files: []
     points: []
+  bnch:
+    activities:
+    - catalogue
+    - check
+    - compare
+    - history
+    - import
+    - list
+    - lock
+    - lock release
+    - lock status
+    - lock wait
+    - prune
+    - record
+    - run
+    - schedule
+    - show
+    - variants
+    files: []
+    points: []
   cert:
     activities:
     - check
@@ -2100,14 +2120,6 @@ families:
     points: []
   sdlc:
     activities:
-    - benchmark
-    - benchmark check
-    - benchmark compare
-    - benchmark history
-    - benchmark import
-    - benchmark prune
-    - benchmark record
-    - benchmark show
     - families
     - families available
     - families closure
@@ -2128,7 +2140,6 @@ families:
     - licence
     - licence keys
     - list
-    - list benchmarks
     - list gates
     - provider
     - provider install
@@ -2138,7 +2149,6 @@ families:
     - provider uninstall
     - provider update
     - run
-    - run benchmark
     - run gate
     - show
     - show gate
@@ -2524,7 +2534,6 @@ families:
   vvft:
     activities:
     - add
-    - add app
     - add node
     - add platform
     - attach
@@ -2533,7 +2542,6 @@ families:
     - clone
     - clone vm
     - close
-    - close app
     - close console
     - config
     - convert
@@ -2554,8 +2562,6 @@ families:
     - delete volume
     - detach
     - detach volume
-    - detect
-    - detect apps
     - docs
     - evacuate
     - evacuate host
@@ -2566,7 +2572,6 @@ families:
     - import platforms
     - info
     - list
-    - list apps
     - list catalog
     - list events
     - list hosts
@@ -2581,14 +2586,12 @@ families:
     - migrate
     - migrate vm
     - open
-    - open app
     - open console
     - pause
     - pause vm
     - probe
     - probe platform
     - remove
-    - remove app
     - remove node
     - remove platform
     - reset
