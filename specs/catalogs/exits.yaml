@@ -1335,6 +1335,7 @@ families:
     - list daemons
     - list maintenance-windows
     - list problems
+    - list rules
     - list sla-agreements
     - platform
     - problem
@@ -2120,6 +2121,12 @@ families:
     points: []
   sdlc:
     activities:
+    - audit
+    - audit compare
+    - audit export
+    - audit history
+    - audit import
+    - audit triage
     - families
     - families available
     - families closure
@@ -2140,6 +2147,7 @@ families:
     - licence
     - licence keys
     - list
+    - list audits
     - list gates
     - provider
     - provider install
@@ -2149,8 +2157,10 @@ families:
     - provider uninstall
     - provider update
     - run
+    - run audit
     - run gate
     - show
+    - show audit
     - show gate
     - show licence
     - verify
@@ -2573,9 +2583,11 @@ families:
     - evacuate host
     - export
     - export image
+    - export vm
     - import
     - import image
     - import platforms
+    - import vm
     - info
     - list
     - list apps

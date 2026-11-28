@@ -2081,6 +2081,14 @@ points:
         - console
         - migrate
         - snapshot
+        - create
+        - delete
+        - hosts
+        - networks
+        - images
+        - metrics
+        - export
+        - import
       rust: vvft_remote::Client
       selection: 'the scheme of a platform''s endpoint URI: `aoex vvft add platform --target <scheme>://<host>[:port] --credentials <file>`; a VM is `<scheme>://<host>/<vm>`'
       what: a VM platform vvft reaches — its VMs listed with their power state, the power acts, the console (the screen, the serial line) joined to the browser by the GUI daemon
@@ -9702,22 +9710,36 @@ providers:
           edition: enterprise
           load: builtin
           name: cloud-hypervisor
-          note: 'scheme cloud-hypervisor:// is registered (lib/core/src/providers.rs, phase P4) and listed greyed: no client is built — add platform records it, no VM is listed, no act is taken'
+          note: 'schemes cloud-hypervisor:// (this host: cloud-hypervisor://localhost) · cloud-hypervisor+ssh://[user@]host[:port] (lib/remote/src/cloud_hypervisor.rs, microvm.rs): a VM = one cloud-hypervisor process with its API socket in a directory of its own under the run directory (vvft.microvm.run-dir) — vm.json (vvft''s record), kernel, initrd, disks, api.sock, pid, serial.log, vmm.log, snapshots/; the list = those records joined with the live processes (and a VMM started by hand at <run>/<name>.sock, read only). Over its REST API (/api/v1, curl --unix-socket): vm.create (cpus, memory, payload kernel · initramfs · cmdline, raw disks with their image type, tap NICs, serial to a file, console off), vm.boot, vm.info, vm.counters, vmm.ping, vm.pause · vm.resume, vm.power-button then vmm.shutdown, vm.snapshot (a paused VM) and vm.restore into a fresh process. create, start, stop (graceful: the ACPI power button, --force: the process killed), restart, reset, pause, resume, snapshot (memory, device state and copies of the writable disks) and revert, the serial console (serial.log, read only), stats (vm.counters), update of a shut-off VM, delete. Rootless: the account needs /dev/kvm. The VMM''s live migration (vm.send-migration / vm.receive-migration) and hotplug (vm.resize, vm.add-disk, vm.add-net) are not used yet. Live on ao01, rootless, Cloud Hypervisor v54.1 with the project''s kernel ch-release-v7.2.8 (specs/test/cli/microvm-live.sh); against a stand-in VMM in every suite (specs/test/cli/microvm.sh); the ssh reach against a stand-in ssh only'
           operations:
           - verify
           - list
           - state
           - power
+          - console
+          - snapshot
           point: vvft.platform@1
-          state: planned
+          state: live
+        docs:
+        - docs/md/providers.md
+        - docs/md/console.md
         licence: Proprietary
-        state: planned
-        version: 0.0.1
+        requires:
+          tools:
+          - curl
+          - cloud-hypervisor
+        state: live
+        supports:
+        - Cloud Hypervisor v54.1 (tested)
+        - Cloud Hypervisor v50 and later
+        version: 1.0.0
       source: family
     scope: local
     shareable: true
     subclass: hypervisors
-    supports: []
+    supports:
+    - Cloud Hypervisor v54.1 (tested)
+    - Cloud Hypervisor v50 and later
     title: Cloud Hypervisor
     vendor: the Cloud Hypervisor project (Linux Foundation)
     what: the Rust VMM on KVM for cloud workloads — one process per VM, driven over its REST API socket
@@ -13315,17 +13337,29 @@ providers:
           edition: enterprise
           load: builtin
           name: firecracker
-          note: 'scheme firecracker:// is registered (lib/core/src/providers.rs, phase P4) and listed greyed: no client is built — add platform records it, no VM is listed, no act is taken'
+          note: 'schemes firecracker:// (this host: firecracker://localhost) · firecracker+ssh://[user@]host[:port] (lib/remote/src/firecracker.rs, microvm.rs): a microVM = one firecracker process with its API socket in a directory of its own under the run directory (vvft.microvm.run-dir) — vm.json (vvft''s record), kernel, initrd, disks, api.sock, pid, serial.log, fc.log, metrics.json, snapshots/; the list = those records joined with the live processes (and a VMM started by hand at <run>/<name>.sock, read only). Over its API (curl --unix-socket): PUT /boot-source · /machine-config · /drives/<id> · /network-interfaces/<id> (a tap device the account owns) · /metrics, PUT /actions InstanceStart · SendCtrlAltDel · FlushMetrics, PATCH /vm Paused · Resumed, PUT /snapshot/create (Full, a paused VM) and /snapshot/load into a fresh process, GET / and /vm/config. create (kernel + initrd and/or root disk, vCPUs, memory), start, stop (graceful: Ctrl-Alt-Del, --force: the process killed), restart, reset, pause, resume, snapshot (memory, device state and copies of the writable disks) and revert, the serial console (serial.log, read only), stats (the flushed metrics), update of a shut-off VM, delete. Rootless: the account needs /dev/kvm; no jailer (it needs root). No live migration (Firecracker has none). Live on ao01, rootless, Firecracker v1.18.0 with its CI kernel 6.1.155 and initramfs (specs/test/cli/microvm-live.sh); against a stand-in VMM in every suite (specs/test/cli/microvm.sh); the ssh reach against a stand-in ssh only'
           operations:
           - verify
           - list
           - state
           - power
+          - console
+          - snapshot
           point: vvft.platform@1
-          state: planned
+          state: live
+        docs:
+        - docs/md/providers.md
+        - docs/md/console.md
         licence: Proprietary
-        state: planned
-        version: 0.0.1
+        requires:
+          tools:
+          - curl
+          - firecracker
+        state: live
+        supports:
+        - Firecracker v1.18.0 (tested)
+        - Firecracker v1.10 and later
+        version: 1.0.0
       source: family
     scope: shared
     shareable: true
@@ -13333,6 +13367,8 @@ providers:
     supports:
     - Firecracker 1.18 (tested)
     - Firecracker 1.x
+    - Firecracker v1.18.0 (tested)
+    - Firecracker v1.10 and later
     title: Firecracker
     vendor: Amazon Web Services
     what: the microVM monitor — the microVMs behind its API sockets seen as the sandboxes containers run in, and the containers of firecracker-containerd
@@ -22149,7 +22185,7 @@ providers:
           edition: tiny
           load: builtin
           name: node
-          note: the adapter `node` of hlth.yaml — disk and inodes per path (statvfs), memory and load (/proc), failed units (systemctl), md arrays (/proc/mdstat, mdadm --detail where readable), time sync (chronyc, else timedatectl), the drives' SMART / NVMe health and multipath paths through the node kit's read-only helper ao-blk-health-read (`sudo -n`; check disk-health, a baseline per drive), the InfiniBand subnet manager each active InfiniBand port sees through the kit's read-only helper ao-ib-sm-read (`sudo -n`, sminfo; check ib-sm), the file system of every Ceph mon store and the build caches on it (the mount table; check ceph-mon-fs), the size of every build cache against its expected size (the size record its trim leaves, op/ao fleet/nodes/install/build-cache-trim.sh; check build-cache); the disk and failed-unit checks run on the gate host itself (scenario check-probes, the clock switched off there), the md check on recorded /proc/mdstat (scenario md-mirror), disk-health runs the real helper in its test mode over stand-in smartctl, multipath and sudo (scenario disk-health) and its parser is unit-tested on the helper's output recorded on a lab node, ib-sm runs the real helper in its test mode over stand-in sminfo, sysfs and sudo (scenario ib-sm; no InfiniBand in the lab), ceph-mon-fs on a recorded mount table of ao02's layout (scenario ceph-mon-fs), build-cache on records above, within and without an expected size (scenario build-cache-size)
+          note: 'the adapter `node` of hlth.yaml — disk and inodes per path (statvfs), memory and load (/proc), failed units (systemctl), md arrays (/proc/mdstat, mdadm --detail where readable), time sync (chronyc, else timedatectl), the drives'' SMART / NVMe health and multipath paths through the node kit''s read-only helper ao-blk-health-read (`sudo -n`; check disk-health, a baseline per drive), the InfiniBand subnet manager each active InfiniBand port sees through the kit''s read-only helper ao-ib-sm-read (`sudo -n`, sminfo; check ib-sm), the file system of every Ceph mon store and the build caches on it (the mount table; check ceph-mon-fs), the size of every build cache against its expected size (the size record in it: the trim''s, op/ao fleet/nodes/install/build-cache-trim.sh, in the build directory; the gate kit''s, fleet/gate/kit/cache-size.py, in a gate tree''s target and home; check build-cache); the disk and failed-unit checks run on the gate host itself (scenario check-probes, the clock switched off there), the md check on recorded /proc/mdstat (scenario md-mirror), disk-health runs the real helper in its test mode over stand-in smartctl, multipath and sudo (scenario disk-health) and its parser is unit-tested on the helper''s output recorded on a lab node, ib-sm runs the real helper in its test mode over stand-in sminfo, sysfs and sudo (scenario ib-sm; no InfiniBand in the lab), ceph-mon-fs on a recorded mount table of ao02''s layout (scenario ceph-mon-fs), build-cache on records above, within and without an expected size, a gate tree''s record under two names (scenario build-cache-size)'
           operations:
           - check
           point: hlth.adapter@1
@@ -23656,17 +23692,28 @@ providers:
           edition: enterprise
           load: builtin
           name: hyperv
-          note: 'scheme hyperv:// to the host''s WinRM listener, port 5986 (lib/remote/src/hyperv.rs): WS-Management Create → Command (powershell.exe -EncodedCommand) → Receive → Signal → Delete; Get-VM, Start-VM, Stop-VM [-TurnOff], Restart-VM, Suspend-VM, Resume-VM by the VM''s id; basic auth over HTTPS or Kerberos (HTTP Negotiate), no NTLM. Console: none — Microsoft offers no web console (VMConnect, RDP). TESTED AGAINST RECORDINGS ONLY (lib/remote/tests/recorded_commercial.rs, answers written from the vendor''s documentation) — no run against a live system; `verify platform` says so. Create, checkpoints, migration: not built'
+          note: 'scheme hyperv:// to the host''s WinRM listener, port 5986 (lib/remote/src/hyperv.rs, lib/remote/src/ops/hyperv.rs): WS-Management Create → Command (powershell.exe -EncodedCommand) → Receive (TimedOut asked again) → Signal → Delete; one script per call, its parameters as base64 JSON, JSON out, PowerShell''s refusals mapped to vvft''s words. Get-VM with the cluster''s VM roles, the power cmdlets, New-VM generation 2 on a differencing or copied VHDX template, Remove-VM with its own disks, Checkpoint-VM (Production, ProductionOnly, Standard) / Restore-VMSnapshot / Remove-VMSnapshot, Move-VM after Compare-VM (Kerberos constrained delegation) and Move-ClusterVirtualMachineRole, Get-VMHost / Get-ClusterNode / Get-ClusterGroup, Get-VMSwitch, Get-VHD of the templates directory, Measure-VM / Get-Counter, Export-VM, Compare-VM + Import-VM; basic auth over HTTPS or Kerberos (HTTP Negotiate), each by safe:// reference too, no NTLM. Console: none — Microsoft offers no web console (VMConnect, RDP to port 2179 with the VM''s id). TESTED AGAINST RECORDINGS ONLY (lib/remote/tests/recorded_hyperv.rs, recorded_commercial.rs; the scenario hyperv against a WinRM stand-in) — no run against a live system; `verify platform` says so'
           operations:
           - verify
           - list
           - state
           - power
+          - migrate
+          - snapshot
+          - create
+          - delete
+          - hosts
+          - networks
+          - images
+          - metrics
+          - export
+          - import
           point: vvft.platform@1
           state: partial
         docs:
         - docs/md/providers.md
         - docs/md/console.md
+        - docs/md/protect-contract.md
         licence: Proprietary
         requires:
           tools:
@@ -23677,7 +23724,7 @@ providers:
         - Hyper-V on Windows Server 2019
         - Hyper-V on Windows Server 2022
         - Hyper-V on Windows Server 2025
-        version: 0.1.0
+        version: 0.2.0
       source: family
     scope: shared
     shareable: true
