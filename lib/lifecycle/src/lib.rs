@@ -298,7 +298,7 @@ fn audit(data: &Path, line: &AuditLine) -> Result<(), String> {
     std::fs::create_dir_all(&d).map_err(|e| format!("{}: {e}", d.display()))?;
     let f = d.join("audit.jsonl");
     let mut h = std::fs::OpenOptions::new().create(true).append(true).open(&f).map_err(|e| format!("{}: {e}", f.display()))?;
-    writeln!(h, "{}", serde_json::to_string(line).map_err(|e| e.to_string())?).map_err(|e| format!("{}: {e}", f.display()))
+    h.write_all(format!("{}\n", serde_json::to_string(line).map_err(|e| e.to_string())?).as_bytes()).map_err(|e| format!("{}: {e}", f.display()))
 }
 
 /// the audit trail, oldest first (only one provider's / family's when given)
