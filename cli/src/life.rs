@@ -83,20 +83,11 @@ pub(crate) fn parse_until(s: &str, now: i64) -> Result<i64, Fail> {
     if let Ok(v) = s.parse::<i64>() {
         return Ok(v);
     }
-    // YYYY-MM-DDTHH:MM[:SS]Z
-    let b = s.as_bytes();
-    let num = |a: usize, z: usize| s.get(a..z).and_then(|x| x.parse::<i64>().ok());
-    if b.len() >= 17 && s.ends_with('Z') && b[4] == b'-' && b[7] == b'-' && b[10] == b'T' {
-        if let (Some(y), Some(mo), Some(d), Some(h), Some(mi)) = (num(0, 4), num(5, 7), num(8, 10), num(11, 13), num(14, 16)) {
-            let sec = if b.len() >= 20 { num(17, 19).unwrap_or(0) } else { 0 };
-            // days from civil (Howard Hinnant)
-            let (y2, m2) = if mo <= 2 { (y - 1, mo + 9) } else { (y, mo - 3) };
-            let era = y2.div_euclid(400);
-            let yoe = y2 - era * 400;
-            let doy = (153 * m2 + 2) / 5 + d - 1;
-            let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-            let days = era * 146_097 + doe - 719_468;
-            return Ok(days * 86_400 + h * 3600 + mi * 60 + sec);
+    // YYYY-MM-DDTHH:MM[:SS]Z (fndn_prim::time; seconds may be left out)
+    if s.ends_with('Z') {
+        let full = if s.len() == 17 { format!("{}:00Z", &s[..16]) } else { s.to_string() };
+        if let Ok(v) = fndn_prim::time::parse_rfc3339(&full) {
+            return Ok(v);
         }
     }
     Err(usage(format!("--until `{s}`: a duration (30m, 2h, 3d, 1w), epoch seconds, or an RFC 3339 UTC time (2026-11-07T06:00:00Z)")))
@@ -336,4 +327,55 @@ pub(crate) fn audit(cli: &Cli, provider: Option<&str>, json: bool) -> Result<(),
         );
     }
     Ok(())
+}
+
+/// `parse_until` before `fndn_prim::time` (its calendar was a copy) against
+/// the new one over the shared corpus.
+#[cfg(test)]
+mod civil_differential_parse_until {
+    #[allow(unused_imports)]
+    use super::*;
+
+    fn legacy_parse_until(s: &str, now: i64) -> Result<i64, Fail> {
+        let s = s.trim();
+        if let Some((n, unit)) = s.char_indices().last().map(|(i, c)| (&s[..i], c)) {
+            let mul = match unit {
+                'm' => Some(60),
+                'h' => Some(3600),
+                'd' => Some(86_400),
+                'w' => Some(7 * 86_400),
+                _ => None,
+            };
+            if let (Some(m), Ok(v)) = (mul, n.parse::<i64>()) {
+                return Ok(now + v * m);
+            }
+        }
+        if let Ok(v) = s.parse::<i64>() {
+            return Ok(v);
+        }
+        // YYYY-MM-DDTHH:MM[:SS]Z
+        let b = s.as_bytes();
+        let num = |a: usize, z: usize| s.get(a..z).and_then(|x| x.parse::<i64>().ok());
+        if b.len() >= 17 && s.ends_with('Z') && b[4] == b'-' && b[7] == b'-' && b[10] == b'T' {
+            if let (Some(y), Some(mo), Some(d), Some(h), Some(mi)) = (num(0, 4), num(5, 7), num(8, 10), num(11, 13), num(14, 16)) {
+                let sec = if b.len() >= 20 { num(17, 19).unwrap_or(0) } else { 0 };
+                // days from civil (Howard Hinnant)
+                let (y2, m2) = if mo <= 2 { (y - 1, mo + 9) } else { (y, mo - 3) };
+                let era = y2.div_euclid(400);
+                let yoe = y2 - era * 400;
+                let doy = (153 * m2 + 2) / 5 + d - 1;
+                let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+                let days = era * 146_097 + doe - 719_468;
+                return Ok(days * 86_400 + h * 3600 + mi * 60 + sec);
+            }
+        }
+        Err(usage(format!("--until `{s}`: a duration (30m, 2h, 3d, 1w), epoch seconds, or an RFC 3339 UTC time (2026-11-07T06:00:00Z)")))
+    }
+
+    #[test]
+    fn same_as_before() {
+        let mut inputs = fndn_prim::fixtures::rfc3339_texts();
+        inputs.extend(["2026-11-07T06:00Z", "30m", "2h", "3d", "1w", "1767225600", "x"].map(String::from));
+        fndn_prim::fixtures::assert_reader_divergences("civil", "op/prvd cli life.rs parse_until", &inputs, |s| legacy_parse_until(s, 0).ok(), |s| super::parse_until(s, 0).ok(), &[("malformed", "trailing text"), ("separator", "a space separator")]);
+    }
 }
