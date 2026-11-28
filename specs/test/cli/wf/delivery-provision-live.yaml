@@ -48,7 +48,7 @@ tasks:
     > "${AO_HOME}/cert/specs/providers/acme.yaml";
     printf '%s\n' 'recipe: acme' 'form: container'
     'image: ghcr.io/letsencrypt/pebble@sha256:b436c398c723ca209129218e907a3c3fdcaeab71bc42e5bdef819645ad94ac37'
-    'ports: ["127.0.0.1:{port}:14000/tcp"]' 'cpus: 0.5' 'memory: 128M'
+    'ports: ["127.0.0.1:{port}:14000/tcp"]' 'cpus: 0.5' 'memory: 128MiB'
     'settings:' '  port: {default: 14000, what: the host port}'
     'health: {kind: tcp, port: "{port}", timeout: 120}' 'endpoint: "https://127.0.0.1:{port}/dir"'
     > "${AO_HOME}/cert/specs/provision/acme.container.yaml";

@@ -69,7 +69,7 @@ pub struct Recipe {
     /// the CPU count (container: a limit)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cpus: Option<f64>,
-    /// the memory with its unit (`512M`, `4G`)
+    /// the memory with its unit (`512MiB`, `4GiB`)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub memory: Option<String>,
     /// vm: the disks `<pool>:<size>[:<bus>]`

@@ -54,7 +54,7 @@ tasks:
     'contributes:' "  - {point: cert.issuer, name: ${PROVIDER}, load: builtin, crate: cert-drv-acme}"
     > "${AO_HOME}/cert/specs/providers/${PROVIDER}.yaml";
     printf '%s\n' "recipe: ${PROVIDER}" 'form: container' 'image: "ghcr.io/letsencrypt/pebble:{tag}"' 'ports: ["127.0.0.1:{port}:14000/tcp"]' 'volumes: ["{name}-data:/data"]'
-    'env: {PEBBLE_VA_NOSLEEP: "1"}' 'cpus: 0.5' 'memory: 128M'
+    'env: {PEBBLE_VA_NOSLEEP: "1"}' 'cpus: 0.5' 'memory: 128MiB'
     'settings:' '  tag: {default: "2.6.0", what: the image tag}' '  port: {default: 14000, what: the host port}'
     'health: {kind: none}' 'endpoint: "https://127.0.0.1:{port}/dir"'
     > "${AO_HOME}/cert/specs/provision/${PROVIDER}.container.yaml";
