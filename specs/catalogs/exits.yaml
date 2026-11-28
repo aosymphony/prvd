@@ -215,6 +215,8 @@ families:
     - list
     - list changes
     - list kvs
+    - migrate
+    - migrate units
     - reset
     - reset key
     - set
@@ -2279,6 +2281,7 @@ families:
     - disable directory-account
     - drop
     - drop account
+    - drop key
     - drop service-account
     - enable
     - enable account
