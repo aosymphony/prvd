@@ -27,7 +27,7 @@ sandbox:
     AO_DATA: $CASE_TMP/data
     HOME: $CASE_TMP/user
     STUB_DIR: $CASE_TMP/engine
-    AO_VCFT_PODMAN: $_fleet/vcft/specs/test/cli/fixtures/podman-stand-in.sh
+    AO_VCFT_PODMAN_BINARY: $_fleet/vcft/specs/test/cli/fixtures/podman-stand-in.sh
     AO_VCFT_PODMAN_TIMEOUT: '20'
     AO_SDLC_SYSTEMCTL: $_fleet/sdlc/specs/test/cli/fixtures/systemctl-stand-in.sh
     AO_SDLC_LOGINCTL: $_fleet/sdlc/specs/test/cli/fixtures/systemctl-stand-in.sh
@@ -38,7 +38,7 @@ tasks:
 - name: provisioned-as-a-unit
   command: >-
     set -e; no() { if "$@"; then return 1; fi; }; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
-    test -f "${AO_VCFT_PODMAN}" || { echo "SKIP: vcft's podman stand-in is not here (${AO_VCFT_PODMAN})"; exit 77; };
+    test -f "${AO_VCFT_PODMAN_BINARY}" || { echo "SKIP: vcft's podman stand-in is not here (${AO_VCFT_PODMAN_BINARY})"; exit 77; };
     test -f "${AO_SDLC_SYSTEMCTL}" || { echo "SKIP: sdlc's systemctl stand-in is not here (${AO_SDLC_SYSTEMCTL})"; exit 77; };
     for f in sdlc vcft; do aoex "$f" --help > /dev/null 2>&1 || { echo "SKIP: family $f is not built here"; exit 77; }; done;
     mkdir -p "${WORK}" "${AO_DATA}" "${AO_HOME}/cert/specs/providers" "${AO_HOME}/cert/specs/provision";

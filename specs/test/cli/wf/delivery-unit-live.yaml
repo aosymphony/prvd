@@ -40,7 +40,7 @@ needs:
 tasks:
 - name: unit-restart-reload-stop-start-update-rollback-deprovision
   command: >-
-    set -e; no() { if "$@"; then return 1; fi; }; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE AO_VCFT_PODMAN STUB_DIR AO_SDLC_SYSTEMCTL AO_SDLC_LOGINCTL;
+    set -e; no() { if "$@"; then return 1; fi; }; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE AO_VCFT_PODMAN_BINARY STUB_DIR AO_SDLC_SYSTEMCTL AO_SDLC_LOGINCTL;
     [ "${AO_PRVD_LIVE:-}" = 1 ] || { echo "SKIP: live — set AO_PRVD_LIVE=1 on a host with podman and a user service manager"; exit 77; };
     command -v podman > /dev/null || { echo "SKIP: podman is not installed"; exit 77; };
     [ "$(id -u)" != 0 ] || { echo "SKIP: rootless — not run as root (a system unit is never touched)"; exit 77; };
