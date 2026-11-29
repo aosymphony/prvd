@@ -154,7 +154,7 @@ fn row(cli: &Cli, st: &lc::Store, l: &Located, now: i64) -> Value {
     let rec = st.get(&l.family, &l.part.provider);
     let (configured, _) = connections_of(cli, l);
     // read from an installation, every part found is installed; a checkout
-    // (--fleet) only shows what is available
+    // (--fleet-root) only shows what is available
     let installed = cli.fleet.is_none();
     let eff = lc::effective(rec, installed, configured, default_of(l), now);
     json!({

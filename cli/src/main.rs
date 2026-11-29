@@ -624,7 +624,7 @@ fn verbs() -> Vec<String> {
 const HOOK_VERBS: &[&str] = &["policy", "policies", "set", "get", "seed", "results", "open", "delete", "exits"];
 
 /// The global options that take a value (the next word, unless `--x=v`).
-const WITH_VALUE: &[&str] = &["--output", "--fleet-root", "--fleet", "--home", "--family", "--package"];
+const WITH_VALUE: &[&str] = &["--output", "--fleet-root", "--home", "--family", "--package"];
 
 /// Where the command's words start: after the leading options and their
 /// values (the family-first form's `--family F` among them).

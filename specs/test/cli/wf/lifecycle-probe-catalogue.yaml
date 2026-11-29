@@ -11,7 +11,7 @@
 #   `--family F` is the family word of `aoex prvd F …` — both answer alike;
 # * `probe` checks the provider's tools and connections and records the
 #   result; the audit holds every transition in order;
-# * `catalogue --fleet` joins a checkout's parts as YAML, `--out` writes
+# * `catalogue --fleet-root` joins a checkout's parts as YAML, `--out` writes
 #   it, `--check` passes while it is current and fails once a part changed;
 #   an installation is no checkout (refused);
 # * `connections types` lists the connection types with their secret
@@ -91,7 +91,7 @@ tasks:
     grep -q 'deactivate .* active → deactivated' "${WORK}/audit.txt"
 - name: show-one-provider
   # one provider joined from its parts: the installation's, and a
-  # checkout's with --fleet; an unknown one is refused
+  # checkout's with --fleet-root; an unknown one is refused
   depends_on: [probed-and-audited]
   command: >-
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
