@@ -258,7 +258,7 @@ fn probe_instance(cli: &Cli, i: &Instance) -> InstanceHealth {
     let done = |ok: bool, detail: String| InstanceHealth { status: if ok { "ok" } else { "failed" }.into(), at: at.clone(), detail };
     match i.form {
         Form::Container | Form::Vm => {
-            let args = vec!["provider".to_string(), "status".into(), i.provider.clone(), "--verify".into(), "--json".into()];
+            let args = vec!["provider".to_string(), "status".into(), i.provider.clone(), "--check".into(), "--json".into()];
             match sdlc(cli, &args) {
                 Ok((code, out, err)) => match serde_json::from_str::<Value>(&out) {
                     Ok(v) => {

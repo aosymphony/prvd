@@ -52,57 +52,57 @@ fn list_show_points_over_a_checkout() {
     let d = tempfile::tempdir().unwrap();
     let r = d.path().to_str().unwrap();
     fleet(d.path());
-    let o = run(&["list", "--fleet", r]);
+    let o = run(&["list", "--fleet-root", r]);
     assert!(o.status.success(), "{}", err(&o));
     let t = out(&o);
     assert!(t.contains("slurm") && t.contains("sap") && t.contains("2 contribution(s)"), "{t}");
-    let o = run(&["--output", "json", "list", "--fleet", r, "--state", "partial"]);
+    let o = run(&["--output", "json", "list", "--fleet-root", r, "--state", "partial"]);
     let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
     assert_eq!(v.as_array().unwrap().len(), 1);
     assert_eq!(v[0]["provider"], "sap");
     assert_eq!(v[0]["scope"], "shared");
-    let o = run(&["show", "sap", "--fleet", r]);
+    let o = run(&["show", "sap", "--fleet-root", r]);
     let t = out(&o);
     assert!(t.contains("sap — SAP (SAP SE)") && t.contains("certification: SAP ICC"), "{t}");
     assert!(t.contains("class erp (ERP)"), "{t}");
-    let o = run(&["--output", "json", "show", "slurm", "--fleet", r]);
+    let o = run(&["--output", "json", "show", "slurm", "--fleet-root", r]);
     let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
     assert_eq!((v["class"].as_str(), v["class_title"].as_str()), (Some("workload"), Some("Workload systems")));
     // the class: a column of the list, and its filter
-    let t = out(&run(&["list", "--fleet", r]));
+    let t = out(&run(&["list", "--fleet-root", r]));
     assert!(t.starts_with("PROVIDER  CLASS"), "{t}");
     assert!(t.find("slurm").unwrap() < t.find("sap ").unwrap(), "rows in the classes' order (workload before erp): {t}");
-    let o = run(&["--output", "json", "list", "--fleet", r, "--class", "workload"]);
+    let o = run(&["--output", "json", "list", "--fleet-root", r, "--class", "workload"]);
     let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
     assert_eq!(v.as_array().unwrap().len(), 1);
     assert_eq!((v[0]["provider"].as_str(), v[0]["class"].as_str()), (Some("slurm"), Some("workload")));
-    assert!(out(&run(&["list", "--fleet", r, "--class", "database"])).contains("0 contribution(s)"));
-    let o = run(&["list", "--fleet", r, "--class", "db"]);
+    assert!(out(&run(&["list", "--fleet-root", r, "--class", "database"])).contains("0 contribution(s)"));
+    let o = run(&["list", "--fleet-root", r, "--class", "db"]);
     assert_eq!(o.status.code(), Some(2));
     assert!(err(&o).contains("not a provider class") && err(&o).contains("database"), "{}", err(&o));
     let t = out(&run(&["help", "classes"]));
     assert!(t.contains("workload") && t.contains("Workload systems"), "{t}");
     assert!(t.contains("› object") && t.contains("› hpc-batch") && !t.contains("object-storage"), "the subclasses: {t}");
     // the subclass: a column of the list, and its filter under --class
-    let o = run(&["--output", "json", "list", "--fleet", r, "--class", "workload", "--subclass", "hpc-batch"]);
+    let o = run(&["--output", "json", "list", "--fleet-root", r, "--class", "workload", "--subclass", "hpc-batch"]);
     let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
     assert_eq!((v[0]["provider"].as_str(), v[0]["subclass"].as_str()), (Some("slurm"), Some("hpc-batch")));
-    assert!(out(&run(&["list", "--fleet", r, "--class", "workload", "--subclass", "hosts"])).contains("0 contribution(s)"));
+    assert!(out(&run(&["list", "--fleet-root", r, "--class", "workload", "--subclass", "hosts"])).contains("0 contribution(s)"));
     for (args, want) in [
         (["--class", "workload", "--subclass", "object"], "not a subclass of `workload`"),
         (["--class", "erp", "--subclass", "object"], "class `erp` has no subclasses"),
     ] {
-        let o = run(&[&["list", "--fleet", r][..], &args[..]].concat());
+        let o = run(&[&["list", "--fleet-root", r][..], &args[..]].concat());
         assert_eq!(o.status.code(), Some(2));
         assert!(err(&o).contains(want), "{}", err(&o));
     }
-    let o = run(&["list", "--fleet", r, "--subclass", "hosts"]);
+    let o = run(&["list", "--fleet-root", r, "--subclass", "hosts"]);
     assert_eq!(o.status.code(), Some(2), "--subclass needs --class");
-    let t = out(&run(&["show", "slurm", "--fleet", r]));
+    let t = out(&run(&["show", "slurm", "--fleet-root", r]));
     assert!(t.contains("class workload (Workload systems) › hpc-batch (HPC and batch schedulers)"), "{t}");
-    let o = run(&["show", "veeam", "--fleet", r]);
+    let o = run(&["show", "veeam", "--fleet-root", r]);
     assert_eq!(o.status.code(), Some(3));
-    let o = run(&["points", "--fleet", r]);
+    let o = run(&["points", "--fleet-root", r]);
     assert!(out(&o).contains("wfen.runner"), "{}", out(&o));
 }
 
@@ -111,16 +111,16 @@ fn both_command_forms_are_one_command() {
     let d = tempfile::tempdir().unwrap();
     let r = d.path().to_str().unwrap();
     fleet(d.path());
-    let a = out(&run(&["wfen", "list", "--fleet", r]));
-    let b = out(&run(&["--package", "wfen", "list", "--fleet", r]));
-    let c = out(&run(&["wfen", "--fleet", r]));
+    let a = out(&run(&["wfen", "list", "--fleet-root", r]));
+    let b = out(&run(&["--package", "wfen", "list", "--fleet-root", r]));
+    let c = out(&run(&["wfen", "--fleet-root", r]));
     assert_eq!(a, b);
     assert_eq!(a, c);
     // the wfen view: its own part, and sap's contribution to wfen.runner
     assert!(a.contains("slurm") && a.contains("sap"), "{a}");
-    let s = out(&run(&["sapi", "list", "--fleet", r]));
+    let s = out(&run(&["sapi", "list", "--fleet-root", r]));
     assert!(s.contains("sap") && !s.contains("slurm"), "{s}");
-    let o = run(&["nosuch", "list", "--fleet", r]);
+    let o = run(&["nosuch", "list", "--fleet-root", r]);
     assert_eq!(o.status.code(), Some(3), "{}", err(&o));
     assert!(err(&o).contains("no family `nosuch`"));
 }
@@ -130,13 +130,13 @@ fn check_fails_on_an_error_and_names_it() {
     let d = tempfile::tempdir().unwrap();
     let r = d.path().to_str().unwrap();
     fleet(d.path());
-    let o = run(&["check", "--fleet", r]);
+    let o = run(&["check", "--fleet-root", r]);
     assert!(o.status.success(), "{}{}", out(&o), err(&o));
     // the external part on a host without an adapter: a warning; --strict fails it
     assert!(out(&o).contains("no external adapter"), "{}", out(&o));
-    assert_eq!(run(&["check", "--strict", "--fleet", r]).status.code(), Some(1));
+    assert_eq!(run(&["check", "--strict", "--fleet-root", r]).status.code(), Some(1));
     write(&d.path().join("wfen/specs/providers/bad.yaml"), "provider: Bad\nversion: '1.0'\nstate: live\nlicence: MIT\ncontributes:\n  - {point: wfen.nope, name: x, load: builtin}\n", 0o644);
-    let o = run(&["check", "--fleet", r]);
+    let o = run(&["check", "--fleet-root", r]);
     assert_eq!(o.status.code(), Some(1));
     let t = out(&o);
     for want in ["not a lowercase kebab id", "not a semantic version", "needs `crate:`", "named `bad.yaml`", "`class` is required"] {
@@ -144,9 +144,9 @@ fn check_fails_on_an_error_and_names_it() {
     }
     // a family named like a verb
     std::fs::create_dir_all(d.path().join("points/specs")).unwrap();
-    let t = out(&run(&["check", "slurm", "--fleet", r]));
+    let t = out(&run(&["check", "slurm", "--fleet-root", r]));
     assert!(!t.contains("bad.yaml"), "filtered to slurm: {t}");
-    let t = out(&run(&["check", "--fleet", r]));
+    let t = out(&run(&["check", "--fleet-root", r]));
     assert!(t.contains("equals a prvd verb"), "{t}");
 }
 
@@ -157,13 +157,13 @@ fn the_catalogue_is_generated_and_checked() {
     fleet(d.path());
     let f = d.path().join("providers.yaml");
     let fs = f.to_str().unwrap();
-    assert!(run(&["catalogue", "--fleet", r, "--out", fs]).status.success());
+    assert!(run(&["catalogue", "--fleet-root", r, "--out", fs]).status.success());
     let text = std::fs::read_to_string(&f).unwrap();
     assert!(text.starts_with("# THE FLEET'S PROVIDER CATALOGUE — GENERATED"), "{text}");
     assert!(text.contains("sapi/specs/providers/sap.yaml"), "paths are relative: {text}");
-    assert!(run(&["catalogue", "--fleet", r, "--out", fs, "--check"]).status.success());
+    assert!(run(&["catalogue", "--fleet-root", r, "--out", fs, "--check"]).status.success());
     write(&d.path().join("wfen/specs/providers/slurm.yaml"), &SLURM.replace("1.0.0", "1.1.0"), 0o644);
-    let o = run(&["catalogue", "--fleet", r, "--out", fs, "--check"]);
+    let o = run(&["catalogue", "--fleet-root", r, "--out", fs, "--check"]);
     assert_eq!(o.status.code(), Some(1));
     assert!(err(&o).contains("is stale"), "{}", err(&o));
     assert_eq!(run(&["catalogue", "--out", fs]).status.code(), Some(2), "needs --fleet");

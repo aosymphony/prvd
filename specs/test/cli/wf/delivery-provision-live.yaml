@@ -59,7 +59,7 @@ tasks:
     test "$(podman inspect -f '{{.State.Running}} {{index .Config.Labels "ao.provider"}}' "$name")" = "true acme";
     python3 -c "import socket; socket.create_connection(('127.0.0.1', ${PORT}), 3)";
     aoex prvd show instance acme --probe > "${WORK}/probe.txt"; grep -q 'probe now           ok' "${WORK}/probe.txt";
-    aoex sdlc provider status acme --verify > "${WORK}/sdlc.txt"; grep -q "container .*podman:///user/$name .*ok" "${WORK}/sdlc.txt";
+    aoex sdlc provider status acme --check > "${WORK}/sdlc.txt"; grep -q "container .*podman:///user/$name .*ok" "${WORK}/sdlc.txt";
     aoex prvd deprovision acme > "${WORK}/deprovision.txt"; grep -q 'it is external again' "${WORK}/deprovision.txt";
     ! podman container exists "$name" || exit 1;
     test ! -e "${AO_HOME}/config/providers/acme/instance.yaml"

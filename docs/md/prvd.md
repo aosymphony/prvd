@@ -285,9 +285,9 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 | `aoex prvd list connections [--type T]` · `connections types` · `show connection T/N` · `check connection T/N` | the connections; `check connection` reads every secret reference now and drops the value unseen (a `vault` connection: it also logs on) |
 | `aoex prvd check secret <ref>` · `read secret <ref>` | a one-word secret reference (`env:` · `file:` · `vault:`): can it be read now (the value dropped unseen) · the value into a pipe, never a terminal (a step: no card) |
 | `aoex prvd points [--exits]` | the points the families host: id, contract, external adapter, what it is; `--exits`: the exit points of the families' activities instead (before · after · failed of every activity, and the declared stage points) |
-| `aoex prvd catalogue --fleet <dir> [--out F] [--check]` | the fleet catalogue, `specs/catalogs/providers.yaml` — generated, never edited; `--check` fails when it is stale |
-| `aoex prvd catalogue --fleet <dir> --exits [--out F] [--check]` | the exit-point catalogue, `specs/catalogs/exits.yaml` |
-| `aoex prvd catalogue --fleet <dir> --events [--out F] [--check]` | the event-type catalogue, `specs/catalogs/events.yaml`: every family's declared CloudEvents types (`specs/events/*.yaml`, checked: the type `ao.<family>.<noun>.<verb>`, the extensions, the example against its declaration), the `ao*` extensions, and every exit point as the type `ao.<point id>` (D20 of ao-wfen/docs/md/scheduling-design.md); a declared type that is an exit point is refused |
+| `aoex prvd catalogue --fleet-root <dir> [--out F] [--check]` | the fleet catalogue, `specs/catalogs/providers.yaml` — generated, never edited; `--check` fails when it is stale |
+| `aoex prvd catalogue --fleet-root <dir> --exits [--out F] [--check]` | the exit-point catalogue, `specs/catalogs/exits.yaml` |
+| `aoex prvd catalogue --fleet-root <dir> --events [--out F] [--check]` | the event-type catalogue, `specs/catalogs/events.yaml`: every family's declared CloudEvents types (`specs/events/*.yaml`, checked: the type `ao.<family>.<noun>.<verb>`, the extensions, the example against its declaration), the `ao*` extensions, and every exit point as the type `ao.<point id>` (D20 of ao-wfen/docs/md/scheduling-design.md); a declared type that is an exit point is refused |
 | `aoex prvd status [<provider>]` | the lifecycle: one row per provider and family — its state here (available · installed · configured · ready · active · suspended · degraded · deactivated · uninstalled), the code's maturity (live · partial · planned · stub), the last probe and why it is not active |
 | `aoex prvd activate <provider>` | let a family use a provider; an external one starts inactive |
 | `aoex prvd deactivate <provider> [--reason R]` | stop a family using a provider until it is activated again |
@@ -302,7 +302,7 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 | `aoex prvd connect <provider> --endpoint E --credentials <reference>` | an external system: its connection written, the secret by reference, the instance recorded |
 | `aoex prvd help [<topic>]` | forms, manifest, points, connections, secrets, protocol, scope, delivery, versions, classes |
 
-Every verb takes `--output text|json` (default json when `AO_MODE=agent`), `--fleet <dir>` (a checkout instead of the installation), `--home <dir>` (the installation, `$AO_HOME`) and `--family <family>`.
+Every verb takes `--output text|json` (default json when `AO_MODE=agent`), `--fleet-root <dir>` (a checkout instead of the installation), `--home <dir>` (the installation, `$AO_HOME`) and `--family <family>`.
 
 Both command forms (D17):
 

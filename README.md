@@ -37,14 +37,14 @@ aoex prvd check [<provider>] [--strict]    the parts, each and joined; exit 1 on
 aoex prvd list connections · connections types · show|check connection T/N   never prints a secret
 aoex prvd check|read secret <ref>          env:N · file:/p · vault:<conn>/<path>#<field>; read only into a pipe (a step: no card)
 aoex prvd points                           the extension points the families host
-aoex prvd catalogue --fleet <dir> [--out F] [--check]   the fleet catalogue
-aoex prvd catalogue --fleet <dir> --events [--out F] [--check]   the event-type catalogue (specs/catalogs/events.yaml)
+aoex prvd catalogue --fleet-root <dir> [--out F] [--check]   the fleet catalogue
+aoex prvd catalogue --fleet-root <dir> --events [--out F] [--check]   the event-type catalogue (specs/catalogs/events.yaml)
 aoex prvd help [forms|manifest|points|connections|secrets|protocol|scope|versions|classes]
 ```
 
 What it reads:
 
-- `--fleet <dir>`: a checkout (`ao-*/specs/providers/`);
+- `--fleet-root <dir>`: a checkout (`ao-*/specs/providers/`);
 - else the installation `$AO_HOME`: `<family>/specs/providers/`, the drop-ins `<family>/providers/<p>/` and `prvd/providers/<p>/`.
 
 **Both command forms (D17):**
@@ -79,7 +79,7 @@ Regenerate after a change:
 
 - `aoex-prvd gen-specs-cli`
 - `aoex-prvd gen-man`
-- `aoex-prvd catalogue --fleet <fleet> --out specs/catalogs/providers.yaml`
+- `aoex-prvd catalogue --fleet-root <fleet> --out specs/catalogs/providers.yaml`
 
 ## Status
 

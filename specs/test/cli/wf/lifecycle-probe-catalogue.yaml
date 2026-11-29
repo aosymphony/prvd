@@ -97,7 +97,7 @@ tasks:
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
     aoex prvd --output json show slurm > "${WORK}/show.json";
     python3 -c 'import json,sys; v=json.load(open(sys.argv[1])); s=json.dumps(v); assert "slurm" in s and "wfen.runner" in s and "SchedMD" in s, v' "${WORK}/show.json";
-    aoex prvd --fleet "${WORK}/fleet" show slurm > "${WORK}/show-fleet.txt";
+    aoex prvd --fleet-root "${WORK}/fleet" show slurm > "${WORK}/show-fleet.txt";
     grep -q 'slurm' "${WORK}/show-fleet.txt" && grep -q 'wfen.runner' "${WORK}/show-fleet.txt" || exit 1;
     rc=0; aoex prvd show no-such-provider > /dev/null 2> "${WORK}/show-none.err" || rc=$?;
     test "$rc" -ne 0
@@ -105,18 +105,18 @@ tasks:
   depends_on: [show-one-provider]
   command: >-
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
-    aoex prvd catalogue --fleet "${WORK}/fleet" > "${WORK}/catalogue.yaml";
+    aoex prvd catalogue --fleet-root "${WORK}/fleet" > "${WORK}/catalogue.yaml";
     python3 -c 'import yaml,sys; c=yaml.safe_load(open(sys.argv[1])); w=[x for x in c["classes"] if x["key"]=="workload"][0];
     assert w["providers"]==["slurm"] and [s["providers"] for s in w["subclasses"] if s["key"]=="hpc-batch"]==[["slurm"]], w' "${WORK}/catalogue.yaml";
-    aoex prvd catalogue --fleet "${WORK}/fleet" --out "${WORK}/providers.yaml" > "${WORK}/written.txt" 2>&1;
+    aoex prvd catalogue --fleet-root "${WORK}/fleet" --out "${WORK}/providers.yaml" > "${WORK}/written.txt" 2>&1;
     grep -q "wrote ${WORK}/providers.yaml (1 provider(s), 1 part(s))" "${WORK}/written.txt";
     cmp "${WORK}/catalogue.yaml" "${WORK}/providers.yaml";
-    aoex prvd catalogue --fleet "${WORK}/fleet" --out "${WORK}/providers.yaml" --check 2>&1 | grep -q "is current";
+    aoex prvd catalogue --fleet-root "${WORK}/fleet" --out "${WORK}/providers.yaml" --check 2>&1 | grep -q "is current";
     sed -i 's/^title: Slurm$/title: Slurm Workload Manager/' "${WORK}/fleet/ao-wfen/specs/providers/slurm.yaml";
-    rc=0; aoex prvd catalogue --fleet "${WORK}/fleet" --out "${WORK}/providers.yaml" --check 2> "${WORK}/stale.err" || rc=$?;
+    rc=0; aoex prvd catalogue --fleet-root "${WORK}/fleet" --out "${WORK}/providers.yaml" --check 2> "${WORK}/stale.err" || rc=$?;
     test "$rc" = 1; grep -q 'providers.yaml is stale — regenerate it' "${WORK}/stale.err";
     rc=0; aoex prvd catalogue 2> "${WORK}/nofleet.err" || rc=$?;
-    test "$rc" -ne 0; grep -q 'catalogue reads a checkout: --fleet <dir>' "${WORK}/nofleet.err"
+    test "$rc" -ne 0; grep -q 'catalogue reads a checkout: --fleet-root <dir>' "${WORK}/nofleet.err"
 - name: connection-types-and-connections
   depends_on: [the-catalogue-of-a-checkout]
   command: >-

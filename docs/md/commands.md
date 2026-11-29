@@ -24,7 +24,7 @@ Sources:
 | `connections` | `list` (default) · `types` · `show T/N` · `check T/N` | execute | — | the connections of the installation; never prints a secret |
 | `secret` | `check <ref>` · `read <ref>` | execute | — | one reference `env:NAME` · `file:/path` · `vault:<conn>/<path>#<field>`: readable now, or its value into a pipe |
 | `points` | | execute | — | the extension points the families host; `--exits` the exit points of the families' activities |
-| `catalogue` | | execute | — | the fleet catalogue (`--fleet` required); `--events`, `--exits` the other two catalogues; `--out F`, `--check` |
+| `catalogue` | | execute | — | the fleet catalogue (`--fleet-root` required); `--events`, `--exits` the other two catalogues; `--out F`, `--check` |
 | `status [<provider>]` | | survey | read | each provider's state per family at this installation, the code's maturity, the last probe |
 | `activate <provider>` | | govern | provider-admin | lets a family use a provider (an external one starts inactive) |
 | `deactivate <provider>` | | govern | provider-admin | stops a family using it until activated again; `--reason` |
@@ -49,7 +49,7 @@ Sources:
 | Flag | Meaning |
 |---|---|
 | `--output text\|json` (`AO_OUTPUT`) | a person or an agent; json when `AO_MODE=agent` |
-| `--fleet DIR` | read a checkout of the fleet instead of the installation |
+| `--fleet-root DIR` | read a checkout of the fleet instead of the installation |
 | `--home DIR` (`AO_HOME`) | the installation to read |
 | `--family F` (alias `--package`) | one family: its parts and the providers of the points it hosts; its own connections first |
 
