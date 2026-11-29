@@ -210,7 +210,7 @@ fn provision_hands_the_recipe_to_sdlc_and_records_the_instance() {
     // probed through sdlc's record
     let o = e.run(&["show", "instance", "postgresql", "--probe"]);
     assert!(o.status.success() && out(&o).contains("probe now           ok — it answers"), "{}{}", out(&o), err(&o));
-    assert!(e.calls().lines().last().unwrap().starts_with("provider status postgresql --verify"));
+    assert!(e.calls().lines().last().unwrap().starts_with("provider status postgresql --check"));
 
     // provided once: a second provision and a connect are refused
     let o = e.run(&["provision", "postgresql", "--form", "container", "--platform", "podman:///user"]);

@@ -39,9 +39,10 @@ parameters:
     global: true
   home:
     help: |-
-      The installation to read ($AO_HOME): every family's
-      specs/providers/, the drop-ins <family>/providers/ and
-      prvd/providers/, the connections under config/
+      The installation to read; empty = $AO_HOME: every
+      family's specs/providers/, the drop-ins
+      <family>/providers/ and prvd/providers/, the connections
+      under config/
     type: path
     value: DIR
     env: AO_HOME
