@@ -134,22 +134,13 @@ impl Connection {
     }
 }
 
-/// THE SECRET-LIKE NAMES: a key whose last part is one of these (or ends
-/// in one) carries a secret — written inline it is refused. `<x>_file`,
-/// `<x>_env` and `<x>_ref` are references, never secrets.
-const SECRET_WORDS: &[&str] = &[
-    "password", "passwd", "pwd", "secret", "token", "api_key", "apikey", "secret_key", "private_key",
-    "passphrase", "client_secret", "hmac_secret", "x509cert", "mysapsso2",
-];
-
 /// Is `key` (a field, or an environment variable name) a secret when it
-/// carries a value inline?
+/// carries a value inline? The fleet's one secret-name rule
+/// (fndn_prim::secret::is_secret_name, semantics owned by safe) over the
+/// key's last dotted part; `<x>_file`, `<x>_env`, `<x>_ref` (and `<x>_path`)
+/// are references, never secrets.
 pub fn is_secret_like(key: &str) -> bool {
-    let k = key.rsplit('.').next().unwrap_or(key).to_ascii_lowercase().replace('-', "_");
-    if ref_suffix(&k).is_some() {
-        return false;
-    }
-    SECRET_WORDS.iter().any(|w| k == *w || k.ends_with(&format!("_{w}")))
+    fndn_prim::secret::is_secret_name(key.rsplit('.').next().unwrap_or(key))
 }
 
 fn ref_suffix(k: &str) -> Option<(&str, &'static str)> {
@@ -325,3 +316,5 @@ fn expand(d: &str, home: &Path) -> Option<PathBuf> {
 mod tests;
 #[cfg(test)]
 mod prim_roots_diff;
+#[cfg(test)]
+mod prim_names_diff;
