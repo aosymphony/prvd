@@ -2258,11 +2258,13 @@ families:
     - approve
     - approve directory-account
     - bind
+    - bind account
     - bind cert
     - change
     - change directory-account
     - check
     - check access
+    - check accounts
     - check break-glass
     - check identity
     - check keys
