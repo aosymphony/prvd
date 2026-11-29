@@ -460,8 +460,10 @@ classes:
   - dell-unity
   - fujitsu-eternus
   - google-cloud-storage
+  - hitachi-hcp
   - hitachi-hnas
   - hitachi-vsp
+  - hitachi-vss
   - hpe-alletra
   - huawei-oceanstor-dorado
   - huawei-oceanstor-pacific
@@ -502,6 +504,7 @@ classes:
     - dell-unity
     - fujitsu-eternus
     - hitachi-vsp
+    - hitachi-vss
     - hpe-alletra
     - huawei-oceanstor-dorado
     - ibm-flashsystem
@@ -546,6 +549,7 @@ classes:
     - dell-centera
     - dell-ecs
     - google-cloud-storage
+    - hitachi-hcp
     - minio
     - netapp-storagegrid
     - nvidia-aistore
@@ -980,6 +984,7 @@ classes:
   - datadog
   - grafana
   - greptimedb
+  - hitachi-ops-center-analyzer
   - influxdb-line-protocol
   - kibana
   - opentelemetry-collector
@@ -16883,6 +16888,82 @@ providers:
     title: Helm
     vendor: the Helm project (CNCF)
     what: the Kubernetes package manager as arti's client (class other — a package manager, no class names it) — charts pushed to and pulled from arti as OCI artifacts
+  hitachi-hcp:
+    also: []
+    class: storage
+    connections:
+    - obsv-api
+    delivery:
+    - external
+    families:
+    - disc
+    - moni
+    - obsv
+    hosts:
+    - disc
+    - moni
+    - obsv
+    parts:
+    - family: disc
+      file: op/disc/specs/providers/hitachi-hcp.yaml
+      part:
+        contributes:
+        - crate: disc-lib-systems-objstor-hitachi-hcp
+          edition: enterprise
+          load: builtin
+          name: objstor/hitachi/hcp
+          note: 'registry coordinate `objstor/hitachi/hcp` (`aoex disc objstor hitachi hcp`) — the crate''s own words: Hitachi Content Platform (HCP) discovery — the management API (MAPI, `https://<admin host>:9090/mapi/…`, JSON with `Accept; tested against recordings/stand-in: unit tests over a mocked transport, no run against a real Hitachi Content Platform (HCP) is recorded'
+          operations:
+          - discover
+          point: disc.discoverer@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: moni
+      file: op/moni/specs/providers/hitachi-hcp.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: hitachi-hcp
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 9090) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/hitachi-hcp.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: objstor/hitachi-hcp
+          note: '`aoex obsv poll system --spec objstor/hitachi-hcp --connection <obsv-api connection>` — capacity over every node''s volumes and the fullest volume, nodes reporting, services, tenants, namespaces, objects and bytes used, a replication link''s state, backlog, errors and lag, a tenant''s compliance and soft quota; the spec is written against the HCP Management API (MAPI, port 9090, HCP''s own authorization header), as the public hcpsdk and ra-hcp clients read it; polled from recorded answers written from that contract only; the cl/obsv stand-in test hitachi_standin also polls it over HTTP'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: shared
+    shareable: true
+    subclass: object
+    supports: []
+    title: Hitachi Content Platform (HCP)
+    vendor: Hitachi Vantara
+    what: Hitachi Content Platform — the system, its nodes and every tenant's namespaces discovered over the management API (MAPI)
   hitachi-hnas:
     also: []
     class: storage
@@ -16916,7 +16997,7 @@ providers:
           edition: enterprise
           load: builtin
           name: stor-hnas
-          note: 'fabric `stor-hnas` (`aoex disc stor hnas --uri …`) — the crate''s own words: Hitachi NAS (HNAS/BlueArc) storage discovery — SSC CLI; tested against recordings/stand-in: unit tests over a mocked transport, no run against a real Hitachi NAS (HNAS) is recorded'
+          note: 'fabric `stor-hnas` (`aoex disc stor hnas --uri …`) — the crate''s own words: Hitachi NAS (HNAS/BlueArc) storage discovery — SSC CLI; tested against recordings/stand-in: unit tests over a mocked transport, no run against a real Hitachi NAS (HNAS) / VSP One File is recorded'
           operations:
           - discover
           point: disc.fabric@1
@@ -16925,7 +17006,7 @@ providers:
           edition: enterprise
           load: builtin
           name: stor-sys/hitachi/hnas
-          note: 'registry coordinate `stor-sys/hitachi/hnas` (`aoex disc stor-sys hitachi hnas`) — the crate''s own words: Hitachi NAS (HNAS/BlueArc) storage discovery — SSC CLI; tested against recordings/stand-in: unit tests over a mocked transport, no run against a real Hitachi NAS (HNAS) is recorded'
+          note: 'registry coordinate `stor-sys/hitachi/hnas` (`aoex disc stor-sys hitachi hnas`) — the crate''s own words: Hitachi NAS (HNAS/BlueArc) storage discovery — SSC CLI; tested against recordings/stand-in: unit tests over a mocked transport, no run against a real Hitachi NAS (HNAS) / VSP One File is recorded'
           operations:
           - discover
           point: disc.discoverer@1
@@ -17003,7 +17084,7 @@ providers:
           edition: tiny
           load: builtin
           name: hitachi-hnas
-          note: 'its availability: a check of kind tcp or http against its endpoint (https 443) — up or down, the round trip'
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 8444) — up or down, the round trip'
           operations:
           - availability
           point: moni.probe@1
@@ -17012,7 +17093,7 @@ providers:
           edition: enterprise
           load: builtin
           name: hitachi-hnas
-          note: 'its own gauges — capacity, filesystems, health, and the fill — the management REST API with the vendor''s session login: obsv''s live collector (`aoex obsv poll system --kind stor-hnas`), bound in moni''s collectors file as `kind: poll`; tested against recorded answers only'
+          note: 'its own gauges — storage-pool capacity and fill, the fullest file system, file systems not mounted, EVS offline, nodes offline — the NAS File Storage REST API with an API key: obsv''s live collector (`aoex obsv poll system --kind stor-hnas`), bound in moni''s collectors file as `kind: poll`; proven over the wire against a stand-in of the API (obsv scenario poll-hitachi-standin) and by recorded answers written from Hitachi Vantara''s own Ansible collections; no Hitachi system in the lab'
           operations:
           - poll
           point: moni.collector@1
@@ -17029,7 +17110,7 @@ providers:
           edition: enterprise
           load: builtin
           name: stor-hnas
-          note: '`aoex obsv poll system --kind stor-hnas` — capacity, filesystems, health, the fill — the management REST API with the vendor''s session login; tested against recorded answers only'
+          note: '`aoex obsv poll system --kind stor-hnas` — storage-pool capacity and fill, the fullest file system, file systems not mounted, EVS offline, nodes offline — the NAS File Storage REST API (/v7/storage, X-Api-Key or X-Subsystem-User / -Password); proven over the wire against a stand-in of the API (scenario poll-hitachi-standin: login, session discard, headers, paths) and by recorded answers written from Hitachi Vantara''s own Ansible collections (vspone-block-ansible, vspone-file-ansible); no Hitachi system in the lab'
           operations:
           - poll
           point: obsv.collector@1
@@ -17082,9 +17163,85 @@ providers:
     supports:
     - Hitachi NAS Platform 14.x
     - Hitachi NAS Platform 15.x
-    title: Hitachi NAS (HNAS)
+    title: Hitachi NAS (HNAS) / VSP One File
     vendor: Hitachi Vantara
     what: Hitachi's NAS platform — discovered read-only through its SSC console
+  hitachi-ops-center-analyzer:
+    also: []
+    class: monitoring
+    connections:
+    - obsv-api
+    delivery:
+    - external
+    families:
+    - disc
+    - moni
+    - obsv
+    hosts:
+    - disc
+    - moni
+    - obsv
+    parts:
+    - family: disc
+      file: op/disc/specs/providers/hitachi-ops-center-analyzer.yaml
+      part:
+        contributes:
+        - crate: disc-lib-products-obsv-hitachi-ops-center-analyzer
+          edition: enterprise
+          load: builtin
+          name: obsv/hitachi-ops-center-analyzer
+          note: 'registry coordinate `obsv/hitachi-ops-center-analyzer` (`aoex disc obsv hitachi-ops-center-analyzer`) — the crate''s own words: Hitachi Ops Center Analyzer discovery driver; tested against recordings/stand-in: unit tests over a mocked transport, no run against a real Hitachi Ops Center Analyzer is recorded'
+          operations:
+          - discover
+          point: disc.discoverer@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: moni
+      file: op/moni/specs/providers/hitachi-ops-center-analyzer.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: hitachi-ops-center-analyzer
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 22016) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/hitachi-ops-center-analyzer.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: obsv/hitachi-ops-center-analyzer
+          note: '`aoex obsv poll system --spec obsv/hitachi-ops-center-analyzer --connection <obsv-api connection>` — critical events of the last hour (firing), warnings, the last day''s counts; the spec is written against the Ops Center Analyzer REST API (MK-99ANA003, getEventCount); polled from recorded answers written from that contract only; the cl/obsv stand-in test hitachi_standin also polls it over HTTP'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: shared
+    shareable: true
+    subclass: null
+    supports: []
+    title: Hitachi Ops Center Analyzer
+    vendor: Hitachi Vantara
+    what: Hitachi Ops Center Analyzer — the instance and the resources it monitors discovered over its REST API
   hitachi-vsp:
     also: []
     class: storage
@@ -17110,7 +17267,7 @@ providers:
           edition: enterprise
           load: builtin
           name: stor-sys/hitachi/vsp
-          note: 'registry coordinate `stor-sys/hitachi/vsp` (`aoex disc stor-sys hitachi vsp`) — the crate''s own words: Hitachi VSP (Virtual Storage Platform) discovery — Ops Center Configuration Manager REST API; tested against recordings/stand-in: unit tests over a mocked transport, no run against a real Hitachi VSP is recorded'
+          note: 'registry coordinate `stor-sys/hitachi/vsp` (`aoex disc stor-sys hitachi vsp`) — the crate''s own words: Hitachi VSP (Virtual Storage Platform; tested against recordings/stand-in: unit tests over a mocked transport, no run against a real Hitachi VSP is recorded'
           operations:
           - discover
           point: disc.discoverer@1
@@ -17159,7 +17316,7 @@ providers:
           edition: enterprise
           load: builtin
           name: hitachi-vsp
-          note: 'its own gauges — pool capacity and fill, pools not online — the Configuration Manager REST API: obsv''s live collector (`aoex obsv poll system --kind stor-hitachi-vsp`), bound in moni''s collectors file as `kind: poll`; tested against recorded answers only'
+          note: 'its own gauges — pool capacity, the fullest pool, pools not normal, failed drives, controllers and components not Normal, blocked LDEVs, TrueCopy / Universal Replicator / GAD pairs not PAIR, Serious and Acute SIMs of the last day — the Configuration Manager REST API (embedded or on an Ops Center CM server, session discarded after the poll): obsv''s live collector (`aoex obsv poll system --kind stor-hitachi-vsp`), bound in moni''s collectors file as `kind: poll`; proven over the wire against a stand-in of the API (obsv scenario poll-hitachi-standin) and by recorded answers written from Hitachi Vantara''s own Ansible collections; no Hitachi system in the lab'
           operations:
           - poll
           point: moni.collector@1
@@ -17176,7 +17333,7 @@ providers:
           edition: enterprise
           load: builtin
           name: stor-hitachi-vsp
-          note: '`aoex obsv poll system --kind stor-hitachi-vsp` — pool capacity and fill, pools not online — the Configuration Manager REST API; tested against recorded answers only'
+          note: '`aoex obsv poll system --kind stor-hitachi-vsp` — pool capacity, the fullest pool, pools not normal, failed drives, controllers and components not Normal, blocked LDEVs, TrueCopy / Universal Replicator / GAD pairs not PAIR, Serious and Acute SIMs of the last day — the Configuration Manager REST API (embedded or an Ops Center CM server; session login, discarded after the poll); no latency or IOPS (the API has none: Ops Center Analyzer); proven over the wire against a stand-in of the API (scenario poll-hitachi-standin: login, session discard, headers, paths) and by recorded answers written from Hitachi Vantara''s own Ansible collections (vspone-block-ansible, vspone-file-ansible); no Hitachi system in the lab'
           operations:
           - poll
           point: obsv.collector@1
@@ -17191,7 +17348,89 @@ providers:
     supports: []
     title: Hitachi VSP
     vendor: Hitachi Vantara
-    what: Hitachi's block arrays — the storage pools discovered over the Ops Center Configuration Manager REST API
+    what: Hitachi's block arrays (VSP One Block, VSP 5000, VSP E / F / G) — pools, parity groups, LDEVs, drives, ports and TrueCopy / UR / GAD pairs discovered over the Configuration Manager REST API (embedded or an Ops Center CM server)
+  hitachi-vss:
+    also: []
+    class: storage
+    connections: []
+    delivery:
+    - external
+    families:
+    - disc
+    - moni
+    - obsv
+    hosts:
+    - disc
+    - moni
+    - obsv
+    parts:
+    - family: disc
+      file: op/disc/specs/providers/hitachi-vss.yaml
+      part:
+        contributes:
+        - crate: disc-lib-systems-stor-sys-hitachi-vss
+          edition: enterprise
+          load: builtin
+          name: stor-sys/hitachi/vss
+          note: 'registry coordinate `stor-sys/hitachi/vss` (`aoex disc stor-sys hitachi vss`) — the crate''s own words: Hitachi Virtual Storage Software block (VSS block, VSP One SDS Block) discovery — its REST API on the cluster''s representative address (`https://<host>/ConfigurationManager/simple/v1/objects/…`), HTTP basic on every request; tested against recordings/stand-in: unit tests over a mocked transport, no run against a real Hitachi Virtual Storage Software block is recorded'
+          operations:
+          - discover
+          point: disc.discoverer@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: moni
+      file: op/moni/specs/providers/hitachi-vss.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-check
+          edition: tiny
+          load: builtin
+          name: hitachi-vss
+          note: 'its availability: a check of kind tcp or http against its endpoint (https 443) — up or down, the round trip'
+          operations:
+          - availability
+          point: moni.probe@1
+          state: live
+        - crate: obsv-lib-systems-live
+          edition: enterprise
+          load: builtin
+          name: hitachi-vss
+          note: 'its own gauges — capacity and fill, the cluster''s state, the fullest pool, pools, storage nodes and drives not Normal — the VSS block REST API with HTTP basic: obsv''s live collector (`aoex obsv poll system --kind stor-hitachi-vss`), bound in moni''s collectors file as `kind: poll`; proven over the wire against a stand-in of the API (obsv scenario poll-hitachi-standin) and by recorded answers written from Hitachi Vantara''s own Ansible collections; no Hitachi system in the lab'
+          operations:
+          - poll
+          point: moni.collector@1
+          state: live
+        licence: Proprietary
+        state: live
+        version: 0.1.0
+      source: family
+    - family: obsv
+      file: op/obsv/specs/providers/hitachi-vss.yaml
+      part:
+        contributes:
+        - crate: obsv-lib-systems-live
+          edition: enterprise
+          load: builtin
+          name: stor-hitachi-vss
+          note: '`aoex obsv poll system --kind stor-hitachi-vss` — capacity and fill, the cluster''s state, the fullest pool, pools, storage nodes and drives not Normal — the VSS block REST API (/ConfigurationManager/simple/v1, HTTP basic); proven over the wire against a stand-in of the API (scenario poll-hitachi-standin: login, session discard, headers, paths) and by recorded answers written from Hitachi Vantara''s own Ansible collections (vspone-block-ansible, vspone-file-ansible); no Hitachi system in the lab'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: shared
+    shareable: true
+    subclass: block
+    supports: []
+    title: Hitachi Virtual Storage Software block
+    vendor: Hitachi Vantara
+    what: Hitachi's software-defined block storage (Virtual Storage Software block) — the cluster, storage nodes, volumes and drives discovered over its REST API
   honico-batchman:
     also: []
     class: workflow
