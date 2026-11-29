@@ -1710,7 +1710,7 @@ points:
         - read
         - retention
       rust: obsv_lib_engine_stor_prs::TelemetryStore
-      selection: '`--greptime-url` / AO_OBSV_GREPTIME_URL and `--greptime-db` / AO_OBSV_GREPTIME_DB'
+      selection: '`--greptime-url` / AO_OBSV_STORE_GREPTIME_URL and `--greptime-db` / AO_OBSV_STORE_GREPTIME_DB'
       what: the time-series store obsv writes metrics, logs and traces into and reads them back from
     - contract: 1
       external: false
@@ -1805,7 +1805,7 @@ points:
         - scan
         - quarantine
       rust: aoex_prot::malware
-      selection: '`scan malware --engine auto | clamd:tcp://… | clamd:unix:… | clamscan[:path]`, else $AO_PROT_CLAMD; a restore''s --scan'
+      selection: '`scan malware --engine auto | clamd:tcp://… | clamd:unix:… | clamscan[:path]`, else $AO_PROT_SCAN_CLAMD; a restore''s --scan'
       what: scans what a restore brings back for malware before it is delivered, and quarantines a hit
     - contract: 1
       external: false
@@ -15922,7 +15922,7 @@ providers:
           edition: tiny
           load: builtin
           name: greptime
-          note: '`--greptime-url` / AO_OBSV_GREPTIME_URL: `collect`, `ingest serve`, `write ingest`, `read metric`, `list metrics`, `read logs`, `apply retention` — proven on a real GreptimeDB in a private podman container (scenario telemetry-store-greptime, PASS on the gate hosts) and on the installed store `ao-greptime`'
+          note: '`--greptime-url` / AO_OBSV_STORE_GREPTIME_URL: `collect`, `ingest serve`, `write ingest`, `read metric`, `list metrics`, `read logs`, `apply retention` — proven on a real GreptimeDB in a private podman container (scenario telemetry-store-greptime, PASS on the gate hosts) and on the installed store `ao-greptime`'
           operations:
           - write
           - read
