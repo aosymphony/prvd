@@ -1782,6 +1782,8 @@ families:
     - disconnect link
     - list
     - list objects
+    - migrate
+    - migrate assets
     - network
     - object
     - object history
@@ -2929,6 +2931,8 @@ families:
     - list
     - list resources
     - list work
+    - migrate
+    - migrate resources
     - plan
     - remove
     - remove resource
