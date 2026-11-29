@@ -28,20 +28,21 @@ parameters:
     - text
     - json
     global: true
-  fleet:
+  fleet-root:
     help: |-
       Read a checkout of the fleet: the directory holding the
       ao-* repositories (their specs/providers/*.yaml and
       specs/extension-points.yaml). Not given: the
       installation
     type: path
-    value: DIR
+    value: FLEET_ROOT
     global: true
   home:
     help: |-
-      The installation to read ($AO_HOME): every family's
-      specs/providers/, the drop-ins <family>/providers/ and
-      prvd/providers/, the connections under config/
+      The installation to read; empty = $AO_HOME: every
+      family's specs/providers/, the drop-ins
+      <family>/providers/ and prvd/providers/, the connections
+      under config/
     type: path
     value: DIR
     env: AO_HOME
@@ -101,9 +102,9 @@ commands:
   catalogue:
     about: |-
       The fleet catalogue: every family's parts and points joined, as
-      YAML (`--fleet` required). `--out` writes it; `--check` compares
-      it with `--out` and fails when it is stale — regenerate it,
-      never edit it
+      YAML (`--fleet-root` required). `--out` writes it; `--check`
+      compares it with `--out` and fails when it is stale —
+      regenerate it, never edit it
     parameters:
       out:
         help: |-
@@ -814,9 +815,9 @@ commands:
           catalogue:
             about: |-
               The fleet catalogue: every family's parts and points joined, as
-              YAML (`--fleet` required). `--out` writes it; `--check` compares
-              it with `--out` and fails when it is stale — regenerate it,
-              never edit it
+              YAML (`--fleet-root` required). `--out` writes it; `--check`
+              compares it with `--out` and fails when it is stale —
+              regenerate it, never edit it
             parameters:
             - out
             - check

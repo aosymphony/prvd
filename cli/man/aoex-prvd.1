@@ -4,7 +4,7 @@
 .SH NAME
 aoex\-prvd \- The providers of the fleet: manifests, connections, extension points
 .SH SYNOPSIS
-\fBaoex prvd\fR [\fB\-\-output\fR] [\fB\-\-fleet\fR] [\fB\-\-home\fR] [\fB\-\-family\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fB\-V\fR|\fB\-\-version\fR] <\fIsubcommands\fR>
+\fBaoex prvd\fR [\fB\-\-output\fR] [\fB\-\-fleet\-root\fR] [\fB\-\-home\fR] [\fB\-\-family\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fB\-V\fR|\fB\-\-version\fR] <\fIsubcommands\fR>
 .SH DESCRIPTION
 The providers of the fleet: manifests, connections, extension points.
 .PP
@@ -27,11 +27,11 @@ json
 May also be specified with the \fBAO_OUTPUT\fR environment variable. 
 .RE
 .TP
-\fB\-\-fleet\fR \fI<DIR>\fR
+\fB\-\-fleet\-root\fR \fI<FLEET_ROOT>\fR
 Read a checkout of the fleet: the directory holding the ao\-* repositories (their specs/providers/*.yaml and specs/extension\-points.yaml). Not given: the installation
 .TP
 \fB\-\-home\fR \fI<DIR>\fR
-The installation to read ($AO_HOME): every family\*(Aqs specs/providers/, the drop\-ins <family>/providers/ and prvd/providers/, the connections under config/
+The installation to read; empty = $AO_HOME: every family\*(Aqs specs/providers/, the drop\-ins <family>/providers/ and prvd/providers/, the connections under config/
 .RS
 May also be specified with the \fBAO_HOME\fR environment variable. 
 .RE
@@ -65,7 +65,7 @@ aoex\-prvd\-points(1)
 The extension points the families host: id, contract, external adapter, what it is. `\-\-exits`: the EXIT POINTS of the families\*(Aq activities instead (before · after · failed of every activity, and the declared stage points; user\-exits.md §4.1)
 .TP
 aoex\-prvd\-catalogue(1)
-The fleet catalogue: every family\*(Aqs parts and points joined, as YAML (`\-\-fleet` required). `\-\-out` writes it; `\-\-check` compares it with `\-\-out` and fails when it is stale — regenerate it, never edit it
+The fleet catalogue: every family\*(Aqs parts and points joined, as YAML (`\-\-fleet\-root` required). `\-\-out` writes it; `\-\-check` compares it with `\-\-out` and fails when it is stale — regenerate it, never edit it
 .TP
 aoex\-prvd\-status(1)
 Each provider\*(Aqs state at this installation, per family

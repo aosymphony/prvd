@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # catalogue.sh — standalone shell form of ../../../specs/run/wf/atomic/catalogue.yaml.
 # The fleet catalogue: every family's parts and points joined, as YAML
-# (`--fleet` required). `--out` writes it; `--check` compares it with
-# `--out` and fails when it is stale — regenerate it, never edit it
+# (`--fleet-root` required). `--out` writes it; `--check` compares it
+# with `--out` and fails when it is stale — regenerate it, never edit
+# it
 # 1 step(s).
 # Optional (--flag, or environment variable): --workflow, --workload,
 # --file, --check, --exits, --events, --time-limit, --memory-limit

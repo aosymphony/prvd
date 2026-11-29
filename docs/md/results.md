@@ -11,9 +11,9 @@ topic: results
 
 | Command | Result | Where |
 |---|---|---|
-| `catalogue --fleet <dir> --out F` | **the fleet provider catalogue** | `specs/catalogs/providers.yaml` |
-| `catalogue --fleet <dir> --events --out F` | **the event-type catalogue** | `specs/catalogs/events.yaml` |
-| `catalogue --fleet <dir> --exits --out F` | **the exit-point catalogue** | `specs/catalogs/exits.yaml` |
+| `catalogue --fleet-root <dir> --out F` | **the fleet provider catalogue** | `specs/catalogs/providers.yaml` |
+| `catalogue --fleet-root <dir> --events --out F` | **the event-type catalogue** | `specs/catalogs/events.yaml` |
+| `catalogue --fleet-root <dir> --exits --out F` | **the exit-point catalogue** | `specs/catalogs/exits.yaml` |
 | `read secret <ref>` | the secret's value | a pipe only, never a terminal; a step, no card — never a run's output |
 | `list`, `show`, `points`, `connections …`, `help` | a report | stdout (`--output json` for an agent) |
 
