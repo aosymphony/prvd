@@ -15,7 +15,7 @@ description: |-
   Generate the provider catalogue of a scratch fleet, check it fresh, a new part makes it stale (exit 1), regenerate it.
 runner: shell
 variables:
-  FLEET: '${WORK}/fleet'                  # --fleet: the directory holding the family checkouts
+  FLEET: '${WORK}/fleet'                  # --fleet-root: the directory holding the family checkouts
   OUT: '${WORK}/fleet/providers.yaml'     # --out: the catalogue file written and checked
   WORK: ''                                # the run's scratch (bound by the sandbox)
 sandbox:

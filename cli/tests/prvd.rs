@@ -166,7 +166,7 @@ fn the_catalogue_is_generated_and_checked() {
     let o = run(&["catalogue", "--fleet-root", r, "--out", fs, "--check"]);
     assert_eq!(o.status.code(), Some(1));
     assert!(err(&o).contains("is stale"), "{}", err(&o));
-    assert_eq!(run(&["catalogue", "--out", fs]).status.code(), Some(2), "needs --fleet");
+    assert_eq!(run(&["catalogue", "--out", fs]).status.code(), Some(2), "needs --fleet-root");
 }
 
 #[test]

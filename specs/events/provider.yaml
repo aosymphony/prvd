@@ -3,7 +3,7 @@
 # notifier as `prvd.provider.<verb>` (lib/lifecycle notify.rs); the notifier
 # routes it by $AO_HOME/config/prvd/notify.toml. Joined into the fleet
 # catalogue specs/catalogs/events.yaml by `aoex prvd catalogue --events
-# --fleet <dir>`.
+# --fleet-root <dir>`.
 family: prvd
 types:
 - type: ao.prvd.provider.suspended
