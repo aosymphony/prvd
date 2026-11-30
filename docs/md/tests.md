@@ -17,18 +17,18 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | CLI scenarios, tier journey | `specs/test/cli/scenarios.tab` | 3 |
 | CLI scenarios, tier journey-fake | `specs/test/cli/scenarios.tab` | 2 |
 | CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 5 |
-| unit tests | `#[test]` in the crates' `src/` | 88 |
+| unit tests | `#[test]` in the crates' `src/` | 93 |
 | integration tests | `#[test]` in the crates' `tests/` | 21 |
 
 ### Rust tests per crate
 
 | crate | unit | integration | ignored |
 |---|---|---|---|
-| `aoex-prvd` | 13 | 20 | 0 |
-| `prvd-conn` | 15 | 0 | 0 |
-| `prvd-lifecycle` | 12 | 0 | 0 |
+| `aoex-prvd` | 14 | 20 | 0 |
+| `prvd-conn` | 17 | 0 | 0 |
+| `prvd-lifecycle` | 13 | 0 | 0 |
 | `prvd-manifest` | 38 | 1 | 0 |
-| `prvd-protocol` | 10 | 0 | 0 |
+| `prvd-protocol` | 11 | 0 | 0 |
 
 ## 2. The commands and their tests
 
