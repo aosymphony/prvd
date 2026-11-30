@@ -33,7 +33,7 @@ needs:
 tasks:
 - name: provision-probe-deprovision
   command: >-
-    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE AO_VCFT_PODMAN STUB_DIR;
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE AO_VCFT_PODMAN_BINARY STUB_DIR;
     [ "${AO_PRVD_LIVE:-}" = 1 ] || { echo "SKIP: live — set AO_PRVD_LIVE=1 on a host with podman"; exit 77; };
     command -v podman > /dev/null || { echo "SKIP: podman is not installed"; exit 77; };
     for f in sdlc vcft; do aoex "$f" --help > /dev/null 2>&1 || { echo "SKIP: family $f is not built here"; exit 77; }; done;

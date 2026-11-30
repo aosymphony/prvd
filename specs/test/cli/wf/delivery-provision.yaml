@@ -25,14 +25,14 @@ sandbox:
     AO_DATA: $CASE_TMP/data
     HOME: $CASE_TMP/user
     STUB_DIR: $CASE_TMP/engine
-    AO_VCFT_PODMAN: $_fleet/vcft/specs/test/cli/fixtures/podman-stand-in.sh
+    AO_VCFT_PODMAN_BINARY: $_fleet/vcft/specs/test/cli/fixtures/podman-stand-in.sh
     AO_VCFT_PODMAN_TIMEOUT: '20'
     VVFT_FIXTURES: $_fleet/vvft/specs/example/fixtures
-    AO_VVFT_VIRSH: $CASE_TMP/vm/virsh
-    AO_VVFT_CURL: $CASE_TMP/vm/curl
+    AO_VVFT_LIBVIRT_VIRSH: $CASE_TMP/vm/virsh
+    AO_VVFT_IMAGES_CURL: $CASE_TMP/vm/curl
     CURL_FILES: $CASE_TMP/vm/site
-    AO_VVFT_PLATFORMS: $CASE_TMP/vm/platforms.yaml
-    AO_VVFT_EVENTS: $CASE_TMP/vm/events.jsonl
+    AO_VVFT_PLATFORMS_FILE: $CASE_TMP/vm/platforms.yaml
+    AO_VVFT_EVENTS_FILE: $CASE_TMP/vm/events.jsonl
     AO_VVFT_VM_SSH_KEY: $CASE_TMP/vm/id_case.pub
   dirs: [$CASE_TMP/engine, $CASE_TMP/user, $CASE_TMP/vm/site, $CASE_TMP/vmengine]
 tier: journey-fake
@@ -40,7 +40,7 @@ tasks:
 - name: an-installation-with-two-recipes
   command: >-
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
-    test -f "${AO_VCFT_PODMAN}" || { echo "SKIP: vcft's podman stand-in is not here (${AO_VCFT_PODMAN}) — the scenario needs the vcft checkout or the installed vcft"; exit 77; };
+    test -f "${AO_VCFT_PODMAN_BINARY}" || { echo "SKIP: vcft's podman stand-in is not here (${AO_VCFT_PODMAN_BINARY}) — the scenario needs the vcft checkout or the installed vcft"; exit 77; };
     test -f "${VVFT_FIXTURES}/virsh-stand-in.sh" || { echo "SKIP: vvft's libvirt stand-in is not here (${VVFT_FIXTURES})"; exit 77; };
     command -v qemu-img > /dev/null || { echo "SKIP: qemu-img is not installed — vvft reads every image with it"; exit 77; };
     for f in sdlc vcft vvft; do aoex "$f" --help > /dev/null 2>&1 || { echo "SKIP: family $f is not built here"; exit 77; }; done;
@@ -127,7 +127,7 @@ tasks:
   command: >-
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
     export STUB_DIR="${CASE_TMP}/vmengine";
-    install -m 0755 "${VVFT_FIXTURES}/virsh-stand-in.sh" "${AO_VVFT_VIRSH}"; install -m 0755 "${VVFT_FIXTURES}/curl-stand-in.sh" "${AO_VVFT_CURL}";
+    install -m 0755 "${VVFT_FIXTURES}/virsh-stand-in.sh" "${AO_VVFT_LIBVIRT_VIRSH}"; install -m 0755 "${VVFT_FIXTURES}/curl-stand-in.sh" "${AO_VVFT_IMAGES_CURL}";
     qemu-img create -q -f qcow2 "${CURL_FILES}/el9.img" 16M; (cd "${CURL_FILES}" && sha256sum el9.img | sed 's/  / */' > SHA256SUMS);
     echo "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleKeyOfThePrvdCaseNotARealOne000000000000 ao-case" > "${AO_VVFT_VM_SSH_KEY}";
     aoex vvft add platform --target libvirt:///session > "${WORK}/platform.txt" 2>&1;

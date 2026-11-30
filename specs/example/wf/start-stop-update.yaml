@@ -31,7 +31,7 @@ sandbox:
     AO_DATA: $CASE_TMP/data
     HOME: $CASE_TMP/user
     STUB_DIR: $CASE_TMP/engine
-    AO_VCFT_PODMAN: $_fleet/vcft/specs/test/cli/fixtures/podman-stand-in.sh
+    AO_VCFT_PODMAN_BINARY: $_fleet/vcft/specs/test/cli/fixtures/podman-stand-in.sh
     AO_VCFT_PODMAN_TIMEOUT: '20'
     AO_SESSION_FILE: $CASE_TMP/no-session
     AO_USERS_FILE: $CASE_TMP/no-accounts.toml
@@ -43,7 +43,7 @@ tasks:
   # the provider part and its recipe in the run's AO_HOME: the image's tag is a setting (2.6.0)
   command: >-
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
-    test -f "${AO_VCFT_PODMAN}" || { echo "SKIP: vcft's podman stand-in is not here (${AO_VCFT_PODMAN})"; exit 77; };
+    test -f "${AO_VCFT_PODMAN_BINARY}" || { echo "SKIP: vcft's podman stand-in is not here (${AO_VCFT_PODMAN_BINARY})"; exit 77; };
     for f in sdlc vcft; do aoex "$f" --help > /dev/null 2>&1 || { echo "SKIP: family $f is not built here"; exit 77; }; done;
     mkdir -p "${WORK}" "${AO_DATA}" "${AO_HOME}/cert/specs/providers" "${AO_HOME}/cert/specs/provision";
     printf '%s' 'sha256:77eb101c607d6e3d4f5ad0c8a02c2136c689b98aba1f359e6502ba517e5c57ec' > "${STUB_DIR}/index-digest";
