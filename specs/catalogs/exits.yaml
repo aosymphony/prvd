@@ -1451,6 +1451,7 @@ families:
     - ack
     - ack alert
     - analyze
+    - analyze lifecheck
     - analyze logs
     - apply
     - apply dashboard

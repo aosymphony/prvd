@@ -8189,7 +8189,7 @@ providers:
           edition: enterprise
           load: builtin
           name: brocade
-          note: '`aoex obsv poll system --vendor brocade --transport snmp|rest` — the standard MIBs with SW-MIB and FE-MIB, the FOS REST API; proven against replays only (a recorded snmpwalk, recorded gNMI and REST answers) — no device of the kind in the lab'
+          note: '`aoex obsv poll system --vendor brocade --transport snmp|rest` — the FOS REST API (session login and logout; brocade-interface, brocade-fibrechannel-switch, brocade-fru, brocade-media, brocade-zone, brocade-name-server, brocade-maps, brocade-fibrechannel-trunk) and the standard MIBs with SW-MIB and FE-MIB: the health signal net.fc.health / net.fc.api.up, port errors, slow drain, chassis, optics, trunk balance, zoning hygiene, NPIV, firmware and hardware lifecycle, MAPS status — proven against a stand-in of the FOS REST API over HTTPS (scenario poll-fc-standin) and a recorded snmpwalk; the vendor''s life-check reports (SAN Health workbook, supportshow / CLI capture, mapsdb, errdump) are analysed by `aoex obsv analyze lifecheck` (crate obsv-lib-systems-net-fc-lifecheck), proven against recorded vendor formats (scenario analyze-lifecheck) — no switch and no customer report in the lab'
           operations:
           - poll
           point: obsv.collector@1
@@ -9354,7 +9354,7 @@ providers:
           edition: enterprise
           load: builtin
           name: cisco-mds
-          note: '`aoex obsv poll system --vendor cisco-mds --transport snmp|rest` — the standard MIBs with FE-MIB, NX-API; proven against replays only (a recorded snmpwalk, recorded gNMI and REST answers) — no device of the kind in the lab'
+          note: '`aoex obsv poll system --vendor cisco-mds --transport snmp|rest` — NX-API cli_show (show interface brief, show interface counters detailed, show version, show environment, show interface transceiver details, show zoneset active, show flogi database, show fcns database) and the standard MIBs with FE-MIB: the health signal net.fc.health / net.fc.api.up, port errors, slow drain (timeout discards, credit loss, TxWait), chassis, optics, zoning hygiene, NPIV, firmware and hardware lifecycle — proven against a stand-in of NX-API over HTTPS (scenario poll-fc-standin); the vendor''s life-check reports (show tech-support details, show logging log with port-monitor events, NDFC alarm and compliance exports) are analysed by `aoex obsv analyze lifecheck` (crate obsv-lib-systems-net-fc-lifecheck), proven against recorded vendor formats (scenario analyze-lifecheck) — no switch and no customer report in the lab'
           operations:
           - poll
           point: obsv.collector@1
