@@ -179,8 +179,14 @@ families:
     points: []
   cert:
     activities:
+    - apply
+    - apply profile
+    - approve
+    - approve request
     - check
     - check certificate
+    - complete
+    - complete request
     - deploy
     - deploy certificate
     - docs
@@ -190,20 +196,33 @@ families:
     - import certificate
     - info
     - list
+    - list authorities
     - list certificates
+    - list inventory
+    - list profiles
+    - list requests
     - list stores
+    - reject
+    - reject request
     - render
     - render csr
     - renew
     - renew certificate
     - renew certificates
+    - renew inventory
     - revoke
     - revoke certificate
     - show
+    - show authority
     - show certificate
     - show expiry
     - show manifest
     - show policy
+    - show profile
+    - show record
+    - show request
+    - submit
+    - submit request
     files: []
     points: []
   cfgs:
@@ -543,6 +562,34 @@ families:
       modes:
       - sync
       veto: true
+  dnsm:
+    activities:
+    - add
+    - add record
+    - apply
+    - apply zone
+    - check
+    - check record
+    - check zone
+    - export
+    - export zone
+    - import
+    - import zone
+    - list
+    - list audit
+    - list providers
+    - list records
+    - list zones
+    - plan
+    - plan zone
+    - remove
+    - remove record
+    - set
+    - set ttl
+    - show
+    - show record
+    files: []
+    points: []
   docs:
     activities:
     - audit
@@ -610,6 +657,8 @@ families:
     - check
     - explain
     - report
+    - show
+    - show hsm
     - status
     files: []
     points: []
@@ -841,21 +890,29 @@ families:
     activities:
     - act
     - act adoption
+    - act audit
+    - act certification
     - act decision
     - act improvement
+    - act nonconformity
     - act objective
     - act party
     - act requirement
+    - act review
     - act risk
     - act supplier
     - add
     - add adoption
+    - add audit
+    - add certification
     - add ci
     - add decision
     - add improvement
+    - add nonconformity
     - add objective
     - add party
     - add requirement
+    - add review
     - add risk
     - add supplier
     - adoption
@@ -867,12 +924,16 @@ families:
     - archive knowledge
     - assign
     - assign incident
+    - audit
+    - audit model
     - begin
     - begin change
     - cancel
     - cancel request
     - categorise
     - categorise incident
+    - certification
+    - certification model
     - change
     - change blast
     - change board
@@ -905,12 +966,16 @@ families:
     - draft knowledge
     - edit
     - edit adoption
+    - edit audit
+    - edit certification
     - edit decision
     - edit improvement
     - edit knowledge
+    - edit nonconformity
     - edit objective
     - edit party
     - edit requirement
+    - edit review
     - edit risk
     - edit supplier
     - escalate
@@ -919,11 +984,15 @@ families:
     - fail change
     - feed
     - feed adoption
+    - feed audit
+    - feed certification
     - feed decision
     - feed improvement
+    - feed nonconformity
     - feed objective
     - feed party
     - feed requirement
+    - feed review
     - feed risk
     - feed supplier
     - fulfil
@@ -931,6 +1000,9 @@ families:
     - improvement
     - improvement model
     - incident
+    - incident breach
+    - incident dora-classify
+    - incident dora-report
     - incident group
     - incident known-errors
     - incident major
@@ -938,37 +1010,48 @@ families:
     - incident major-update
     - incident matrix
     - incident stand-down
+    - incident threat
     - investigate
     - investigate problem
     - link
     - link adoption
+    - link audit
+    - link certification
     - link change
     - link decision
     - link improvement
     - link incident
     - link knowledge
+    - link nonconformity
     - link objective
     - link party
     - link problem
     - link requirement
+    - link review
     - link risk
     - link supplier
     - list
     - list adoptions
+    - list audits
+    - list certifications
     - list changes
     - list cis
     - list decisions
     - list improvements
     - list incidents
     - list knowledge
+    - list nonconformities
     - list objectives
     - list parties
     - list problems
     - list requests
     - list requirements
+    - list reviews
     - list risks
     - list slas
     - list suppliers
+    - nonconformity
+    - nonconformity model
     - note
     - note incident
     - objective
@@ -1003,6 +1086,8 @@ families:
     - resolve problem
     - return
     - return knowledge
+    - review
+    - review model
     - revise
     - revise knowledge
     - risk
@@ -1018,17 +1103,21 @@ families:
     - search knowledge
     - show
     - show adoption
+    - show audit
+    - show certification
     - show change
     - show ci
     - show decision
     - show improvement
     - show incident
     - show knowledge
+    - show nonconformity
     - show objective
     - show party
     - show problem
     - show request
     - show requirement
+    - show review
     - show risk
     - show supplier
     - sla
@@ -2224,12 +2313,25 @@ families:
     - conformance
     - deadlines
     - evidence
+    - export
+    - export evidence-pack
+    - export record-of-processing
+    - export statement-of-applicability
     - list
+    - list certifications
+    - list documents
+    - list processes
     - prove
     - report
     - requirements
     - resolve
     - show
+    - show certification
+    - show document
+    - show process
+    - verify
+    - verify documents
+    - verify processes
     - verify-record
     files: []
     points: []
@@ -2297,6 +2399,8 @@ families:
     - enroll
     - enroll identity
     - enroll key
+    - export
+    - export accounts
     - grant
     - grant approval
     - handover
@@ -2305,6 +2409,8 @@ families:
     - identity login-options
     - identity login-options define
     - identity login-options list
+    - import
+    - import accounts
     - list
     - list accounts
     - list approvals

@@ -1078,6 +1078,7 @@ classes:
   - gnupg
   - hashicorp-terraform
   - helm
+  - infoblox
   - jira
   - katello
   - libreoffice
@@ -1089,10 +1090,12 @@ classes:
   - opentofu
   - ora2pg
   - poppler
+  - powerdns
   - pulp
   - pulumi
   - puppet
   - rfc2136
+  - route53
   - salt
   - tesseract
   - wikijs
@@ -1148,6 +1151,18 @@ points:
       rust: cert_core::Issuer
       selection: a certificate spec's `issuer.driver` (freeipa · acme · adcs · ejbca · venafi · openbao · cert-manager · manual); `aoex cert show policy` and the spec say which a certificate uses
       what: 'a certificate authority that signs a request cert built: issue, renew by re-issue, revoke — the private key never moves, the issued certificate is checked (chain, names, key, algorithm, lifetime) before it is used'
+    - contract: 1
+      external: false
+      id: cert.authority
+      protocol:
+        operations:
+        - info
+        - search
+        - apply-profile
+        - crl
+      rust: cert_authority::Authority
+      selection: a connection of `$AO_HOME/config/connections/ca/<name>.yaml` names its driver (openbao · ejbca · adcs); a request, a profile's `map` and a manifest spec's `issuer.connection` name the authority
+      what: 'a connected certificate authority as the certificate manager administers it: its chain, health, CRL and OCSP state, the certificates it issued, a profile pushed to it — what the CA does not offer is said (CERT1001E), never pretended'
     - contract: 1
       external: false
       id: cert.signer
@@ -1297,6 +1312,23 @@ points:
       rust: aoex_dmsp::gitlib
       selection: a library defined over a git checkout (`--git-root`)
       what: the version control behind a library that is a git checkout — an edit is also a commit on the branch dmsp/edits
+  dnsm:
+    file: op/dnsm/specs/extension-points.yaml
+    points:
+    - contract: 1
+      external: false
+      id: dnsm.dns-provider
+      protocol:
+        operations:
+        - list-zones
+        - list-records
+        - add
+        - remove
+        - set-ttl
+        - zone-updated
+      rust: dnsm_core::Provider
+      selection: 'a provider entry of dnsm.yaml (`kind: cloudns | rfc2136`), named by a zone (its desired-state file, dnsm.yaml zones:) or --provider'
+      what: 'a DNS provider a zone lives at: its zones listed, a zone''s records read (A, AAAA, CNAME, TXT, MX, CAA, SRV, NS, PTR, canonical), one record added, one removed, a record set''s time to live changed — the provider''s own word that the zone is published where it has one; every write a hash-chained audit line of dnsm'
   emit:
     file: op/emit/specs/extension-points.yaml
     points:
@@ -9756,8 +9788,10 @@ providers:
     - external
     families:
     - cert
+    - dnsm
     hosts:
     - cert
+    - dnsm
     parts:
     - family: cert
       file: op/cert/specs/providers/cloudns.yaml
@@ -9766,23 +9800,49 @@ providers:
         - crate: cert-drv-acme
           load: builtin
           name: cloudns
-          note: 'lib/acme/src/dns01/cloudns.rs: dns/add-record.json, dns/is-updated.json, dns/records.json and dns/delete-record.json of https://api.cloudns.net as POST forms; the login is an API sub-user''s sub-auth-id (or an API user''s auth-id) with its auth-password, both named by reference in the connection (safe://, file:, env:), never written into it, never part of a URL or a message. Calls paced (min_interval_ms 250; ClouDNS allows 20/s, 600/min, 36000/h per address), a rate-limited answer asked again (retries 3); refusals carry their meaning (login, IP whitelist, zone delegation, rate limit); every published record journalled and removed by the next order when an order did not end. PROVEN WHERE: unit tests against the API''s documented answers (wiki articles 42 45 57-59 121) and stand-in words for what ClouDNS documents no words for (an address off the whitelist, the rate limit); live through a stand-in of that API in front of Pebble''s DNS with injected faults (scenarios acme-dns01, acme-cloudns). NOT PROVEN: against ClouDNS itself — the API sub-user is requested from the DNS provider; the go-live runbook''s staging run proves it (docs/md/public-certificates.md)'
+          note: 'lib/acme/src/dns01/cloudns.rs: dns/add-record.json, dns/is-updated.json, dns/records.json and dns/delete-record.json of https://api.cloudns.net as POST forms; the login is an API sub-user''s sub-auth-user (its name) or sub-auth-id (or an API user''s auth-id) with its auth-password, both named by reference in the connection (safe://, file:, env:), never written into it, never part of a URL or a message. Calls paced (min_interval_ms 250; ClouDNS allows 20/s, 600/min, 36000/h per address), a rate-limited answer asked again (retries 3); refusals carry their meaning (login, IP whitelist, zone delegation, rate limit); every published record journalled and removed by the next order when an order did not end; every add and removal a hash-chained audit line. PROVEN WHERE: unit tests against the API''s documented answers (wiki articles 42 45 57-59 121) and stand-in words for what ClouDNS documents no words for (an address off the whitelist, the rate limit); live through a stand-in of that API in front of Pebble''s DNS with injected faults (scenarios acme-dns01, acme-cloudns). live against ClouDNS itself: the sub-user ao-acme, Let''s Encrypt staging issued a name of aomation.net by dns-01 from ao01 (docs/md/public-certificates.md § 8). NOT PROVEN: Let''s Encrypt production'
           operations:
           - set-txt
           - clear-txt
           - zone-updated
           point: cert.dns-challenge@1
-          state: partial
+          state: live
         delivery:
           external: {}
         docs:
         - docs/md/providers.md
         - docs/md/configs.md
         licence: MPL-2.0
-        state: partial
-        version: 0.2.0
+        state: live
+        version: 0.3.0
       source: family
-    scope: local
+    - family: dnsm
+      file: op/dnsm/specs/providers/cloudns.yaml
+      part:
+        contributes:
+        - crate: dnsm-cloudns
+          load: builtin
+          name: cloudns
+          note: 'lib/cloudns/src/lib.rs (taken over from cert''s dns-01 driver and widened to every managed type): dns/list-zones.json, records.json, add-record.json, mod-record.json, delete-record.json and is-updated.json of https://api.cloudns.net as POST forms; MX priority, SRV priority/weight/port, CAA caa_flag/caa_type/caa_value; an empty MX/SRV host is the root (the null MX `0 .`); the TTLs ClouDNS takes checked before any call. The login is the API user''s auth-id or an API sub-user''s sub-auth-id or sub-auth-user (by name) with its auth-password, named by reference in dnsm.yaml (file:, env:, safe://, vault:, credential:), never written into it, never in a URL or a message. Paced (min_interval_ms 250), a rate-limited answer asked again (retries 3), refusals with their meaning (login, IP whitelist, zone delegation, rate limit). PROVEN WHERE: unit tests against a fake API on the loopback with ClouDNS''s documented answer shapes; CLI scenarios against a stateful stand-in of the API (read-zones-records, plan-apply-four-eyes, record-changes-check, import-export); LIVE READ-ONLY against ClouDNS itself from ao01 with the sub-user of the estate (list zones, list records of aomation.net: 21 records of A, CAA, CNAME, MX, NS, TXT; export, import into a scratch store, plan: nothing to change). NOT PROVEN: a write against ClouDNS itself (add-record, mod-record, delete-record of dnsm: the cert lane''s dns-01 proved add-record and delete-record of TXT live)'
+          operations:
+          - list-zones
+          - list-records
+          - add
+          - remove
+          - set-ttl
+          - zone-updated
+          point: dnsm.dns-provider@1
+          state: live
+        delivery:
+          external: {}
+        docs:
+        - docs/md/providers.md
+        - docs/md/design.md
+        licence: MPL-2.0
+        state: live
+        version: 0.1.0
+      source: family
+    scope: shared
     shareable: true
     subclass: null
     supports: []
@@ -12892,14 +12952,29 @@ providers:
         - crate: cert-drv-ejbca
           load: builtin
           name: ejbca
-          note: 'phase 3: the driver is not built — a spec naming it is rendered (`aoex cert render csr`) and its result imported (`aoex cert import certificate`); asking for issuance answers CERT1001E'
+          note: 'pkcs10 enrolment (POST certificate/pkcs10enroll) under the profile''s map.ejbca certificate and end-entity profile, the end entity ao-<id> with a one-time enrolment code never kept; revocation with the RFC 5280 reason (PUT certificate/<issuer DN>/<serial>/revoke). The lifetime is EJBCA''s certificate profile''s. PROVEN: live against EJBCA Community 9.6 in podman with the REST protocols enabled (scenario ca-ejbca); unit tests against a stand-in'
+          operations:
+          - issue
+          - renew
+          - revoke
           point: cert.issuer@1
-          state: planned
+          state: live
+        - crate: cert-drv-ejbca
+          load: builtin
+          name: ejbca
+          note: the CA (ca), its chain (ca/<DN>/certificate/download), the CRL (getLatestCrl), the OCSP responder (publicweb/status/ocsp), the issued certificates (certificate/search, the revoked ones by STATUS); apply-profile is not offered by the REST API (CERT1001E names the profiles to make in EJBCA). PROVEN live (scenario ca-ejbca)
+          operations:
+          - info
+          - search
+          - crl
+          point: cert.authority@1
+          state: live
         docs:
+        - docs/md/certificate-manager.md
         - docs/md/providers.md
         licence: MPL-2.0
-        state: planned
-        version: 0.1.0
+        state: live
+        version: 0.2.0
       source: family
     scope: local
     shareable: true
@@ -12907,7 +12982,7 @@ providers:
     supports: []
     title: EJBCA
     vendor: Keyfactor
-    what: the enterprise PKI — its REST API as an issuer; declared, not built
+    what: the enterprise PKI (Community and Enterprise) as a connected authority of cert's certificate manager, over its REST API v1 with an administrator's client certificate
   elasticsearch:
     also: []
     class: database
@@ -17175,10 +17250,12 @@ providers:
     - external
     families:
     - disc
+    - migr
     - moni
     - obsv
     hosts:
     - disc
+    - migr
     - moni
     - obsv
     parts:
@@ -17197,6 +17274,29 @@ providers:
           state: partial
         licence: Proprietary
         state: partial
+        version: 0.1.0
+      source: family
+    - family: migr
+      file: cl/migr/specs/providers/hitachi-ops-center-analyzer.yaml
+      part:
+        aliases:
+          migr: hitachi-ops-center-analyzer
+        contributes:
+        - crate: aoex-migr
+          edition: enterprise
+          load: builtin
+          name: obsv/hitachi-ops-center-analyzer
+          note: '`aoex migr run --kind obsv --source hitachi-ops-center-analyzer`: disc discovers it, extr does not extract it yet — a PARTIAL source the gate accepts and whose extract step refuses by name (specs/migration-catalog.md: partial, disc-only)'
+          operations:
+          - initial
+          - delta
+          - cutover
+          point: migr.source@1
+          state: stub
+        docs:
+        - docs/md/providers.md
+        licence: Proprietary
+        state: stub
         version: 0.1.0
       source: family
     - family: moni
@@ -17357,10 +17457,12 @@ providers:
     - external
     families:
     - disc
+    - migr
     - moni
     - obsv
     hosts:
     - disc
+    - migr
     - moni
     - obsv
     parts:
@@ -17379,6 +17481,29 @@ providers:
           state: partial
         licence: Proprietary
         state: partial
+        version: 0.1.0
+      source: family
+    - family: migr
+      file: cl/migr/specs/providers/hitachi-vss.yaml
+      part:
+        aliases:
+          migr: hitachi/vss
+        contributes:
+        - crate: aoex-migr
+          edition: enterprise
+          load: builtin
+          name: stor/hitachi/vss
+          note: '`aoex migr run --kind stor --source hitachi/vss`: disc discovers it, extr does not extract it yet — a PARTIAL source the gate accepts and whose extract step refuses by name (specs/migration-catalog.md: partial, disc-only)'
+          operations:
+          - initial
+          - delta
+          - cutover
+          point: migr.source@1
+          state: stub
+        docs:
+        - docs/md/providers.md
+        licence: Proprietary
+        state: stub
         version: 0.1.0
       source: family
     - family: moni
@@ -19871,6 +19996,48 @@ providers:
     title: InfluxDB line protocol senders (Telegraf, InfluxDB clients)
     vendor: InfluxData
     what: senders of InfluxDB line protocol writing metrics into obsv
+  infoblox:
+    also: []
+    class: other
+    connections: []
+    delivery:
+    - external
+    families:
+    - dnsm
+    hosts:
+    - dnsm
+    parts:
+    - family: dnsm
+      file: op/dnsm/specs/providers/infoblox.yaml
+      part:
+        contributes:
+        - crate: dnsm-infoblox
+          load: builtin
+          name: infoblox
+          note: 'DESIGN (docs/md/providers.md § Infoblox): WAPI GET zone_auth (list zones, per view), GET record:a, record:aaaa, record:cname, record:txt, record:mx, record:srv, record:caa, record:ns, record:ptr with zone and view (list records), POST record:<type> (add), PUT <_ref> with ttl and use_ttl (set-ttl), DELETE <_ref> (remove); basic auth username_ref and password_ref by reference over https with the appliance''s CA (ca_file)'
+          operations:
+          - list-zones
+          - list-records
+          - add
+          - remove
+          - set-ttl
+          point: dnsm.dns-provider@1
+          state: planned
+        delivery:
+          external: {}
+        docs:
+        - docs/md/providers.md
+        licence: MPL-2.0
+        state: planned
+        version: 0.0.1
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: Infoblox NIOS
+    vendor: Infoblox Inc.
+    what: the Infoblox DDI appliance (NIOS) — the enterprise's authoritative zones in DNS views, reached through its WAPI
   informatica:
     also: []
     class: data-integration
@@ -23717,14 +23884,27 @@ providers:
         - crate: cert-drv-adcs
           load: builtin
           name: adcs
-          note: 'phase 3: the driver is not built — a spec naming it is rendered (`aoex cert render csr`) and its result imported (`aoex cert import certificate`); asking for issuance answers CERT1001E'
+          note: 'a request''s CSR posted to certsrv/certfnsh.asp under the profile''s map.adcs.template, the certificate fetched by its request id; a template held for a CA manager answers PENDING with the CA''s request id, a denial in the CA''s words. Revocation is not offered by the web enrolment (CERT1001E names certutil -revoke). BUILT AND PROVEN against a stand-in of certsrv (scenario ca-adcs) and unit tests; NOT PROVEN against a real AD CS — the Hyper-V lab is its live test. Not built: CES/CEP, Kerberos and NTLM logins, revocation through WinRM'
+          operations:
+          - issue
+          - renew
           point: cert.issuer@1
-          state: planned
+          state: partial
+        - crate: cert-drv-adcs
+          load: builtin
+          name: adcs
+          note: the CA's certificate (certnew.cer?ReqID=CACert), its CRL (certcrl.crl), an Online Responder at /ocsp where one is installed; the issued list and template management are not offered by the web enrolment (CERT1001E names certutil -view and the Certificate Templates console). Proven against the stand-in only
+          operations:
+          - info
+          - crl
+          point: cert.authority@1
+          state: partial
         docs:
+        - docs/md/certificate-manager.md
         - docs/md/providers.md
         licence: MPL-2.0
-        state: planned
-        version: 0.1.0
+        state: partial
+        version: 0.2.0
       source: family
     scope: local
     shareable: true
@@ -23732,7 +23912,7 @@ providers:
     supports: []
     title: Microsoft Active Directory Certificate Services
     vendor: Microsoft
-    what: the Windows enterprise CA — through its enrolment web services, or an ACME/EST front end the customer provides; declared, not built
+    what: the Windows enterprise CA as a connected authority of cert's certificate manager, through its web enrolment (certsrv) with HTTP Basic over TLS
   microsoft-defender-endpoint:
     also: []
     class: security
@@ -26798,9 +26978,24 @@ providers:
         - crate: cert-drv-openbao
           load: builtin
           name: openbao
-          note: 'phase 2: the driver is not built — a spec naming it is rendered (`aoex cert render csr`) and its result imported (`aoex cert import certificate`); asking for issuance answers CERT1001E'
+          note: 'a request''s CSR (signed where its key lives) through `POST /v1/<mount>/sign/<role>` — the role is the profile''s map.openbao.role, the token one of the policy ao-cert by reference; the answer checked (names, key, policy, the chain against the estate''s bundle) before it is put in force; revocation by serial (OpenBao keeps no reason: AO''s audit does). PROVEN: live against OpenBao 2.7 in dev mode in podman with a root and an intermediate (scenario ca-openbao); unit tests against a stand-in of the API. A manifest spec with issuer.driver openbao renews through it as an ACME one does'
+          operations:
+          - issue
+          - renew
+          - revoke
           point: cert.issuer@1
-          state: planned
+          state: live
+        - crate: cert-drv-openbao
+          load: builtin
+          name: openbao
+          note: 'the mount''s chain (cert/ca_chain), health (sys/health), CRL (crl), OCSP responder (ocsp), ACME directory (acme/directory), distribution URLs (config/urls); the issued certificates (LIST certs, cert/<serial>); a profile written as the role (roles/<role>: key type and bits, TTL, usages, allowed names). PROVEN live (scenario ca-openbao)'
+          operations:
+          - info
+          - search
+          - apply-profile
+          - crl
+          point: cert.authority@1
+          state: live
         - crate: cert-csr
           load: builtin
           name: safe
@@ -26808,10 +27003,11 @@ providers:
           point: cert.signer@1
           state: planned
         docs:
+        - docs/md/certificate-manager.md
         - docs/md/providers.md
         licence: MPL-2.0
-        state: planned
-        version: 0.1.0
+        state: live
+        version: 0.2.0
       source: family
     - family: safe
       file: op/safe/specs/providers/openbao.yaml
@@ -26862,7 +27058,7 @@ providers:
     supports: []
     title: OpenBao
     vendor: the OpenBao project (Linux Foundation)
-    what: the open-source secrets manager (a fork of HashiCorp Vault) — its PKI engine as an issuer and, through family safe, its Transit keys as a signer; declared, not built
+    what: 'the open-source secrets manager (a fork of HashiCorp Vault): its PKI secrets engine as the estate''s own certificate authority (an offline root, an intermediate in OpenBao), administered by cert''s certificate manager; through family safe, its Transit keys as a signer'
   opennebula:
     also: []
     class: virtualization
@@ -30346,6 +30542,48 @@ providers:
     title: Microsoft Power Automate Desktop
     vendor: Microsoft
     what: Microsoft's desktop RPA — its desktop flows, their runs, machines and machine groups
+  powerdns:
+    also: []
+    class: other
+    connections: []
+    delivery:
+    - external
+    families:
+    - dnsm
+    hosts:
+    - dnsm
+    parts:
+    - family: dnsm
+      file: op/dnsm/specs/providers/powerdns.yaml
+      part:
+        contributes:
+        - crate: dnsm-powerdns
+          load: builtin
+          name: powerdns
+          note: 'DESIGN (docs/md/providers.md § PowerDNS): GET /api/v1/servers/<server_id>/zones (list zones), GET …/zones/<zone>. (the rrsets), PATCH …/zones/<zone>. with rrsets changetype REPLACE (the set''s values and ttl — an add, a removal or a ttl is the set sent whole) or DELETE; X-API-Key named by reference (api_key_ref); https or the loopback. Testable in podman (powerdns/pdns-auth with the sqlite backend). Today: kind rfc2136 against PowerDNS with dnsupdate=yes and allow-dnsupdate-from, TSIG-ALLOW-DNSUPDATE metadata'
+          operations:
+          - list-zones
+          - list-records
+          - add
+          - remove
+          - set-ttl
+          point: dnsm.dns-provider@1
+          state: planned
+        delivery:
+          external: {}
+        docs:
+        - docs/md/providers.md
+        licence: MPL-2.0
+        state: planned
+        version: 0.0.1
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: PowerDNS Authoritative Server
+    vendor: PowerDNS.COM BV (Open-Xchange)
+    what: the PowerDNS authoritative name server — its HTTP API holds the zones as record sets; until the API provider is built, a PowerDNS server with dnsupdate=yes and a TSIG key is reached through dnsm's rfc2136 provider
   prefect:
     also: []
     class: workflow
@@ -32431,8 +32669,10 @@ providers:
     - external
     families:
     - cert
+    - dnsm
     hosts:
     - cert
+    - dnsm
     parts:
     - family: cert
       file: op/cert/specs/providers/rfc2136.yaml
@@ -32458,7 +32698,33 @@ providers:
         - BIND 9.20 (tested)
         version: 0.1.0
       source: family
-    scope: local
+    - family: dnsm
+      file: op/dnsm/specs/providers/rfc2136.yaml
+      part:
+        contributes:
+        - crate: dnsm-rfc2136
+          load: builtin
+          name: rfc2136
+          note: 'lib/rfc2136/src/lib.rs and lib/core/src/wire.rs (taken over from cert''s dns-01 driver and widened): AXFR over TCP signed with a TSIG key (hmac-sha256, -sha384, -sha512), every message of the answer verified (the first over the request''s MAC, the later ones over the prior MAC, the last one signed); one signed update per change, a set-ttl one update that deletes and adds; the RDATA of A, AAAA, CNAME, TXT (strings of 255), MX, SRV, CAA, NS, PTR; a refusal in the server''s code (REFUSED, NOTAUTH, BADSIG, BADKEY, BADTIME). The zones are those dnsm.yaml gives the provider (an RFC 2136 server lists none). Live: BIND 9.20 (named) in a container (scenario rfc2136-bind): a signed AXFR, import, an apply of every managed type, check zone at BIND, set ttl, remove, BADSIG and BADKEY passed on. NOT PROVEN: Knot DNS, PowerDNS, Windows DNS; hmac-sha384/-sha512 against a server'
+          operations:
+          - list-records
+          - add
+          - remove
+          - set-ttl
+          point: dnsm.dns-provider@1
+          state: live
+        delivery:
+          external: {}
+        docs:
+        - docs/md/providers.md
+        - docs/md/design.md
+        licence: MPL-2.0
+        state: live
+        supports:
+        - BIND 9.20 (tested)
+        version: 0.1.0
+      source: family
+    scope: shared
     shareable: true
     subclass: null
     supports:
@@ -32501,6 +32767,49 @@ providers:
     title: RoCE (RDMA over Converged Ethernet)
     vendor: the InfiniBand Trade Association
     what: a host's RDMA-capable Ethernet devices, read from sysfs
+  route53:
+    also: []
+    class: other
+    connections: []
+    delivery:
+    - external
+    families:
+    - dnsm
+    hosts:
+    - dnsm
+    parts:
+    - family: dnsm
+      file: op/dnsm/specs/providers/route53.yaml
+      part:
+        contributes:
+        - crate: dnsm-route53
+          load: builtin
+          name: route53
+          note: 'DESIGN (docs/md/providers.md § Route 53): ListHostedZones, ListResourceRecordSets, ChangeResourceRecordSets (UPSERT of the set for add, set-ttl and a removal that leaves values; DELETE of the last value), GetChange INSYNC as zone-updated; requests signed SigV4 by fndn_prim::sigv4; access_key_id_ref and secret_access_key_ref by reference; the hosted zone id per zone in dnsm.yaml'
+          operations:
+          - list-zones
+          - list-records
+          - add
+          - remove
+          - set-ttl
+          - zone-updated
+          point: dnsm.dns-provider@1
+          state: planned
+        delivery:
+          external: {}
+        docs:
+        - docs/md/providers.md
+        licence: MPL-2.0
+        state: planned
+        version: 0.0.1
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: Amazon Route 53
+    vendor: Amazon Web Services
+    what: the DNS service of AWS — hosted zones of record sets, changed in batches that become INSYNC on all its name servers
   rubrik:
     also: []
     class: backup
