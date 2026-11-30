@@ -108,7 +108,10 @@ impl ConnType {
                         v.push(format!("{at}field `{k}`: kind `{kind}` is not one of {}", KINDS.join(" · ")));
                     }
                 }
-                if is_secret_like(k) {
+                // a field whose value is one of a fixed list, or a switch, carries no secret
+                // (`token_auth: basic | post` names how the secret is presented)
+                let enumerated = !f.values.is_empty() || matches!(f.kind.as_deref(), Some("bool" | "int"));
+                if is_secret_like(k) && !enumerated {
                     v.push(format!("{at}field `{k}` looks like a secret — list it under `secrets:`"));
                 }
             }

@@ -170,6 +170,8 @@ fn a_type_is_checked() {
     assert!(ConnType::parse("type: X_y\ntitle: t\n", "a").is_err());
     let e = ConnType::parse("type: x\ntitle: t\nfields: {password: {}}\n", "a").unwrap_err().to_string();
     assert!(e.contains("looks like a secret"), "{e}");
+    // a field of fixed values names how a secret is presented, it is none
+    assert!(ConnType::parse("type: x\ntitle: t\nfields: {token_auth: {values: [basic, post]}}\n", "a").is_ok());
     let e = ConnType::parse("type: x\ntitle: t\nsecrets: [password_file]\n", "a").unwrap_err().to_string();
     assert!(e.contains("reference suffix"), "{e}");
 }
