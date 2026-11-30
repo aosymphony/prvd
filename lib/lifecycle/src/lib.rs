@@ -113,23 +113,10 @@ pub fn key(family: &str, provider: &str) -> String {
     format!("{family}/{provider}")
 }
 
-/// $AO_DATA: the environment, else `AO_DATA=` in `$AO_HOME/config/ao.env`, else /dat/ao
+/// $AO_DATA: the environment, else `AO_DATA=` in `$AO_HOME/config/ao.env`,
+/// else /dat/ao (`fndn_prim::place`; under a test never the live estate).
 pub fn data_dir() -> PathBuf {
-    if let Some(d) = std::env::var_os("AO_DATA").filter(|v| !v.is_empty()) {
-        return PathBuf::from(d);
-    }
-    let home = std::env::var_os("AO_HOME").filter(|v| !v.is_empty()).map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/appl/ao"));
-    if let Ok(t) = std::fs::read_to_string(home.join("config/ao.env")) {
-        for l in t.lines() {
-            if let Some(v) = l.trim().strip_prefix("AO_DATA=") {
-                let v = v.trim().trim_matches('"').trim_matches('\'');
-                if !v.is_empty() {
-                    return PathBuf::from(v);
-                }
-            }
-        }
-    }
-    PathBuf::from("/dat/ao")
+    fndn_prim::place::Roots::now().data().to_path_buf()
 }
 
 pub fn dir(data: &Path) -> PathBuf {
@@ -454,6 +441,8 @@ pub fn iso(t: i64) -> String {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod prim_place_diff;
 
 /// `iso` before `fndn_prim::time` (the old copy) against the primitive over
 /// the shared corpus: the answers differ only by the expected divergences.

@@ -221,9 +221,7 @@ impl Resolver {
 
     /// From the environment: `AO_HOME` (required), `AO_CONNECTIONS_DIR`.
     pub fn from_env(family: Option<&str>) -> Result<Resolver, ConnError> {
-        let home = std::env::var("AO_HOME")
-            .ok()
-            .filter(|h| !h.trim().is_empty())
+        let home = fndn_prim::place::home_given(&|k| std::env::var(k).ok()).map(|p| p.to_string_lossy().into_owned())
             .ok_or_else(|| ConnError::Invalid("AO_HOME is not set — the `aoex` dispatcher sets it from $AO_HOME/config/ao.env".into()))?;
         let mut r = Resolver::new(home, family);
         if let Some(d) = std::env::var_os("AO_CONNECTIONS_DIR").filter(|d| !d.is_empty()) {
@@ -325,3 +323,5 @@ fn expand(d: &str, home: &Path) -> Option<PathBuf> {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod prim_roots_diff;

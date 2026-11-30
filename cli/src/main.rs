@@ -26,6 +26,8 @@
 mod deliver;
 mod life;
 mod spec;
+#[cfg(test)]
+mod prim_roots_diff;
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -728,7 +730,7 @@ fn main() -> ExitCode {
     // --home is the installation every reader of this run means: a
     // connection's `vault:` reference finds its vault connection there
     if let Some(h) = cli.home.as_ref().filter(|h| !h.as_os_str().is_empty()) {
-        if std::env::var_os("AO_HOME").is_none_or(|v| v.is_empty()) {
+        if fndn_prim::place::home_given(&|k| std::env::var(k).ok()).is_none() {
             std::env::set_var("AO_HOME", h);
         }
     }
