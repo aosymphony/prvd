@@ -181,14 +181,10 @@ impl Request {
     }
 }
 
-fn secret_like(k: &str) -> bool {
-    let k = k.to_ascii_lowercase().replace('-', "_");
-    if ["_file", "_env", "_ref"].iter().any(|s| k.ends_with(s)) {
-        return false;
-    }
-    ["password", "passwd", "secret", "token", "api_key", "apikey", "private_key", "passphrase"]
-        .iter()
-        .any(|w| k == *w || k.ends_with(&format!("_{w}")))
+/// A param name that carries a secret: the fleet's one secret-name rule
+/// (fndn_prim::secret::is_secret_name, semantics owned by safe).
+pub(crate) fn secret_like(k: &str) -> bool {
+    fndn_prim::secret::is_secret_name(k)
 }
 
 /// How a call ended.
@@ -327,3 +323,5 @@ pub fn line_markers(stdout: &str) -> BTreeMap<String, String> {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod prim_names_diff;
