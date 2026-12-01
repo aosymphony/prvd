@@ -243,6 +243,37 @@ families:
     - set kv
     files: []
     points: []
+  cimp:
+    activities:
+    - accept
+    - accept finding
+    - analyze
+    - analyze estate
+    - done
+    - done finding
+    - list
+    - list analysers
+    - list findings
+    - measure
+    - measure finding
+    - reject
+    - reject finding
+    - report
+    - report weekly
+    - review
+    - review finding
+    - show
+    - show finding
+    files: []
+    points: []
+  corp:
+    activities:
+    - list
+    - list docs
+    - show
+    - show doc
+    files: []
+    points: []
   crlt:
     activities:
     - check
@@ -1600,6 +1631,8 @@ families:
     - show retention
     - show service
     - show trace
+    - sync
+    - sync dashboards
     - validate
     - validate dashboard
     - validate rule

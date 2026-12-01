@@ -933,6 +933,7 @@ classes:
   key: ai
   providers:
   - anthropic
+  - command
   - crewai
   - deepl
   - deepseek
@@ -1184,6 +1185,18 @@ points:
       rust: cert_drv_acme::DnsProvider
       selection: 'the `dns01:` block of an ACME connection (`$AO_HOME/config/connections/acme/<name>.yaml`): `cloudns:` or `rfc2136:`, exactly one, with the zone'
       what: 'the DNS a `dns-01` challenge is answered in: the TXT record `_acme-challenge.<name>` published for the time of an order — added to what the name holds, waited for (the provider''s own word where it has one: zone-updated, optional) and at the zone''s name servers, and exactly that record removed after'
+  cimp:
+    file: op/cimp/specs/extension-points.yaml
+    points:
+    - contract: 1
+      external: false
+      id: cimp.ai-reviewer
+      protocol:
+        operations:
+        - review
+      rust: cimp_ai::Reviewer
+      selection: the setting cimp.ai.provider (anthropic | command)
+      what: 'an AI reviewer of one continual-improvement finding: it gets the finding''s redacted view (no secret, no personal data, no host credential) and answers a verdict — confirm, doubt or reject — with its reasoning and concerns; an opinion kept beside the finding, never an approval'
   crwl:
     file: op/crwl/specs/extension-points.yaml
     points:
@@ -1777,8 +1790,9 @@ points:
         operations:
         - import
         - export
+        - sync
       rust: obsv_grafana, obsv_perses (lib/adapter)
-      selection: '`import dashboard --from perses|grafana`, `export dashboard --to perses|grafana`'
+      selection: '`import dashboard --from perses|grafana`, `export dashboard --to perses|grafana`, `sync dashboards --to grafana|perses` (a provisioning directory)'
       what: a dashboard document format obsv imports from and exports to
   pkcm:
     file: op/pkcm/specs/extension-points.yaml
@@ -3280,12 +3294,35 @@ providers:
     delivery:
     - external
     families:
+    - cimp
     - fgui
     - wfen
     hosts:
+    - cimp
     - fgui
     - wfen
     parts:
+    - family: cimp
+      file: op/cimp/specs/providers/anthropic.yaml
+      part:
+        contributes:
+        - crate: cimp-ai
+          load: builtin
+          name: anthropic
+          note: 'lib/ai/src/lib.rs Anthropic: one POST <cimp.ai.base-url>/v1/messages per finding — model cimp.ai.model (claude-opus-5-5), anthropic-version 2026-10-21, output_config.effort and a json_schema structured output (verdict confirm|doubt|reject, reasoning, concerns), the server-side refusal fallback (`fallbacks: default`, beta server-side-fallback-2026-07-01) for the models that take it; the key by reference (cimp.ai.key-ref: safe://, file:, env:, vault:, credential:) as x-api-key, read for the request only. What is sent is the finding''s redacted view (cimp_core::redact: secrets, secret references, mail and IP addresses, home directories, personal words, the person fields dropped). A refusal is kept as verdict none; an HTTP error fails the review. The cost: its worst case before the request against the cap per run, the usage after. PROVEN WHERE: unit tests against a mock of the API on the loopback (the exact body the dry run shows is what arrives, the key header, a refusal, a 429); CLI scenario ai-review against the mock llm-mock.py (verdict kept, the cost cap, a refusal, a 529). NOT PROVEN: the vendor''s own API (no request leaves the estate in development)'
+          operations:
+          - review
+          point: cimp.ai-reviewer@1
+          state: partial
+        delivery:
+          external: {}
+        docs:
+        - docs/md/providers.md
+        - docs/md/design.md
+        licence: MPL-2.0
+        state: partial
+        version: 0.1.0
+      source: family
     - family: fgui
       file: op/fgui/specs/providers/anthropic.yaml
       part:
@@ -3330,7 +3367,7 @@ providers:
     supports: []
     title: Anthropic Claude
     vendor: Anthropic
-    what: 'an AI provider — the Messages API answers the AI pane: the default of both support levels and of the cases run-failure, message, estate and card'
+    what: an AI provider — the Messages API reviews one continual-improvement finding's redacted evidence and answers confirm, doubt or reject with its reasoning; it never accepts, rejects or applies anything
   apache-airflow:
     also: []
     class: workflow
@@ -10073,6 +10110,45 @@ providers:
     title: Collabora Online
     vendor: Collabora Productivity
     what: the browser office editor (class other — an office suite, no class names it) — documents opened and saved from the browser over WOPI
+  command:
+    also: []
+    class: ai
+    connections: []
+    delivery:
+    - external
+    families:
+    - cimp
+    hosts:
+    - cimp
+    parts:
+    - family: cimp
+      file: op/cimp/specs/providers/command.yaml
+      part:
+        contributes:
+        - crate: cimp-ai
+          load: builtin
+          name: command
+          note: 'lib/ai/src/lib.rs Command: the program of cimp.ai.command started per finding, the request''s body (system, the redacted finding, the verdict schema, max_tokens) on stdin; stdout a verdict JSON (verdict confirm|doubt|reject, reasoning, concerns, optional model, input_tokens, output_tokens, cost_usd); a non-zero exit fails the review. Its price is 0 unless cimp.ai.price-input/-output say otherwise. PROVEN WHERE: unit test with a shell reviewer (it receives exactly the body, the verdict kept). NOT PROVEN: a real local model behind it'
+          operations:
+          - review
+          point: cimp.ai-reviewer@1
+          state: partial
+        delivery:
+          external: {}
+        docs:
+        - docs/md/providers.md
+        - docs/md/design.md
+        licence: MPL-2.0
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: Any program (reviewer by command)
+    vendor: the estate — any program reading a request on stdin and writing a verdict on stdout
+    what: 'the provider-agnostic seam of cimp''s AI reviewer: a program the estate names (cimp.ai.command) gets the finding''s redacted view as JSON on stdin and answers {verdict, reasoning, concerns} on stdout — a local model, another vendor''s API, a person''s tool'
   commvault:
     also: []
     class: backup
@@ -15855,26 +15931,27 @@ providers:
           edition: tiny
           load: builtin
           name: grafana
-          note: '`export dashboard --to grafana`, `import dashboard --from grafana` — the exported document is accepted by a real Grafana 11.3.0 in a container (its HTTP API) and what it returns is imported back (scenario dashboards-live); obsv writes files, it does not call the server itself'
+          note: '`export dashboard --to grafana`, `import dashboard --from grafana` — the exported document is accepted by real Grafanas 11.3.0, 12.3.0 and 13.3.2 in containers (their HTTP API) and what they return is imported back (scenario dashboards-live, one case each); `sync dashboards --to grafana` provisions every class dashboard twice (folders AO and AO best practice) and the showcase''s alert rules into the Grafana 13.3.2 of obsv''s install step, a gauge over moni''s critical threshold fires its rule, a dashboard deleted in AO leaves Grafana at the next sync (scenario grafana-showcase-live)'
           operations:
           - import
           - export
+          - sync
           point: obsv.dashboard@1
           state: live
         - crate: obsv-lib-systems-api
           edition: enterprise
           load: builtin
           name: obsv/grafana
-          note: '`aoex obsv poll system --spec obsv/grafana --connection <obsv-api connection>` — its health and the firing alerts of Grafana-managed alerting; the spec is written against the Grafana HTTP API (10.x–12.x); polled from recorded answers written from that contract only'
+          note: '`aoex obsv poll system --spec obsv/grafana --connection <obsv-api connection>` — its health and the firing and pending alerts of Grafana-managed alerting (the Grafana HTTP API, 10.x–13.x; a service account with the role Viewer) — polled live on Grafana 13.3.2, a firing showcase rule counted (scenario grafana-showcase-live)'
           operations:
           - poll
           point: obsv.collector@1
-          state: partial
+          state: live
         licence: Proprietary
         state: live
         supports:
-        - Grafana 11.3 (tested)
-        - Grafana 10.x–12.x
+        - Grafana 11.3, 12.3, 13.3 (tested)
+        - Grafana 10.x–13.x
         version: 0.1.0
       source: family
     - family: trfm
@@ -15911,8 +15988,8 @@ providers:
     shareable: true
     subclass: null
     supports:
-    - Grafana 11.3 (tested)
-    - Grafana 10.x–12.x
+    - Grafana 11.3, 12.3, 13.3 (tested)
+    - Grafana 10.x–13.x
     title: Grafana
     vendor: Grafana Labs
     what: the dashboarding product — its organizations, folders, datasources, alert rules, contact points and teams discovered over the Grafana HTTP API
@@ -29764,23 +29841,27 @@ providers:
           edition: tiny
           load: builtin
           name: perses
-          note: '`export dashboard --to perses`, `import dashboard --from perses` — the document round trip is proven (scenario dashboard-lifecycle); no Perses server took the document'
+          note: '`export dashboard --to perses`, `import dashboard --from perses` — every class dashboard exported is accepted by a real Perses 0.55.1 in a container (its HTTP API) and what it returns for one is imported back with its panels, queries and units (scenario perses-live); `sync dashboards --to perses` provisions the project ao with every class dashboard and the data source ao-greptime answers from a real GreptimeDB through Perses'' proxy (scenario perses-live)'
           operations:
           - import
           - export
+          - sync
           point: obsv.dashboard@1
-          state: partial
+          state: live
         - crate: obsv-lib-systems-api
           edition: enterprise
           load: builtin
           name: obsv/perses
-          note: '`aoex obsv poll system --spec obsv/perses --connection <obsv-api connection>` — its health (database reachable) and the projects it serves; the spec is written against the Perses HTTP API v1 (0.4x–0.5x); polled from recorded answers written from that contract only'
+          note: '`aoex obsv poll system --spec obsv/perses --connection <obsv-api connection>` — its health (database reachable) and the projects it serves (the Perses HTTP API v1, 0.4x–0.55; a token only when the connection references one) — polled live on Perses 0.55.1 (scenario perses-live)'
           operations:
           - poll
           point: obsv.collector@1
-          state: partial
+          state: live
         licence: Proprietary
-        state: partial
+        state: live
+        supports:
+        - Perses 0.55.1 (tested)
+        - Perses 0.4x–0.55
         version: 0.1.0
       source: family
     - family: trfm
@@ -29816,7 +29897,9 @@ providers:
     scope: shared
     shareable: true
     subclass: null
-    supports: []
+    supports:
+    - Perses 0.55.1 (tested)
+    - Perses 0.4x–0.55
     title: Perses
     vendor: the Perses project (CNCF)
     what: the open dashboarding project — its projects, dashboards, datasources and variables discovered over its REST API
