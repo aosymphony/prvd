@@ -4,25 +4,27 @@
 //! resolver, the `aoex-safe` binary (`aoex-safe resolve ref <reference>
 //! --family prvd`): the store from the estate's backends, AO's policy for
 //! this account, safe's audit line — the value over a pipe. prvd-conn links
-//! no store driver and no policy code; the protocol is command-spec's
-//! `safe_ref` (the same environment names), kept here so the connection
-//! crate stays a leaf.
+//! no store driver and no policy code. The reference grammar and the
+//! resolver's marker are the fleet's (`fndn_prim::secret`: `SecretRef`,
+//! `RESOLVING_ENV`, semantics owned by safe).
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use crate::{ConnError, Secret};
 
-const SCHEME: &str = "safe://";
-/// Set for safe's resolver and what it starts: no reference resolved again.
-pub const RESOLVING_ENV: &str = "AO_SAFE_RESOLVING";
+/// Set for safe's resolver and what it starts: no reference resolved again
+/// (the fleet's marker, `fndn_prim::secret::RESOLVING_ENV`).
+pub use fndn_prim::secret::RESOLVING_ENV;
 /// The resolver's binary (else `AO_PLUGIN_DIR`, beside this program, PATH).
 pub const BIN_ENV: &str = "AO_SAFE_BIN";
 
 /// Is this value one `safe://` reference (the whole value, no blank in it)?
+/// The fleet's grammar (`fndn_prim::secret::SecretRef::parse`): a
+/// `safe://<backend>/<path>#<field>` without a blank and without a `..`
+/// segment.
 pub fn is_ref(v: &str) -> bool {
-    let v = v.trim();
-    v.len() > SCHEME.len() && v.starts_with(SCHEME) && !v.contains(char::is_whitespace)
+    matches!(fndn_prim::secret::SecretRef::parse(v), Ok(fndn_prim::secret::SecretRef::Safe(_)))
 }
 
 fn safe_bin() -> Result<PathBuf, String> {
@@ -88,4 +90,24 @@ pub fn read(reference: &str, what: &str) -> Result<Secret, ConnError> {
         }
     }
     Ok(Secret::new(s))
+}
+
+/// OLD VS NEW: prvd-conn's own test of a `safe://` value (kept here as the
+/// old side) against the fleet's grammar. Expected divergence: a reference
+/// with a `..` segment is no reference now (fndn_prim refuses a path that
+/// climbs out of its backend).
+#[cfg(test)]
+mod prim_secret_diff {
+    fn old_is_ref(v: &str) -> bool {
+        let v = v.trim();
+        v.len() > "safe://".len() && v.starts_with("safe://") && !v.contains(char::is_whitespace)
+    }
+
+    #[test]
+    fn the_safe_reference_test_is_the_same() {
+        for v in ["safe://bao/kv/ao/connections/ssh/host1#password", " safe://bao/kv/x#f \n", "safe://", "safe:// x", "safe://a b", "file:/etc/x", "vault:c/p#f", "env:X", "plain", "", "SAFE://bao/x", "safe:/bao"] {
+            assert_eq!(super::is_ref(v), old_is_ref(v), "{v:?}");
+        }
+        assert!(old_is_ref("safe://bao/../etc#x") && !super::is_ref("safe://bao/../etc#x"), "the expected divergence: a .. segment");
+    }
 }
