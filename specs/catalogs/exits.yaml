@@ -266,14 +266,6 @@ families:
     - show finding
     files: []
     points: []
-  corp:
-    activities:
-    - list
-    - list docs
-    - show
-    - show doc
-    files: []
-    points: []
   crlt:
     activities:
     - check

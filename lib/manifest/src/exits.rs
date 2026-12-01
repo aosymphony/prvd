@@ -385,14 +385,31 @@ pub struct ExitsCatalogue {
     pub findings: Vec<Finding>,
 }
 
+/// The families that never leave (ao's `specs/catalogs/open-closed.yaml`,
+/// `set: not-shipped`: ptnt, corp): a shipped catalogue never names them,
+/// so it reads the same on a fleet with and without their checkouts.
+pub fn not_shipped(root: &Path) -> BTreeSet<String> {
+    let path = crate::catalogue::ao_dir(root).join("specs/catalogs/open-closed.yaml");
+    let Ok(text) = std::fs::read_to_string(path) else { return BTreeSet::new() };
+    let Ok(doc) = serde_yaml::from_str::<serde_yaml::Value>(&text) else { return BTreeSet::new() };
+    doc.get("families")
+        .and_then(|f| f.as_sequence())
+        .into_iter()
+        .flatten()
+        .filter(|f| f.get("set").and_then(|s| s.as_str()) == Some("not-shipped"))
+        .filter_map(|f| f.get("family").and_then(|s| s.as_str()).map(str::to_string))
+        .collect()
+}
+
 /// Read a checkout of the fleet: every family directory under `root`
 /// that has a surface spec or declares exits.
 pub fn fleet(root: &Path) -> ExitsCatalogue {
     let vocab = vocabulary(&crate::catalogue::ao_dir(root).join("specs/params/params.yaml"));
+    let never_shipped = not_shipped(root);
     let mut cat = ExitsCatalogue::default();
     for dir in crate::catalogue::checkout_dirs(root) {
         let Some(family) = crate::catalogue::checkout_family(&dir) else { continue };
-        if !is_kebab(&family) {
+        if !is_kebab(&family) || never_shipped.contains(&family) {
             continue;
         }
         let specs = dir.join("specs");
