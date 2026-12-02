@@ -85,7 +85,19 @@ families:
     files: []
     points: []
   ao:
-    activities: []
+    activities:
+    - restart
+    - restart estate
+    - restart node
+    - show
+    - show nodes
+    - show notice
+    - start
+    - start estate
+    - start node
+    - stop
+    - stop estate
+    - stop node
     files: []
     points: []
   aoex:
