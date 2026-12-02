@@ -2893,6 +2893,7 @@ families:
     - migrate timeframe
     - open
     - open timeframe
+    - optimize
     - plan
     - prune
     - prune queue
@@ -2927,6 +2928,8 @@ families:
     - schedule map enable
     - schedule map list
     - schedule map unassign
+    - scrub
+    - scrub history
     - send
     - send broker
     - send message
@@ -3015,10 +3018,12 @@ families:
     - down cluster
     - drain
     - drain cluster
+    - drain node
     - hold
     - hold job
     - list
     - list runs
+    - noop
     - prune
     - prune jobs
     - release
@@ -3031,9 +3036,18 @@ families:
     - sched
     - seed
     - seed worklist
+    - start
+    - start estate
+    - start node
     - status
+    - status estate
     - status job
+    - status node
+    - status run
     - status worklist
+    - stop
+    - stop estate
+    - stop node
     - submit
     - update
     - update job

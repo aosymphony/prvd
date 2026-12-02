@@ -5330,7 +5330,7 @@ providers:
           edition: enterprise
           load: builtin
           name: cloud aws
-          note: '`aoex disc discover cloud aws discover --account … --region …` — the crate''s own words: AO Platform cloud discoverer — pulls inventory from public cloud-provider APIs (AWS, GCP, Azure) and Kubernetes clusters and emits `Asset`/`Relationship` records into a sink; tested against recordings/stand-in: unit tests over a mocked HTTP runner; scenario cloud-discover proves only the answer without credentials — live credentials unproven'
+          note: '`aoex disc discover cloud aws discover --account … --region … [--cloud-service …] [--endpoint …]` — the crate''s own words: AO Platform cloud discoverer — pulls inventory from public cloud-provider APIs (AWS, GCP, Azure) and Kubernetes clusters and emits `Asset`/`Relationship` records into a sink; tested against recordings/stand-in: scenario cloud-wire-aws — a moto server answers the real requests (EC2, S3, RDS, ELBv2, SQS, Lambda; Signature Version 4 with the access keys of the environment or the shared credentials file), the assets are what boto3 counts on the same server. Never run against AWS: moto does not check the signature (a unit test holds it against AWS''s reference vector); no SSO, no assumed role, no instance profile'
           operations:
           - discover
           point: disc.step@1
@@ -7717,7 +7717,7 @@ providers:
           edition: enterprise
           load: builtin
           name: cloud azure
-          note: '`aoex disc discover cloud azure discover …` — the crate''s own words: AO Platform cloud discoverer — pulls inventory from public cloud-provider APIs (AWS, GCP, Azure) and Kubernetes clusters and emits `Asset`/`Relationship` records into a sink; tested against recordings/stand-in: unit tests over a mocked HTTP runner; scenario cloud-discover proves only the answer without credentials — live credentials unproven'
+          note: '`aoex disc discover cloud azure discover --subscription … [--cloud-service …] [--endpoint …]` — the crate''s own words: AO Platform cloud discoverer — pulls inventory from public cloud-provider APIs (AWS, GCP, Azure) and Kubernetes clusters and emits `Asset`/`Relationship` records into a sink; tested against recordings/stand-in: scenario cloud-wire-azure — an Azurite server answers the Blob service''s container list of the account AZURE_STORAGE_CONNECTION_STRING names (Shared Key; Azurite checks the signature). Azure Resource Manager (virtual machines, disks, networks, storage accounts, the managed services; AZURE_ACCESS_TOKEN or a service principal''s client-credentials grant) has no free stand-in: its requests are unit-tested against a local HTTP server only and their api-versions are unverified — never run against Azure'
           operations:
           - discover
           point: disc.step@1
@@ -15968,7 +15968,7 @@ providers:
           edition: enterprise
           load: builtin
           name: cloud gcp
-          note: '`aoex disc discover cloud gcp discover …` — the crate''s own words: AO Platform cloud discoverer — pulls inventory from public cloud-provider APIs (AWS, GCP, Azure) and Kubernetes clusters and emits `Asset`/`Relationship` records into a sink; tested against recordings/stand-in: unit tests over a mocked HTTP runner; scenario cloud-discover proves only the answer without credentials — live credentials unproven'
+          note: '`aoex disc discover cloud gcp discover --project … [--cloud-service …] [--endpoint …]` — the crate''s own words: AO Platform cloud discoverer — pulls inventory from public cloud-provider APIs (AWS, GCP, Azure) and Kubernetes clusters and emits `Asset`/`Relationship` records into a sink; tested against recordings/stand-in: scenario cloud-wire-gcp — a fake-gcs-server answers the Cloud Storage bucket list. Compute, Cloud SQL, Pub/Sub and Cloud Functions have no free stand-in: their requests are unit-tested against a local HTTP server only — never run against Google Cloud. The access token is the environment''s (GOOGLE_OAUTH_ACCESS_TOKEN, what `gcloud auth print-access-token` prints); a service-account key file is not exchanged'
           operations:
           - discover
           point: disc.step@1
@@ -20769,18 +20769,23 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/jenkins
-          note: '`aoex migr wf --source jenkins --input <file>`: its workflow definitions lift through ao-trfm''s registry into the AO workflow card — from exported definition files, no live product; the preset resolves in a dry run (scenario preset-commands)'
+          note: '`aoex migr wf --source jenkins --input <file>`: its workflow definitions lift through ao-trfm''s registry into the AO workflow card. Live: Jenkins 2.580.3 LTS with the Pipeline plugins (the image specs/test/cli/fixtures/jenkins-live/build.sh builds, plugins pinned) in rootless podman — `specs/test/cli/live.sh wf` runs the scenario wf-export-lift-live-jenkins: a pipeline job created through the REST API and built once on the instance, exported as the job''s config.xml, lifts into the card of the job''s name with its stages (the pipeline script is taken out of the XML; a job whose Jenkinsfile lives in its repository is refused by name); the preset resolves in a dry run (scenario preset-commands)'
           operations:
           - initial
           - delta
           - cutover
           point: migr.source@1
-          state: partial
+          state: live
         docs:
         - docs/md/providers.md
         licence: Proprietary
-        state: partial
-        version: 0.1.0
+        requires:
+          tools:
+          - podman
+        state: live
+        supports:
+        - Jenkins 2.580 LTS (tested)
+        version: 1.0.0
       source: family
     - family: obsv
       file: op/obsv/specs/providers/jenkins.yaml
@@ -20859,6 +20864,7 @@ providers:
     subclass: null
     supports:
     - Jenkins LTS
+    - Jenkins 2.580 LTS (tested)
     - Jenkins 2.504 LTS (tested)
     title: Jenkins
     vendor: the Jenkins project (CDF)
@@ -22155,11 +22161,11 @@ providers:
           edition: enterprise
           load: builtin
           name: cloud k8s
-          note: '`aoex disc discover cloud k8s discover --api-server … --cluster …` — the crate''s own words: AO Platform cloud discoverer — pulls inventory from public cloud-provider APIs (AWS, GCP, Azure) and Kubernetes clusters and emits `Asset`/`Relationship` records into a sink; tested against recordings/stand-in: unit tests over a mocked HTTP runner; scenario cloud-discover proves only the answer without credentials (no asset, one warning) — the step''s HTTP transport is not built, a live API server is answered with the same warning'
+          note: '`aoex disc discover cloud k8s discover --api-server … --cluster … [--credentials env:NAME|file:/path] [--ca-file …]` — the crate''s own words: AO Platform cloud discoverer — pulls inventory from public cloud-provider APIs (AWS, GCP, Azure) and Kubernetes clusters and emits `Asset`/`Relationship` records into a sink; live-proven: scenario cloud-wire-k8s — a rootless kind cluster (Kubernetes v1.37) asked over HTTPS with the kubeconfig''s client certificate and with a service account''s token; the assets are the nodes, pods, LoadBalancer services and persistent volumes kubectl counts, a wrong token and an untrusted CA fail. Not read: a kubeconfig''s exec credential plugin (EKS, GKE, AKS — pass a token), keyring:// references'
           operations:
           - discover
           point: disc.step@1
-          state: partial
+          state: live
         - crate: disc-lib-systems-orc-kubernetes
           edition: enterprise
           load: builtin
@@ -22173,10 +22179,10 @@ providers:
         requires:
           tools:
           - kubectl
-        state: partial
+        state: live
         supports:
         - Kubernetes v1.37 on kind (tested)
-        version: 0.1.0
+        version: 1.0.0
       source: family
     - family: extr
       file: op/extr/specs/providers/kubernetes.yaml
@@ -24832,6 +24838,7 @@ providers:
     - external
     families:
     - disc
+    - emit
     - extr
     - migr
     - moni
@@ -24839,6 +24846,7 @@ providers:
     - prot
     hosts:
     - disc
+    - emit
     - extr
     - migr
     - moni
@@ -24863,6 +24871,26 @@ providers:
           tools:
           - sqlcmd
         state: partial
+        version: 0.1.0
+      source: family
+    - family: emit
+      file: op/emit/specs/providers/microsoft-sql-server.yaml
+      part:
+        contributes:
+        - crate: emit-lib-db-sqlserver
+          edition: enterprise
+          load: builtin
+          name: db/sqlserver
+          note: 'restores the backup sets a package of `aoex extr db mssql` carries into the database a URI names (`sqlserver:sqlserver://user@host:port/<database>`), through sqlcmd: a full backup (RESTORE DATABASE, its files moved into the instance''s default paths under the target''s name), a differential, a log backup (RESTORE LOG) — what a file holds is asked of the engine (RESTORE HEADERONLY); the URI''s `recovery=recovery | norecovery | standby` decides whether later backups apply, a differential or log backup onto an absent or open database is refused by name, an existing database is not replaced without `replace=true`; the password reaches sqlcmd as SQLCMDPASSWORD in its environment (the URI''s, the variable `passwordEnv` names, or the caller''s own), never on the command line; the server reads the staged file itself (TMPDIR must be a directory it shares); the dry run shows the command, the password redacted (scenario `write-sqlserver`, a stand-in sqlcmd); proven live against SQL Server 2022 (Developer edition) in podman by migr''s scenario `db-mssql-ladder-live` (cl/migr `specs/test/cli/live.sh db`: a full, a differential and two log backups restored into another instance, rows compared after each); the gate hosts'' results hold no PASS of it'
+          operations:
+          - write
+          - plan
+          point: emit.restore-writer@1
+          state: live
+        licence: Proprietary
+        state: live
+        supports:
+        - SQL Server 2022 (tested)
         version: 0.1.0
       source: family
     - family: extr
@@ -24908,29 +24936,31 @@ providers:
           edition: enterprise
           load: builtin
           name: db/mssql
-          note: '`aoex migr db --source mssql`: disc discovers and extr extracts it; the same-engine pair writes through emit''s writer, a cross-engine pair is refused by name (conversion_missing). The preset resolves in a dry run (scenario preset-commands); no run against the product here'
+          note: '`aoex migr db --source mssql --target mssql`: disc discovers and extr extracts it, emit''s sqlserver writer restores it — the three phases of the generic ladder. Live: SQL Server 2022 Developer edition (mcr.microsoft.com/mssql/server:2022-latest), one instance the source and one the target in rootless podman — `specs/test/cli/live.sh db` runs the scenario db-mssql-ladder-live: initial — a full backup restored by emit''s SQL Server writer under another name and left in standby, 1000 rows compared; the delta phase twice — a differential, then a log backup, each restored onto the standby database, the rows compared — and the cutover over a micv plan: the source set read-only, its final log backup restored with recovery, the rows compared, the target opened. A cross-engine pair is refused by name (conversion_missing)'
           operations:
           - initial
           - delta
           - cutover
           point: migr.source@1
-          state: partial
+          state: live
         - crate: aoex-migr
           edition: enterprise
           load: builtin
           name: db/mssql
-          note: '`--target mssql`: written through emit''s writer for the same engine only (a dump of its own engine restored); every cross-engine pair into it is refused by name (conversion_missing). No run against the product here'
+          note: '`--target mssql`: written through emit''s sqlserver writer from a mssql source only. Live: SQL Server 2022 Developer edition (mcr.microsoft.com/mssql/server:2022-latest), one instance the source and one the target in rootless podman — scenario db-mssql-ladder-live (specs/test/cli/live.sh db): a full backup restored by emit''s SQL Server writer under another name and left in standby, 1000 rows compared; the delta phase twice — a differential, then a log backup, each restored onto the standby database, the rows compared — and the cutover over a micv plan: the source set read-only, its final log backup restored with recovery, the rows compared, the target opened'
           operations:
           - initial
           - delta
           - cutover
           point: migr.target@1
-          state: partial
+          state: live
         docs:
         - docs/md/providers.md
         licence: Proprietary
-        state: partial
-        version: 0.1.0
+        state: live
+        supports:
+        - SQL Server 2022 (tested)
+        version: 1.0.0
       source: family
     - family: moni
       file: op/moni/specs/providers/microsoft-sql-server.yaml
