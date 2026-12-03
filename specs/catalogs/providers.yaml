@@ -1726,6 +1726,15 @@ points:
       rust: obsv_lib_systems_core (the collectors of obsv lib/systems)
       selection: 'a check of `kind: collector` (metric) and the collector bindings (`check run --collectors`); a mount''s fill from obsv''s host collection'
       what: an outside system's own gauges — capacity, health, load, queue depth — read by a collector, and a filesystem's fill per mount
+    - contract: 1
+      external: false
+      id: moni.triage-model
+      protocol:
+        operations:
+        - propose
+      rust: cimp_ai::ask
+      selection: the settings moni.triage.provider (openai-chat | anthropic), .model and .base-url; a service outside the estate only with the recorded written approval (moni.triage.approval.*)
+      what: a model that proposes the likely cause of a monitoring problem from its redacted evidence; a person accepts or rejects, the model never acts
   ntfr:
     file: op/ntfr/specs/extension-points.yaml
     points:
@@ -3303,10 +3312,12 @@ providers:
     families:
     - cimp
     - fgui
+    - moni
     - wfen
     hosts:
     - cimp
     - fgui
+    - moni
     - wfen
     parts:
     - family: cimp
@@ -3316,7 +3327,7 @@ providers:
         - crate: cimp-ai
           load: builtin
           name: anthropic
-          note: 'lib/ai/src/lib.rs Anthropic: one POST <cimp.ai.base-url>/v1/messages per finding — model cimp.ai.model (claude-opus-5-5), anthropic-version 2026-10-21, output_config.effort and a json_schema structured output (verdict confirm|doubt|reject, reasoning, concerns), the server-side refusal fallback (`fallbacks: default`, beta server-side-fallback-2026-07-01) for the models that take it; the key by reference (cimp.ai.key-ref: safe://, file:, env:, vault:, credential:) as x-api-key, read for the request only. What is sent is the finding''s redacted view (cimp_core::redact: secrets, secret references, mail and IP addresses, home directories, personal words, the person fields dropped). A refusal is kept as verdict none; an HTTP error fails the review. The cost: its worst case before the request against the cap per run, the usage after. PROVEN WHERE: unit tests against a mock of the API on the loopback (the exact body the dry run shows is what arrives, the key header, a refusal, a 429); CLI scenario ai-review against the mock llm-mock.py (verdict kept, the cost cap, a refusal, a 529). NOT PROVEN: the vendor''s own API (no request leaves the estate in development)'
+          note: 'lib/ai/src/ask.rs: one POST <cimp.ai.base-url>/v1/messages per finding — model cimp.ai.model (claude-opus-5-5), anthropic-version 2026-10-21, output_config.effort and a json_schema structured output (verdict confirm|doubt|reject, reasoning, concerns), the server-side refusal fallback (`fallbacks: default`, beta server-side-fallback-2026-07-01) for the models that take it; the key by reference (cimp.ai.key-ref: safe://, file:, env:, vault:, credential:) as x-api-key, read for the request only. What is sent is the finding''s redacted view (cimp_core::redact: secrets, secret references, mail and IP addresses, home directories, personal words, the person fields dropped). A refusal is kept as verdict none; an HTTP error fails the review. The cost: its worst case before the request against the cap per run, the usage after. PROVEN WHERE: unit tests against a mock of the API on the loopback (the exact body the dry run shows is what arrives, the key header, a refusal, a 429); CLI scenario ai-review against the mock llm-mock.py (verdict kept, the cost cap, a refusal, a 529). NOT PROVEN: the vendor''s own API (no request leaves the estate in development)'
           operations:
           - review
           point: cimp.ai-reviewer@1
@@ -3346,6 +3357,26 @@ providers:
           state: partial
         docs:
         - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: moni
+      file: op/moni/specs/providers/anthropic.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-triage
+          load: builtin
+          name: anthropic
+          note: 'cimp_ai::ask (provider anthropic): one POST <moni.triage.base-url>/v1/messages with a json_schema answer, the key by reference. Refused before anything is sent unless moni.triage.approval.{service,reference,by,date} name this host. PROVEN WHERE: unit tests against a mock of the API; the refusal in the CLI scenario triage. NOT PROVEN: the vendor''s own API (no request leaves the estate in development)'
+          operations:
+          - propose
+          point: moni.triage-model@1
+          state: partial
+        delivery:
+          external: {}
+        docs:
+        - docs/md/ai-triage.md
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -22845,6 +22876,17 @@ providers:
           edition: enterprise
           load: builtin
           name: virt/libvirt
+          note: '`aoex migr virt --source proxmox|vsphere --target libvirt` (overlays migr-virt-proxmox-2-kvm, migr-virt-vsphere-2-kvm): a VM of another hypervisor taken in by `aoex vvft import vm`, which proved it live from Proxmox VE 8.4 and 9.3 and from a VMware-format appliance; no scenario of this repo runs it'
+          operations:
+          - initial
+          - delta
+          - cutover
+          point: migr.target@1
+          state: partial
+        - crate: aoex-migr
+          edition: enterprise
+          load: builtin
+          name: virt/libvirt
           note: '`aoex migr run --kind virt --source libvirt`: disc discovers and extr extracts it, the phases initial, delta, cutover run the generic ladder (specs/migration-catalog.md: implemented); no scenario of this repo runs it against the product'
           operations:
           - initial
@@ -27381,8 +27423,10 @@ providers:
     - external
     families:
     - fgui
+    - moni
     hosts:
     - fgui
+    - moni
     parts:
     - family: fgui
       file: op/fgui/specs/providers/ollama.yaml
@@ -27404,7 +27448,25 @@ providers:
         state: partial
         version: 0.1.0
       source: family
-    scope: local
+    - family: moni
+      file: op/moni/specs/providers/ollama.yaml
+      part:
+        contributes:
+        - crate: moni-lib-engine-triage
+          load: builtin
+          name: openai-chat
+          note: 'cimp_ai::ask (provider openai-chat): one POST <moni.triage.base-url>/v1/chat/completions with a json_schema answer — the same shape vLLM and llama.cpp serve. PROVEN WHERE: unit tests and the CLI scenario triage against a deterministic service on the loopback. NOT PROVEN: a real model'
+          operations:
+          - propose
+          point: moni.triage-model@1
+          state: partial
+        docs:
+        - docs/md/ai-triage.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: shared
     shareable: true
     subclass: null
     supports: []
@@ -29740,7 +29802,7 @@ providers:
           edition: enterprise
           load: builtin
           name: db/oracle
-          note: '`aoex migr db --source oracle`: assess, convert (ora2pg), copy at one SCN, delta by ORA_ROWSCN, check cutover — the overlays migr-db-ora-2-pg and migr-db-ora-2-ora. Live: Oracle Database Free 23 (gvenzl/oracle-free:23.26.3, schema AOSRC) in podman — scenarios db-oracle-to-pg and db-oracle-to-oracle (specs/test/cli/wf), three phases each, rows and checksums compared. Provisioned here: specs/provision/db-oracle.sh — Oracle Database Free 23 (gvenzl/oracle-free:23.26.3-slim) as the rootful podman quadlet ao-oracle, FREEPDB1 with the sample schema AOSRC, the persistent source endpoint of both scenarios (fixtures/db-oracle/endpoints.sh)'
+          note: '`aoex migr db --source oracle`: assess, convert (ora2pg), copy at one SCN, delta by ORA_ROWSCN, check cutover — the overlays migr-db-ora-2-pg and migr-db-ora-2-ora. Live: Oracle Database Free 23 (gvenzl/oracle-free:23.26.3, schema AOSRC) in podman — scenarios db-oracle-to-pg and db-oracle-to-oracle (specs/test/cli/wf), three phases each, rows and checksums compared; into PostgreSQL also followed through the redo log (LogMiner) and rolled back with PostgreSQL''s changes: scenario db-oracle-log-to-pg. Provisioned here: specs/provision/db-oracle.sh — Oracle Database Free 23 (gvenzl/oracle-free:23.26.3-slim) as the rootful podman quadlet ao-oracle, FREEPDB1 with the sample schema AOSRC, the persistent source endpoint of both scenarios (fixtures/db-oracle/endpoints.sh)'
           operations:
           - initial
           - delta
@@ -31894,7 +31956,7 @@ providers:
           edition: enterprise
           load: builtin
           name: virt/proxmox
-          note: '`aoex migr run --kind virt --source proxmox`: disc discovers and extr extracts it, the phases initial, delta, cutover run the generic ladder (specs/migration-catalog.md: implemented); no scenario of this repo runs it against the product'
+          note: '`aoex migr run --kind virt --source proxmox`: disc discovers and extr extracts it, the phases initial, delta, cutover run the generic ladder (specs/migration-catalog.md: implemented); no scenario of this repo runs it against the product. ONTO KVM: `--target libvirt` runs migr-virt-proxmox-2-kvm (`aoex vvft import vm`; vvft took VMs of Proxmox VE 8.4 and 9.3 in live)'
           operations:
           - initial
           - delta
@@ -38618,7 +38680,7 @@ providers:
           edition: enterprise
           load: builtin
           name: virt/vsphere
-          note: '`aoex migr run --kind virt --source vsphere`: disc discovers and extr extracts it, the phases initial, delta, cutover run the generic ladder (specs/migration-catalog.md: implemented); no scenario of this repo runs it against the product'
+          note: '`aoex migr run --kind virt --source vsphere`: disc discovers and extr extracts it, the phases initial, delta, cutover run the generic ladder (specs/migration-catalog.md: implemented); no scenario of this repo runs it against the product. ONTO KVM: `--target libvirt` runs migr-virt-vsphere-2-kvm (`aoex vvft import vm`; proven against the vSphere simulator vcsim only — no vCenter or ESXi)'
           operations:
           - initial
           - delta

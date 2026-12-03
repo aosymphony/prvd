@@ -1453,6 +1453,8 @@ families:
     points: []
   moni:
     activities:
+    - accept
+    - accept proposal
     - acknowledge
     - acknowledge problem
     - add
@@ -1464,15 +1466,19 @@ families:
     - check run
     - check watch
     - list
+    - list ai-functions
     - list assets
     - list daemons
     - list maintenance-windows
     - list problems
+    - list proposals
     - list rules
     - list sla-agreements
     - platform
     - problem
     - problem groups
+    - reject
+    - reject proposal
     - remove
     - remove maintenance-window
     - remove sla-agreement
@@ -1480,6 +1486,7 @@ families:
     - restart daemon
     - show
     - show problem
+    - show proposal
     - show topology
     - sla
     - standing
@@ -1493,6 +1500,8 @@ families:
     - stop
     - stop daemon
     - stop standing
+    - triage
+    - triage problem
     - unacknowledge
     - unacknowledge problem
     files:
@@ -2584,6 +2593,7 @@ families:
     - list containers
     - list engines
     - list events
+    - list files
     - list images
     - list networks
     - list platforms
@@ -2637,6 +2647,7 @@ families:
     - show
     - show container
     - show engine
+    - show file
     - show image
     - show network
     - show pod
@@ -2709,6 +2720,7 @@ families:
     - add node
     - add platform
     - attach
+    - attach nic
     - attach volume
     - check
     - clone
@@ -2734,10 +2746,14 @@ families:
     - delete vm
     - delete volume
     - detach
+    - detach nic
     - detach volume
     - detect
     - detect apps
+    - detect software
     - docs
+    - eject
+    - eject iso
     - evacuate
     - evacuate host
     - export
@@ -2748,6 +2764,8 @@ families:
     - import platforms
     - import vm
     - info
+    - insert
+    - insert iso
     - list
     - list apps
     - list catalog
@@ -2758,11 +2776,13 @@ families:
     - list nodes
     - list platforms
     - list snapshots
+    - list software
     - list templates
     - list vms
     - list volumes
     - migrate
     - migrate vm
+    - migrate volume
     - open
     - open app
     - open console
@@ -2802,6 +2822,7 @@ families:
     - stop
     - stop vm
     - update
+    - update host
     - update network
     - update platform
     - update template
