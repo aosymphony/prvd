@@ -1188,10 +1188,12 @@ families:
     - import findings
     - import registry
     - list
+    - list capacity
     - list containers
     - list platforms
     - list security
     - list vms
+    - list workloads
     files: []
     points: []
   iris:
@@ -1371,10 +1373,12 @@ families:
     - check catalog
     - check cutover
     - check metric
+    - check shadow
     - converge
     - convert
     - copy
     - create
+    - create exit-plan
     - create plan
     - delete
     - delete plan
@@ -1598,6 +1602,8 @@ families:
     - apply retention
     - apply rule
     - apply view
+    - archive
+    - archive logs
     - collect
     - correlate
     - correlate alerts
@@ -1644,9 +1650,11 @@ families:
     - record
     - record slos
     - report
+    - report forecasts
     - report runs
     - report slos
     - show
+    - show archive
     - show retention
     - show service
     - show trace
@@ -1656,6 +1664,8 @@ families:
     - validate dashboard
     - validate rule
     - validate view
+    - verify
+    - verify archive
     - write
     - write ingest
     files:
@@ -2019,9 +2029,12 @@ families:
   prot:
     activities:
     - add
+    - add rule
     - add vault
     - archive
     - archive tier
+    - assign
+    - assign assets
     - audit
     - audit history
     - audit index
@@ -2056,13 +2069,16 @@ families:
     - housekeeping retention
     - housekeeping snapshots
     - list
+    - list assignments
     - list history
     - list recoveries
+    - list rules
     - list vaults
     - recover
     - release
     - release archive
     - remove
+    - remove rule
     - remove vault
     - restore
     - restore db
@@ -2095,6 +2111,8 @@ families:
     - show vault
     - sync
     - sync vault
+    - unassign
+    - unassign assets
     - verify
     - verify vault
     files:
@@ -2294,6 +2312,7 @@ families:
     - install bootstrap-set
     - install licence
     - install on-demand
+    - install part
     - licence
     - licence keys
     - list
@@ -2545,6 +2564,7 @@ families:
     activities:
     - add
     - add engine
+    - add image-rule
     - add platform
     - add registry
     - apply
@@ -2602,6 +2622,7 @@ families:
     - list engines
     - list events
     - list files
+    - list image-rules
     - list images
     - list networks
     - list platforms
@@ -2609,6 +2630,7 @@ families:
     - list registries
     - list repositories
     - list runtimes
+    - list scans
     - list snapshots
     - list software
     - list stacks
@@ -2633,6 +2655,7 @@ families:
     - register runtime
     - remove
     - remove engine
+    - remove image-rule
     - remove platform
     - remove registry
     - restart
@@ -2658,6 +2681,7 @@ families:
     - scale workload
     - scan
     - scan image
+    - scan images
     - show
     - show container
     - show engine
@@ -2668,6 +2692,7 @@ families:
     - show registry
     - show runtime
     - show sbom
+    - show scan
     - show snapshot
     - show stack
     - show volume
@@ -2699,6 +2724,7 @@ families:
     - update stack
     - update workload
     - verify
+    - verify backup
     - verify engine
     - verify image
     - verify platform
@@ -3051,6 +3077,7 @@ families:
     - job
     - job log
     - list
+    - list job-runs
     - list runs
     - list sites
     - products
