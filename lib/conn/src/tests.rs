@@ -98,7 +98,7 @@ fn a_secret_file_must_be_private() {
     assert_eq!(format!("{s:?}"), "Secret(***)");
     write(&f, "s3cret\n", 0o640);
     match SecretRef::File(f.clone()).read() {
-        Err(ConnError::Loose { mode, .. }) => assert_eq!(mode, 0o640),
+        Err(ConnError::Invalid(e)) => assert!(e.contains("0640"), "{e}"),
         other => panic!("{other:?}"),
     }
     let e = SecretRef::File(f).probe().unwrap_err().to_string();

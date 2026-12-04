@@ -1221,7 +1221,7 @@ fn exits_of(cli: &Cli) -> Result<(prvd_manifest::exits::ExitsCatalogue, PathBuf)
     };
     // an installation: $AO_HOME/<family>/specs (the shipped trees)
     let mut cat = prvd_manifest::exits::ExitsCatalogue::default();
-    let vocab = prvd_manifest::exits::vocabulary(&h.join("ao/specs/params/params.yaml"));
+    let vocab = prvd_manifest::exits::vocabulary(&fndn_prim::place::vocabulary_in(&h.join("ao")));
     let mut dirs: Vec<PathBuf> = std::fs::read_dir(h).map(|r| r.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.join("specs").is_dir()).collect()).unwrap_or_default();
     dirs.sort();
     for d in dirs {
@@ -1357,7 +1357,7 @@ fn read_reference(cli: &Cli, r: &prvd_conn::Reference) -> Result<prvd_conn::Secr
     };
     match r {
         Reference::Env(v) => SecretRef::Env(v.clone()).read().map_err(fail),
-        Reference::File(p) => prvd_conn::read_secret_file(p).map_err(fail),
+        Reference::File(p) => prvd_conn::secret_file(p).map_err(fail),
         Reference::Vault(k) => {
             let all = types(cli)?;
             let ty = all.get("vault").ok_or_else(|| not_found("no connection type `vault`"))?;

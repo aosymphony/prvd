@@ -31,7 +31,7 @@ mod types;
 pub mod vault;
 
 pub use reference::{KvRef, Reference};
-pub use secret::{read_secret_file, Secret, SecretDir, SecretRef, VaultKvSpec};
+pub use secret::{secret_file, Secret, SecretDir, SecretRef, VaultKvSpec};
 pub use types::{ConnType, FieldDef, Variant};
 
 use std::collections::BTreeMap;
@@ -44,8 +44,6 @@ pub enum ConnError {
     NotFound { ty: String, name: String, searched: Vec<PathBuf> },
     /// a secret written inline — refused, by name
     Inline { at: String, field: String },
-    /// a secret file others may read
-    Loose { path: PathBuf, mode: u32 },
     /// a secret variable not set (or empty)
     MissingEnv { var: String },
     /// a secret store this build cannot reach yet
@@ -66,11 +64,6 @@ impl std::fmt::Display for ConnError {
                 f,
                 "{at}: `{field}` is a secret written inline — refused; reference it: `{base}_file` (mode 0600), `{base}_env` or `{base}_ref`",
                 base = field.rsplit('.').next().unwrap_or(field)
-            ),
-            ConnError::Loose { path, mode } => write!(
-                f,
-                "{}: mode {mode:04o} — a secret file is readable by its owner only (chmod 600); refused",
-                path.display()
             ),
             ConnError::MissingEnv { var } => write!(f, "the secret variable {var} is not set"),
             ConnError::Unsupported(m) => write!(f, "{m}"),

@@ -121,7 +121,7 @@ impl SecretRef {
     /// `resolver` (None: from the environment).
     pub fn read_in(&self, resolver: Option<&crate::Resolver>) -> Result<Secret, ConnError> {
         match self {
-            SecretRef::File(p) => read_secret_file(p),
+            SecretRef::File(p) => secret_file(p),
             SecretRef::Env(v) => std::env::var(v)
                 .ok()
                 .filter(|s| !s.is_empty())
@@ -134,7 +134,7 @@ impl SecretRef {
                 let (scheme, rest) = r.split_once(':').unwrap_or((r.as_str(), ""));
                 if scheme == "keyfile" {
                     let path = rest.strip_prefix("path=").unwrap_or(rest);
-                    return read_secret_file(Path::new(path));
+                    return secret_file(Path::new(path));
                 }
                 if scheme == "vault-kv" {
                     return read_vault_kv(rest);
@@ -161,29 +161,10 @@ impl SecretRef {
     }
 }
 
-/// Read a secret file: a regular file, mode 0600 or stricter (a looser one
-/// is refused), one trailing newline stripped.
-pub fn read_secret_file(p: &Path) -> Result<Secret, ConnError> {
-    let m = std::fs::metadata(p).map_err(|e| ConnError::Invalid(format!("{}: {e}", p.display())))?;
-    if !m.is_file() {
-        return Err(ConnError::Invalid(format!("{}: not a file", p.display())));
-    }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let mode = m.permissions().mode() & 0o7777;
-        if mode & 0o077 != 0 {
-            return Err(ConnError::Loose { path: p.to_path_buf(), mode });
-        }
-    }
-    let mut s = std::fs::read_to_string(p).map_err(|e| ConnError::Invalid(format!("{}: {e}", p.display())))?;
-    if s.ends_with('\n') {
-        s.pop();
-        if s.ends_with('\r') {
-            s.pop();
-        }
-    }
-    Ok(Secret::new(s))
+/// The text of a secret file (a regular file of this account, mode 0600 or
+/// stricter, no symlink; one line end dropped).
+pub fn secret_file(p: &Path) -> Result<Secret, ConnError> {
+    fndn_prim::secret::secret_text(p).map(Secret::new).map_err(ConnError::Invalid)
 }
 
 static SEQ: AtomicU64 = AtomicU64::new(0);

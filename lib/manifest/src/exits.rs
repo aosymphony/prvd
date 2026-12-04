@@ -404,7 +404,7 @@ pub fn not_shipped(root: &Path) -> BTreeSet<String> {
 /// Read a checkout of the fleet: every family directory under `root`
 /// that has a surface spec or declares exits.
 pub fn fleet(root: &Path) -> ExitsCatalogue {
-    let vocab = vocabulary(&crate::catalogue::ao_dir(root).join("specs/params/params.yaml"));
+    let vocab = vocabulary(&fndn_prim::place::vocabulary_in(&crate::catalogue::ao_dir(root)));
     let never_shipped = not_shipped(root);
     let mut cat = ExitsCatalogue::default();
     for dir in crate::catalogue::checkout_dirs(root) {

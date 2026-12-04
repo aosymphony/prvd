@@ -1027,7 +1027,7 @@ pub(crate) fn connect(cli: &Cli, a: &ConnectArgs, json: bool) -> Result<(), Fail
     if let Some(c) = &credentials {
         let readable = match c.split_once(':') {
             Some(("env", n)) => prvd_conn::SecretRef::Env(n.to_string()).probe().map_err(|e| e.to_string()),
-            Some(("file", f)) => prvd_conn::read_secret_file(Path::new(f)).map(drop).map_err(|e| e.to_string()),
+            Some(("file", f)) => prvd_conn::secret_file(Path::new(f)).map(drop).map_err(|e| e.to_string()),
             // read through the vault connection now, and dropped: only that it can be read is kept
             Some(("vault", _)) => prvd_conn::Reference::parse(c).map_err(|e| e.to_string()).and_then(|r| read_reference(cli, &r).map(drop).map_err(|f| f.message)),
             _ => Ok(()),

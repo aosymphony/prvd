@@ -8,6 +8,9 @@ description = "prvd — the provider manifest: a family's specs/providers/<provi
 publish = false
 
 [dependencies]
+# the fleet primitives (fndn_prim::place: the parameter vocabulary)
+fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.45" }
+
 serde.workspace = true
 serde_json.workspace = true
 serde_yaml.workspace = true
