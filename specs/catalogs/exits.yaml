@@ -2734,6 +2734,9 @@ families:
     activities:
     - add
     - add app
+    - add failover
+    - add fence
+    - add gate
     - add node
     - add platform
     - attach
@@ -2787,6 +2790,7 @@ families:
     - list apps
     - list catalog
     - list events
+    - list failovers
     - list hosts
     - list images
     - list networks
@@ -2808,8 +2812,15 @@ families:
     - pause vm
     - probe
     - probe platform
+    - recover
+    - recover host
+    - release
+    - release host
     - remove
     - remove app
+    - remove failover
+    - remove fence
+    - remove gate
     - remove node
     - remove platform
     - remove sign-in
@@ -2838,6 +2849,7 @@ families:
     - start vm
     - stats
     - status
+    - status failover
     - status vm
     - stop
     - stop vm
@@ -2849,7 +2861,11 @@ families:
     - update template
     - update vm
     - verify
+    - verify fence
     - verify platform
+    - verify start
+    - watch
+    - watch hosts
     files: []
     points: []
   wfen:
@@ -3063,8 +3079,10 @@ families:
     - cluster config
     - cluster history
     - cluster leader
+    - cluster members
     - cluster nodes
     - cluster partitions
+    - cluster place
     - cluster prio
     - cluster queue
     - cluster usage
