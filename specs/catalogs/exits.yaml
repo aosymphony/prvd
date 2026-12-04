@@ -2274,6 +2274,9 @@ families:
     - audit history
     - audit import
     - audit triage
+    - create
+    - create licence
+    - create licence-key
     - families
     - families available
     - families closure
@@ -2296,6 +2299,7 @@ families:
     - list
     - list audits
     - list gates
+    - list licences
     - provider
     - provider install
     - provider start
@@ -2303,6 +2307,8 @@ families:
     - provider stop
     - provider uninstall
     - provider update
+    - renew
+    - renew licence
     - run
     - run audit
     - run gate
@@ -2574,6 +2580,8 @@ families:
     - delete snapshot
     - delete stack
     - delete volume
+    - detect
+    - detect software
     - docs
     - down
     - down stack
@@ -2602,6 +2610,7 @@ families:
     - list repositories
     - list runtimes
     - list snapshots
+    - list software
     - list stacks
     - list tags
     - list volumes
@@ -2636,6 +2645,11 @@ families:
     - restore volume
     - revert
     - revert snapshot
+    - rollback
+    - rollback container
+    - rollback pod
+    - rollback stack
+    - rollback workload
     - run
     - run container
     - save
@@ -2680,7 +2694,10 @@ families:
     - unregister runtime
     - update
     - update container
+    - update pod
     - update registry
+    - update stack
+    - update workload
     - verify
     - verify engine
     - verify image
@@ -2775,6 +2792,7 @@ families:
     - list networks
     - list nodes
     - list platforms
+    - list sign-ins
     - list snapshots
     - list software
     - list templates
@@ -2794,6 +2812,7 @@ families:
     - remove app
     - remove node
     - remove platform
+    - remove sign-in
     - reset
     - reset vm
     - resize
@@ -2810,6 +2829,7 @@ families:
     - show image
     - show network
     - show platform
+    - show sign-in
     - show snapshot
     - show template
     - show vm
@@ -2825,6 +2845,7 @@ families:
     - update host
     - update network
     - update platform
+    - update sign-in
     - update template
     - update vm
     - verify
