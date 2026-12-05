@@ -978,18 +978,21 @@ classes:
   title: Messaging and notification
   what: a message bus or a notification destination — Kafka, MQ, mail, chat
 - also:
+  - elasticsearch
   - snmp
   fabrics:
   - obsv
   icon: ◔
   key: monitoring
   providers:
+  - checkmk
   - datadog
   - grafana
   - greptimedb
   - hitachi-ops-center-analyzer
   - influxdb-line-protocol
   - kibana
+  - nagios-xi
   - opentelemetry-collector
   - perses
   - prometheus
@@ -9238,6 +9241,49 @@ providers:
     title: Charliecloud
     vendor: Los Alamos National Laboratory
     what: 'LANL''s unprivileged HPC container tool — declared: Charliecloud has no engine and no list of running containers'
+  checkmk:
+    also: []
+    class: monitoring
+    connections:
+    - obsv-api
+    delivery:
+    - container
+    - external
+    families:
+    - obsv
+    hosts:
+    - obsv
+    parts:
+    - family: obsv
+      file: op/obsv/specs/providers/checkmk.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: obsv/checkmk
+          note: 'planned: `aoex obsv poll system --spec obsv/checkmk` — the site''s health, its hosts and the services not OK, over the Checkmk REST API (2.5, an automation user); the recipe specs/provision/checkmk.container.yaml (Checkmk Community 2.5.0p22, GPL-2.0) runs on the reference VM mon-lab, where Checkmk watches the lab''s 3 sample targets — the reference VM mon-lab on ao02 runs it from this recipe (by hand: vcft does not reach the VM''s Podman yet), lane v1154-monlab'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: planned
+        delivery:
+          container:
+            recipe: specs/provision/checkmk.container.yaml
+          external: {}
+        licence: Proprietary
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: Checkmk
+    vendor: Checkmk GmbH
+    what: Checkmk's own health, its hosts and its open service problems read (planned); AO can provide Checkmk Community itself (a container)
   chef:
     also: []
     class: other
@@ -13325,16 +13371,44 @@ providers:
     vendor: Keyfactor
     what: the enterprise PKI (Community and Enterprise) as a connected authority of cert's certificate manager, over its REST API v1 with an administrator's client certificate
   elasticsearch:
-    also: []
+    also:
+    - monitoring
     class: database
-    connections: []
+    connections:
+    - obsv-api
     delivery:
+    - container
     - external
     families:
+    - obsv
     - prot
     hosts:
+    - obsv
     - prot
     parts:
+    - family: obsv
+      file: op/obsv/specs/providers/elasticsearch.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: obsv/elasticsearch
+          note: 'planned: `aoex obsv poll system --spec obsv/elasticsearch` — the cluster''s health, nodes and unassigned shards over the Elasticsearch REST API (9.x, a user with the cluster privilege monitor); the recipe specs/provision/elasticsearch.container.yaml (Elasticsearch 9.5.7, Elastic License 2.0, basic) runs on the reference VM mon-lab — the reference VM mon-lab on ao02 runs it from this recipe (by hand: vcft does not reach the VM''s Podman yet), lane v1154-monlab'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: planned
+        delivery:
+          container:
+            recipe: specs/provision/elasticsearch.container.yaml
+          external: {}
+        licence: Proprietary
+        state: planned
+        version: 0.1.0
+      source: family
     - family: prot
       file: op/prot/specs/providers/elasticsearch.yaml
       part:
@@ -13360,7 +13434,7 @@ providers:
         - Elasticsearch 9.x
         version: 0.2.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
     subclass: search
     supports:
@@ -13370,7 +13444,7 @@ providers:
     - Elasticsearch 9.x
     title: Elasticsearch
     vendor: Elastic
-    what: the search and analytics engine — a snapshot repository registered read-only and its snapshot restored (_snapshot/_restore)
+    what: Elasticsearch's cluster health read (planned); AO can provide it itself (a container) as the store under Kibana and Heartbeat
   enroot:
     also: []
     class: container
@@ -21964,6 +22038,7 @@ providers:
     connections:
     - obsv-api
     delivery:
+    - container
     - external
     families:
     - disc
@@ -22077,6 +22152,10 @@ providers:
           - poll
           point: obsv.collector@1
           state: live
+        delivery:
+          container:
+            recipe: specs/provision/kibana.container.yaml
+          external: {}
         licence: Proprietary
         state: live
         version: 0.1.0
@@ -26128,6 +26207,49 @@ providers:
     title: n8n
     vendor: n8n GmbH
     what: the workflow automation tool — its workflows and their nodes, the names of its credentials, executions and tags discovered over the n8n API
+  nagios-xi:
+    also: []
+    class: monitoring
+    connections:
+    - obsv-api
+    delivery:
+    - vm
+    - external
+    families:
+    - obsv
+    hosts:
+    - obsv
+    parts:
+    - family: obsv
+      file: op/obsv/specs/providers/nagios-xi.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: obsv/nagios-xi
+          note: 'planned: `aoex obsv poll system --spec obsv/nagios-xi` — the host and service status (objects/hoststatus, objects/servicestatus) over the Nagios XI REST API v1 (an API key); the recipe specs/provision/nagios-xi.vm.yaml (Nagios XI 2026R2, Nagios terms: internal business use) was installed on the reference VM mon-lab-nxi exactly as its cloud-init says (the VM made by hand, vvft not run) and stopped at the first-run wizard: its free edition is for non-commercial use only and the commercial trial key needs a registration with name and e-mail — not activated, not used; AO provides it only with the estate''s own key, else `external`; lane v1154-monlab'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: planned
+        delivery:
+          external: {}
+          vm:
+            recipe: specs/provision/nagios-xi.vm.yaml
+        licence: Proprietary
+        state: planned
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: Nagios XI
+    vendor: Nagios Enterprises
+    what: Nagios XI's hosts and open service problems read (planned); AO can provide Nagios XI itself (a VM installed by its official installer)
   nats:
     also: []
     class: messaging
