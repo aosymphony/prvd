@@ -9,7 +9,7 @@ publish = false
 
 [dependencies]
 # the fleet primitives (fndn_prim::place: the parameter vocabulary)
-fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.45" }
+fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.46" }
 
 serde.workspace = true
 serde_json.workspace = true
