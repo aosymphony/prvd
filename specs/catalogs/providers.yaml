@@ -9248,6 +9248,7 @@ providers:
     - obsv-api
     delivery:
     - container
+    - vm
     - external
     families:
     - obsv
@@ -9264,7 +9265,7 @@ providers:
           edition: enterprise
           load: builtin
           name: obsv/checkmk
-          note: 'planned: `aoex obsv poll system --spec obsv/checkmk` — the site''s health, its hosts and the services not OK, over the Checkmk REST API (2.5, an automation user); the recipe specs/provision/checkmk.container.yaml (Checkmk Community 2.5.0p22, GPL-2.0) runs on the reference VM mon-lab, where Checkmk watches the lab''s 3 sample targets — the reference VM mon-lab on ao02 runs it from this recipe (by hand: vcft does not reach the VM''s Podman yet), lane v1154-monlab'
+          note: 'planned: `aoex obsv poll system --spec obsv/checkmk` — the site''s health, its hosts and the services not OK, over the Checkmk REST API (2.5, an automation user); the recipe specs/provision/checkmk.container.yaml (Checkmk Community 2.5.0p22, GPL-2.0) and specs/provision/checkmk.vm.yaml: Checkmk runs in the reference VM mon-cmk and checks AO''s public endpoints from outside (ao.aomation.net, wiki; the nodes'' services after their access is opened) — its own reference VM on ao02 runs it from the vm recipe (the VM made by hand in that shape, vvft not run; its first boot exactly the recipe''s cloud-init), lane v1154-monlab'
           operations:
           - poll
           point: obsv.collector@1
@@ -9273,6 +9274,8 @@ providers:
           container:
             recipe: specs/provision/checkmk.container.yaml
           external: {}
+          vm:
+            recipe: specs/provision/checkmk.vm.yaml
         licence: Proprietary
         state: planned
         version: 0.1.0
@@ -13378,6 +13381,7 @@ providers:
     - obsv-api
     delivery:
     - container
+    - vm
     - external
     families:
     - obsv
@@ -13396,7 +13400,7 @@ providers:
           edition: enterprise
           load: builtin
           name: obsv/elasticsearch
-          note: 'planned: `aoex obsv poll system --spec obsv/elasticsearch` — the cluster''s health, nodes and unassigned shards over the Elasticsearch REST API (9.x, a user with the cluster privilege monitor); the recipe specs/provision/elasticsearch.container.yaml (Elasticsearch 9.5.7, Elastic License 2.0, basic) runs on the reference VM mon-lab — the reference VM mon-lab on ao02 runs it from this recipe (by hand: vcft does not reach the VM''s Podman yet), lane v1154-monlab'
+          note: 'planned: `aoex obsv poll system --spec obsv/elasticsearch` — the cluster''s health, nodes and unassigned shards over the Elasticsearch REST API (9.x, a user with the cluster privilege monitor); the recipe specs/provision/elasticsearch.container.yaml (Elasticsearch 9.5.7, Elastic License 2.0, basic) and specs/provision/elasticsearch.vm.yaml (with Kibana and Heartbeat): the reference VM mon-elk, Heartbeat checking AO''s public endpoints — its own reference VM on ao02 runs it from the vm recipe (the VM made by hand in that shape, vvft not run; its first boot exactly the recipe''s cloud-init), lane v1154-monlab'
           operations:
           - poll
           point: obsv.collector@1
@@ -13405,6 +13409,8 @@ providers:
           container:
             recipe: specs/provision/elasticsearch.container.yaml
           external: {}
+          vm:
+            recipe: specs/provision/elasticsearch.vm.yaml
         licence: Proprietary
         state: planned
         version: 0.1.0
@@ -26230,7 +26236,7 @@ providers:
           edition: enterprise
           load: builtin
           name: obsv/nagios-xi
-          note: 'planned: `aoex obsv poll system --spec obsv/nagios-xi` — the host and service status (objects/hoststatus, objects/servicestatus) over the Nagios XI REST API v1 (an API key); the recipe specs/provision/nagios-xi.vm.yaml (Nagios XI 2026R2, Nagios terms: internal business use) was installed on the reference VM mon-lab-nxi exactly as its cloud-init says (the VM made by hand, vvft not run) and stopped at the first-run wizard: its free edition is for non-commercial use only and the commercial trial key needs a registration with name and e-mail — not activated, not used; AO provides it only with the estate''s own key, else `external`; lane v1154-monlab'
+          note: 'planned: `aoex obsv poll system --spec obsv/nagios-xi` — the host and service status (objects/hoststatus, objects/servicestatus) over the Nagios XI REST API v1 (an API key); the recipe specs/provision/nagios-xi.vm.yaml (Nagios XI 2026R2, Nagios terms: internal business use) was installed on the reference VM mon-nxi exactly as its cloud-init says (the VM made by hand, vvft not run) and stopped at the first-run wizard: its free edition is for non-commercial use only and the commercial trial key needs a registration with name and e-mail — not activated, not used; AO provides it only with the estate''s own key, else `external`; lane v1154-monlab'
           operations:
           - poll
           point: obsv.collector@1
