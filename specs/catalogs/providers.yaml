@@ -3606,10 +3606,10 @@ providers:
           - cancel
           point: wfen.foreign-product
         licence: Proprietary
-        state: partial
+        state: live
         supports:
         - Apache Airflow 2 (REST API v1)
-        - Apache Airflow 3.1 (REST API v2)
+        - Apache Airflow 3.1.3, REST API v2 (tested)
         systems:
         - ontos-wf-dag-airflow
         version: 1.0.0
@@ -3652,7 +3652,7 @@ providers:
     - Airflow 3.3.2
     - Airflow 2.x
     - Apache Airflow 2 (REST API v1)
-    - Apache Airflow 3.1 (REST API v2)
+    - Apache Airflow 3.1.3, REST API v2 (tested)
     title: Apache Airflow
     vendor: Apache Software Foundation
     what: the workflow orchestrator — its DAGs, tasks, DAG runs and connections discovered over the Airflow REST API
@@ -14512,10 +14512,11 @@ providers:
         requires:
           tools:
           - ssh
-        state: partial
+        state: live
         supports:
         - FreeBSD 13
         - FreeBSD 14
+        - FreeBSD 14.5 (tested)
         - FreeBSD 15
         version: 0.1.0
       source: family
@@ -14525,6 +14526,7 @@ providers:
     supports:
     - FreeBSD 13
     - FreeBSD 14
+    - FreeBSD 14.5 (tested)
     - FreeBSD 15
     title: FreeBSD jails
     vendor: The FreeBSD Project
@@ -21061,9 +21063,9 @@ providers:
           - cancel
           point: wfen.foreign-product
         licence: Proprietary
-        state: partial
+        state: live
         supports:
-        - Jenkins LTS 2.5xx
+        - Jenkins 2.580.3 LTS (tested)
         systems:
         - ontos-wf-cicd-jenkins
         version: 1.0.0
@@ -21075,7 +21077,7 @@ providers:
     - Jenkins LTS
     - Jenkins 2.580 LTS (tested)
     - Jenkins 2.504 LTS (tested)
-    - Jenkins LTS 2.5xx
+    - Jenkins 2.580.3 LTS (tested)
     title: Jenkins
     vendor: the Jenkins project (CDF)
     what: the automation server — its jobs, builds, nodes, views, queue, credentials' names and plugins discovered over the Jenkins REST API
@@ -28252,23 +28254,23 @@ providers:
           edition: enterprise
           load: builtin
           name: pbs
-          note: 'a partition with backend = "pbs" ([partitions.pbs]: queue, server, account, walltime, output_dir, direct_write, poll_secs, extra_args); qsub -V -- /bin/sh -c (the variables in qsub''s environment, never in the script), -k oed so the output streams; the state and cancel through ao-wlfd''s PBS adapter (qstat -x -f -F json, qdel); the probe asks qstat -B and refuses a server without job_history_enable; in every enterprise build of aoex-wlen. Live scenario: specs/test/cli/wf/openpbs-live.yaml (an OpenPBS server in a lab container)'
+          note: 'a partition with backend = "pbs" ([partitions.pbs]: queue, server, account, walltime, output_dir, direct_write, poll_secs, extra_args); qsub -V -v <names> -- /bin/sh -c (the variables in qsub''s environment, named by -v, never a value in the script or on the command line), -k oed so the output streams; the state and cancel through ao-wlfd''s PBS adapter (qstat -x -f -F json, qdel); the probe asks qstat -B and refuses a server without job_history_enable; in every enterprise build of aoex-wlen. Live scenario: specs/test/cli/wf/openpbs-live.yaml (an OpenPBS server in a lab container)'
           operations:
           - submit
           - status
           - cancel
           - probe
           point: wlen.backend@1
-          state: partial
+          state: live
         licence: Proprietary
         requires:
           tools:
           - qsub
           - qstat
           - qdel
-        state: partial
+        state: live
         supports:
-        - OpenPBS 23.06
+        - OpenPBS 23.06.06 (tested)
         systems:
         - ontos-wl-openpbs
         version: 1.0.0
@@ -28302,7 +28304,7 @@ providers:
     shareable: true
     subclass: hpc-batch
     supports:
-    - OpenPBS 23.06
+    - OpenPBS 23.06.06 (tested)
     title: OpenPBS
     vendor: Altair and the OpenPBS project
     what: the open HPC workload manager — discovered read-only through qstat and pbsnodes
@@ -34190,16 +34192,16 @@ providers:
           - cancel
           point: wfen.foreign-product
         licence: Proprietary
-        state: partial
+        state: live
         supports:
-        - Rundeck 5.17 (API 41)
+        - Rundeck 5.17.0, API 41 (tested)
         version: 1.0.0
       source: family
     scope: local
     shareable: true
     subclass: null
     supports:
-    - Rundeck 5.17 (API 41)
+    - Rundeck 5.17.0, API 41 (tested)
     title: Rundeck
     vendor: PagerDuty (Rundeck community edition, Apache-2.0)
     what: an external workflow product — a job run over the Rundeck API and followed, its execution output read
@@ -35771,6 +35773,8 @@ providers:
           point: wlen.backend@1
         licence: Proprietary
         state: live
+        supports:
+        - Slurm 24.05.2 (tested)
         systems:
         - ontos-wl-slurm
         version: 1.1.0
@@ -35807,6 +35811,7 @@ providers:
     subclass: hpc-batch
     supports:
     - slurmrestd API v0.0.40
+    - Slurm 24.05.2 (tested)
     - Slurm 26.05.6 (tested)
     title: Slurm Workload Manager
     vendor: SchedMD
