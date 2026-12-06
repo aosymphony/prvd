@@ -85,6 +85,7 @@ The families that hold parts in the checkout:
 | backup | Backup and protection | prot | software, kubernetes |
 | virtualization | Virtualization | virt | hypervisors, managers, kubernetes-based |
 | network | Network | net | switching, firewalls, load-balancers |
+| hardware-facility | Hardware and facility management | bmc, facility | — |
 | erp | ERP | — | — |
 | itsm | ITSM and CMDB | — | — |
 | identity | Identity and login | idp | — |

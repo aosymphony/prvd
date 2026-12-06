@@ -188,6 +188,16 @@ classes:
       # hosts and arrays; the arrays themselves stay storage › block. fc:
       # disc's Fibre Channel switch discovery (fc-brocade, fc-cisco-mds)
       - {key: fibre-channel, title: Fibre Channel SAN switches, fabrics: [fc], what: "a Fibre Channel switch or director of a SAN fabric, its ports, zones, ISLs and logged-in HBAs and arrays — Brocade (FOS), Cisco MDS"}
+  # HARDWARE AND FACILITY MANAGEMENT (user 2026-12-06): what manages the
+  # machines themselves and the building around them, out of band — a
+  # server's baseboard management controller (Redfish, IPMI), the building
+  # management controllers of cooling, power and sensors (BACnet/IP, Modbus
+  # TCP). A class of its own, no longer under other: a host is fenced
+  # through its BMC, a rack's power and cooling are read from these. bmc:
+  # disc's BMC discovery (`aoex disc discover bmc redfish`); facility: its
+  # building-management discovery (`aoex disc discover facility bacnet |
+  # modbus`). Three products: no subclasses
+  - {key: hardware-facility, title: Hardware and facility management, icon: "⌂", fabrics: [bmc, facility], what: "what manages the machines and the building out of band — a server's baseboard management controller, the controllers of cooling units, UPSs, generators and meters — Redfish, IPMI, BACnet/IP, Modbus TCP"}
   # erp: the SAP systems (disc's erp-sap discovery through sapcontrol and
   # the host agent; moni's erp#<SID>, obsv's erp/sap-* specs)
   - {key: erp, title: ERP, icon: "◫", fabrics: [erp], what: "an enterprise application system reached through its own interfaces — SAP S/4HANA, ECC, BW"}

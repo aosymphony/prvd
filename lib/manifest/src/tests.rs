@@ -245,7 +245,7 @@ fn the_class_list_is_the_shipped_file() {
     assert!(c.len() >= 10, "{c:?}");
     assert_eq!(c[0].key, "workflow", "the display order starts with workflow");
     assert_eq!(c.last().unwrap().key, "other", "other is last");
-    for k in ["workflow", "workload", "database", "identity", "ai", "erp"] {
+    for k in ["workflow", "workload", "database", "identity", "ai", "erp", "hardware-facility"] {
         assert!(class(k).is_some(), "{k}");
     }
     assert!(parse_classes("classes:\n  - {key: a, title: A, icon: x, what: w}\n  - {key: a, title: A, icon: x, what: w}\n").unwrap_err().contains("twice"));
@@ -261,6 +261,8 @@ fn a_fabric_family_maps_to_one_class() {
         ("db-pg", "database"), ("fs-lnx-ext4", "filesystem"), ("filesystem-deep-scan", "filesystem"),
         ("net-arista", "network"), ("stor#fas1", "storage"), ("net#sw1", "network"), ("virt-vsphere", "virtualization"),
         ("ctr-podman", "container"), ("objstor-minio", "storage"), ("host", "workload"), ("saas-jira", "saas"), ("app-m365", "saas"), ("cloud-aws", "cloud"),
+        // out of band: a server's BMC, the building's controllers
+        ("bmc-redfish", "hardware-facility"), ("bmc#ao01-bmc", "hardware-facility"), ("facility-bacnet", "hardware-facility"), ("facility-modbus", "hardware-facility"),
     ] {
         assert_eq!(class_of_fabric(fabric).map(|c| c.key.as_str()), Some(want), "{fabric}");
     }

@@ -107,6 +107,7 @@ One record per class, in display order. The providers column shows the fleet as 
 | `backup` | ⛨ | Backup and protection | a backup or data-protection product whose jobs, copies and restores are driven | `prot` | `software`, `kubernetes` (default `software`) | 9, by subclass below |
 | `virtualization` | ▣ | Virtualization | a hypervisor or virtualization manager | `virt` | `hypervisors`, `managers`, `kubernetes-based` (default `hypervisors`) | 16, by subclass below |
 | `network` | ⇄ | Network | a network device | `net` | `switching`, `firewalls`, `load-balancers` | 10, by subclass below |
+| `hardware-facility` | ⌂ | Hardware and facility management | what manages the machines and the building out of band | `bmc`, `facility` | — | redfish, bacnet, modbus |
 | `erp` | ◫ | ERP | an enterprise application system reached through its own interfaces | — | — | sap |
 | `itsm` | ☰ | ITSM and CMDB | an IT service management system | — | — | servicenow |
 | `identity` | ⚿ | Identity and login | an identity provider an account logs in through, or a directory its users and groups are read from | `idp` | — | auth0, authentik, entra, gitlab, google, keycloak, okta, zitadel (also: vault-pki) |
