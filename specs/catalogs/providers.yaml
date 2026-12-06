@@ -883,6 +883,8 @@ classes:
   icon: ☰
   key: itsm
   providers:
+  - bmc-helix-itsm
+  - jira-service-management
   - servicenow
   title: ITSM and CMDB
   what: an IT service management system — incidents, changes, requests, flows, the CMDB — ServiceNow
@@ -8152,6 +8154,44 @@ providers:
     title: BMC Control-M Managed File Transfer
     vendor: BMC Software
     what: Control-M's file transfer — its sites and transfer tasks discovered over the Control-M Automation API
+  bmc-helix-itsm:
+    also: []
+    class: itsm
+    connections: []
+    delivery:
+    - external
+    families:
+    - ntfr
+    hosts:
+    - ntfr
+    parts:
+    - family: ntfr
+      file: op/ntfr/specs/providers/bmc-helix-itsm.yaml
+      part:
+        contributes:
+        - crate: ntfr-dest-itsm
+          edition: enterprise
+          load: builtin
+          name: bmc
+          note: '`kind = "bmc"` — the platform REST API: an incident of HPD:IncidentInterface_Create, its notes as work log entries; proven against a stand-in with the documented answers (scenario notify-service-desks) — no BMC Helix instance has been reached'
+          operations:
+          - send
+          - resolve
+          - sync
+          - test
+          point: ntfr.channel@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: BMC Helix ITSM
+    vendor: BMC
+    what: a ticket per alert — updated, resolved with it, its number and state read back
   bonita:
     also: []
     class: workflow
@@ -21017,6 +21057,49 @@ providers:
     title: Jira
     vendor: Atlassian
     what: the issue and project tracker (class other — a planning tool, no class names it) — its issues, saved as JSON, read into a project's tasks
+  jira-service-management:
+    also: []
+    class: itsm
+    connections: []
+    delivery:
+    - external
+    families:
+    - ntfr
+    hosts:
+    - ntfr
+    parts:
+    - family: ntfr
+      file: op/ntfr/specs/providers/jira-service-management.yaml
+      part:
+        contributes:
+        - crate: ntfr-dest-itsm
+          edition: enterprise
+          load: builtin
+          name: jira-sm
+          note: '`kind = "jira-sm"` — the REST API v2: an issue of a service project, its notes as internal comments, resolved by the workflow''s transition; proven against a stand-in with the documented answers (scenario notify-service-desks) — no Jira instance has been reached'
+          operations:
+          - send
+          - resolve
+          - sync
+          - test
+          point: ntfr.channel@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        supports:
+        - Jira Cloud
+        - Jira Data Center
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports:
+    - Jira Cloud
+    - Jira Data Center
+    title: Jira Service Management
+    vendor: Atlassian
+    what: a ticket per alert — updated, resolved with it, its number and state read back
   jscape-mft-server:
     also: []
     class: file-transfer
@@ -34170,12 +34253,23 @@ providers:
           edition: enterprise
           load: builtin
           name: fs/s3
-          note: '`aoex migr run --kind fs --source s3://…`: an fs migration is pkmg pack → unpack → verify over endpoint URIs; a s3:// endpoint is read natively by pack (the S3 profile by --param SOURCE_S3_PROFILE; no target: unpack writes no object store yet). The gate''s case of the scenario fs-migration is two local directories; the same scenario runs against live endpoints by overriding the URIs — no such run is recorded here'
+          note: '`aoex migr run --kind fs --source s3://…`: an fs migration is pkmg pack → unpack → verify over endpoint URIs; a s3:// endpoint is read by pack and written by unpack natively, one object per file (the S3 profile by ?profile=). The gate''s case of the scenario fs-migration is two local directories; the same scenario runs against live endpoints by overriding the URIs — no such run is recorded here'
           operations:
           - initial
           - delta
           - cutover
           point: migr.source@1
+          state: partial
+        - crate: aoex-migr
+          edition: enterprise
+          load: builtin
+          name: fs/s3
+          note: '`--target s3://…`: unpack writes through this host''s kernel mount; an unmounted endpoint is refused by name before anything runs (scenario fs-migration, the refusal). No run against a live S3 server is recorded here'
+          operations:
+          - initial
+          - delta
+          - cutover
+          point: migr.target@1
           state: partial
         docs:
         - docs/md/providers.md
@@ -35180,8 +35274,8 @@ providers:
         connections:
         - servicenow
         contributes:
-        - crate: ntfr-lib
-          edition: tiny
+        - crate: ntfr-dest-itsm
+          edition: enterprise
           load: builtin
           name: servicenow
           note: '`kind = "servicenow"` — `mode = "event"` (POST /api/global/em/jsonv2) or `mode = "incident"` (the Table API); `aoex ntfr sync tickets` reads the ticket back and acknowledges the AO problem; the credentials inline by reference or a prvd connection of type `servicenow`; proven against a fake instance answering the Table API and the Event Management inbound API with the documented answers (scenario notify-servicenow) — no ServiceNow instance is reachable from the lab'

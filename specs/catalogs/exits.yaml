@@ -1395,6 +1395,7 @@ families:
     - render
     - render catalog
     - report
+    - report files
     - report runs
     - run
     - run automic
@@ -1580,6 +1581,8 @@ families:
     activities:
     - channels
     - events
+    - list
+    - list tickets
     - routes
     - send
     - show
@@ -2435,7 +2438,10 @@ families:
     activities:
     - add
     - add account
+    - apply
+    - apply lifecycle-rules
     - approve
+    - approve access-request
     - approve directory-account
     - bind
     - bind account
@@ -2449,13 +2455,20 @@ families:
     - check identity
     - check keys
     - check service-account
+    - close
+    - close access-review
     - compile
     - compile access
     - create
+    - create access-review
     - create directory-account
     - create service-account
+    - decide
+    - decide access-review
     - define
+    - define access-approver
     - define break-glass
+    - define lifecycle-rule
     - define login-policy
     - define role
     - delete
@@ -2467,16 +2480,19 @@ families:
     - drop
     - drop account
     - drop key
+    - drop lifecycle-rule
     - drop service-account
     - enable
     - enable account
     - enable directory-account
     - end
+    - end access-request
     - end session
     - enroll
     - enroll identity
     - enroll key
     - export
+    - export access-evidence
     - export accounts
     - grant
     - grant approval
@@ -2489,11 +2505,15 @@ families:
     - import
     - import accounts
     - list
+    - list access-approvers
+    - list access-requests
+    - list access-reviews
     - list accounts
     - list approvals
     - list certs
     - list directory-accounts
     - list identities
+    - list lifecycle-rules
     - list login-policies
     - list requirements
     - list roles
@@ -2505,8 +2525,12 @@ families:
     - passwd account
     - passwd directory-account
     - reject
+    - reject access-request
     - reject approval
+    - remind
+    - remind access-review
     - request
+    - request access
     - request approval
     - reset-mfa
     - reset-mfa account
@@ -2520,6 +2544,7 @@ families:
     - service-account
     - service-account session
     - show
+    - show access-review
     - show approval
     - show break-glass
     - show directory-account
@@ -2531,6 +2556,8 @@ families:
     - unlock account
     - validate
     - validate identity
+    - verify
+    - verify access-evidence
     - whoami
     files: []
     points: []
@@ -2734,24 +2761,43 @@ families:
     activities:
     - add
     - add host
+    - advise
+    - advise placement
     - capacity
     - check
     - check host
     - config
+    - create
+    - create container
+    - create vm
+    - define
+    - define estate
     - docs
+    - drain
+    - drain host
+    - drop
+    - drop estate
     - events
     - info
     - inventory
     - list
+    - list estates
     - list hosts
     - list platforms
     - members
     - remove
     - remove host
+    - report
+    - report estates
+    - retire
+    - retire host
     - search
+    - search estates
     - show
     - show host
     - show platform
+    - undrain
+    - undrain host
     - update
     - update host
     files: []
@@ -2815,6 +2861,7 @@ families:
     - list
     - list apps
     - list catalog
+    - list devices
     - list events
     - list failovers
     - list hosts
@@ -2873,6 +2920,7 @@ families:
     - show volume
     - start
     - start vm
+    - start vms
     - stats
     - status
     - status failover
@@ -3107,6 +3155,7 @@ families:
     - cluster history
     - cluster leader
     - cluster members
+    - cluster migrate
     - cluster nodes
     - cluster partitions
     - cluster place
