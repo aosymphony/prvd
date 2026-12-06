@@ -1,0 +1,33 @@
+{
+  "@odata.id": "/redfish/v1/Systems/blade1",
+  "@odata.type": "#ComputerSystem.v1_20_0.ComputerSystem",
+  "Id": "blade1",
+  "Name": "Blade 1",
+  "SystemType": "Physical",
+  "Manufacturer": "Example Systems",
+  "Model": "XB-200",
+  "SerialNumber": "BLD-0001",
+  "UUID": "aa000000-0000-4000-8000-000000000001",
+  "PowerState": "On",
+  "Actions": {
+    "#ComputerSystem.Reset": {
+      "target": "/redfish/v1/Systems/blade1/Actions/ComputerSystem.Reset",
+      "ResetType@Redfish.AllowableValues": [
+        "On",
+        "ForceOff",
+        "GracefulShutdown",
+        "ForceRestart"
+      ]
+    }
+  },
+  "BiosVersion": "2.1.0",
+  "ProcessorSummary": {
+    "Count": 2,
+    "LogicalProcessorCount": 64,
+    "Model": "Example CPU 32C"
+  },
+  "MemorySummary": {
+    "TotalSystemMemoryGiB": 256
+  },
+  "HostName": "node-a1.lab.example"
+}

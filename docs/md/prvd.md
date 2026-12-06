@@ -316,7 +316,7 @@ Both command forms (D17):
 
 | | |
 |---|---|
-| ao-prvd | four crates (`manifest`, `conn`, `protocol`, `lifecycle`), `aoex-prvd`, twenty-one connection types (keycloak and the seven OpenID Connect presets among them), the catalogue |
+| ao-prvd | four crates (`manifest`, `conn`, `protocol`, `lifecycle`) and the shared BMC client `bmc-redfish` (below), `aoex-prvd`, twenty-one connection types (keycloak and the seven OpenID Connect presets among them), the catalogue |
 | ao-aoex | the D17 rewrite and the verb gate |
 | ao-wfen | `specs/extension-points.yaml` (`wfen.runner`, `wfen.foreign-product`, `wfen.event-source`, `wfen.trigger`, `wfen.secret-backend`, `wfen.obsv-exporter`); 22 parts for the built-in runners and the foreign products (stub where the shipped binary cannot reach the runner); D14 — an unknown runner refused (WFEN4004E) |
 | ao-wlen | `specs/extension-points.yaml` (`wlen.backend`); the slurm, htcondor, openssh and linux parts (live); the ibm-code-engine part (planned: built, tested against a local mock of the Code Engine API only) |
@@ -324,6 +324,18 @@ Both command forms (D17):
 | ao-snap | `specs/extension-points.yaml` (`snap.snapshot`, `snap.catalogue`); 28 parts — the storage arrays, the file systems and volume managers, the hypervisors and the backup products |
 | ao-prot | `specs/extension-points.yaml` (`prot.scanner`, `prot.drill-sandbox`, `prot.restore-target`, `prot.tier`, `prot.fs-check`); 17 parts — the scanner clamav, the databases, the hypervisors and container platforms, S3, NetApp ONTAP, the file-system utilities |
 | ao-sapi | `specs/extension-points.yaml` (`sapi.cli`); the sap provider's main part (version 1.0.0, state partial, certification planned) |
+
+### The shared BMC client (`prvd-lib-bmc-redfish`)
+
+- One Redfish client for the class `hardware-facility`, in `lib/bmc-redfish`: a provider's client that more than one family links lives here, below both.
+- disc's Redfish discovery reads a BMC with it (GET alone); vvft's fence of a failed host and `aoex vvft verify power-off` switch and prove with its power library.
+- `client`: HTTPS with basic authentication; the credentials are a secret reference (`env:NAME`, `file:/path`); `http://` on a loopback address only.
+- The BMC's certificate is always checked: the web PKI roots, one CA file (a CA, or the BMC's own self-signed certificate), or the certificate's pinned SHA-256 fingerprint; no mode accepts any certificate.
+- `power`: a system's power state, one `ComputerSystem.Reset` action (`ForceOff`, `GracefulShutdown`, a restart), a power-off proven only by the BMC's own answer `Off`; a reset type the service does not list is refused before anything is sent.
+- The system is the service's only one, or the one named by its UUID or id; an enclosure's manager has several, and none is switched by default.
+- A dry run reads and sends no reset; every request is handed to the caller as one audit act.
+- No command of prvd switches a server: the crate is a library.
+- Tested against AO's own mockups on the loopback (`lib/bmc-redfish/tests/fixtures`), over HTTP and TLS; no real BMC.
 
 Planned:
 

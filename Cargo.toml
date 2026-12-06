@@ -8,9 +8,12 @@
 # the CLI (`aoex prvd`) links ao-clap's command-spec — for the fleet policy
 # and the two syntax orders, as every family CLI — without its `exits`
 # feature (the one that links prvd-manifest): no cycle.
+# lib/bmc-redfish is a provider's SHARED CLIENT (a BMC's Redfish service):
+# what more than one family links lives here, below them (disc reads with
+# it, vvft's fence switches with it).
 [workspace]
 resolver = "2"
-members = ["lib/manifest", "lib/conn", "lib/protocol", "lib/lifecycle", "cli"]
+members = ["lib/manifest", "lib/conn", "lib/protocol", "lib/lifecycle", "lib/bmc-redfish", "cli"]
 
 [workspace.package]
 version = "1.0.0"
