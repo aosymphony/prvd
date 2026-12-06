@@ -62,6 +62,7 @@ classes:
   - power-automate-desktop
   - prefect
   - redwood
+  - rundeck
   - sap-build-process-automation
   - sma-opcon
   - stonebranch-uac
@@ -2236,7 +2237,7 @@ points:
         - probe
       rust: wlen_lib_backends::BackendKind
       selection: a partition's `backend` in the cluster config; a step's `runner:` handed over by wfen picks the first partition placing on it (`aoex-wlen run --runner`); a runner wlen has no backend for is refused by name
-      what: places a job's tasks on an outside system and follows them to their end (this cluster's nodes, hosts reached by ssh, a Slurm cluster, an HTCondor pool, an IBM Cloud Code Engine project)
+      what: places a job's tasks on an outside system and follows them to their end (this cluster's nodes, hosts reached by ssh, a Slurm cluster, an HTCondor pool, a PBS server, an IBM Cloud Code Engine project)
   wlfd:
     file: cl/wlfd/specs/extension-points.yaml
     points:
@@ -3047,7 +3048,7 @@ providers:
           - cancel
           point: wfen.foreign-product
         licence: Proprietary
-        state: live
+        state: partial
         systems:
         - ontos-wf-job-anow
         version: 1.0.0
@@ -3425,6 +3426,7 @@ providers:
     - obsv
     - sens
     - trfm
+    - wfen
     - wffd
     hosts:
     - disc
@@ -3433,6 +3435,7 @@ providers:
     - obsv
     - sens
     - trfm
+    - wfen
     - wffd
     parts:
     - family: disc
@@ -3585,6 +3588,32 @@ providers:
         state: partial
         version: 0.1.0
       source: family
+    - family: wfen
+      file: op/wfen/specs/providers/apache-airflow.yaml
+      part:
+        aliases:
+          wfen: airflow
+        contributes:
+        - crate: wfen-lib-runner-foreign
+          edition: enterprise
+          load: builtin
+          name: airflow
+          note: 'a step runs on it with `runner: <name>` of a configured `[runners.foreign.<name>]` (product = airflow · apache-airflow); credentials only by reference (*_env / *_file 0600); live scenario specs/test/cli/wf/foreign-runners-live.yaml'
+          operations:
+          - submit
+          - status
+          - log
+          - cancel
+          point: wfen.foreign-product
+        licence: Proprietary
+        state: partial
+        supports:
+        - Apache Airflow 2 (REST API v1)
+        - Apache Airflow 3.1 (REST API v2)
+        systems:
+        - ontos-wf-dag-airflow
+        version: 1.0.0
+      source: family
     - family: wffd
       file: cl/wffd/specs/providers/apache-airflow.yaml
       part:
@@ -3622,6 +3651,8 @@ providers:
     - Apache Airflow 3.0 (tested)
     - Airflow 3.3.2
     - Airflow 2.x
+    - Apache Airflow 2 (REST API v1)
+    - Apache Airflow 3.1 (REST API v2)
     title: Apache Airflow
     vendor: Apache Software Foundation
     what: the workflow orchestrator — its DAGs, tasks, DAG runs and connections discovered over the Airflow REST API
@@ -4808,7 +4839,7 @@ providers:
           - cancel
           point: wfen.foreign-product
         licence: Proprietary
-        state: live
+        state: partial
         systems:
         - ontos-wf-job-automic
         version: 1.0.0
@@ -17412,7 +17443,7 @@ providers:
           - cancel
           point: wfen.foreign-product
         licence: Proprietary
-        state: live
+        state: partial
         systems:
         - ontos-wf-job-hcl
         - ontos-wf-job-iwa
@@ -20856,6 +20887,7 @@ providers:
     - obsv
     - sens
     - trfm
+    - wfen
     hosts:
     - disc
     - emit
@@ -20863,6 +20895,7 @@ providers:
     - obsv
     - sens
     - trfm
+    - wfen
     parts:
     - family: disc
       file: op/disc/specs/providers/jenkins.yaml
@@ -21010,6 +21043,31 @@ providers:
         state: partial
         version: 0.1.0
       source: family
+    - family: wfen
+      file: op/wfen/specs/providers/jenkins.yaml
+      part:
+        aliases:
+          wfen: jenkins
+        contributes:
+        - crate: wfen-lib-runner-foreign
+          edition: enterprise
+          load: builtin
+          name: jenkins
+          note: 'a step runs on it with `runner: <name>` of a configured `[runners.foreign.<name>]` (product = jenkins); credentials only by reference (*_env / *_file 0600); live scenario specs/test/cli/wf/foreign-runners-live.yaml'
+          operations:
+          - submit
+          - status
+          - log
+          - cancel
+          point: wfen.foreign-product
+        licence: Proprietary
+        state: partial
+        supports:
+        - Jenkins LTS 2.5xx
+        systems:
+        - ontos-wf-cicd-jenkins
+        version: 1.0.0
+      source: family
     scope: shared
     shareable: true
     subclass: null
@@ -21017,6 +21075,7 @@ providers:
     - Jenkins LTS
     - Jenkins 2.580 LTS (tested)
     - Jenkins 2.504 LTS (tested)
+    - Jenkins LTS 2.5xx
     title: Jenkins
     vendor: the Jenkins project (CDF)
     what: the automation server — its jobs, builds, nodes, views, queue, credentials' names and plugins discovered over the Jenkins REST API
@@ -28085,12 +28144,14 @@ providers:
     - migr
     - moni
     - obsv
+    - wlen
     - wlfd
     hosts:
     - disc
     - migr
     - moni
     - obsv
+    - wlen
     - wlfd
     parts:
     - family: disc
@@ -28180,6 +28241,38 @@ providers:
         state: partial
         version: 0.1.0
       source: family
+    - family: wlen
+      file: op/wlen/specs/providers/openpbs.yaml
+      part:
+        aliases:
+          wfen: pbs
+          wlen: pbs
+        contributes:
+        - crate: wlen-lib-backends
+          edition: enterprise
+          load: builtin
+          name: pbs
+          note: 'a partition with backend = "pbs" ([partitions.pbs]: queue, server, account, walltime, output_dir, direct_write, poll_secs, extra_args); qsub -V -- /bin/sh -c (the variables in qsub''s environment, never in the script), -k oed so the output streams; the state and cancel through ao-wlfd''s PBS adapter (qstat -x -f -F json, qdel); the probe asks qstat -B and refuses a server without job_history_enable; in every enterprise build of aoex-wlen. Live scenario: specs/test/cli/wf/openpbs-live.yaml (an OpenPBS server in a lab container)'
+          operations:
+          - submit
+          - status
+          - cancel
+          - probe
+          point: wlen.backend@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - qsub
+          - qstat
+          - qdel
+        state: partial
+        supports:
+        - OpenPBS 23.06
+        systems:
+        - ontos-wl-openpbs
+        version: 1.0.0
+      source: family
     - family: wlfd
       file: cl/wlfd/specs/providers/openpbs.yaml
       part:
@@ -28208,7 +28301,8 @@ providers:
     scope: shared
     shareable: true
     subclass: hpc-batch
-    supports: []
+    supports:
+    - OpenPBS 23.06
     title: OpenPBS
     vendor: Altair and the OpenPBS project
     what: the open HPC workload manager — discovered read-only through qstat and pbsnodes
@@ -33746,7 +33840,7 @@ providers:
           - cancel
           point: wfen.foreign-product
         licence: Proprietary
-        state: live
+        state: partial
         systems:
         - ontos-wf-job-redwood
         version: 1.0.0
@@ -34067,6 +34161,48 @@ providers:
     title: Rubrik Security Cloud
     vendor: Rubrik
     what: the backup platform — its SLA domains discovered over its REST API
+  rundeck:
+    also: []
+    class: workflow
+    connections: []
+    delivery:
+    - external
+    families:
+    - wfen
+    hosts:
+    - wfen
+    parts:
+    - family: wfen
+      file: op/wfen/specs/providers/rundeck.yaml
+      part:
+        aliases:
+          wfen: rundeck
+        contributes:
+        - crate: wfen-lib-runner-foreign
+          edition: enterprise
+          load: builtin
+          name: rundeck
+          note: 'a step runs on it with `runner: <name>` of a configured `[runners.foreign.<name>]` (product = rundeck); credentials only by reference (*_env / *_file 0600); live scenario specs/test/cli/wf/foreign-runners-live.yaml'
+          operations:
+          - submit
+          - status
+          - log
+          - cancel
+          point: wfen.foreign-product
+        licence: Proprietary
+        state: partial
+        supports:
+        - Rundeck 5.17 (API 41)
+        version: 1.0.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports:
+    - Rundeck 5.17 (API 41)
+    title: Rundeck
+    vendor: PagerDuty (Rundeck community edition, Apache-2.0)
+    what: an external workflow product — a job run over the Rundeck API and followed, its execution output read
   rustfs:
     also: []
     class: storage
@@ -37063,7 +37199,7 @@ providers:
           - cancel
           point: wfen.foreign-product
         licence: Proprietary
-        state: live
+        state: partial
         systems:
         - ontos-wf-job-stonebranch
         version: 1.0.0
