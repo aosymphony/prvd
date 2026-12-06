@@ -33,8 +33,8 @@ The families that hold parts in the checkout:
 | hlth | 12 |
 | icas | 1 |
 | iclc | 4 |
-| idnt | 4 |
-| iris | 2 |
+| idpr | 4 |
+| idra | 2 |
 | k8op | 1 |
 | mftr | 5 |
 | migr | 127 |
