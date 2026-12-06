@@ -62,7 +62,6 @@ classes:
   - power-automate-desktop
   - prefect
   - redwood
-  - rundeck
   - sap-build-process-automation
   - sma-opcon
   - stonebranch-uac
@@ -903,7 +902,7 @@ classes:
   - freeipa
   - gitlab
   - google
-  - iris
+  - idra
   - keycloak
   - okta
   - pomerium
@@ -1539,61 +1538,61 @@ points:
       rust: iclc_provider_katello::Katello::export, iclc_provider_katello::import
       selection: '`--provider` on export | import provider'
       what: the read interface over an outside lifecycle product — its organisation as ICLC's model (export), taken into the lifecycle store (import); the source interface of migr's pairs into iclc
-  idnt:
-    file: op/idnt/specs/extension-points.yaml
+  idpr:
+    file: op/idpr/specs/extension-points.yaml
     points:
     - contract: 1
       external: false
-      id: idnt.profile
+      id: idpr.profile
       protocol:
         operations:
         - map
         - assess
         - step-up
-      rust: idnt_core::profile::Profile
-      selection: the provider's kind in the identity configuration, or its `profile:` override (`aoex idnt show config`); `aoex idnt list profiles` lists the profiles, `aoex idnt show profile <name>` shows one
+      rust: idpr_core::profile::Profile
+      selection: the provider's kind in the identity configuration, or its `profile:` override (`aoex idpr show config`); `aoex idpr list profiles` lists the profiles, `aoex idpr show profile <name>` shows one
       what: 'a driver profile of one identity provider: where its tokens carry the name, the groups and the roles (the claim mapping), how its report of strength (acr, amr) becomes an AO assurance level AAL1 to AAL3, and how a step-up is asked of it'
     - contract: 1
       external: false
-      id: idnt.manifest
+      id: idpr.manifest
       protocol:
         operations:
         - render
         - diff
         - apply
-      rust: idnt_mgmt::Manager
-      selection: '`aoex idnt render | diff | apply manifest [--profile P]` — render for every profile; diff and apply for keycloak and zitadel'
+      rust: idpr_mgmt::Manager
+      selection: '`aoex idpr render | diff | apply manifest [--profile P]` — render for every profile; diff and apply for keycloak and zitadel'
       what: AO's footprint in the provider — the clients, their scopes, the claim mappers, the roles, the groups, the step-up levels — rendered for the provider's team, compared with the provider (diff) and applied
-  iris:
-    file: op/iris/specs/extension-points.yaml
+  idra:
+    file: op/idra/specs/extension-points.yaml
     points:
     - contract: 1
       external: false
-      id: iris.directory
+      id: idra.directory
       protocol:
         operations:
         - check
         - lookup
         - sync
-      rust: iris_ldap::Directory
-      selection: the `ldap:` part of iris's configuration (the servers in failover order, ldaps:// or ldap:// with StartTLS only); `aoex iris check ldap`, `aoex iris sync users`, `aoex iris show user` (phase P1)
-      what: 'the directory iris takes its users and groups from: the service account''s lookups over LDAPS, the linkage of an entry to a shadow user (lock state, groups), the sync of the shadow users'
+      rust: idra_ldap::Directory
+      selection: the `ldap:` part of idra's configuration (the servers in failover order, ldaps:// or ldap:// with StartTLS only); `aoex idra check ldap`, `aoex idra sync users`, `aoex idra show user` (phase P1)
+      what: 'the directory idra takes its users and groups from: the service account''s lookups over LDAPS, the linkage of an entry to a shadow user (lock state, groups), the sync of the shadow users'
     - contract: 1
       external: false
-      id: iris.kerberos
+      id: idra.kerberos
       protocol:
         operations:
         - check
         - negotiate
-      selection: '`aoex iris check kerberos` (phase P3)'
-      what: 'Kerberos/SPNEGO logins: the keytab and the service principal HTTP/<iris name>, the ticket''s authentication indicators as the strength of the login'
+      selection: '`aoex idra check kerberos` (phase P3)'
+      what: 'Kerberos/SPNEGO logins: the keytab and the service principal HTTP/<idra name>, the ticket''s authentication indicators as the strength of the login'
     - contract: 1
       external: false
-      id: iris.authenticator-metadata
+      id: idra.authenticator-metadata
       protocol:
         operations:
         - refresh
-      selection: '`aoex iris refresh mds` (phase P3)'
+      selection: '`aoex idra refresh mds` (phase P3)'
       what: the metadata of passkey authenticators (by AAGUID) the passkey policy is checked against, its signature verified
   k8op:
     file: op/k8op/specs/extension-points.yaml
@@ -2237,7 +2236,7 @@ points:
         - probe
       rust: wlen_lib_backends::BackendKind
       selection: a partition's `backend` in the cluster config; a step's `runner:` handed over by wfen picks the first partition placing on it (`aoex-wlen run --runner`); a runner wlen has no backend for is refused by name
-      what: places a job's tasks on an outside system and follows them to their end (this cluster's nodes, hosts reached by ssh, a Slurm cluster, an HTCondor pool, a PBS server, an IBM Cloud Code Engine project)
+      what: places a job's tasks on an outside system and follows them to their end (this cluster's nodes, hosts reached by ssh, a Slurm cluster, an HTCondor pool, an IBM Cloud Code Engine project)
   wlfd:
     file: cl/wlfd/specs/extension-points.yaml
     points:
@@ -3426,7 +3425,6 @@ providers:
     - obsv
     - sens
     - trfm
-    - wfen
     - wffd
     hosts:
     - disc
@@ -3435,7 +3433,6 @@ providers:
     - obsv
     - sens
     - trfm
-    - wfen
     - wffd
     parts:
     - family: disc
@@ -3588,32 +3585,6 @@ providers:
         state: partial
         version: 0.1.0
       source: family
-    - family: wfen
-      file: op/wfen/specs/providers/apache-airflow.yaml
-      part:
-        aliases:
-          wfen: airflow
-        contributes:
-        - crate: wfen-lib-runner-foreign
-          edition: enterprise
-          load: builtin
-          name: airflow
-          note: 'a step runs on it with `runner: <name>` of a configured `[runners.foreign.<name>]` (product = airflow · apache-airflow); credentials only by reference (*_env / *_file 0600); live scenario specs/test/cli/wf/foreign-runners-live.yaml'
-          operations:
-          - submit
-          - status
-          - log
-          - cancel
-          point: wfen.foreign-product
-        licence: Proprietary
-        state: partial
-        supports:
-        - Apache Airflow 2 (REST API v1)
-        - Apache Airflow 3.1 (REST API v2)
-        systems:
-        - ontos-wf-dag-airflow
-        version: 1.0.0
-      source: family
     - family: wffd
       file: cl/wffd/specs/providers/apache-airflow.yaml
       part:
@@ -3651,8 +3622,6 @@ providers:
     - Apache Airflow 3.0 (tested)
     - Airflow 3.3.2
     - Airflow 2.x
-    - Apache Airflow 2 (REST API v1)
-    - Apache Airflow 3.1 (REST API v2)
     title: Apache Airflow
     vendor: Apache Software Foundation
     what: the workflow orchestrator — its DAGs, tasks, DAG runs and connections discovered over the Airflow REST API
@@ -13572,17 +13541,17 @@ providers:
     delivery:
     - external
     families:
-    - idnt
+    - idpr
     - user
     hosts:
-    - idnt
+    - idpr
     - user
     parts:
-    - family: idnt
-      file: op/idnt/specs/providers/entra.yaml
+    - family: idpr
+      file: op/idpr/specs/providers/entra.yaml
       part:
         contributes:
-        - crate: idnt-entra
+        - crate: idpr-entra
           load: builtin
           name: entra
           note: 'lib/core/src/profile.rs entra() + lib/entra (Graph getMemberGroups/getByIds with the app''s client-credentials token): groups by object id, the overage resolved, Graph refusing fails the login, another tenant refused; acrs through the estate''s table, AAL3 only with a confirming context; step-up by a claims request. Tested against a stand-in of login.microsoftonline.com and graph.microsoft.com built from Microsoft''s documented shapes (lib/entra/tests) — a live tenant is Later'
@@ -13590,15 +13559,15 @@ providers:
           - map
           - assess
           - step-up
-          point: idnt.profile@1
+          point: idpr.profile@1
           state: partial
-        - crate: idnt-core
+        - crate: idpr-core
           load: builtin
           name: entra
           note: the app registrations (web, public client with device code), app roles, the groups claim, v2 tokens, acrs, the authentication contexts — YAML for the tenant's team; diff, apply and Terraform are Later
           operations:
           - render
-          point: idnt.manifest@1
+          point: idpr.manifest@1
           state: partial
         docs:
         - docs/md/providers.md
@@ -13830,19 +13799,19 @@ providers:
     delivery:
     - external
     families:
-    - iris
+    - idra
     hosts:
-    - iris
+    - idra
     parts:
-    - family: iris
-      file: op/iris/specs/providers/fido-mds.yaml
+    - family: idra
+      file: op/idra/specs/providers/fido-mds.yaml
       part:
         contributes:
-        - crate: iris-lib-core
+        - crate: idra-lib-core
           load: builtin
           name: fido-mds
-          note: 'phase P3: `aoex iris refresh mds` is in the command table and answers IRIS1001E not built yet (exit 2); no code fetches or verifies the blob'
-          point: iris.authenticator-metadata@1
+          note: 'phase P3: `aoex idra refresh mds` is in the command table and answers IDRA1001E not built yet (exit 2); no code fetches or verifies the blob'
+          point: idra.authenticator-metadata@1
           state: planned
         licence: Apache-2.0
         state: planned
@@ -14538,10 +14507,10 @@ providers:
     - external
     families:
     - cert
-    - iris
+    - idra
     hosts:
     - cert
-    - iris
+    - idra
     parts:
     - family: cert
       file: op/cert/specs/providers/freeipa.yaml
@@ -14559,25 +14528,25 @@ providers:
         state: planned
         version: 0.1.0
       source: family
-    - family: iris
-      file: op/iris/specs/providers/freeipa.yaml
+    - family: idra
+      file: op/idra/specs/providers/freeipa.yaml
       part:
         contributes:
-        - crate: iris-ldap
+        - crate: idra-ldap
           load: builtin
           name: freeipa
-          note: 'lib/ldap: the RFC 4515 filter escaping (`aoex iris render filter`, built), the LDAPS-only configuration (plain LDAP refused), the linkage rules of an entry (IpaEntry → Linked or Refused) and the Directory seam — unit tests and tests/injection.rs. The LDAPS client (ldap3 over rustls) is phase P1: `check ldap`, `sync users`, `show user`, `list users` answer IRIS1001E not built yet (exit 2). No FreeIPA server was asked'
+          note: 'lib/ldap: the RFC 4515 filter escaping (`aoex idra render filter`, built), the LDAPS-only configuration (plain LDAP refused), the linkage rules of an entry (IpaEntry → Linked or Refused) and the Directory seam — unit tests and tests/injection.rs. The LDAPS client (ldap3 over rustls) is phase P1: `check ldap`, `sync users`, `show user`, `list users` answer IDRA1001E not built yet (exit 2). No FreeIPA server was asked'
           operations:
           - check
           - lookup
           - sync
-          point: iris.directory@1
+          point: idra.directory@1
           state: stub
-        - crate: iris-lib-core
+        - crate: idra-lib-core
           load: builtin
           name: freeipa
-          note: 'phase P3 (Kerberos and hardening): `aoex iris check kerberos` answers not built yet; the assurance a Kerberos ticket would assert is modelled in lib/claims (`aoex iris show assurance`)'
-          point: iris.kerberos@1
+          note: 'phase P3 (Kerberos and hardening): `aoex idra check kerberos` answers not built yet; the assurance a Kerberos ticket would assert is modelled in lib/claims (`aoex idra show assurance`)'
+          point: idra.kerberos@1
           state: planned
         licence: Apache-2.0
         state: stub
@@ -20296,6 +20265,55 @@ providers:
     title: IBM TS4300 / TS4500 tape libraries
     vendor: IBM
     what: a tape library — its robot loads, unloads and inventories the tapes an archive is written to
+  idra:
+    also: []
+    class: identity
+    connections: []
+    delivery:
+    - external
+    families:
+    - idpr
+    hosts:
+    - idpr
+    parts:
+    - family: idpr
+      file: op/idpr/specs/providers/idra.yaml
+      part:
+        contributes:
+        - crate: idpr-core
+          load: builtin
+          name: idra
+          note: 'lib/core/src/profile.rs idra(): groups from groups, roles from roles, acr urn:ao:acr:aalN, amr RFC 8176 plus Rauthy''s mfa (a passkey, aal2); step-up by acr_values. Live: the rauthy binary built from op/idra, one node with Hiqlite — device login (approved through Rauthy''s JSON API, its proof of work solved) and code login with PKCE (scenario live-idra)'
+          operations:
+          - map
+          - assess
+          - step-up
+          point: idpr.profile@1
+          state: live
+        - crate: idpr-core
+          load: builtin
+          name: idra
+          note: Rauthy's clients (flows, S256, EdDSA), roles and groups as YAML; diff and apply over idra's API are Later (idra phase 1)
+          operations:
+          - render
+          point: idpr.manifest@1
+          state: partial
+        docs:
+        - docs/md/providers.md
+        licence: Proprietary
+        state: live
+        supports:
+        - op/idra (Rauthy 0.37.2) (tested)
+        version: 1.0.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports:
+    - op/idra (Rauthy 0.37.2) (tested)
+    title: AO idra
+    vendor: AOmation (a fork of Rauthy)
+    what: AO's own identity provider (family idra, a fork of Rauthy 0.37.2) — its tokens become the AO principal (groups, roles, idra's URNs and Rauthy's amr → AAL), the command line logs in at it (code + PKCE, device grant), AO's clients are rendered as a manifest
   incus:
     also:
     - container
@@ -20687,55 +20705,6 @@ providers:
     title: Informatica (IICS · PowerCenter)
     vendor: Informatica
     what: an ETL platform — an IICS task or a PowerCenter workflow started over REST and followed
-  iris:
-    also: []
-    class: identity
-    connections: []
-    delivery:
-    - external
-    families:
-    - idnt
-    hosts:
-    - idnt
-    parts:
-    - family: idnt
-      file: op/idnt/specs/providers/iris.yaml
-      part:
-        contributes:
-        - crate: idnt-core
-          load: builtin
-          name: iris
-          note: 'lib/core/src/profile.rs iris(): groups from groups, roles from roles, acr urn:ao:acr:aalN, amr RFC 8176 plus Rauthy''s mfa (a passkey, aal2); step-up by acr_values. Live: the rauthy binary built from op/iris, one node with Hiqlite — device login (approved through Rauthy''s JSON API, its proof of work solved) and code login with PKCE (scenario live-iris)'
-          operations:
-          - map
-          - assess
-          - step-up
-          point: idnt.profile@1
-          state: live
-        - crate: idnt-core
-          load: builtin
-          name: iris
-          note: Rauthy's clients (flows, S256, EdDSA), roles and groups as YAML; diff and apply over iris's API are Later (iris phase 1)
-          operations:
-          - render
-          point: idnt.manifest@1
-          state: partial
-        docs:
-        - docs/md/providers.md
-        licence: Proprietary
-        state: live
-        supports:
-        - op/iris (Rauthy 0.37.2) (tested)
-        version: 1.0.0
-      source: family
-    scope: local
-    shareable: true
-    subclass: null
-    supports:
-    - op/iris (Rauthy 0.37.2) (tested)
-    title: AO iris
-    vendor: AOmation (a fork of Rauthy)
-    what: AO's own identity provider (family iris, a fork of Rauthy 0.37.2) — its tokens become the AO principal (groups, roles, iris's URNs and Rauthy's amr → AAL), the command line logs in at it (code + PKCE, device grant), AO's clients are rendered as a manifest
   jbpm:
     also: []
     class: workflow
@@ -20887,7 +20856,6 @@ providers:
     - obsv
     - sens
     - trfm
-    - wfen
     hosts:
     - disc
     - emit
@@ -20895,7 +20863,6 @@ providers:
     - obsv
     - sens
     - trfm
-    - wfen
     parts:
     - family: disc
       file: op/disc/specs/providers/jenkins.yaml
@@ -21043,31 +21010,6 @@ providers:
         state: partial
         version: 0.1.0
       source: family
-    - family: wfen
-      file: op/wfen/specs/providers/jenkins.yaml
-      part:
-        aliases:
-          wfen: jenkins
-        contributes:
-        - crate: wfen-lib-runner-foreign
-          edition: enterprise
-          load: builtin
-          name: jenkins
-          note: 'a step runs on it with `runner: <name>` of a configured `[runners.foreign.<name>]` (product = jenkins); credentials only by reference (*_env / *_file 0600); live scenario specs/test/cli/wf/foreign-runners-live.yaml'
-          operations:
-          - submit
-          - status
-          - log
-          - cancel
-          point: wfen.foreign-product
-        licence: Proprietary
-        state: partial
-        supports:
-        - Jenkins LTS 2.5xx
-        systems:
-        - ontos-wf-cicd-jenkins
-        version: 1.0.0
-      source: family
     scope: shared
     shareable: true
     subclass: null
@@ -21075,7 +21017,6 @@ providers:
     - Jenkins LTS
     - Jenkins 2.580 LTS (tested)
     - Jenkins 2.504 LTS (tested)
-    - Jenkins LTS 2.5xx
     title: Jenkins
     vendor: the Jenkins project (CDF)
     what: the automation server — its jobs, builds, nodes, views, queue, credentials' names and plugins discovered over the Jenkins REST API
@@ -21935,13 +21876,13 @@ providers:
     families:
     - fgui
     - hlth
-    - idnt
+    - idpr
     - obsv
     - user
     hosts:
     - fgui
     - hlth
-    - idnt
+    - idpr
     - obsv
     - user
     parts:
@@ -21991,11 +21932,11 @@ providers:
         - Keycloak 26.8 (tested)
         version: 0.1.0
       source: family
-    - family: idnt
-      file: op/idnt/specs/providers/keycloak.yaml
+    - family: idpr
+      file: op/idpr/specs/providers/keycloak.yaml
       part:
         contributes:
-        - crate: idnt-core
+        - crate: idpr-core
           load: builtin
           name: keycloak
           note: 'lib/core/src/profile.rs keycloak(): groups from `groups` (full paths, the leading / cut), roles from realm_access.roles and resource_access.<client>.roles, acr through the table (0 and 1 → AAL1, urn:ao:acr:aalN → AALN), amr by RFC 8176, step-up by acr_values + max_age. Live: Keycloak 26.8.2 in a container on the loopback — discovery, the realm''s keys, the access token of a browser login → the principal, and the refusals (another audience, a tampered token, a made-up key id) (scripts/test/keycloak-it.sh, lib/oidc/tests/keycloak.rs — ignored by default); the logins (device grant with PKCE, code + PKCE) live in scenario live-keycloak-logins, Keycloak as SAML provider in live-keycloak-saml'
@@ -22003,17 +21944,17 @@ providers:
           - map
           - assess
           - step-up
-          point: idnt.profile@1
+          point: idpr.profile@1
           state: live
-        - crate: idnt-core
+        - crate: idpr-core
           load: builtin
           name: keycloak
-          note: 'acr.loa.map with AO''s URNs, the clients (the GUI''s code + PKCE, the command line''s device grant), default scopes, the mappers groups, amr, audience, the realm roles and groups — YAML and Terraform (keycloak/keycloak); diff and apply over the Admin REST API with a service-account client. Live: scenarios live-keycloak-manifest (drift, dry run, four eyes, apply, a change behind idnt''s back restored) and live-keycloak-terraform (OpenTofu applies the rendering, idnt''s diff agrees)'
+          note: 'acr.loa.map with AO''s URNs, the clients (the GUI''s code + PKCE, the command line''s device grant), default scopes, the mappers groups, amr, audience, the realm roles and groups — YAML and Terraform (keycloak/keycloak); diff and apply over the Admin REST API with a service-account client. Live: scenarios live-keycloak-manifest (drift, dry run, four eyes, apply, a change behind idpr''s back restored) and live-keycloak-terraform (OpenTofu applies the rendering, idpr''s diff agrees)'
           operations:
           - render
           - diff
           - apply
-          point: idnt.manifest@1
+          point: idpr.manifest@1
           state: live
         docs:
         - docs/md/providers.md
@@ -28144,14 +28085,12 @@ providers:
     - migr
     - moni
     - obsv
-    - wlen
     - wlfd
     hosts:
     - disc
     - migr
     - moni
     - obsv
-    - wlen
     - wlfd
     parts:
     - family: disc
@@ -28241,38 +28180,6 @@ providers:
         state: partial
         version: 0.1.0
       source: family
-    - family: wlen
-      file: op/wlen/specs/providers/openpbs.yaml
-      part:
-        aliases:
-          wfen: pbs
-          wlen: pbs
-        contributes:
-        - crate: wlen-lib-backends
-          edition: enterprise
-          load: builtin
-          name: pbs
-          note: 'a partition with backend = "pbs" ([partitions.pbs]: queue, server, account, walltime, output_dir, direct_write, poll_secs, extra_args); qsub -V -- /bin/sh -c (the variables in qsub''s environment, never in the script), -k oed so the output streams; the state and cancel through ao-wlfd''s PBS adapter (qstat -x -f -F json, qdel); the probe asks qstat -B and refuses a server without job_history_enable; in every enterprise build of aoex-wlen. Live scenario: specs/test/cli/wf/openpbs-live.yaml (an OpenPBS server in a lab container)'
-          operations:
-          - submit
-          - status
-          - cancel
-          - probe
-          point: wlen.backend@1
-          state: partial
-        licence: Proprietary
-        requires:
-          tools:
-          - qsub
-          - qstat
-          - qdel
-        state: partial
-        supports:
-        - OpenPBS 23.06
-        systems:
-        - ontos-wl-openpbs
-        version: 1.0.0
-      source: family
     - family: wlfd
       file: cl/wlfd/specs/providers/openpbs.yaml
       part:
@@ -28301,8 +28208,7 @@ providers:
     scope: shared
     shareable: true
     subclass: hpc-batch
-    supports:
-    - OpenPBS 23.06
+    supports: []
     title: OpenPBS
     vendor: Altair and the OpenPBS project
     what: the open HPC workload manager — discovered read-only through qstat and pbsnodes
@@ -34161,48 +34067,6 @@ providers:
     title: Rubrik Security Cloud
     vendor: Rubrik
     what: the backup platform — its SLA domains discovered over its REST API
-  rundeck:
-    also: []
-    class: workflow
-    connections: []
-    delivery:
-    - external
-    families:
-    - wfen
-    hosts:
-    - wfen
-    parts:
-    - family: wfen
-      file: op/wfen/specs/providers/rundeck.yaml
-      part:
-        aliases:
-          wfen: rundeck
-        contributes:
-        - crate: wfen-lib-runner-foreign
-          edition: enterprise
-          load: builtin
-          name: rundeck
-          note: 'a step runs on it with `runner: <name>` of a configured `[runners.foreign.<name>]` (product = rundeck); credentials only by reference (*_env / *_file 0600); live scenario specs/test/cli/wf/foreign-runners-live.yaml'
-          operations:
-          - submit
-          - status
-          - log
-          - cancel
-          point: wfen.foreign-product
-        licence: Proprietary
-        state: partial
-        supports:
-        - Rundeck 5.17 (API 41)
-        version: 1.0.0
-      source: family
-    scope: local
-    shareable: true
-    subclass: null
-    supports:
-    - Rundeck 5.17 (API 41)
-    title: Rundeck
-    vendor: PagerDuty (Rundeck community edition, Apache-2.0)
-    what: an external workflow product — a job run over the Rundeck API and followed, its execution output read
   rustfs:
     also: []
     class: storage
@@ -39963,17 +39827,17 @@ providers:
     delivery:
     - external
     families:
-    - idnt
+    - idpr
     - user
     hosts:
-    - idnt
+    - idpr
     - user
     parts:
-    - family: idnt
-      file: op/idnt/specs/providers/zitadel.yaml
+    - family: idpr
+      file: op/idpr/specs/providers/zitadel.yaml
       part:
         contributes:
-        - crate: idnt-core
+        - crate: idpr-core
           load: builtin
           name: zitadel
           note: 'lib/core/src/profile.rs zitadel(): roles from urn:zitadel:iam:org:project:roles (and the project-specific claim), no groups, amr pwd/password otp user mfa, step-up by prompt=login + max_age. Live: ZITADEL v4.20.6 + PostgreSQL 17 in containers — device and code logins, the principal with the granted project role (scenario live-zitadel)'
@@ -39981,17 +39845,17 @@ providers:
           - map
           - assess
           - step-up
-          point: idnt.profile@1
+          point: idpr.profile@1
           state: live
-        - crate: idnt-mgmt
+        - crate: idpr-mgmt
           load: builtin
           name: zitadel
-          note: 'the project (role assertion), its roles, the OIDC apps (web: JWT access tokens; native: the device grant and a loopback redirect) — YAML and Terraform (zitadel/zitadel); diff and apply over the Management API with a machine user''s PAT; the generated client ids reported; live in scenario live-zitadel (no drift after the apply, a change behind idnt''s back restored)'
+          note: 'the project (role assertion), its roles, the OIDC apps (web: JWT access tokens; native: the device grant and a loopback redirect) — YAML and Terraform (zitadel/zitadel); diff and apply over the Management API with a machine user''s PAT; the generated client ids reported; live in scenario live-zitadel (no drift after the apply, a change behind idpr''s back restored)'
           operations:
           - render
           - diff
           - apply
-          point: idnt.manifest@1
+          point: idpr.manifest@1
           state: live
         docs:
         - docs/md/providers.md

@@ -371,6 +371,8 @@ families:
     - discover
     - discover blk
     - discover blk devices
+    - discover bmc
+    - discover bmc redfish
     - discover cloud
     - discover cloud aws
     - discover cloud aws discover
@@ -395,6 +397,9 @@ families:
     - discover fabric nvme-of discover
     - discover fabric roce
     - discover fabric roce discover
+    - discover facility
+    - discover facility bacnet
+    - discover facility modbus
     - discover facts
     - discover fileserver
     - discover fileserver cluster
@@ -452,9 +457,12 @@ families:
     - list engines
     - list history
     - list layers
+    - list reviews
     - prune
     - prune assets
     - reachable
+    - set
+    - set review
     - start
     files:
     - op/disc/specs/exits/exits.yaml
@@ -870,7 +878,7 @@ families:
     - stages
     files: []
     points: []
-  idnt:
+  idpr:
     activities:
     - apply
     - apply manifest
@@ -897,6 +905,44 @@ families:
     - show config
     - show principal
     - show profile
+    files: []
+    points: []
+  idra:
+    activities:
+    - add
+    - add sp
+    - check
+    - check kerberos
+    - check ldap
+    - config
+    - create
+    - create link
+    - docs
+    - info
+    - list
+    - list passkeys
+    - list sps
+    - list users
+    - refresh
+    - refresh mds
+    - remove
+    - remove sp
+    - render
+    - render filter
+    - revoke
+    - revoke passkeys
+    - rotate
+    - rotate key
+    - show
+    - show assurance
+    - show baseline
+    - show metadata
+    - show sp
+    - show user
+    - start
+    - start idp
+    - sync
+    - sync users
     files: []
     points: []
   ifas:
@@ -1196,44 +1242,6 @@ families:
     - list workloads
     files: []
     points: []
-  iris:
-    activities:
-    - add
-    - add sp
-    - check
-    - check kerberos
-    - check ldap
-    - config
-    - create
-    - create link
-    - docs
-    - info
-    - list
-    - list passkeys
-    - list sps
-    - list users
-    - refresh
-    - refresh mds
-    - remove
-    - remove sp
-    - render
-    - render filter
-    - revoke
-    - revoke passkeys
-    - rotate
-    - rotate key
-    - show
-    - show assurance
-    - show baseline
-    - show metadata
-    - show sp
-    - show user
-    - start
-    - start idp
-    - sync
-    - sync users
-    files: []
-    points: []
   mftr:
     activities:
     - audit
@@ -1437,6 +1445,8 @@ families:
     - card
     - card history
     - company
+    - compile
+    - compile card
     - create
     - create card
     - define
@@ -1445,6 +1455,7 @@ families:
     - delete
     - delete card
     - generate
+    - inspection
     - list
     - list cards
     - list codes
@@ -2311,6 +2322,7 @@ families:
     - gate waiver list
     - gate waiver remove
     - install
+    - install addition
     - install admit
     - install bootstrap-set
     - install licence
@@ -2591,6 +2603,7 @@ families:
     activities:
     - add
     - add engine
+    - add failover
     - add image-rule
     - add platform
     - add registry
@@ -2648,6 +2661,7 @@ families:
     - list containers
     - list engines
     - list events
+    - list failovers
     - list files
     - list image-rules
     - list images
@@ -2682,6 +2696,7 @@ families:
     - register runtime
     - remove
     - remove engine
+    - remove failover
     - remove image-rule
     - remove platform
     - remove registry
@@ -2733,6 +2748,7 @@ families:
     - stats engine
     - status
     - status container
+    - status failover
     - stop
     - stop container
     - stop pod
@@ -2755,6 +2771,9 @@ families:
     - verify engine
     - verify image
     - verify platform
+    - verify start
+    - watch
+    - watch failovers
     files: []
     points: []
   vift:
@@ -3294,12 +3313,16 @@ families:
       veto: true
   work:
     activities:
+    - abort
+    - abort order
     - approve
     - approve order
     - assign
     - assign order
     - book
     - book order
+    - cancel
+    - cancel order
     - close
     - close order
     - count
@@ -3326,18 +3349,26 @@ families:
     - order cost
     - order history
     - order material
+    - postpone
+    - postpone order
     - receive
     - receive part
     - release
     - release order
     - report
     - report order
+    - resume
+    - resume order
     - schedule
     - schedule order
     - show
     - show order
     - show part
     - show performer
+    - stop
+    - stop order
+    - sync
+    - sync order
     - update
     - update order
     - update performer
