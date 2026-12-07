@@ -1073,6 +1073,7 @@ classes:
   - ansible-galaxy
   - aws-cloudformation
   - azure-bicep
+  - bacnet
   - caddy
   - candlepin
   - cargo
@@ -1092,6 +1093,7 @@ classes:
   - katello
   - libreoffice
   - microsoft-project
+  - modbus
   - netbox
   - ocrmypdf
   - onlyoffice-docs
@@ -1103,6 +1105,7 @@ classes:
   - pulp
   - pulumi
   - puppet
+  - redfish
   - rfc2136
   - route53
   - salt
@@ -7822,6 +7825,41 @@ providers:
     title: Azure Virtual Machines and Managed Disks
     vendor: Microsoft
     what: an Azure subscription — its resources and managed services (Azure SQL, PostgreSQL flexible servers, load balancers, Service Bus, Function apps) discovered through Azure Resource Manager
+  bacnet:
+    also: []
+    class: other
+    connections: []
+    delivery:
+    - external
+    families:
+    - disc
+    hosts:
+    - disc
+    parts:
+    - family: disc
+      file: op/disc/specs/providers/bacnet.yaml
+      part:
+        contributes:
+        - crate: disc-lib-systems-facility-bms
+          edition: tiny
+          load: builtin
+          name: facility bacnet
+          note: '`aoex disc discover facility bacnet --endpoint … --config <map>` — the crate''s own words: Building-management discovery; tested against recordings/stand-in: scenario facility-bms — a stand-in BACnet/IP device (a CRAC unit) on the loopback; no run against a real controller is recorded'
+          operations:
+          - discover
+          point: disc.step@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: BACnet/IP
+    vendor: ASHRAE (ANSI/ASHRAE 135) — the controllers of cooling units, chillers and sensors
+    what: a building-management controller — the device, the location typed into it and its points discovered over BACnet/IP (unicast, read services only)
   beegfs:
     also: []
     class: filesystem
@@ -25617,6 +25655,41 @@ providers:
     title: Moab HPC Suite
     vendor: Adaptive Computing
     what: Adaptive Computing's HPC scheduler — discovered read-only through mdiag
+  modbus:
+    also: []
+    class: other
+    connections: []
+    delivery:
+    - external
+    families:
+    - disc
+    hosts:
+    - disc
+    parts:
+    - family: disc
+      file: op/disc/specs/providers/modbus.yaml
+      part:
+        contributes:
+        - crate: disc-lib-systems-facility-bms
+          edition: tiny
+          load: builtin
+          name: facility modbus
+          note: '`aoex disc discover facility modbus --endpoint … --config <map>` — the crate''s own words: Building-management discovery; tested against recordings/stand-in: scenario facility-bms — stand-in Modbus TCP servers (a UPS, a generator controller) on the loopback; no run against a real device is recorded'
+          operations:
+          - discover
+          point: disc.step@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: Modbus TCP
+    vendor: the Modbus Organization — the controllers of UPSs, generators and meters
+    what: a facility device's controller — its identification and the registers a map names discovered over Modbus TCP (read functions only)
   mongodb:
     also: []
     class: database
@@ -33524,6 +33597,41 @@ providers:
     title: Red Hat OpenShift
     vendor: Red Hat
     what: Red Hat's Kubernetes platform — a namespace's objects restored with kubectl apply against the OpenShift API
+  redfish:
+    also: []
+    class: other
+    connections: []
+    delivery:
+    - external
+    families:
+    - disc
+    hosts:
+    - disc
+    parts:
+    - family: disc
+      file: op/disc/specs/providers/redfish.yaml
+      part:
+        contributes:
+        - crate: disc-lib-systems-bmc-redfish
+          edition: tiny
+          load: builtin
+          name: bmc redfish
+          note: '`aoex disc discover bmc redfish --endpoint … --credentials file:…` — the crate''s own words: Reads a server''s BMC through its Redfish service (DMTF DSP0266) and records what it finds as ONE asset per thing in the register, every value with its source (the URI and the place in the answer) and its confidence (disc_lib_core_store::facts); tested against recordings/stand-in: scenario bmc-redfish — DMTF''s public Redfish mockup (public-rackmount1) on the loopback; no run against a vendor''s BMC (iDRAC, iLO, XCC) is recorded'
+          operations:
+          - discover
+          point: disc.step@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: Redfish (BMC)
+    vendor: DMTF (DSP0266) — the servers' baseboard management controllers
+    what: a server's BMC — the server, its chassis, rack place, power supplies and power drawn discovered out of band over its Redfish service
   redis:
     also: []
     class: database
