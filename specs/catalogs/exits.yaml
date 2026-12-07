@@ -86,12 +86,15 @@ families:
     points: []
   ao:
     activities:
+    - move
+    - move store
     - restart
     - restart estate
     - restart node
     - show
     - show nodes
     - show notice
+    - show store
     - start
     - start estate
     - start node
@@ -1866,6 +1869,7 @@ families:
     - add chain-store
     - check
     - check chain
+    - check chunks
     - delete
     - delete chain
     - deliver
@@ -1881,6 +1885,8 @@ families:
     - locate chain
     - pack
     - plan
+    - prune
+    - prune chunks
     - remove
     - remove chain-store
     - report
@@ -1889,6 +1895,8 @@ families:
     - s3
     - s3 profiles
     - select
+    - show
+    - show chunks
     - stamp
     - stamp policy
     - synthesize
@@ -2093,6 +2101,7 @@ families:
     activities:
     - add
     - add rule
+    - add tape-library
     - add vault
     - archive
     - archive tier
@@ -2114,9 +2123,13 @@ families:
     - backup vm execute
     - check
     - check governance
+    - check tape-library
     - check vms
+    - create
+    - create rescue-image
     - export
     - export evidence
+    - export tape-media
     - failback
     - failback site
     - failover
@@ -2128,6 +2141,7 @@ families:
     - hold
     - hold archive
     - housekeeping
+    - housekeeping chunks
     - housekeeping execute
     - housekeeping plan
     - housekeeping prune
@@ -2135,17 +2149,26 @@ families:
     - housekeeping prune plan
     - housekeeping retention
     - housekeeping snapshots
+    - import
+    - import tape-media
     - list
     - list assignments
     - list history
+    - list instant-recoveries
     - list recoveries
     - list rules
+    - list tape-media
     - list vaults
+    - migrate
+    - migrate instant-recovery
+    - mount
+    - mount backup
     - recover
     - release
     - release archive
     - remove
     - remove rule
+    - remove tape-library
     - remove vault
     - restore
     - restore db
@@ -2162,6 +2185,7 @@ families:
     - restore snapshot execute
     - restore storage
     - restore storage execute
+    - restore tape
     - restore vm
     - restore vm execute
     - restore vm-files
@@ -2174,15 +2198,24 @@ families:
     - seal archive
     - search
     - show
+    - show dedup
     - show runbook
     - show site
     - show vault
+    - start
+    - start instant-recovery
+    - stop
+    - stop instant-recovery
     - sync
     - sync vault
     - unassign
     - unassign assets
+    - unmount
+    - unmount backup
     - verify
+    - verify dedup
     - verify site
+    - verify tape-media
     - verify vault
     files:
     - op/prot/specs/exits/exits.yaml
@@ -2504,17 +2537,18 @@ families:
   user:
     activities:
     - add
-    - add account
+    - add global-account
+    - add local-account
     - apply
     - apply lifecycle-rules
     - approve
     - approve access-request
-    - approve directory-account
+    - approve global-account
     - bind
-    - bind account
     - bind cert
+    - bind local-account
     - change
-    - change directory-account
+    - change global-account
     - check
     - check access
     - check accounts
@@ -2528,7 +2562,6 @@ families:
     - compile access
     - create
     - create access-review
-    - create directory-account
     - create service-account
     - decide
     - decide access-review
@@ -2539,19 +2572,19 @@ families:
     - define login-policy
     - define role
     - delete
-    - delete directory-account
+    - delete global-account
     - deny
     - disable
-    - disable account
-    - disable directory-account
+    - disable global-account
+    - disable local-account
     - drop
-    - drop account
     - drop key
     - drop lifecycle-rule
+    - drop local-account
     - drop service-account
     - enable
-    - enable account
-    - enable directory-account
+    - enable global-account
+    - enable local-account
     - end
     - end access-request
     - end session
@@ -2575,12 +2608,12 @@ families:
     - list access-approvers
     - list access-requests
     - list access-reviews
-    - list accounts
     - list approvals
     - list certs
-    - list directory-accounts
+    - list global-accounts
     - list identities
     - list lifecycle-rules
+    - list local-accounts
     - list login-policies
     - list requirements
     - list roles
@@ -2589,8 +2622,8 @@ families:
     - login
     - logout
     - passwd
-    - passwd account
-    - passwd directory-account
+    - passwd global-account
+    - passwd local-account
     - reject
     - reject access-request
     - reject approval
@@ -2600,8 +2633,8 @@ families:
     - request access
     - request approval
     - reset-mfa
-    - reset-mfa account
-    - reset-mfa directory-account
+    - reset-mfa global-account
+    - reset-mfa local-account
     - review
     - review access
     - review access confirm
@@ -2614,13 +2647,13 @@ families:
     - show access-review
     - show approval
     - show break-glass
-    - show directory-account
+    - show global-account
     - show session
     - sync
     - unbind
     - unbind cert
     - unlock
-    - unlock account
+    - unlock local-account
     - validate
     - validate identity
     - verify
@@ -2878,6 +2911,8 @@ families:
     points: []
   vvft:
     activities:
+    - abort
+    - abort migration
     - add
     - add app
     - add failover
@@ -2985,6 +3020,7 @@ families:
     - show
     - show host
     - show image
+    - show migration
     - show network
     - show platform
     - show sign-in
