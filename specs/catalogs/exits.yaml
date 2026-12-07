@@ -102,12 +102,14 @@ families:
     points: []
   aoex:
     activities:
+    - build
     - install
     - keygen
     - list
     - list plugins
     - plugin
     - plugin path
+    - rebuild
     - translate
     - uninstall
     - update
@@ -130,11 +132,14 @@ families:
     - deny
     - deny anonymous
     - deny curate
+    - export
+    - export store
     - fetch
     - image
     - image tags
     - import
     - import dir
+    - import store
     - issue
     - issue token
     - list
@@ -145,6 +150,8 @@ families:
     - list repos
     - list snapshots
     - list tokens
+    - migrate
+    - migrate store
     - publish
     - record
     - record provenance
@@ -159,6 +166,7 @@ families:
     - show client
     - show provenance
     - show repo
+    - show store
     - sync
     - sync mirror
     - test
@@ -172,6 +180,7 @@ families:
   bnch:
     activities:
     - catalogue
+    - ceilings
     - check
     - compare
     - history
@@ -1382,6 +1391,8 @@ families:
     - check cutover
     - check metric
     - check shadow
+    - compare
+    - compare files
     - converge
     - convert
     - copy
@@ -1400,6 +1411,8 @@ families:
     - plan
     - plan risk
     - prepare
+    - prune
+    - prune files
     - render
     - render catalog
     - report
@@ -1509,12 +1522,14 @@ families:
     - standing auto
     - start
     - start daemon
+    - start service
     - start standing
     - status
     - status daemon
     - status standing
     - stop
     - stop daemon
+    - stop service
     - stop standing
     - triage
     - triage problem
@@ -1615,6 +1630,8 @@ families:
     - apply manifests
     - apply retention
     - apply rule
+    - apply slo
+    - apply tiers
     - apply view
     - archive
     - archive logs
@@ -1624,18 +1641,23 @@ families:
     - delete
     - delete dashboard
     - delete rule
+    - delete slo
     - delete view
+    - deploy
+    - deploy collector
     - detect
     - detect anomalies
     - evaluate
     - evaluate alerts
     - explain
+    - explain entity
     - explain run
     - export
     - export dashboard
     - get
     - get dashboard
     - get rule
+    - get slo
     - get view
     - import
     - import dashboard
@@ -1643,40 +1665,67 @@ families:
     - ingest serve
     - list
     - list alerts
+    - list changes
     - list dashboards
+    - list labels
     - list manifests
     - list metrics
     - list rules
+    - list series
+    - list slos
     - list systems
+    - list tenants
     - list traces
     - list views
     - map
+    - map entities
     - map services
     - plan
     - plan capacity
     - poll
     - poll system
+    - provision
+    - provision manifests
     - query
     - query metric
+    - query signals
     - read
     - read logs
     - read metric
     - record
+    - record anomalies
+    - record change
+    - record correlations
+    - record red
+    - record rules
     - record slos
+    - render
+    - render dashboard
     - report
     - report forecasts
     - report runs
     - report slos
+    - rollup
+    - rollup metrics
+    - ship
+    - ship logs
     - show
+    - show access
     - show archive
+    - show cardinality
     - show retention
     - show service
+    - show store
+    - show tiers
     - show trace
     - sync
     - sync dashboards
+    - tail
+    - tail logs
     - validate
     - validate dashboard
     - validate rule
+    - validate slo
     - validate view
     - verify
     - verify archive
@@ -2068,6 +2117,10 @@ families:
     - check vms
     - export
     - export evidence
+    - failback
+    - failback site
+    - failover
+    - failover site
     - get
     - get history
     - governance
@@ -2122,12 +2175,14 @@ families:
     - search
     - show
     - show runbook
+    - show site
     - show vault
     - sync
     - sync vault
     - unassign
     - unassign assets
     - verify
+    - verify site
     - verify vault
     files:
     - op/prot/specs/exits/exits.yaml
@@ -2956,6 +3011,7 @@ families:
     - verify
     - verify fence
     - verify platform
+    - verify power-off
     - verify start
     - watch
     - watch hosts
@@ -3193,8 +3249,11 @@ families:
     - noop
     - prune
     - prune jobs
+    - record
+    - record verification
     - release
     - release job
+    - release node
     - release run
     - requeue
     - requeue job
@@ -3210,6 +3269,7 @@ families:
     - status estate
     - status job
     - status node
+    - status resources
     - status run
     - status worklist
     - stop

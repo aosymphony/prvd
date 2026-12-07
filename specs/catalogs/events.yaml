@@ -809,6 +809,138 @@ types:
     file: op/prot/specs/events/prot.yaml
     source: /ao/{estate}/{host}/prot
     subject: the chain, vault or runbook it is about
+  ao.prot.site.failed:
+    data:
+      properties:
+        card:
+          type: string
+        mode:
+          type: string
+        plan:
+          type: string
+        run:
+          type: string
+        to:
+          type: string
+        verdict:
+          type: string
+      required:
+      - plan
+      type: object
+    description: 'a site switch failed: a step failed or a system was not proven (the notifier''s prot.site.failed)'
+    example:
+      aoestate: prod
+      aofamily: prot
+      aonode: rh9-20
+      data:
+        mode: …
+        plan: …
+        to: …
+        verdict: …
+      datacontenttype: application/json
+      id: rh9-20-prot-1
+      source: /ao/prod/rh9-20/prot
+      specversion: '1.0'
+      subject: /srv/plans/webapp.yaml
+      time: 2026-11-02T08:00:00+01:00
+      type: ao.prot.site.failed
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    - aorun
+    family: prot
+    file: op/prot/specs/events/prot.yaml
+    source: /ao/{estate}/{host}/prot
+    subject: the site plan it is about
+  ao.prot.site.rto-missed:
+    data:
+      properties:
+        card:
+          type: string
+        mode:
+          type: string
+        plan:
+          type: string
+        run:
+          type: string
+        to:
+          type: string
+        verdict:
+          type: string
+      required:
+      - plan
+      type: object
+    description: a site switch took longer than its plan's RTO (the notifier's prot.site.rto-missed)
+    example:
+      aoestate: prod
+      aofamily: prot
+      aonode: rh9-20
+      data:
+        mode: …
+        plan: …
+        to: …
+        verdict: …
+      datacontenttype: application/json
+      id: rh9-20-prot-1
+      source: /ao/prod/rh9-20/prot
+      specversion: '1.0'
+      subject: /srv/plans/webapp.yaml
+      time: 2026-11-02T08:00:00+01:00
+      type: ao.prot.site.rto-missed
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    - aorun
+    family: prot
+    file: op/prot/specs/events/prot.yaml
+    source: /ao/{estate}/{host}/prot
+    subject: the site plan it is about
+  ao.prot.site.switched:
+    data:
+      properties:
+        card:
+          type: string
+        mode:
+          type: string
+        plan:
+          type: string
+        run:
+          type: string
+        to:
+          type: string
+        verdict:
+          type: string
+      required:
+      - plan
+      type: object
+    description: a site plan's systems were brought up at the other site, each proven (the notifier's prot.site.switched)
+    example:
+      aoestate: prod
+      aofamily: prot
+      aonode: rh9-20
+      data:
+        mode: …
+        plan: …
+        to: …
+        verdict: …
+      datacontenttype: application/json
+      id: rh9-20-prot-1
+      source: /ao/prod/rh9-20/prot
+      specversion: '1.0'
+      subject: /srv/plans/webapp.yaml
+      time: 2026-11-02T08:00:00+01:00
+      type: ao.prot.site.switched
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    - aorun
+    family: prot
+    file: op/prot/specs/events/prot.yaml
+    source: /ao/{estate}/{host}/prot
+    subject: the site plan it is about
   ao.prvd.provider.activated:
     data:
       properties:
