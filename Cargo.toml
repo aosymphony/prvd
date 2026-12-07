@@ -32,5 +32,5 @@ clap = { version = "4", features = ["derive", "env", "string"] }
 clap_mangen = "0.2"
 # THE TWO SYNTAX ORDERS (command_spec::syntax_order): the CLI only; no
 # features — `exits` would link prvd-manifest back
-command-spec = { git = "https://github.com/aosymphony/clap.git", tag = "v1.1.47" }
+command-spec = { git = "https://github.com/aosymphony/clap.git", tag = "v1.1.48" }
 tempfile = "3"
