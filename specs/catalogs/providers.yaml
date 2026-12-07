@@ -443,9 +443,10 @@ classes:
   - microsoft-power-automate
   - n8n
   - opentext-application-center
+  - ora2pg
   - zapier
   title: Data integration
-  what: an ETL or data-integration platform whose tasks and workflows are started and followed — Informatica
+  what: an ETL or data-integration platform whose tasks and workflows are started and followed, or a converter that carries a schema and its data from one engine into another — Informatica, Ora2Pg
 - also: []
   default_subclass: null
   fabrics:
@@ -798,6 +799,7 @@ classes:
   providers:
   - arista
   - brocade
+  - caddy
   - cisco
   - cisco-mds
   - cumulus
@@ -855,10 +857,11 @@ classes:
     - net-f5
     key: load-balancers
     providers:
+    - caddy
     - f5
     - haproxy
     title: Load balancers
-    what: a load balancer or application delivery controller — F5 BIG-IP
+    what: a load balancer, reverse proxy or application delivery controller — F5 BIG-IP, HAProxy, Caddy
   - fabrics:
     - fc
     key: fibre-channel
@@ -869,6 +872,49 @@ classes:
     what: a Fibre Channel switch or director of a SAN fabric, its ports, zones, ISLs and logged-in HBAs and arrays — Brocade (FOS), Cisco MDS
   title: Network
   what: 'a network device — a switch, a router, a firewall, a load balancer, a Fibre Channel SAN switch — and the interconnect fabrics: Arista, Cisco, Juniper, Cumulus, F5, FortiGate, PAN-OS, Brocade, Cisco MDS, InfiniBand'
+- also: []
+  default_subclass: null
+  fabrics: []
+  icon: ◎
+  key: dns-ipam
+  providers:
+  - cloudns
+  - infoblox
+  - netbox
+  - powerdns
+  - rfc2136
+  - route53
+  subclasses:
+  - fabrics: []
+    key: dns
+    providers:
+    - cloudns
+    - infoblox
+    - powerdns
+    - rfc2136
+    - route53
+    title: DNS services
+    what: an authoritative DNS service or server whose zones and records are managed through its API or by dynamic update — ClouDNS, Route 53, PowerDNS, Infoblox, any RFC 2136 server (BIND, Knot)
+  - fabrics: []
+    key: ipam
+    providers:
+    - netbox
+    title: IPAM and DCIM
+    what: a source of truth for IP addresses, prefixes, racks and devices — NetBox
+  title: DNS and IPAM
+  what: a DNS service whose zones and records are read and written, or a network source of truth for addresses, prefixes and devices — ClouDNS, Route 53, PowerDNS, Infoblox, NetBox
+- also: []
+  fabrics:
+  - bmc
+  - facility
+  icon: ⏚
+  key: facility
+  providers:
+  - bacnet
+  - modbus
+  - redfish
+  title: Hardware and facility management
+  what: a server's management controller or a building's controller read out of band — Redfish BMCs (iDRAC, iLO, XCC), BACnet and Modbus devices (CRAC units, UPS, generators)
 - also: []
   fabrics:
   - erp
@@ -922,16 +968,18 @@ classes:
   - cyberark-ccp
   - cyberark-conjur
   - ejbca
+  - gnupg
   - hashicorp-vault
   - kmip
   - microsoft-adcs
   - openbao
+  - openssl
   - pkcs11
   - systemd-creds
   - vault-pki
   - venafi
   title: Secrets and certificates
-  what: a secrets store or certificate authority — Vault KV, Vault PKI, a key manager
+  what: a secrets store, a certificate authority, or a cryptography tool that signs, encrypts and verifies with its keys — Vault KV, Vault PKI, a key manager, GnuPG, OpenSSL
 - also: []
   fabrics: []
   icon: ✦
@@ -963,7 +1011,9 @@ classes:
   - azure-event-grid
   - azure-event-hubs
   - azure-service-bus
+  - discord
   - gcp-pubsub
+  - google-chat
   - gotify
   - matrix
   - mattermost
@@ -974,8 +1024,11 @@ classes:
   - pagerduty
   - pulsar
   - rabbitmq
+  - rocket-chat
   - slack
   - smtp
+  - splunk-on-call
+  - telegram
   - twilio
   - webhook
   title: Messaging and notification
@@ -1050,7 +1103,8 @@ classes:
     what: an antivirus or malware scanner, or a rule engine matching malware — ClamAV, Defender, ESET, Sophos, Trellix, YARA
   title: Security scanning
   what: a security scanner a package or a restore is checked by — ClamAV, Microsoft Defender, ESET, Sophos, Trellix, YARA
-- also: []
+- also:
+  - jira
   fabrics:
   - saas
   - app
@@ -1061,56 +1115,154 @@ classes:
   title: SaaS applications
   what: a business application its vendor runs as a service — Microsoft 365 and Entra ID, Jira, Confluence, Salesforce, Slack
 - also: []
-  fabrics:
-  - cm
-  - iac
-  - ao
-  icon: •
-  key: other
+  default_subclass: null
+  fabrics: []
+  icon: ✎
+  key: documents
+  providers:
+  - collabora-online
+  - jira
+  - libreoffice
+  - microsoft-project
+  - ocrmypdf
+  - onlyoffice-docs
+  - poppler
+  - tesseract
+  - wikijs
+  subclasses:
+  - fabrics: []
+    key: office
+    providers:
+    - collabora-online
+    - libreoffice
+    - onlyoffice-docs
+    title: Office suites and editors
+    what: an office suite run headless or an office editor in the browser (WOPI) — LibreOffice, Collabora Online, ONLYOFFICE Docs
+  - fabrics: []
+    key: ocr-pdf
+    providers:
+    - ocrmypdf
+    - poppler
+    - tesseract
+    title: OCR and PDF tools
+    what: an OCR engine or a PDF tool that gives a document its text — OCRmyPDF, Tesseract, Poppler
+  - fabrics: []
+    key: wiki
+    providers:
+    - wikijs
+    title: Wikis
+    what: a wiki serving pages — Wiki.js
+  - fabrics: []
+    key: planning
+    providers:
+    - jira
+    - microsoft-project
+    title: Project planning
+    what: an issue tracker or a project planning tool whose plans are read into a project's tasks — Jira, Microsoft Project
+  title: Office and documents
+  what: an office suite, a document or OCR tool, a wiki, or a project planning tool whose documents are read, rendered or edited — LibreOffice, Collabora, ONLYOFFICE, OCRmyPDF, Tesseract, Poppler, Wiki.js, Jira, Microsoft Project
+- also: []
+  default_subclass: null
+  fabrics: []
+  icon: ⚙
+  key: config-as-code
   providers:
   - ansible
   - ansible-automation-hub
   - ansible-galaxy
   - aws-cloudformation
   - azure-bicep
-  - bacnet
-  - caddy
+  - chef
+  - hashicorp-terraform
+  - helm
+  - opentofu
+  - pulumi
+  - puppet
+  - salt
+  subclasses:
+  - fabrics:
+    - cm
+    key: configuration-management
+    providers:
+    - ansible
+    - ansible-automation-hub
+    - ansible-galaxy
+    - chef
+    - puppet
+    - salt
+    title: Configuration management
+    what: a configuration-management product and its content — Ansible (controller, Galaxy, Automation Hub), Puppet, Salt, Chef
+  - fabrics:
+    - iac
+    key: infrastructure-as-code
+    providers:
+    - aws-cloudformation
+    - azure-bicep
+    - hashicorp-terraform
+    - helm
+    - opentofu
+    - pulumi
+    title: Infrastructure as code
+    what: an infrastructure-as-code tool or a declarative deployment of applications — Terraform, OpenTofu, Pulumi, CloudFormation, Bicep, Helm
+  title: Configuration and infrastructure as code
+  what: a configuration-management or infrastructure-as-code product whose definitions, runs and states are read, written or started — Ansible, Puppet, Salt, Chef, Terraform, OpenTofu, Pulumi, CloudFormation, Bicep, Helm
+- also:
+  - helm
+  default_subclass: null
+  fabrics: []
+  icon: ⬚
+  key: packages
+  providers:
   - candlepin
   - cargo
-  - chef
-  - cloudns
-  - collabora-online
   - crates-io
   - dnf
   - foreman-smart-proxy
+  - katello
+  - pulp
+  subclasses:
+  - fabrics: []
+    key: package-managers
+    providers:
+    - cargo
+    - dnf
+    title: Package managers
+    what: a package manager as a repository's client — DNF/RPM, Cargo
+  - fabrics: []
+    key: repositories
+    providers:
+    - crates-io
+    - pulp
+    title: Package repositories
+    what: a repository or registry packages are published to and synced from — Pulp, crates.io
+  - fabrics:
+    - cm-foreman
+    - cm-satellite
+    - cm-orcharhino
+    key: content
+    providers:
+    - candlepin
+    - foreman-smart-proxy
+    - katello
+    title: Content and subscription management
+    what: a host and content lifecycle manager, its remote content sites and its entitlements — Satellite, Foreman with Katello, orcharhino, Foreman Smart Proxy, Candlepin
+  title: Packages and repositories
+  what: a package manager, a package repository or registry, or a content and subscription manager whose packages, repositories and entitlements are synced, served or read — DNF/RPM, Cargo, crates.io, Pulp, Candlepin, Satellite / Katello / orcharhino
+- also: []
+  fabrics: []
+  icon: ⑂
+  key: source-control
+  providers:
   - git
   - github
-  - gnupg
-  - hashicorp-terraform
-  - helm
-  - infoblox
-  - jira
-  - katello
-  - libreoffice
-  - microsoft-project
-  - modbus
-  - netbox
-  - ocrmypdf
-  - onlyoffice-docs
-  - openssl
-  - opentofu
-  - ora2pg
-  - poppler
-  - powerdns
-  - pulp
-  - pulumi
-  - puppet
-  - redfish
-  - rfc2136
-  - route53
-  - salt
-  - tesseract
-  - wikijs
+  title: Source control
+  what: a version control system or a source forge — Git, GitHub
+- also: []
+  fabrics:
+  - ao
+  icon: •
+  key: other
+  providers: []
   title: Other
   what: an outside system none of the classes above describes — say why in the part's what
 points:
@@ -3091,7 +3243,7 @@ providers:
     what: Beta Systems' workload automation — discovered read-only over its REST API
   ansible:
     also: []
-    class: other
+    class: config-as-code
     connections:
     - obsv-api
     delivery:
@@ -3237,14 +3389,14 @@ providers:
       source: family
     scope: shared
     shareable: true
-    subclass: null
+    subclass: configuration-management
     supports: []
     title: Red Hat Ansible
     vendor: Red Hat
-    what: configuration management, no class of its own — its organizations, inventories, hosts, projects, job templates, schedules and the names of its credentials discovered over the controller API
+    what: configuration management — its organizations, inventories, hosts, projects, job templates, schedules and the names of its credentials discovered over the controller API
   ansible-automation-hub:
     also: []
-    class: other
+    class: config-as-code
     connections: []
     delivery:
     - external
@@ -3272,14 +3424,14 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: configuration-management
     supports: []
     title: Ansible Galaxy / Automation Hub
     vendor: Red Hat
     what: a Galaxy / Automation Hub's published collections and online content workers polled
   ansible-galaxy:
     also: []
-    class: other
+    class: config-as-code
     connections: []
     delivery:
     - external
@@ -3307,11 +3459,11 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: configuration-management
     supports: []
     title: Ansible Galaxy / Automation Hub
     vendor: Red Hat
-    what: configuration management content, no class of its own — the collections a playbook's modules come from, discovered over the galaxy_ng API
+    what: configuration management content — the collections a playbook's modules come from, discovered over the galaxy_ng API
   anthropic:
     also: []
     class: ai
@@ -5230,7 +5382,7 @@ providers:
     what: AWS's batch service — discovered read-only through the AWS API
   aws-cloudformation:
     also: []
-    class: other
+    class: config-as-code
     connections:
     - obsv-api
     delivery:
@@ -5333,11 +5485,11 @@ providers:
       source: family
     scope: shared
     shareable: true
-    subclass: null
+    subclass: infrastructure-as-code
     supports: []
     title: AWS CloudFormation
     vendor: Amazon Web Services
-    what: infrastructure as code, no class of its own — discovered read-only through the AWS API
+    what: infrastructure as code — discovered read-only through the AWS API
   aws-cloudwatch:
     also: []
     class: cloud
@@ -6558,7 +6710,7 @@ providers:
     what: Azure Batch as a site of the workload federation — tasks placed in a job on a pool, followed, stopped and accounted through one adapter
   azure-bicep:
     also: []
-    class: other
+    class: config-as-code
     connections:
     - obsv-api
     delivery:
@@ -6661,11 +6813,11 @@ providers:
       source: family
     scope: shared
     shareable: true
-    subclass: null
+    subclass: infrastructure-as-code
     supports: []
     title: Azure Bicep
     vendor: Microsoft
-    what: infrastructure as code, no class of its own — an Azure scope's deployments and deployment stacks discovered through Azure Resource Manager
+    what: infrastructure as code — an Azure scope's deployments and deployment stacks discovered through Azure Resource Manager
   azure-blob-storage:
     also:
     - cloud
@@ -7827,7 +7979,7 @@ providers:
     what: an Azure subscription — its resources and managed services (Azure SQL, PostgreSQL flexible servers, load balancers, Service Bus, Function apps) discovered through Azure Resource Manager
   bacnet:
     also: []
-    class: other
+    class: facility
     connections: []
     delivery:
     - external
@@ -8680,7 +8832,7 @@ providers:
     what: Broadcom's workload automation — discovered read-only over its REST API
   caddy:
     also: []
-    class: other
+    class: network
     connections: []
     delivery:
     - external
@@ -8713,11 +8865,11 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: load-balancers
     supports: []
     title: Caddy
     vendor: the Caddy project
-    what: a web server and reverse proxy (class other — a front proxy, no class names it) — the https front of the family GUIs, one site per family
+    what: a web server and reverse proxy — the https front of the family GUIs, one site per family
   camunda:
     also: []
     class: workflow
@@ -8868,7 +9020,7 @@ providers:
     what: the process orchestration platform — the engine found (Camunda 7 over its engine REST API, or Camunda 8 / Zeebe over its REST API) with the version it states, and the latest version of each process definition
   candlepin:
     also: []
-    class: other
+    class: packages
     connections: []
     delivery:
     - external
@@ -8898,14 +9050,14 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: content
     supports: []
     title: Candlepin
     vendor: the Candlepin project (Red Hat)
-    what: the subscription and entitlement engine (class other — a content-access service, no class names it) — a host registered as a consumer of the organisation, an activation key per environment, with Simple Content Access
+    what: the subscription and entitlement engine — a host registered as a consumer of the organisation, an activation key per environment, with Simple Content Access
   cargo:
     also: []
-    class: other
+    class: packages
     connections: []
     delivery:
     - external
@@ -8941,11 +9093,11 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: package-managers
     supports: []
     title: Cargo
     vendor: the Rust project
-    what: Rust's package manager (class other — a package manager, no class names it) — crates published to and fetched from arti as a Cargo registry (the sparse index, publish, yank, owners, search, login with a token)
+    what: Rust's package manager — crates published to and fetched from arti as a Cargo registry (the sparse index, publish, yank, owners, search, login with a token)
   ceph:
     also: []
     class: storage
@@ -9398,7 +9550,7 @@ providers:
     what: Checkmk's own health, its hosts and its open service problems read (planned); AO can provide Checkmk Community itself (a container)
   chef:
     also: []
-    class: other
+    class: config-as-code
     connections:
     - obsv-api
     delivery:
@@ -9499,11 +9651,11 @@ providers:
       source: family
     scope: shared
     shareable: true
-    subclass: null
+    subclass: configuration-management
     supports: []
     title: Progress Chef
     vendor: Progress Software
-    what: configuration management, no class of its own — its nodes discovered over the Chef Infra Server REST API
+    what: configuration management — its nodes discovered over the Chef Infra Server REST API
   cib-seven:
     also: []
     class: workflow
@@ -10203,7 +10355,7 @@ providers:
     what: the Rust VMM on KVM for cloud workloads — one process per VM, driven over its REST API socket
   cloudns:
     also: []
-    class: other
+    class: dns-ipam
     connections: []
     delivery:
     - external
@@ -10265,7 +10417,7 @@ providers:
       source: family
     scope: shared
     shareable: true
-    subclass: null
+    subclass: dns
     supports: []
     title: ClouDNS
     vendor: Cloud DNS Ltd
@@ -10436,7 +10588,7 @@ providers:
     what: the backup platform — its protection groups discovered over its REST API
   collabora-online:
     also: []
-    class: other
+    class: documents
     connections: []
     delivery:
     - external
@@ -10489,11 +10641,11 @@ providers:
       source: family
     scope: shared
     shareable: true
-    subclass: null
+    subclass: office
     supports: []
     title: Collabora Online
     vendor: Collabora Productivity
-    what: the browser office editor (class other — an office suite, no class names it) — documents opened and saved from the browser over WOPI
+    what: the browser office editor — documents opened and saved from the browser over WOPI
   command:
     also: []
     class: ai
@@ -11126,7 +11278,7 @@ providers:
     what: the MFT product — its transactions, partners, schedules and connectors discovered over the Diplomat REST API
   crates-io:
     also: []
-    class: other
+    class: packages
     connections: []
     delivery:
     - external
@@ -11158,11 +11310,11 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: repositories
     supports: []
     title: crates.io
     vendor: the Rust Foundation
-    what: the public Rust crate registry (class other — a public package registry, no class names it) — the upstream of a remote Cargo repository, proxied and cached, so builds keep working when it is away
+    what: the public Rust crate registry — the upstream of a remote Cargo repository, proxied and cached, so builds keep working when it is away
   crewai:
     also: []
     class: ai
@@ -12744,9 +12896,45 @@ providers:
     title: Dell Unity XT
     vendor: Dell Technologies
     what: Dell's midrange unified array — its NAS files read over NDMP, without a mount
+  discord:
+    also: []
+    class: messaging
+    connections: []
+    delivery:
+    - external
+    families:
+    - ntfr
+    hosts:
+    - ntfr
+    parts:
+    - family: ntfr
+      file: op/ntfr/specs/providers/discord.yaml
+      part:
+        contributes:
+        - crate: ntfr-lib
+          edition: tiny
+          load: builtin
+          name: discord
+          note: '`kind = "discord"` — a channel webhook, an embed in the severity''s colour; the scenario notify-more-channels posts it to a local HTTP sink; proven against a local mock server in the unit tests only — its real endpoint is not free and local'
+          operations:
+          - send
+          - test
+          point: ntfr.channel@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: Discord
+    vendor: Discord Inc.
+    what: a message per event into a Discord channel
   dnf:
     also: []
-    class: other
+    class: packages
     connections: []
     delivery:
     - external
@@ -12789,11 +12977,11 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: package-managers
     supports: []
     title: DNF · RPM
     vendor: the RPM and DNF projects (Fedora, Red Hat)
-    what: the rpm package manager as arti's client, and the rpm tool arti reads a package with (class other — a package manager, no class names it) — packages put into an rpm repository whose repodata dnf reads over HTTP
+    what: the rpm package manager as arti's client, and the rpm tool arti reads a package with — packages put into an rpm repository whose repodata dnf reads over HTTP
   docker:
     also: []
     class: container
@@ -14324,7 +14512,7 @@ providers:
     what: a workflow product of another vendor a federated workflow's steps run in — delegated, sensed and signalled over its API, one run record across the products
   foreman-smart-proxy:
     also: []
-    class: other
+    class: packages
     connections: []
     delivery:
     - external
@@ -14355,11 +14543,11 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: content
     supports: []
     title: Foreman Smart Proxy (Capsule)
     vendor: The Foreman project · Red Hat
-    what: the remote content site of a Foreman or Satellite (class other — a systems-management component, no class names it) — a proxy's features and its health read over the proxy's REST API
+    what: the remote content site of a Foreman or Satellite — a proxy's features and its health read over the proxy's REST API
   fortinet:
     also: []
     class: network
@@ -15048,7 +15236,7 @@ providers:
     what: Google Cloud's messaging — a named topic and, when the config names one, its subscription discovered through the Pub/Sub API
   git:
     also: []
-    class: other
+    class: source-control
     connections: []
     delivery:
     - external
@@ -15109,10 +15297,10 @@ providers:
     supports: []
     title: Git
     vendor: the Git project (Software Freedom Conservancy)
-    what: the version control system (class other — a version control tool, no class names it) — a library backed by a git checkout, where an edit is also a commit on the branch dmsp/edits
+    what: the version control system — a library backed by a git checkout, where an edit is also a commit on the branch dmsp/edits
   github:
     also: []
-    class: other
+    class: source-control
     connections: []
     delivery:
     - external
@@ -15156,7 +15344,7 @@ providers:
     supports: []
     title: GitHub
     vendor: GitHub (Microsoft)
-    what: the forge the fleet's repos live at (class other — a source forge, no class names it) — CI on pull requests, and the gate that asks it which repos are public
+    what: the forge the fleet's repos live at — CI on pull requests, and the gate that asks it which repos are public
   github-actions:
     also: []
     class: workflow
@@ -15696,7 +15884,7 @@ providers:
     what: the MFT product — its sites, event rules, users and groups discovered over the EFT administration REST API
   gnupg:
     also: []
-    class: other
+    class: secrets
     connections: []
     delivery:
     - external
@@ -15761,7 +15949,7 @@ providers:
     supports: []
     title: GnuPG
     vendor: the GnuPG project (g10 Code)
-    what: the OpenPGP program (class other — a cryptography tool, no class names it) — an rpm repository's metadata signed with a key of the server's keyring, so dnf can verify it
+    what: the OpenPGP program — an rpm repository's metadata signed with a key of the server's keyring, so dnf can verify it
   google:
     also: []
     class: identity
@@ -15847,6 +16035,42 @@ providers:
     title: Google Cloud Batch
     vendor: Google
     what: Google Cloud Batch as a site of the workload federation — jobs placed in a project and location, followed, deleted and accounted through one adapter
+  google-chat:
+    also: []
+    class: messaging
+    connections: []
+    delivery:
+    - external
+    families:
+    - ntfr
+    hosts:
+    - ntfr
+    parts:
+    - family: ntfr
+      file: op/ntfr/specs/providers/google-chat.yaml
+      part:
+        contributes:
+        - crate: ntfr-lib
+          edition: tiny
+          load: builtin
+          name: google-chat
+          note: '`kind = "google-chat"` — a space''s incoming webhook, a `cardsV2` card; `thread = true` keeps an alert and its resolution in one thread; the scenario notify-more-channels posts it to a local HTTP sink; proven against a local mock server in the unit tests only — its real endpoint is not free and local'
+          operations:
+          - send
+          - test
+          point: ntfr.channel@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: Google Chat
+    vendor: Google
+    what: a message per event into a Google Chat space
   google-cloud-composer:
     also: []
     class: workflow
@@ -16904,7 +17128,7 @@ providers:
     what: SUSE's hyperconverged platform on KubeVirt — its virtual machines discovered through the cluster's API
   hashicorp-terraform:
     also: []
-    class: other
+    class: config-as-code
     connections:
     - obsv-api
     delivery:
@@ -17039,11 +17263,11 @@ providers:
       source: family
     scope: shared
     shareable: true
-    subclass: null
+    subclass: infrastructure-as-code
     supports: []
     title: HashiCorp Terraform
     vendor: HashiCorp (IBM)
-    what: infrastructure as code, no class of its own — its organizations, workspaces, runs, state versions, variables' names, modules and policies discovered over the Terraform API
+    what: infrastructure as code — its organizations, workspaces, runs, state versions, variables' names, modules and policies discovered over the Terraform API
   hashicorp-vault:
     also: []
     class: secrets
@@ -17523,8 +17747,9 @@ providers:
     vendor: HCL Software
     what: HCL's and IBM's workload automation (the former Tivoli Workload Scheduler) — its job streams, workstations, calendars, variable tables and event rules discovered over its REST API
   helm:
-    also: []
-    class: other
+    also:
+    - packages
+    class: config-as-code
     connections: []
     delivery:
     - external
@@ -17557,11 +17782,11 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: infrastructure-as-code
     supports: []
     title: Helm
     vendor: the Helm project (CNCF)
-    what: the Kubernetes package manager as arti's client (class other — a package manager, no class names it) — charts pushed to and pulled from arti as OCI artifacts
+    what: the Kubernetes package manager as arti's client — charts pushed to and pulled from arti as OCI artifacts
   hitachi-hcp:
     also: []
     class: storage
@@ -20696,7 +20921,7 @@ providers:
     what: senders of InfluxDB line protocol writing metrics into obsv
   infoblox:
     also: []
-    class: other
+    class: dns-ipam
     connections: []
     delivery:
     - external
@@ -20731,7 +20956,7 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: dns
     supports: []
     title: Infoblox NIOS
     vendor: Infoblox Inc.
@@ -21120,8 +21345,9 @@ providers:
     vendor: the Jenkins project (CDF)
     what: the automation server — its jobs, builds, nodes, views, queue, credentials' names and plugins discovered over the Jenkins REST API
   jira:
-    also: []
-    class: other
+    also:
+    - saas
+    class: documents
     connections: []
     delivery:
     - external
@@ -21151,11 +21377,11 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: planning
     supports: []
     title: Jira
     vendor: Atlassian
-    what: the issue and project tracker (class other — a planning tool, no class names it) — its issues, saved as JSON, read into a project's tasks
+    what: the issue and project tracker — its issues, saved as JSON, read into a project's tasks
   jira-service-management:
     also: []
     class: itsm
@@ -21492,7 +21718,7 @@ providers:
     what: the sandboxed container runtime that gives each container or pod a lightweight VM — the containers of containerd or Docker that run with the Kata shim, managed through their host engine
   katello:
     also: []
-    class: other
+    class: packages
     connections:
     - katello
     - obsv-api
@@ -21755,7 +21981,7 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: content
     supports:
     - Foreman 5.0.1 with Katello 5.0.1, pulpcore 3.105 (tested)
     - orcharhino 6.x / 7.x
@@ -21765,7 +21991,7 @@ providers:
     - orcharhino 6.x
     title: Red Hat Satellite · Foreman with Katello · orcharhino
     vendor: Red Hat · The Foreman project · ATIX AG
-    what: host and content lifecycle management, no class of its own — discovered read-only over the Foreman API, which Satellite and orcharhino answer too
+    what: host and content lifecycle management — discovered read-only over the Foreman API, which Satellite and orcharhino answer too
   kestra:
     also: []
     class: workflow
@@ -23028,7 +23254,7 @@ providers:
     what: the block array (SANtricity)
   libreoffice:
     also: []
-    class: other
+    class: documents
     connections: []
     delivery:
     - external
@@ -23061,11 +23287,11 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: office
     supports: []
     title: LibreOffice
     vendor: The Document Foundation
-    what: the office suite run headless (class other — an office suite, no class names it) — the text of an office document for the index, and `render` to PDF or HTML
+    what: the office suite run headless — the text of an office document for the index, and `render` to PDF or HTML
   libvirt:
     also: []
     class: virtualization
@@ -25104,7 +25330,7 @@ providers:
     what: Microsoft's cloud flows — its flows, connections and runs discovered over its management API
   microsoft-project:
     also: []
-    class: other
+    class: documents
     connections: []
     delivery:
     - external
@@ -25134,11 +25360,11 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: planning
     supports: []
     title: Microsoft Project
     vendor: Microsoft
-    what: the project planning tool (class other — a planning tool, no class names it) — a plan saved as XML read into a project, its tasks, dates and dependencies
+    what: the project planning tool — a plan saved as XML read into a project, its tasks, dates and dependencies
   microsoft-sql-server:
     also: []
     class: database
@@ -25657,7 +25883,7 @@ providers:
     what: Adaptive Computing's HPC scheduler — discovered read-only through mdiag
   modbus:
     also: []
-    class: other
+    class: facility
     connections: []
     delivery:
     - external
@@ -26913,7 +27139,7 @@ providers:
     what: NetApp's object store — discovered read-only over its management API
   netbox:
     also: []
-    class: other
+    class: dns-ipam
     connections: []
     delivery:
     - external
@@ -26945,11 +27171,11 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: ipam
     supports: []
     title: NetBox
     vendor: NetBox Labs and the NetBox community
-    what: the data-centre and network source of truth (class other — a DCIM / IPAM product, no class names it) — its device-type library and its exported devices imported into ICAS's DCIM model, from files
+    what: the data-centre and network source of truth — its device-type library and its exported devices imported into ICAS's DCIM model, from files
   nfs:
     also: []
     class: filesystem
@@ -27679,7 +27905,7 @@ providers:
     what: NVMe-over-Fabrics targets — the subsystems a discovery controller names, read through nvme-cli
   ocrmypdf:
     also: []
-    class: other
+    class: documents
     connections: []
     delivery:
     - external
@@ -27711,11 +27937,11 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: ocr-pdf
     supports: []
     title: OCRmyPDF
     vendor: the OCRmyPDF project
-    what: the OCR tool for PDFs (class other — an OCR engine, no class names it) — a scanned PDF is stored with its text layer (PDF/A) at capture
+    what: the OCR tool for PDFs — a scanned PDF is stored with its text layer (PDF/A) at capture
   okta:
     also: []
     class: identity
@@ -27820,7 +28046,7 @@ providers:
     what: a local model runtime — on-premises models (Qwen, Gemma, Mistral NeMo, DeepSeek R1, Llama) on the host's loopback answer the AI pane; nothing asked leaves the host
   onlyoffice-docs:
     also: []
-    class: other
+    class: documents
     connections: []
     delivery:
     - external
@@ -27873,11 +28099,11 @@ providers:
       source: family
     scope: shared
     shareable: true
-    subclass: null
+    subclass: office
     supports: []
     title: ONLYOFFICE Docs
     vendor: Ascensio System SIA
-    what: the browser office editor (class other — an office suite, no class names it) — documents opened and saved from the browser over WOPI (the editor's WOPI mode, WOPI_ENABLED=true)
+    what: the browser office editor — documents opened and saved from the browser over WOPI (the editor's WOPI mode, WOPI_ENABLED=true)
   openai:
     also: []
     class: ai
@@ -28664,7 +28890,7 @@ providers:
     what: remote hosts reached by ssh — a job's task run on one of a partition's hosts
   openssl:
     also: []
-    class: other
+    class: secrets
     connections: []
     delivery:
     - external
@@ -28704,7 +28930,7 @@ providers:
     supports: []
     title: OpenSSL
     vendor: the OpenSSL project
-    what: the TLS and cryptography toolkit (class other — a cryptography tool, no class names it) — the S/MIME of AS2 messages, signed and encrypted, and of their signed receipts (MDN)
+    what: the TLS and cryptography toolkit — the S/MIME of AS2 messages, signed and encrypted, and of their signed receipts (MDN)
   openstack:
     also:
     - cloud
@@ -29379,7 +29605,7 @@ providers:
     what: the server automation product — its jobs, scripts and policies discovered over its API
   opentofu:
     also: []
-    class: other
+    class: config-as-code
     connections:
     - obsv-api
     delivery:
@@ -29482,12 +29708,12 @@ providers:
       source: family
     scope: shared
     shareable: true
-    subclass: null
+    subclass: infrastructure-as-code
     supports:
     - OpenTofu 1.10 (tested)
     title: OpenTofu
     vendor: the OpenTofu project (Linux Foundation)
-    what: infrastructure as code, no class of its own — its workspaces, states, modules, providers and backends discovered read-only
+    what: infrastructure as code — its workspaces, states, modules, providers and backends discovered read-only
   openvz:
     also: []
     class: container
@@ -29839,7 +30065,7 @@ providers:
     what: an on-call alert created per problem and closed with it
   ora2pg:
     also: []
-    class: other
+    class: data-integration
     connections: []
     delivery:
     - external
@@ -29880,7 +30106,7 @@ providers:
     - Ora2Pg 25.0 (tested)
     title: Ora2Pg
     vendor: the Ora2Pg project (Gilles Darold)
-    what: the Oracle-to-PostgreSQL schema converter (class other — a migration tool, no class names it) — an Oracle schema turned into PostgreSQL DDL files, with its migration report
+    what: the Oracle-to-PostgreSQL schema converter — an Oracle schema turned into PostgreSQL DDL files, with its migration report
   oracle-autonomous-database:
     also: []
     class: database
@@ -31381,7 +31607,7 @@ providers:
     what: the Pomerium entry points of AO's login path — does each answer
   poppler:
     also: []
-    class: other
+    class: documents
     connections: []
     delivery:
     - external
@@ -31413,11 +31639,11 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: ocr-pdf
     supports: []
     title: Poppler (pdftotext)
     vendor: the Poppler project (freedesktop.org)
-    what: the PDF utilities (class other — a document tool, no class names it) — `pdftotext` gives a PDF's text layer for the index and for classification at capture
+    what: the PDF utilities — `pdftotext` gives a PDF's text layer for the index and for classification at capture
   postgresql:
     also: []
     class: database
@@ -31809,7 +32035,7 @@ providers:
     what: Microsoft's desktop RPA — its desktop flows, their runs, machines and machine groups discovered over the Power Automate management API
   powerdns:
     also: []
-    class: other
+    class: dns-ipam
     connections: []
     delivery:
     - external
@@ -31844,7 +32070,7 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: dns
     supports: []
     title: PowerDNS Authoritative Server
     vendor: PowerDNS.COM BV (Open-Xchange)
@@ -32503,7 +32729,7 @@ providers:
     what: the open-source virtualization platform — its nodes, virtual machines and containers discovered through pvesh
   pulp:
     also: []
-    class: other
+    class: packages
     connections: []
     delivery:
     - external
@@ -32537,12 +32763,12 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: repositories
     supports:
     - Pulp 3
     title: Pulp
     vendor: the Pulp project
-    what: the content repository manager (class other — a content-management service, no class names it) — a repository with its remote synced, a publication per repository, a distribution served at <environment>/<view>/<repository>, over the Pulp 3 REST API
+    what: the content repository manager — a repository with its remote synced, a publication per repository, a distribution served at <environment>/<view>/<repository>, over the Pulp 3 REST API
   pulsar:
     also: []
     class: messaging
@@ -32630,7 +32856,7 @@ providers:
     what: the messaging and streaming platform — its tenants, namespaces and topics discovered over the admin API
   pulumi:
     also: []
-    class: other
+    class: config-as-code
     connections:
     - obsv-api
     delivery:
@@ -32731,14 +32957,14 @@ providers:
       source: family
     scope: shared
     shareable: true
-    subclass: null
+    subclass: infrastructure-as-code
     supports: []
     title: Pulumi
     vendor: Pulumi Corporation
-    what: infrastructure as code, no class of its own — its organizations and stacks discovered over the Pulumi service REST API
+    what: infrastructure as code — its organizations and stacks discovered over the Pulumi service REST API
   puppet:
     also: []
-    class: other
+    class: config-as-code
     connections:
     - obsv-api
     delivery:
@@ -32839,11 +33065,11 @@ providers:
       source: family
     scope: shared
     shareable: true
-    subclass: null
+    subclass: configuration-management
     supports: []
     title: Puppet
     vendor: Perforce
-    what: configuration management, no class of its own — its nodes, node groups, environments, classes and reports discovered over its API
+    what: configuration management — its nodes, node groups, environments, classes and reports discovered over its API
   pure-flasharray:
     also: []
     class: storage
@@ -33599,7 +33825,7 @@ providers:
     what: Red Hat's Kubernetes platform — a namespace's objects restored with kubectl apply against the OpenShift API
   redfish:
     also: []
-    class: other
+    class: facility
     connections: []
     delivery:
     - external
@@ -33991,7 +34217,7 @@ providers:
     what: Redwood's workload automation — discovered read-only over its REST API
   rfc2136:
     also: []
-    class: other
+    class: dns-ipam
     connections: []
     delivery:
     - external
@@ -34054,7 +34280,7 @@ providers:
       source: family
     scope: shared
     shareable: true
-    subclass: null
+    subclass: dns
     supports:
     - BIND 9.20 (tested)
     title: DNS dynamic update (RFC 2136)
@@ -34095,9 +34321,45 @@ providers:
     title: RoCE (RDMA over Converged Ethernet)
     vendor: the InfiniBand Trade Association
     what: a host's RDMA-capable Ethernet devices, read from sysfs
+  rocket-chat:
+    also: []
+    class: messaging
+    connections: []
+    delivery:
+    - external
+    families:
+    - ntfr
+    hosts:
+    - ntfr
+    parts:
+    - family: ntfr
+      file: op/ntfr/specs/providers/rocket-chat.yaml
+      part:
+        contributes:
+        - crate: ntfr-lib
+          edition: tiny
+          load: builtin
+          name: rocketchat
+          note: '`kind = "rocketchat"` — an incoming webhook integration, an attachment in the severity''s colour; the scenario notify-more-channels posts it to a local HTTP sink; proven against a local mock server in the unit tests only — its real endpoint is not free and local'
+          operations:
+          - send
+          - test
+          point: ntfr.channel@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: Rocket.Chat
+    vendor: Rocket.Chat Technologies
+    what: a message per event into a Rocket.Chat channel
   route53:
     also: []
-    class: other
+    class: dns-ipam
     connections: []
     delivery:
     - external
@@ -34133,7 +34395,7 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: dns
     supports: []
     title: Amazon Route 53
     vendor: Amazon Web Services
@@ -34690,7 +34952,7 @@ providers:
     what: the S3 protocol as pkmg speaks it — one client, a profile per implementation (generic, aws, rgw, minio, storagegrid, flashblade, pacific, wasabi, b2, gcs)
   salt:
     also: []
-    class: other
+    class: config-as-code
     connections:
     - obsv-api
     delivery:
@@ -34791,11 +35053,11 @@ providers:
       source: family
     scope: shared
     shareable: true
-    subclass: null
+    subclass: configuration-management
     supports: []
     title: Salt
     vendor: the Salt Project (VMware by Broadcom)
-    what: configuration management, no class of its own — its minions discovered over the Salt API
+    what: configuration management — its minions discovered over the Salt API
   sangfor-hci:
     also: []
     class: virtualization
@@ -36910,6 +37172,7 @@ providers:
     - emit
     - extr
     - migr
+    - ntfr
     - obsv
     - trfm
     hosts:
@@ -36917,6 +37180,7 @@ providers:
     - emit
     - extr
     - migr
+    - ntfr
     - obsv
     - trfm
     parts:
@@ -36995,6 +37259,24 @@ providers:
         state: partial
         version: 0.1.0
       source: family
+    - family: ntfr
+      file: op/ntfr/specs/providers/splunk.yaml
+      part:
+        contributes:
+        - crate: ntfr-lib
+          edition: tiny
+          load: builtin
+          name: splunk-hec
+          note: '`kind = "splunk-hec"` — POST /services/collector/event with `Authorization: Splunk <token>`, the event JSON as `event`; the scenario notify-more-channels posts it to a local HTTP sink; proven against a local mock server in the unit tests only — its real endpoint is not free and local'
+          operations:
+          - send
+          - test
+          point: ntfr.channel@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
     - family: obsv
       file: op/obsv/specs/providers/splunk.yaml
       part:
@@ -37051,6 +37333,43 @@ providers:
     title: Splunk
     vendor: Splunk (Cisco)
     what: the log and observability platform — its dashboards, saved searches and alerts discovered over the Splunkd REST API
+  splunk-on-call:
+    also: []
+    class: messaging
+    connections: []
+    delivery:
+    - external
+    families:
+    - ntfr
+    hosts:
+    - ntfr
+    parts:
+    - family: ntfr
+      file: op/ntfr/specs/providers/splunk-on-call.yaml
+      part:
+        contributes:
+        - crate: ntfr-lib
+          edition: tiny
+          load: builtin
+          name: splunk-oncall
+          note: '`kind = "splunk-oncall"` — the REST endpoint integration: `entity_id` = the dedup key, RECOVERY on resolve; the scenario notify-more-channels posts it to a local HTTP sink; proven against a local mock server in the unit tests only — its real endpoint is not free and local'
+          operations:
+          - send
+          - resolve
+          - test
+          point: ntfr.channel@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: Splunk On-Call (VictorOps)
+    vendor: Splunk (Cisco)
+    what: an on-call incident triggered per problem and recovered with it
   sshfs:
     also: []
     class: filesystem
@@ -37615,6 +37934,42 @@ providers:
     title: systemd-nspawn
     vendor: systemd
     what: systemd's system containers — the machines systemd-machined registers listed with the images that rest, started, powered off and rebooted with machinectl, their journal read, a shell opened through machined
+  telegram:
+    also: []
+    class: messaging
+    connections: []
+    delivery:
+    - external
+    families:
+    - ntfr
+    hosts:
+    - ntfr
+    parts:
+    - family: ntfr
+      file: op/ntfr/specs/providers/telegram.yaml
+      part:
+        contributes:
+        - crate: ntfr-lib
+          edition: tiny
+          load: builtin
+          name: telegram
+          note: '`kind = "telegram"` — the Bot API''s sendMessage (HTML), the bot token by reference; the scenario notify-more-channels posts it to a local HTTP sink standing in for the Bot API; proven against a local mock server in the unit tests only — its real endpoint is not free and local'
+          operations:
+          - send
+          - test
+          point: ntfr.channel@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: Telegram
+    vendor: Telegram Messenger
+    what: a message per event into a Telegram chat, group or channel
   temporal:
     also: []
     class: workflow
@@ -37817,7 +38172,7 @@ providers:
     what: the durable execution platform — its namespaces, schedules, workflow types and task queues discovered over its HTTP API
   tesseract:
     also: []
-    class: other
+    class: documents
     connections: []
     delivery:
     - external
@@ -37849,11 +38204,11 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: ocr-pdf
     supports: []
     title: Tesseract OCR
     vendor: the Tesseract project
-    what: the OCR engine (class other — an OCR engine, no class names it) — the text of a scanned image at capture, and the engine when ocrmypdf is missing
+    what: the OCR engine — the text of a scanned image at capture, and the engine when ocrmypdf is missing
   tibco-bpm:
     also: []
     class: workflow
@@ -39564,7 +39919,7 @@ providers:
     what: the parallel distributed filesystem — a mounted tree walked in parallel and delivered as an extract stream
   wikijs:
     also: []
-    class: other
+    class: documents
     connections: []
     delivery:
     - external
@@ -39594,12 +39949,12 @@ providers:
       source: family
     scope: local
     shareable: true
-    subclass: null
+    subclass: wiki
     supports:
     - Wiki.js 2.5 (tested)
     title: Wiki.js
     vendor: requarks.io
-    what: 'the Wiki.js instances serving AO''s documentation (class other: a wiki, no class names it) — does each serve a page'
+    what: the Wiki.js instances serving AO's documentation — does each serve a page
   windows:
     also: []
     class: workload

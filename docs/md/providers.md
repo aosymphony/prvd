@@ -84,9 +84,11 @@ The families that hold parts in the checkout:
 | filesystem | Filesystems | fs, filesystem | local, network, distributed |
 | backup | Backup and protection | prot | software, kubernetes |
 | virtualization | Virtualization | virt | hypervisors, managers, kubernetes-based |
-| network | Network | net | switching, firewalls, load-balancers |
-| erp | ERP | — | — |
-| itsm | ITSM and CMDB | — | — |
+| network | Network | net | switching, firewalls, load-balancers, fibre-channel |
+| dns-ipam | DNS and IPAM | — | dns, ipam |
+| facility | Hardware and facility management | bmc, facility | — |
+| erp | ERP | erp | — |
+| itsm | ITSM and CMDB | itsm | — |
 | identity | Identity and login | idp | — |
 | secrets | Secrets and certificates | — | — |
 | ai | AI and agents | — | — |
@@ -94,7 +96,12 @@ The families that hold parts in the checkout:
 | monitoring | Monitoring and observability | obsv | — |
 | file-transfer | File transfer | mftr | — |
 | security | Security scanning | — | malware-scan |
-| other | Other | saas, cm, iac, ao | — |
+| saas | SaaS applications | saas, app | — |
+| documents | Office and documents | — | office, ocr-pdf, wiki, planning |
+| config-as-code | Configuration and infrastructure as code | — | configuration-management, infrastructure-as-code |
+| packages | Packages and repositories | — | package-managers, repositories, content |
+| source-control | Source control | — | — |
+| other | Other | ao | — |
 
 ## The connection types
 

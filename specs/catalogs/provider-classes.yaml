@@ -98,7 +98,7 @@ classes:
       - {key: analytics, title: Analytics, fabrics: [db-greenplum], what: "a columnar or massively parallel analytical database — ClickHouse, Greenplum"}
       - {key: graph, title: Graph, fabrics: [], what: "a graph database — Neo4j"}
   # ipaas: the integration platforms (Logic Apps, n8n, Zapier, ServiceNow Flow)
-  - {key: data-integration, title: Data integration, icon: "⇶", fabrics: [ipaas], what: "an ETL or data-integration platform whose tasks and workflows are started and followed — Informatica"}
+  - {key: data-integration, title: Data integration, icon: "⇶", fabrics: [ipaas], what: "an ETL or data-integration platform whose tasks and workflows are started and followed, or a converter that carries a schema and its data from one engine into another — Informatica, Ora2Pg"}
   # stor: the arrays (`aoex disc stor <vendor>`, stor-sys-<vendor>-<product>).
   # disc's vendors: ontap, pure-fb, hnas → nas; pure-fa, huawei-dorado,
   # fujitsu-eternus → block; storagegrid, huawei-pacific, centera → object;
@@ -181,20 +181,36 @@ classes:
     subclasses:
       - {key: switching, title: Switches and routers, fabrics: [fabric, net-arista, net-cisco, net-cumulus, net-huawei, net-juniper, net-sonic], what: "a switch or router and the interconnect fabrics — Arista, Cisco, Juniper, Cumulus, Huawei, InfiniBand"}
       - {key: firewalls, title: Firewalls, fabrics: [net-fortinet, net-palo-alto, net-sonicwall], what: "a firewall — FortiGate, PAN-OS, SonicWall"}
-      - {key: load-balancers, title: Load balancers, fabrics: [net-f5], what: "a load balancer or application delivery controller — F5 BIG-IP"}
+      - {key: load-balancers, title: Load balancers, fabrics: [net-f5], what: "a load balancer, reverse proxy or application delivery controller — F5 BIG-IP, HAProxy, Caddy"}
       # FIBRE CHANNEL is a subclass of network, not of storage: the
       # switches are watched and discovered as network devices (ports,
       # links, errors, ISLs) and their protocol is a transport between
       # hosts and arrays; the arrays themselves stay storage › block. fc:
       # disc's Fibre Channel switch discovery (fc-brocade, fc-cisco-mds)
       - {key: fibre-channel, title: Fibre Channel SAN switches, fabrics: [fc], what: "a Fibre Channel switch or director of a SAN fabric, its ports, zones, ISLs and logged-in HBAs and arrays — Brocade (FOS), Cisco MDS"}
+  # DNS AND IPAM (user 2026-12-07: "add those classes"): the DNS services
+  # whose zones and records dnsm and cert keep, and the network sources of
+  # truth (IPAM, DCIM) icas imports from. No disc fabric discovers them yet
+  - key: dns-ipam
+    title: DNS and IPAM
+    icon: "◎"
+    fabrics: []
+    what: "a DNS service whose zones and records are read and written, or a network source of truth for addresses, prefixes and devices — ClouDNS, Route 53, PowerDNS, Infoblox, NetBox"
+    subclasses:
+      - {key: dns, title: DNS services, fabrics: [], what: "an authoritative DNS service or server whose zones and records are managed through its API or by dynamic update — ClouDNS, Route 53, PowerDNS, Infoblox, any RFC 2136 server (BIND, Knot)"}
+      - {key: ipam, title: IPAM and DCIM, fabrics: [], what: "a source of truth for IP addresses, prefixes, racks and devices — NetBox"}
+  # HARDWARE AND FACILITY (user 2026-12-07): a server's baseboard management
+  # controller (bmc: disc's `bmc-redfish`) and the building's controllers —
+  # cooling, power, generators (facility: disc's `facility-bms`, BACnet and
+  # Modbus)
+  - {key: facility, title: Hardware and facility management, icon: "⏚", fabrics: [bmc, facility], what: "a server's management controller or a building's controller read out of band — Redfish BMCs (iDRAC, iLO, XCC), BACnet and Modbus devices (CRAC units, UPS, generators)"}
   # erp: the SAP systems (disc's erp-sap discovery through sapcontrol and
   # the host agent; moni's erp#<SID>, obsv's erp/sap-* specs)
   - {key: erp, title: ERP, icon: "◫", fabrics: [erp], what: "an enterprise application system reached through its own interfaces — SAP S/4HANA, ECC, BW"}
   # itsm: disc's ServiceNow instances (`aoex disc itsm servicenow`, itsm#<instance>)
   - {key: itsm, title: ITSM and CMDB, icon: "☰", fabrics: [itsm], what: "an IT service management system — incidents, changes, requests, flows, the CMDB — ServiceNow"}
   - {key: identity, title: Identity and login, icon: "⚿", fabrics: [idp], what: "an identity provider an account logs in through, or a directory its users and groups are read from — Keycloak, Entra ID, Okta, LDAP"}
-  - {key: secrets, title: Secrets and certificates, icon: "⚷", fabrics: [], what: "a secrets store or certificate authority — Vault KV, Vault PKI, a key manager"}
+  - {key: secrets, title: Secrets and certificates, icon: "⚷", fabrics: [], what: "a secrets store, a certificate authority, or a cryptography tool that signs, encrypts and verifies with its keys — Vault KV, Vault PKI, a key manager, GnuPG, OpenSSL"}
   - {key: ai, title: AI and agents, icon: "✦", fabrics: [], what: "a language-model API or an agent framework a step calls — Anthropic, OpenAI, LangGraph, CrewAI"}
   - {key: messaging, title: Messaging and notification, icon: "✉", fabrics: [msg], what: "a message bus or a notification destination — Kafka, MQ, mail, chat"}
   - {key: monitoring, title: Monitoring and observability, icon: "◔", fabrics: [obsv], what: "a monitoring, metrics, logging or tracing system events and measurements are sent to or read from"}
@@ -214,7 +230,49 @@ classes:
   # dashboards show their service health beside the estate; `app` is disc's
   # SaaS discovery family (`app-m365`)
   - {key: saas, title: SaaS applications, icon: "✉", fabrics: [saas, app], what: "a business application its vendor runs as a service — Microsoft 365 and Entra ID, Jira, Confluence, Salesforce, Slack"}
-  # cm and iac: configuration management and infrastructure as code
-  # (Ansible, Puppet, Terraform), no class of their own; ao: AO's own
-  # configuration and workspace (ao-config, ao-workspace)
-  - {key: other, title: Other, icon: "•", fabrics: [cm, iac, ao], what: "an outside system none of the classes above describes — say why in the part's what"}
+  # OFFICE AND DOCUMENTS (user 2026-12-07): the tools dmsp, fgui and hlth
+  # hand a document to — office suites, OCR and PDF tools, wikis — and the
+  # project plans proj reads (Jira's issues, Microsoft Project's XML): a plan
+  # read from its saved file is a document, not a service whose health a
+  # dashboard shows (saas) nor incidents and changes (itsm)
+  - key: documents
+    title: Office and documents
+    icon: "✎"
+    fabrics: []
+    what: "an office suite, a document or OCR tool, a wiki, or a project planning tool whose documents are read, rendered or edited — LibreOffice, Collabora, ONLYOFFICE, OCRmyPDF, Tesseract, Poppler, Wiki.js, Jira, Microsoft Project"
+    subclasses:
+      - {key: office, title: Office suites and editors, fabrics: [], what: "an office suite run headless or an office editor in the browser (WOPI) — LibreOffice, Collabora Online, ONLYOFFICE Docs"}
+      - {key: ocr-pdf, title: OCR and PDF tools, fabrics: [], what: "an OCR engine or a PDF tool that gives a document its text — OCRmyPDF, Tesseract, Poppler"}
+      - {key: wiki, title: Wikis, fabrics: [], what: "a wiki serving pages — Wiki.js"}
+      - {key: planning, title: Project planning, fabrics: [], what: "an issue tracker or a project planning tool whose plans are read into a project's tasks — Jira, Microsoft Project"}
+  # CONFIGURATION AND INFRASTRUCTURE AS CODE (user 2026-12-07): cm and iac
+  # are disc's families for them (cm-ansible, iac-terraform); Satellite /
+  # Katello (cm-foreman …) is packages › content
+  - key: config-as-code
+    title: Configuration and infrastructure as code
+    icon: "⚙"
+    fabrics: []
+    what: "a configuration-management or infrastructure-as-code product whose definitions, runs and states are read, written or started — Ansible, Puppet, Salt, Chef, Terraform, OpenTofu, Pulumi, CloudFormation, Bicep, Helm"
+    subclasses:
+      - {key: configuration-management, title: Configuration management, fabrics: [cm], what: "a configuration-management product and its content — Ansible (controller, Galaxy, Automation Hub), Puppet, Salt, Chef"}
+      - {key: infrastructure-as-code, title: Infrastructure as code, fabrics: [iac], what: "an infrastructure-as-code tool or a declarative deployment of applications — Terraform, OpenTofu, Pulumi, CloudFormation, Bicep, Helm"}
+  # PACKAGES AND REPOSITORIES (user 2026-12-07): the package clients arti
+  # serves, the repositories and registries packages come from, and the
+  # content and subscription lifecycle of Satellite / Katello / orcharhino
+  # (disc's cm-foreman, cm-satellite, cm-orcharhino)
+  - key: packages
+    title: Packages and repositories
+    icon: "⬚"
+    fabrics: []
+    what: "a package manager, a package repository or registry, or a content and subscription manager whose packages, repositories and entitlements are synced, served or read — DNF/RPM, Cargo, crates.io, Pulp, Candlepin, Satellite / Katello / orcharhino"
+    subclasses:
+      - {key: package-managers, title: Package managers, fabrics: [], what: "a package manager as a repository's client — DNF/RPM, Cargo"}
+      - {key: repositories, title: Package repositories, fabrics: [], what: "a repository or registry packages are published to and synced from — Pulp, crates.io"}
+      - {key: content, title: Content and subscription management, fabrics: [cm-foreman, cm-satellite, cm-orcharhino], what: "a host and content lifecycle manager, its remote content sites and its entitlements — Satellite, Foreman with Katello, orcharhino, Foreman Smart Proxy, Candlepin"}
+  # SOURCE CONTROL (user 2026-12-07): the version control the fleet's repos
+  # and dmsp's libraries are kept in, and the forge they live at
+  - {key: source-control, title: Source control, icon: "⑂", fabrics: [], what: "a version control system or a source forge — Git, GitHub"}
+  # ao: AO's own configuration and workspace (ao-config, ao-workspace); no
+  # provider is of this class — a new part takes the class that describes
+  # it, a new class is added above when none does
+  - {key: other, title: Other, icon: "•", fabrics: [ao], what: "an outside system none of the classes above describes — say why in the part's what"}
