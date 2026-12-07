@@ -2233,7 +2233,7 @@ points:
         - sync
       rust: user_lib::identity::DirectoryProvider
       selection: 'the identity file''s provider by name: `aoex user sync --provider <name>`, `aoex user identity directory --provider <name>`'
-      what: reads an outside directory's accounts, groups and roles with the provider's own service account (no password is read or stored), and keeps the estate's external accounts in step with it — enrol, refresh groups, disable, enable; a keycloak directory also takes the people an administrator creates and keeps from AO (`aoex user directory-account`)
+      what: reads an outside directory's accounts, groups and roles with the provider's own service account (no password is read or stored), and keeps the estate's external accounts in step with it — enrol, refresh groups, disable, enable; a keycloak directory also takes the people an administrator creates and keeps from AO (`aoex user global-account`)
     - contract: 1
       external: false
       id: user.token
@@ -22329,7 +22329,7 @@ providers:
         - crate: user-lib
           load: builtin
           name: keycloak
-          note: 'the Admin REST API through a service account (client credentials; realm-management view-users, query-groups, view-clients — and manage-users, query-users for the people AO keeps): `aoex user sync --provider <name> [--dry-run]` enrols (sync.enrol: mapped · all · none), refreshes groups, disables an account disabled, gone at the realm or past its end and ends its sessions; `aoex user identity directory` lists the groups and roles with the AO roles they map to; `aoex user create | show | change | disable | enable | reset-mfa | passwd | delete directory-account`, `list directory-accounts` creates and keeps the realm''s people from AO (Keycloak''s enrolment e-mail, or a temporary password handed over once)'
+          note: 'the Admin REST API through a service account (client credentials; realm-management view-users, query-groups, view-clients — and manage-users, query-users for the people AO keeps): `aoex user sync --provider <name> [--dry-run]` enrols (sync.enrol: mapped · all · none), refreshes groups, disables an account disabled, gone at the realm or past its end and ends its sessions; `aoex user identity directory` lists the groups and roles with the AO roles they map to; `aoex user add | show | change | disable | enable | reset-mfa | passwd | delete global-account`, `list global-accounts` creates and keeps the realm''s people from AO (Keycloak''s enrolment e-mail, or a temporary password handed over once)'
           operations:
           - users
           - groups
