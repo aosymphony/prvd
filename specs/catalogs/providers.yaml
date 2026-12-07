@@ -963,7 +963,9 @@ classes:
   - azure-event-grid
   - azure-event-hubs
   - azure-service-bus
+  - discord
   - gcp-pubsub
+  - google-chat
   - gotify
   - matrix
   - mattermost
@@ -974,8 +976,11 @@ classes:
   - pagerduty
   - pulsar
   - rabbitmq
+  - rocket-chat
   - slack
   - smtp
+  - splunk-on-call
+  - telegram
   - twilio
   - webhook
   title: Messaging and notification
@@ -12744,6 +12749,42 @@ providers:
     title: Dell Unity XT
     vendor: Dell Technologies
     what: Dell's midrange unified array — its NAS files read over NDMP, without a mount
+  discord:
+    also: []
+    class: messaging
+    connections: []
+    delivery:
+    - external
+    families:
+    - ntfr
+    hosts:
+    - ntfr
+    parts:
+    - family: ntfr
+      file: op/ntfr/specs/providers/discord.yaml
+      part:
+        contributes:
+        - crate: ntfr-lib
+          edition: tiny
+          load: builtin
+          name: discord
+          note: '`kind = "discord"` — a channel webhook, an embed in the severity''s colour; the scenario notify-more-channels posts it to a local HTTP sink; proven against a local mock server in the unit tests only — its real endpoint is not free and local'
+          operations:
+          - send
+          - test
+          point: ntfr.channel@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: Discord
+    vendor: Discord Inc.
+    what: a message per event into a Discord channel
   dnf:
     also: []
     class: other
@@ -15847,6 +15888,42 @@ providers:
     title: Google Cloud Batch
     vendor: Google
     what: Google Cloud Batch as a site of the workload federation — jobs placed in a project and location, followed, deleted and accounted through one adapter
+  google-chat:
+    also: []
+    class: messaging
+    connections: []
+    delivery:
+    - external
+    families:
+    - ntfr
+    hosts:
+    - ntfr
+    parts:
+    - family: ntfr
+      file: op/ntfr/specs/providers/google-chat.yaml
+      part:
+        contributes:
+        - crate: ntfr-lib
+          edition: tiny
+          load: builtin
+          name: google-chat
+          note: '`kind = "google-chat"` — a space''s incoming webhook, a `cardsV2` card; `thread = true` keeps an alert and its resolution in one thread; the scenario notify-more-channels posts it to a local HTTP sink; proven against a local mock server in the unit tests only — its real endpoint is not free and local'
+          operations:
+          - send
+          - test
+          point: ntfr.channel@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: Google Chat
+    vendor: Google
+    what: a message per event into a Google Chat space
   google-cloud-composer:
     also: []
     class: workflow
@@ -34095,6 +34172,42 @@ providers:
     title: RoCE (RDMA over Converged Ethernet)
     vendor: the InfiniBand Trade Association
     what: a host's RDMA-capable Ethernet devices, read from sysfs
+  rocket-chat:
+    also: []
+    class: messaging
+    connections: []
+    delivery:
+    - external
+    families:
+    - ntfr
+    hosts:
+    - ntfr
+    parts:
+    - family: ntfr
+      file: op/ntfr/specs/providers/rocket-chat.yaml
+      part:
+        contributes:
+        - crate: ntfr-lib
+          edition: tiny
+          load: builtin
+          name: rocketchat
+          note: '`kind = "rocketchat"` — an incoming webhook integration, an attachment in the severity''s colour; the scenario notify-more-channels posts it to a local HTTP sink; proven against a local mock server in the unit tests only — its real endpoint is not free and local'
+          operations:
+          - send
+          - test
+          point: ntfr.channel@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: Rocket.Chat
+    vendor: Rocket.Chat Technologies
+    what: a message per event into a Rocket.Chat channel
   route53:
     also: []
     class: other
@@ -36910,6 +37023,7 @@ providers:
     - emit
     - extr
     - migr
+    - ntfr
     - obsv
     - trfm
     hosts:
@@ -36917,6 +37031,7 @@ providers:
     - emit
     - extr
     - migr
+    - ntfr
     - obsv
     - trfm
     parts:
@@ -36995,6 +37110,24 @@ providers:
         state: partial
         version: 0.1.0
       source: family
+    - family: ntfr
+      file: op/ntfr/specs/providers/splunk.yaml
+      part:
+        contributes:
+        - crate: ntfr-lib
+          edition: tiny
+          load: builtin
+          name: splunk-hec
+          note: '`kind = "splunk-hec"` — POST /services/collector/event with `Authorization: Splunk <token>`, the event JSON as `event`; the scenario notify-more-channels posts it to a local HTTP sink; proven against a local mock server in the unit tests only — its real endpoint is not free and local'
+          operations:
+          - send
+          - test
+          point: ntfr.channel@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
     - family: obsv
       file: op/obsv/specs/providers/splunk.yaml
       part:
@@ -37051,6 +37184,43 @@ providers:
     title: Splunk
     vendor: Splunk (Cisco)
     what: the log and observability platform — its dashboards, saved searches and alerts discovered over the Splunkd REST API
+  splunk-on-call:
+    also: []
+    class: messaging
+    connections: []
+    delivery:
+    - external
+    families:
+    - ntfr
+    hosts:
+    - ntfr
+    parts:
+    - family: ntfr
+      file: op/ntfr/specs/providers/splunk-on-call.yaml
+      part:
+        contributes:
+        - crate: ntfr-lib
+          edition: tiny
+          load: builtin
+          name: splunk-oncall
+          note: '`kind = "splunk-oncall"` — the REST endpoint integration: `entity_id` = the dedup key, RECOVERY on resolve; the scenario notify-more-channels posts it to a local HTTP sink; proven against a local mock server in the unit tests only — its real endpoint is not free and local'
+          operations:
+          - send
+          - resolve
+          - test
+          point: ntfr.channel@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: Splunk On-Call (VictorOps)
+    vendor: Splunk (Cisco)
+    what: an on-call incident triggered per problem and recovered with it
   sshfs:
     also: []
     class: filesystem
@@ -37615,6 +37785,42 @@ providers:
     title: systemd-nspawn
     vendor: systemd
     what: systemd's system containers — the machines systemd-machined registers listed with the images that rest, started, powered off and rebooted with machinectl, their journal read, a shell opened through machined
+  telegram:
+    also: []
+    class: messaging
+    connections: []
+    delivery:
+    - external
+    families:
+    - ntfr
+    hosts:
+    - ntfr
+    parts:
+    - family: ntfr
+      file: op/ntfr/specs/providers/telegram.yaml
+      part:
+        contributes:
+        - crate: ntfr-lib
+          edition: tiny
+          load: builtin
+          name: telegram
+          note: '`kind = "telegram"` — the Bot API''s sendMessage (HTML), the bot token by reference; the scenario notify-more-channels posts it to a local HTTP sink standing in for the Bot API; proven against a local mock server in the unit tests only — its real endpoint is not free and local'
+          operations:
+          - send
+          - test
+          point: ntfr.channel@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: Telegram
+    vendor: Telegram Messenger
+    what: a message per event into a Telegram chat, group or channel
   temporal:
     also: []
     class: workflow
