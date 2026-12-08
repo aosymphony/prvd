@@ -52,7 +52,7 @@ tasks:
   depends_on: [a-connection-with-a-file-secret]
   command: >-
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd show connection "${CONNECTION}" > "${WORK}/show.txt" && aoex util show file --file "${WORK}/show.txt";
-    aoex prvd check connection "${CONNECTION}" 2>&1 | tee "${WORK}/check.txt"; aoex util check text --file "${WORK}/check.txt" --contains 'secret password by file';
+    aoex prvd check connection "${CONNECTION}" > "${WORK}/check.txt" 2>&1 && aoex util show file --file "${WORK}/check.txt"; aoex util check text --file "${WORK}/check.txt" --contains 'secret password by file';
     ! grep -q 'example-only-value' "${WORK}/show.txt" "${WORK}/check.txt" || exit 1
 - name: loose-and-inline-secrets-are-refused
   depends_on: [shown-and-checked-never-printed]
