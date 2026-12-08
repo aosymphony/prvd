@@ -1,0 +1,11 @@
+{
+  "@odata.id": "/redfish/v1",
+  "@odata.type": "#ServiceRoot.v1_16_1.ServiceRoot",
+  "Id": "RootService",
+  "Name": "AO test enclosure (hand-made mockup)",
+  "RedfishVersion": "1.17.0",
+  "UUID": "6f1c2a52-0000-4a0e-9a10-000000000002",
+  "Systems": {
+    "@odata.id": "/redfish/v1/Systems"
+  }
+}

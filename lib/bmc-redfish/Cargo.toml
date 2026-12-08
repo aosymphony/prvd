@@ -1,0 +1,31 @@
+[package]
+name = "prvd-lib-bmc-redfish"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+readme.workspace = true
+description = "prvd — a BMC's Redfish service, the shared client of the provider class hardware and facility management: the transport (basic authentication, the certificate always checked: web PKI, one CA file or a pinned SHA-256 fingerprint) and the power library (a system's power state, a reset action, a power-off proven by the BMC's own answer, every request told to the caller's audit) — what disc's Redfish discovery reads with and vvft's fence switches with"
+publish = false
+
+[lib]
+name = "prvd_lib_bmc_redfish"
+path = "src/lib.rs"
+
+[dependencies]
+# the fleet's one secret reference grammar and secret file (fndn_prim::secret)
+fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.48" }
+# rustls alone: a BMC's certificate is checked by this crate's own verifier (pin.rs)
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "logging", "tls12"] }
+sha2 = "0.10"
+# the power library waits between two reads; blocking::Bmc carries its own runtime
+tokio = { version = "1", features = ["rt", "time"] }
+serde.workspace = true
+serde_json.workspace = true
+url = "2"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "net", "io-util"] }
+# the stand-in BMC over TLS, with a certificate made for the test
+tokio-rustls = "0.26"
+rcgen = "0.13"

@@ -1,0 +1,21 @@
+{
+  "@odata.id": "/redfish/v1/Systems/blade2",
+  "@odata.type": "#ComputerSystem.v1_20_0.ComputerSystem",
+  "Id": "blade2",
+  "Name": "Blade 2",
+  "SystemType": "Physical",
+  "Manufacturer": "Example Systems",
+  "Model": "XB-200",
+  "SerialNumber": "BLD-0002",
+  "UUID": "aa000000-0000-4000-8000-000000000002",
+  "PowerState": "Off",
+  "BiosVersion": "2.2.0",
+  "ProcessorSummary": {
+    "Count": 2,
+    "LogicalProcessorCount": 64,
+    "Model": "Example CPU 32C"
+  },
+  "MemorySummary": {
+    "TotalSystemMemoryGiB": 256
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "@odata.id": "/redfish/v1/Systems/rack1",
+  "@odata.type": "#ComputerSystem.v1_20_0.ComputerSystem",
+  "Id": "rack1",
+  "Name": "Rack server 1",
+  "SystemType": "Physical",
+  "Manufacturer": "Example Systems",
+  "Model": "XR-100",
+  "SerialNumber": "RCK-0001",
+  "UUID": "BB000000-0000-4000-8000-000000000001",
+  "PowerState": "On",
+  "HostName": "node-r1.lab.example",
+  "Actions": {
+    "#ComputerSystem.Reset": {
+      "target": "/redfish/v1/Systems/rack1/Actions/ComputerSystem.Reset",
+      "ResetType@Redfish.AllowableValues": [
+        "On",
+        "ForceOff",
+        "GracefulShutdown",
+        "GracefulRestart",
+        "ForceRestart",
+        "Nmi",
+        "ForceOn",
+        "PushPowerButton"
+      ]
+    }
+  }
+}
