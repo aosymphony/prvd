@@ -45,5 +45,5 @@ tasks:
 - name: get-and-use-it
   depends_on: [set-a-policy]
   command: >-
-    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd get policy --command "${COMMAND}" --name "${NAME}" > "${WORK}/get.txt" && aoex util show file --file "${WORK}/get.txt"; aoex util check text --file "${WORK}/get.txt" --matches '--class  *workload';
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd get policy --command "${COMMAND}" --name "${NAME}" > "${WORK}/get.txt" && aoex util show file --file "${WORK}/get.txt"; aoex util check text --file "${WORK}/get.txt" --matches='--class  *workload';
     aoex prvd list --policy "${NAME}" > "${WORK}/use.txt" && aoex util show file --file "${WORK}/use.txt"; aoex util check text --file "${WORK}/use.txt" --contains '1 contribution(s)'; aoex util check text --file "${WORK}/use.txt" --matches '^slurm'
