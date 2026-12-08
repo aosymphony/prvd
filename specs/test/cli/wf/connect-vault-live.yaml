@@ -16,7 +16,7 @@
 # randomness, kept in files only the owner reads, and compared by digest —
 # never printed. The container has a name of this case (ao-prvd-bao-<pid>)
 # and is removed by that exact name whatever happens. SKIPs (77) without
-# AO_PRVD_LIVE=1, podman or curl. The image is pulled when absent (quay.io).
+# AO_PRVD_LIVE=1 or podman. The image is pulled when absent (quay.io).
 name: connect-vault-live
 description: |-
   Scenario (live): aoex prvd connect an external provider with --credentials vault:<connection>/<path>#<field> against a real OpenBao (a dev server in a rootless podman container) — only the reference is written, the secret read through the vault connection (connect's health, check connection, show instance --probe, read secret compared by digest), a value changed in the vault read next, a refused token a failed health; the secret is in no file of the installation.
@@ -33,7 +33,7 @@ tier: journey
 audience: live
 kinds: [integration]
 needs:
-  - "podman (rootless), curl and AO_PRVD_LIVE=1"
+  - "podman (rootless) and AO_PRVD_LIVE=1"
   - "the image quay.io/openbao/openbao (2.7.3 by digest; pulled when absent)"
 tasks:
 - name: the-secret-stays-in-the-vault
@@ -41,7 +41,6 @@ tasks:
     set -e; no() { if "$@"; then return 1; fi; }; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE VAULT_TOKEN BAO_TOKEN;
     [ "${AO_PRVD_LIVE:-}" = 1 ] || { echo "SKIP: live — set AO_PRVD_LIVE=1 on a host with podman"; exit 77; };
     command -v podman > /dev/null || { echo "SKIP: podman is not installed"; exit 77; };
-    command -v curl > /dev/null || { echo "SKIP: curl is not installed"; exit 77; };
     name="ao-prvd-bao-$$"; trap 'podman rm --force "$name" > /dev/null 2>&1 || true' EXIT;
     umask 077; s="${CASE_TMP}/private"; mkdir -p "$s" "${WORK}" "${AO_DATA}" "${AO_HOME}/fgui/specs/providers" "${AO_HOME}/config/connections/vault";
     rnd() { head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 32; };
@@ -51,8 +50,8 @@ tasks:
     podman run --detach --name "$name" --env-file "$s/bao.env" --publish "127.0.0.1:${PORT}:8200/tcp"
     quay.io/openbao/openbao@sha256:b9418c63e2185157d8ee8689a8a93265d5aadad677d6320156172bd42ad3b10b server -dev -dev-listen-address=0.0.0.0:8200 > /dev/null;
     bao="http://127.0.0.1:${PORT}";
-    for i in $(seq 1 60); do curl -fsS -o /dev/null "$bao/v1/sys/health" 2> /dev/null && break; sleep 1; done;
-    curl -fsS -o /dev/null -H @"$s/header" -X POST --data @"$s/put1.json" "$bao/v1/secret/data/ao/sso";
+    aoex util wait --url "$bao/v1/sys/health" --timeout 60s > /dev/null;
+    aoex util fetch url --url "$bao/v1/secret/data/ao/sso" --method POST --header-file "$s/header" --data-file "$s/put1.json" --print none;
     printf '%s\n' 'family: fgui' 'points:' '  - {id: fgui.login, contract: 1, what: a login, external: false}' > "${AO_HOME}/fgui/specs/extension-points.yaml";
     printf '%s\n' 'provider: keycloak' 'title: Keycloak' 'vendor: CNCF' 'what: an identity server' 'class: identity' 'version: 0.1.0' 'state: partial' 'licence: Proprietary'
     'connections: [keycloak]' 'contributes:' '  - {point: fgui.login, name: keycloak, load: builtin, crate: fgui-daemon}'
@@ -67,7 +66,7 @@ tasks:
     aoex prvd check connection keycloak/main > "${WORK}/check-conn.txt";
     aoex prvd show instance keycloak --probe > "${WORK}/probe.txt"; grep -q 'probe now           ok' "${WORK}/probe.txt";
     test "$(aoex prvd read secret "$ref" | sha256sum)" = "$(sha256sum < "$s/value1")";
-    curl -fsS -o /dev/null -H @"$s/header" -X POST --data @"$s/put2.json" "$bao/v1/secret/data/ao/sso";
+    aoex util fetch url --url "$bao/v1/secret/data/ao/sso" --method POST --header-file "$s/header" --data-file "$s/put2.json" --print none;
     test "$(aoex prvd read secret "$ref" | sha256sum)" = "$(sha256sum < "$s/value2")";
     for v in value1 value2 token; do no grep -rqF "$(cat "$s/$v")" "${AO_HOME}/config/connections/keycloak" "${AO_HOME}/config/providers" "${AO_DATA}" "${WORK}"; done;
     printf '%s\n' "address: $bao" "token_file: $s/wrong" > "${AO_HOME}/config/connections/vault/main.yaml";
