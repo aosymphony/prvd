@@ -1602,7 +1602,7 @@ points:
         - claim
         - backchannel-logout
       selection: the `login:` part of the identity file $AO_HOME/config/identity.yaml (area > family > estate); the provider's button in the login window
-      what: 'the redirect login of an identity provider of the estate through the GUI daemon, by user-lib''s seam: the providers a login window offers, the start (state, PKCE, nonce), the callback, the one-time hand-over the page claims, the provider''s back-channel logout'
+      what: 'the redirect login of an identity provider of the estate through the GUI daemon, by usrl-lib''s seam: the providers a login window offers, the start (state, PKCE, nonce), the callback, the one-time hand-over the page claims, the provider''s back-channel logout'
     - contract: 1
       external: false
       id: fgui.front
@@ -2209,40 +2209,40 @@ points:
       selection: '`aoex trfm transform --kind <cat> --target <product>`; the contribution''s name is <cat>/<product>'
       what: writes the category's IR as one outside product's native definitions (a file)
   user:
-    file: op/user/specs/extension-points.yaml
+    file: op/usrm/specs/extension-points.yaml
     points:
     - contract: 1
       external: false
-      id: user.identity
+      id: usrm.identity
       protocol:
         operations:
         - login
         - logout
         - check
-      rust: user_lib::identity::RedirectProvider
-      selection: 'a provider''s `kind` in $AO_HOME/config/identity.yaml (ldap · oidc · keycloak · entra · okta · authentik · zitadel · auth0 · google · gitlab; `enabled: false` = off); a login names the provider (`aoex user login --provider <name>`, the GUI''s provider button), the identity file''s `login:` part says which a login window offers'
+      rust: usrl_lib::identity::RedirectProvider
+      selection: 'a provider''s `kind` in $AO_HOME/config/identity.yaml (ldap · oidc · keycloak · entra · okta · authentik · zitadel · auth0 · google · gitlab; `enabled: false` = off); a login names the provider (`aoex usrm login --provider <name>`, the GUI''s provider button), the identity file''s `login:` part says which a login window offers'
       what: proves an account at login — a name and a password (a directory bind) or a browser redirect (OpenID Connect code flow with PKCE) — and hands back the account, the provider's stable subject, its groups and roles, and the provider session; back-channel and front-channel logout
     - contract: 1
       external: false
-      id: user.directory
+      id: usrm.directory
       protocol:
         operations:
         - users
         - groups
         - lookup
         - sync
-      rust: user_lib::identity::DirectoryProvider
-      selection: 'the identity file''s provider by name: `aoex user sync --provider <name>`, `aoex user identity directory --provider <name>`'
-      what: reads an outside directory's accounts, groups and roles with the provider's own service account (no password is read or stored), and keeps the estate's external accounts in step with it — enrol, refresh groups, disable, enable; a keycloak directory also takes the people an administrator creates and keeps from AO (`aoex user global-account`)
+      rust: usrl_lib::identity::DirectoryProvider
+      selection: 'the identity file''s provider by name: `aoex usrm sync --provider <name>`, `aoex usrm identity directory --provider <name>`'
+      what: reads an outside directory's accounts, groups and roles with the provider's own service account (no password is read or stored), and keeps the estate's external accounts in step with it — enrol, refresh groups, disable, enable; a keycloak directory also takes the people an administrator creates and keeps from AO (`aoex usrm global-account`)
     - contract: 1
       external: false
-      id: user.token
+      id: usrm.token
       protocol:
         operations:
         - validate
         - introspect
-      rust: user_lib::Auth::bearer_at
-      selection: 'the token''s issuer: a provider of the identity file with `bearer: true` (`Auth::session_or_bearer`); `aoex user validate identity --provider <name>` names one'
+      rust: usrl_lib::Auth::bearer_at
+      selection: 'the token''s issuer: a provider of the identity file with `bearer: true` (`Auth::session_or_bearer`); `aoex usrm validate identity --provider <name>` names one'
       what: accepts an outside provider's access token as a bearer credential — its signature against the provider's published keys, issuer, expiry, audience, or the provider's introspection — and maps it to an account and its roles
     - contract: 1
       external: false
@@ -2253,8 +2253,8 @@ points:
         - renew
         - revoke
         - status
-      selection: 'planned: a provider of kind <provider> in $AO_HOME/config/certificates.yaml; `aoex user cert issue --provider <name>` asks it (today a certificate is issued by the estate CA of the GUI''s account window, or brought as a file: `aoex user bind cert --file`)'
-      what: 'manages the CLIENT CERTIFICATES the accounts log in with (the possession factor a browser presents in the TLS handshake) at an outside certificate management system: issue one for an account (CSR signed by the system''s CA), renew it before it ends, revoke it, and say its status — the binding itself stays the account plane''s (`aoex user cert`, users.toml) (user-asked 2026-10-28: "add certificate to user management; add external certificate management provider")'
+      selection: 'planned: a provider of kind <provider> in $AO_HOME/config/certificates.yaml; `aoex usrm cert issue --provider <name>` asks it (today a certificate is issued by the estate CA of the GUI''s account window, or brought as a file: `aoex usrm bind cert --file`)'
+      what: 'manages the CLIENT CERTIFICATES the accounts log in with (the possession factor a browser presents in the TLS handshake) at an outside certificate management system: issue one for an account (CSR signed by the system''s CA), renew it before it ends, revoke it, and say its status — the binding itself stays the account plane''s (`aoex usrm cert`, users.toml) (user-asked 2026-10-28: "add certificate to user management; add external certificate management provider")'
   vcft:
     file: op/vcft/specs/extension-points.yaml
     points:
@@ -4618,14 +4618,14 @@ providers:
     - user
     parts:
     - family: user
-      file: op/user/specs/providers/auth0.yaml
+      file: op/usrm/specs/providers/auth0.yaml
       part:
         aliases:
           user: auth0
         connections:
         - auth0
         contributes:
-        - crate: user-lib
+        - crate: usrl-lib
           load: builtin
           name: auth0
           note: 'identity.yaml `kind: auth0`, connection auth0/<name>: https://<domain>/, authorization code + PKCE, the account from a verified email, groups from an Action''s namespaced claim (`groups_claim`); front-channel logout (end-session, else /v2/logout) and back-channel logout'
@@ -4633,7 +4633,7 @@ providers:
           - login
           - logout
           - check
-          point: user.identity@1
+          point: usrm.identity@1
         docs:
         - docs/md/external-identity.md
         licence: Proprietary
@@ -4662,14 +4662,14 @@ providers:
     - user
     parts:
     - family: user
-      file: op/user/specs/providers/authentik.yaml
+      file: op/usrm/specs/providers/authentik.yaml
       part:
         aliases:
           user: authentik
         connections:
         - authentik
         contributes:
-        - crate: user-lib
+        - crate: usrl-lib
           load: builtin
           name: authentik
           note: 'identity.yaml `kind: authentik`, connection authentik/<name>: <base_url>/application/o/<slug>/, authorization code + PKCE, preferred_username, groups; front-channel logout by the end-session address; back-channel logout with `backchannel: true` where the server sends it'
@@ -4677,7 +4677,7 @@ providers:
           - login
           - logout
           - check
-          point: user.identity@1
+          point: usrm.identity@1
         docs:
         - docs/md/external-identity.md
         licence: Proprietary
@@ -13835,14 +13835,14 @@ providers:
         version: 1.0.0
       source: family
     - family: user
-      file: op/user/specs/providers/entra.yaml
+      file: op/usrm/specs/providers/entra.yaml
       part:
         aliases:
           user: entra
         connections:
         - entra
         contributes:
-        - crate: user-lib
+        - crate: usrl-lib
           load: builtin
           name: entra
           note: 'identity.yaml `kind: entra`, connection entra/<name>: the tenant''s v2.0 issuer (tenant = the GUID; `authority` for another cloud), authorization code + PKCE, the account from preferred_username (the UPN), groups (object ids) or app roles (`groups_claim: roles`), `tid` must be the tenant; front-channel logout by the end-session address; Entra sends no back-channel logout'
@@ -13850,7 +13850,7 @@ providers:
           - login
           - logout
           - check
-          point: user.identity@1
+          point: usrm.identity@1
         docs:
         - docs/md/external-identity.md
         licence: Proprietary
@@ -15581,14 +15581,14 @@ providers:
         version: 0.1.0
       source: family
     - family: user
-      file: op/user/specs/providers/gitlab.yaml
+      file: op/usrm/specs/providers/gitlab.yaml
       part:
         aliases:
           user: gitlab
         connections:
         - gitlab
         contributes:
-        - crate: user-lib
+        - crate: usrl-lib
           load: builtin
           name: gitlab
           note: 'identity.yaml `kind: gitlab`, connection gitlab/<name>: <base_url> (default https://gitlab.com), authorization code + PKCE, the account from nickname, groups_direct; no provider logout'
@@ -15596,7 +15596,7 @@ providers:
           - login
           - logout
           - check
-          point: user.identity@1
+          point: usrm.identity@1
         docs:
         - docs/md/external-identity.md
         licence: Proprietary
@@ -15963,14 +15963,14 @@ providers:
     - user
     parts:
     - family: user
-      file: op/user/specs/providers/google.yaml
+      file: op/usrm/specs/providers/google.yaml
       part:
         aliases:
           user: google
         connections:
         - google
         contributes:
-        - crate: user-lib
+        - crate: usrl-lib
           load: builtin
           name: google
           note: 'identity.yaml `kind: google`, connection google/<name>: https://accounts.google.com, authorization code + PKCE, the account from a verified email, `hosted_domain` keeps one Workspace domain (the hd hint and claim); no groups (default_roles), no provider logout'
@@ -15978,7 +15978,7 @@ providers:
           - login
           - logout
           - check
-          point: user.identity@1
+          point: usrm.identity@1
         docs:
         - docs/md/external-identity.md
         licence: Proprietary
@@ -22310,40 +22310,40 @@ providers:
         version: 0.1.0
       source: family
     - family: user
-      file: op/user/specs/providers/keycloak.yaml
+      file: op/usrm/specs/providers/keycloak.yaml
       part:
         aliases:
           user: keycloak
         connections:
         - keycloak
         contributes:
-        - crate: user-lib
+        - crate: usrl-lib
           load: builtin
           name: keycloak
-          note: 'identity.yaml `kind: keycloak`, connection keycloak/<name>: the realm''s discovery, authorization code + PKCE, realm roles (realm_access.roles), client roles (resource_access.<client>.roles) and groups from the ID and the access token, the provider session (sid) kept with the AO session — back-channel logout ends it, front-channel logout address on `aoex user logout`, silent re-login (prompt=none) instead of a stored refresh token'
+          note: 'identity.yaml `kind: keycloak`, connection keycloak/<name>: the realm''s discovery, authorization code + PKCE, realm roles (realm_access.roles), client roles (resource_access.<client>.roles) and groups from the ID and the access token, the provider session (sid) kept with the AO session — back-channel logout ends it, front-channel logout address on `aoex usrm logout`, silent re-login (prompt=none) instead of a stored refresh token'
           operations:
           - login
           - logout
           - check
-          point: user.identity@1
-        - crate: user-lib
+          point: usrm.identity@1
+        - crate: usrl-lib
           load: builtin
           name: keycloak
-          note: 'the Admin REST API through a service account (client credentials; realm-management view-users, query-groups, view-clients — and manage-users, query-users for the people AO keeps): `aoex user sync --provider <name> [--dry-run]` enrols (sync.enrol: mapped · all · none), refreshes groups, disables an account disabled, gone at the realm or past its end and ends its sessions; `aoex user identity directory` lists the groups and roles with the AO roles they map to; `aoex user add | show | change | disable | enable | reset-mfa | passwd | delete global-account`, `list global-accounts` creates and keeps the realm''s people from AO (Keycloak''s enrolment e-mail, or a temporary password handed over once)'
+          note: 'the Admin REST API through a service account (client credentials; realm-management view-users, query-groups, view-clients — and manage-users, query-users for the people AO keeps): `aoex usrm sync --provider <name> [--dry-run]` enrols (sync.enrol: mapped · all · none), refreshes groups, disables an account disabled, gone at the realm or past its end and ends its sessions; `aoex usrm identity directory` lists the groups and roles with the AO roles they map to; `aoex usrm add | show | change | disable | enable | reset-mfa | passwd | delete global-account`, `list global-accounts` creates and keeps the realm''s people from AO (Keycloak''s enrolment e-mail, or a temporary password handed over once)'
           operations:
           - users
           - groups
           - lookup
           - sync
-          point: user.directory@1
-        - crate: user-lib
+          point: usrm.directory@1
+        - crate: usrl-lib
           load: builtin
           name: keycloak
-          note: '`bearer: true`: a realm access token (typ Bearer) checked against the realm''s keys (cached 5 min, refetched on an unknown kid) — issuer, expiry, audience or azp — and optionally introspected (`introspect: true`); `Auth::session_or_bearer` for daemons, `aoex user validate identity --provider <name>` (token on stdin) for an administrator'
+          note: '`bearer: true`: a realm access token (typ Bearer) checked against the realm''s keys (cached 5 min, refetched on an unknown kid) — issuer, expiry, audience or azp — and optionally introspected (`introspect: true`); `Auth::session_or_bearer` for daemons, `aoex usrm validate identity --provider <name>` (token on stdin) for an administrator'
           operations:
           - validate
           - introspect
-          point: user.token@1
+          point: usrm.token@1
         docs:
         - docs/md/external-identity.md
         licence: Proprietary
@@ -27955,14 +27955,14 @@ providers:
     - user
     parts:
     - family: user
-      file: op/user/specs/providers/okta.yaml
+      file: op/usrm/specs/providers/okta.yaml
       part:
         aliases:
           user: okta
         connections:
         - okta
         contributes:
-        - crate: user-lib
+        - crate: usrl-lib
           load: builtin
           name: okta
           note: 'identity.yaml `kind: okta`, connection okta/<name>: https://<domain>/oauth2/<authorization_server> (default `default`; empty = the org server), authorization code + PKCE, preferred_username, a Groups claim (`groups`); front-channel logout by the end-session address'
@@ -27970,7 +27970,7 @@ providers:
           - login
           - logout
           - check
-          point: user.identity@1
+          point: usrm.identity@1
         docs:
         - docs/md/external-identity.md
         licence: Proprietary
@@ -38911,12 +38911,12 @@ providers:
     - user
     parts:
     - family: user
-      file: op/user/specs/providers/vault-pki.yaml
+      file: op/usrm/specs/providers/vault-pki.yaml
       part:
         connections:
         - vault
         contributes:
-        - crate: user-lib-certs
+        - crate: usrl-lib-certs
           load: builtin
           name: vault-pki
           note: pki/sign/<role> with the account's CSR (the key never leaves the user's side), pki/revoke by serial, the serial kept with the binding; auth by a Vault token or AppRole from the connection vault/<name> (by reference only, *_env / *_file 0600); the crate does not exist yet
@@ -40470,14 +40470,14 @@ providers:
         version: 1.0.0
       source: family
     - family: user
-      file: op/user/specs/providers/zitadel.yaml
+      file: op/usrm/specs/providers/zitadel.yaml
       part:
         aliases:
           user: zitadel
         connections:
         - zitadel
         contributes:
-        - crate: user-lib
+        - crate: usrl-lib
           load: builtin
           name: zitadel
           note: 'identity.yaml `kind: zitadel`, connection zitadel/<name>: https://<domain>, authorization code + PKCE, preferred_username, the project''s roles (urn:zitadel:iam:org:project:roles — the role names); front-channel and back-channel logout'
@@ -40485,7 +40485,7 @@ providers:
           - login
           - logout
           - check
-          point: user.identity@1
+          point: usrm.identity@1
         docs:
         - docs/md/external-identity.md
         licence: Proprietary

@@ -338,7 +338,7 @@ Both command forms (D17):
 | ao-aoex | the D17 rewrite and the verb gate |
 | ao-wfen | `specs/extension-points.yaml` (`wfen.runner`, `wfen.foreign-product`, `wfen.event-source`, `wfen.trigger`, `wfen.secret-backend`, `wfen.obsv-exporter`); 22 parts for the built-in runners and the foreign products (stub where the shipped binary cannot reach the runner); D14 — an unknown runner refused (WFEN4004E) |
 | ao-wlen | `specs/extension-points.yaml` (`wlen.backend`); the slurm, htcondor, openssh and linux parts (live); the ibm-code-engine part (planned: built, tested against a local mock of the Code Engine API only) |
-| ao-user | `specs/extension-points.yaml` (`user.identity`, `user.directory`, `user.token`, `user.certificate`); the keycloak part; the entra, okta, authentik, zitadel, auth0, google and gitlab parts; the vault-pki part (planned) |
+| usrm | `specs/extension-points.yaml` (`usrm.identity`, `usrm.directory`, `usrm.token`, `usrm.certificate`); the keycloak part; the entra, okta, authentik, zitadel, auth0, google and gitlab parts; the vault-pki part (planned) |
 | ao-snap | `specs/extension-points.yaml` (`snap.snapshot`, `snap.catalogue`); 28 parts — the storage arrays, the file systems and volume managers, the hypervisors and the backup products |
 | ao-prot | `specs/extension-points.yaml` (`prot.scanner`, `prot.drill-sandbox`, `prot.restore-target`, `prot.tier`, `prot.fs-check`); 17 parts — the scanner clamav, the databases, the hypervisors and container platforms, S3, NetApp ONTAP, the file-system utilities |
 | ao-sapi | `specs/extension-points.yaml` (`sapi.cli`); the sap provider's main part (version 1.0.0, state partial, certification planned) |

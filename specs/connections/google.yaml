@@ -27,5 +27,5 @@ fields:
   backchannel: {kind: bool, default: false, help: "accept the provider's OpenID Connect back-channel logout tokens (at the GUI daemon's /api/v1/auth/sso/backchannel)"}
   logout_url: {kind: url, help: "the front-channel logout address when the discovery names no end-session endpoint ({client_id}, {return} filled in)"}
 secrets: [client_secret]
-check: {point: user.identity, operation: check}
+check: {point: usrm.identity, operation: check}
 from: ao-user/lib/src/presets.rs (PresetSettings, Preset::Google)
