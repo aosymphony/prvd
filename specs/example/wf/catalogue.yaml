@@ -36,16 +36,16 @@ tasks:
 - name: a-scratch-fleet
   depends_on: [a-scratch-installation]
   command: >-
-    set -e; mkdir -p "${FLEET}"; cp -R "${FIXTURES}/installation/." "${FLEET}/"; find "${FLEET}" -name '*.yaml' | sort
+    set -e; aoex util create directory --directory "${FLEET}"; aoex util copy directory --source "${FIXTURES}/installation/." --target "${FLEET}/"; find "${FLEET}" -name '*.yaml' | sort
 - name: generate-and-check
   depends_on: [a-scratch-fleet]
   command: >-
-    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd catalogue --fleet-root "${FLEET}" --out "${OUT}"; head -30 "${OUT}"; grep -q 'remote-shell' "${OUT}";
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd catalogue --fleet-root "${FLEET}" --out "${OUT}"; aoex util show file --file "${OUT}" --lines 30; aoex util check text --file "${OUT}" --contains 'remote-shell';
     aoex prvd catalogue --fleet-root "${FLEET}" --out "${OUT}" --check
 - name: stale-then-regenerated
   depends_on: [generate-and-check]
   # a new part in the fleet: the committed catalogue no longer matches
   command: >-
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; sed -e 's/^provider: slurm/provider: slurm-next/' -e 's/name: slurm,/name: slurm-next,/' "${FLEET}/wfen/specs/providers/slurm.yaml" > "${FLEET}/wfen/specs/providers/slurm-next.yaml";
-    rc=0; aoex prvd catalogue --fleet-root "${FLEET}" --out "${OUT}" --check > "${WORK}/stale.txt" 2>&1 || rc=$?; cat "${WORK}/stale.txt"; test "$rc" -eq 1;
-    aoex prvd catalogue --fleet-root "${FLEET}" --out "${OUT}"; aoex prvd catalogue --fleet-root "${FLEET}" --out "${OUT}" --check; grep -q 'slurm-next' "${OUT}"
+    rc=0; aoex prvd catalogue --fleet-root "${FLEET}" --out "${OUT}" --check > "${WORK}/stale.txt" 2>&1 || rc=$?; aoex util show file --file "${WORK}/stale.txt"; aoex util check value --value "$rc" --eq 1;
+    aoex prvd catalogue --fleet-root "${FLEET}" --out "${OUT}"; aoex prvd catalogue --fleet-root "${FLEET}" --out "${OUT}" --check; aoex util check text --file "${OUT}" --contains 'slurm-next'

@@ -40,29 +40,29 @@ tasks:
 - name: status-and-activate
   depends_on: [a-scratch-installation]
   command: >-
-    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd status | tee "${WORK}/status0.txt"; grep -qE '^wfen +remote-shell +configured' "${WORK}/status0.txt";
-    aoex prvd "${FAMILY}" activate remote-shell | grep 'inactive → active'; aoex prvd "${FAMILY}" admit remote-shell
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd status > "${WORK}/status0.txt" && aoex util show file --file "${WORK}/status0.txt"; aoex util check text --file "${WORK}/status0.txt" --matches '^wfen +remote-shell +configured';
+    aoex prvd "${FAMILY}" activate remote-shell | aoex util check text --file - --contains 'inactive → active'; aoex prvd "${FAMILY}" admit remote-shell
 - name: suspend-needs-a-reason
   depends_on: [status-and-activate]
   command: >-
-    unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; rc=0; aoex prvd "${FAMILY}" suspend "${PROVIDER}" 2> "${WORK}/noreason.err" || rc=$?; cat "${WORK}/noreason.err";
-    test "$rc" -ne 0 && grep -q 'reason' "${WORK}/noreason.err"
+    unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; rc=0; aoex prvd "${FAMILY}" suspend "${PROVIDER}" 2> "${WORK}/noreason.err" || rc=$?; aoex util show file --file "${WORK}/noreason.err";
+    aoex util check value --value "$rc" --ne 0 && aoex util check text --file "${WORK}/noreason.err" --contains 'reason'
 - name: suspended-admit-refuses
   depends_on: [suspend-needs-a-reason]
   command: >-
-    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd "${FAMILY}" suspend "${PROVIDER}" --reason "${REASON}" --until "${UNTIL}" | tee "${WORK}/suspend.txt"; grep -q '→ suspended' "${WORK}/suspend.txt";
-    rc=0; aoex prvd "${FAMILY}" admit "${PROVIDER}" 2> "${WORK}/admit.err" || rc=$?; cat "${WORK}/admit.err";
-    test "$rc" -eq 4; grep -q "${REASON}" "${WORK}/admit.err";
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd "${FAMILY}" suspend "${PROVIDER}" --reason "${REASON}" --until "${UNTIL}" > "${WORK}/suspend.txt" && aoex util show file --file "${WORK}/suspend.txt"; aoex util check text --file "${WORK}/suspend.txt" --contains '→ suspended';
+    rc=0; aoex prvd "${FAMILY}" admit "${PROVIDER}" 2> "${WORK}/admit.err" || rc=$?; aoex util show file --file "${WORK}/admit.err";
+    aoex util check value --value "$rc" --eq 4; aoex util check text --file "${WORK}/admit.err" --contains "${REASON}";
     aoex prvd prot admit clamav; aoex prvd status "${PROVIDER}"
 - name: resume-and-deactivate
   depends_on: [suspended-admit-refuses]
   command: >-
-    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd "${FAMILY}" resume "${PROVIDER}" | grep 'suspended → '; aoex prvd "${FAMILY}" admit "${PROVIDER}";
-    aoex prvd "${FAMILY}" deactivate remote-shell --reason 'replaced by slurm' | grep '→ deactivated';
-    rc=0; aoex prvd "${FAMILY}" admit remote-shell 2> "${WORK}/deact.err" || rc=$?; cat "${WORK}/deact.err"; test "$rc" -eq 4
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd "${FAMILY}" resume "${PROVIDER}" | aoex util check text --file - --contains 'suspended → '; aoex prvd "${FAMILY}" admit "${PROVIDER}";
+    aoex prvd "${FAMILY}" deactivate remote-shell --reason 'replaced by slurm' | aoex util check text --file - --contains '→ deactivated';
+    rc=0; aoex prvd "${FAMILY}" admit remote-shell 2> "${WORK}/deact.err" || rc=$?; aoex util show file --file "${WORK}/deact.err"; aoex util check value --value "$rc" --eq 4
 - name: the-audit
   depends_on: [resume-and-deactivate]
   command: >-
-    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd audit | tee "${WORK}/audit.txt";
-    grep -q "suspend .*${PROVIDER} .*→ suspended — ${REASON}" "${WORK}/audit.txt"; grep -q 'resume ' "${WORK}/audit.txt"; grep -q 'deactivate .*remote-shell' "${WORK}/audit.txt";
-    test -f "${AO_DATA}/state/prvd/lifecycle.json"
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd audit > "${WORK}/audit.txt" && aoex util show file --file "${WORK}/audit.txt";
+    grep -q "suspend .*${PROVIDER} .*→ suspended — ${REASON}" "${WORK}/audit.txt"; aoex util check text --file "${WORK}/audit.txt" --contains 'resume '; aoex util check text --file "${WORK}/audit.txt" --matches 'deactivate .*remote-shell';
+    aoex util check file --file "${AO_DATA}/state/prvd/lifecycle.json" --exists true
