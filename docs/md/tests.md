@@ -17,8 +17,8 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | CLI scenarios, tier journey | `specs/test/cli/scenarios.tab` | 3 |
 | CLI scenarios, tier journey-fake | `specs/test/cli/scenarios.tab` | 2 |
 | CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 5 |
-| unit tests | `#[test]` in the crates' `src/` | 94 |
-| integration tests | `#[test]` in the crates' `tests/` | 21 |
+| unit tests | `#[test]` in the crates' `src/` | 95 |
+| integration tests | `#[test]` in the crates' `tests/` | 32 |
 
 ### Rust tests per crate
 
@@ -26,6 +26,7 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 |---|---|---|---|
 | `aoex-prvd` | 14 | 20 | 0 |
 | `prvd-conn` | 18 | 0 | 0 |
+| `prvd-lib-bmc-redfish` | 1 | 11 | 0 |
 | `prvd-lifecycle` | 13 | 0 | 0 |
 | `prvd-manifest` | 38 | 1 | 0 |
 | `prvd-protocol` | 11 | 0 | 0 |
@@ -101,6 +102,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list` | unit | `prvd-manifest` `a_subclass_list_is_refused_when_malformed` | test | a subclass list is refused when malformed |
 | `list` | integration | `aoex-prvd` `list_show_points_over_a_checkout` | test | list show points over a checkout |
 | `list` | integration | `aoex-prvd` `help_is_a_subcommand` | test | help is a subcommand |
+| `list` | integration | `prvd-lib-bmc-redfish` `a_reset_the_service_does_not_list_is_refused_and_a_listed_one_is_sent` | test | a reset the service does not list is refused and a listed one is sent |
 | `list connections` | cli | `lifecycle-probe-catalogue` | asserted | prvd status, deactivate, activate, suspend, resume, admit and probe for one family's provider (with --family, as with the family word), the audit of it |
 | `list connections` | unit | `aoex-prvd` `the_other_order_is_the_command_in_both_forms` | test | the other order is the command in both forms |
 | `list connections` | integration | `aoex-prvd` `connections_never_print_a_secret` | test | connections never print a secret |

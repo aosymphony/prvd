@@ -2208,7 +2208,7 @@ points:
       rust: trfm_lib_registry::lower (the function convention `lower::lower_*` of each trfm-lib-lower-<cat>-<product> crate)
       selection: '`aoex trfm transform --kind <cat> --target <product>`; the contribution''s name is <cat>/<product>'
       what: writes the category's IR as one outside product's native definitions (a file)
-  user:
+  usrm:
     file: op/usrm/specs/extension-points.yaml
     points:
     - contract: 1
@@ -2246,7 +2246,7 @@ points:
       what: accepts an outside provider's access token as a bearer credential — its signature against the provider's published keys, issuer, expiry, audience, or the provider's introspection — and maps it to an account and its roles
     - contract: 1
       external: false
-      id: user.certificate
+      id: usrm.certificate
       protocol:
         operations:
         - issue
@@ -4613,11 +4613,11 @@ providers:
     delivery:
     - external
     families:
-    - user
+    - usrm
     hosts:
-    - user
+    - usrm
     parts:
-    - family: user
+    - family: usrm
       file: op/usrm/specs/providers/auth0.yaml
       part:
         aliases:
@@ -4657,11 +4657,11 @@ providers:
     delivery:
     - external
     families:
-    - user
+    - usrm
     hosts:
-    - user
+    - usrm
     parts:
-    - family: user
+    - family: usrm
       file: op/usrm/specs/providers/authentik.yaml
       part:
         aliases:
@@ -13799,10 +13799,10 @@ providers:
     - external
     families:
     - idpr
-    - user
+    - usrm
     hosts:
     - idpr
-    - user
+    - usrm
     parts:
     - family: idpr
       file: op/idpr/specs/providers/entra.yaml
@@ -13834,7 +13834,7 @@ providers:
         - Entra ID v2 endpoints (stand-in from Microsoft's public documentation; no tenant asked)
         version: 1.0.0
       source: family
-    - family: user
+    - family: usrm
       file: op/usrm/specs/providers/entra.yaml
       part:
         aliases:
@@ -15514,12 +15514,12 @@ providers:
     - emit
     - hlth
     - obsv
-    - user
+    - usrm
     hosts:
     - emit
     - hlth
     - obsv
-    - user
+    - usrm
     parts:
     - family: emit
       file: op/emit/specs/providers/gitlab.yaml
@@ -15580,7 +15580,7 @@ providers:
         state: partial
         version: 0.1.0
       source: family
-    - family: user
+    - family: usrm
       file: op/usrm/specs/providers/gitlab.yaml
       part:
         aliases:
@@ -15958,11 +15958,11 @@ providers:
     delivery:
     - external
     families:
-    - user
+    - usrm
     hosts:
-    - user
+    - usrm
     parts:
-    - family: user
+    - family: usrm
       file: op/usrm/specs/providers/google.yaml
       part:
         aliases:
@@ -22203,13 +22203,13 @@ providers:
     - hlth
     - idpr
     - obsv
-    - user
+    - usrm
     hosts:
     - fgui
     - hlth
     - idpr
     - obsv
-    - user
+    - usrm
     parts:
     - family: fgui
       file: op/fgui/specs/providers/keycloak.yaml
@@ -22309,7 +22309,7 @@ providers:
         - Keycloak 26 (tested)
         version: 0.1.0
       source: family
-    - family: user
+    - family: usrm
       file: op/usrm/specs/providers/keycloak.yaml
       part:
         aliases:
@@ -27950,11 +27950,11 @@ providers:
     delivery:
     - external
     families:
-    - user
+    - usrm
     hosts:
-    - user
+    - usrm
     parts:
-    - family: user
+    - family: usrm
       file: op/usrm/specs/providers/okta.yaml
       part:
         aliases:
@@ -38906,11 +38906,11 @@ providers:
     delivery:
     - external
     families:
-    - user
+    - usrm
     hosts:
-    - user
+    - usrm
     parts:
-    - family: user
+    - family: usrm
       file: op/usrm/specs/providers/vault-pki.yaml
       part:
         connections:
@@ -38925,7 +38925,7 @@ providers:
           - renew
           - revoke
           - status
-          point: user.certificate@1
+          point: usrm.certificate@1
           state: planned
         licence: Proprietary
         state: planned
@@ -40432,10 +40432,10 @@ providers:
     - external
     families:
     - idpr
-    - user
+    - usrm
     hosts:
     - idpr
-    - user
+    - usrm
     parts:
     - family: idpr
       file: op/idpr/specs/providers/zitadel.yaml
@@ -40469,7 +40469,7 @@ providers:
         - ZITADEL v4.20 (tested)
         version: 1.0.0
       source: family
-    - family: user
+    - family: usrm
       file: op/usrm/specs/providers/zitadel.yaml
       part:
         aliases:

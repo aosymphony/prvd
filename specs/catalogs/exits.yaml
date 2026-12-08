@@ -1492,6 +1492,8 @@ families:
     - add
     - add maintenance-window
     - add sla-agreement
+    - apply
+    - apply forwarding
     - check
     - check derive
     - check list
@@ -1501,6 +1503,7 @@ families:
     - list ai-functions
     - list assets
     - list daemons
+    - list forwardings
     - list maintenance-windows
     - list problems
     - list proposals
@@ -1512,11 +1515,14 @@ families:
     - reject
     - reject proposal
     - remove
+    - remove forwarding
     - remove maintenance-window
     - remove sla-agreement
     - restart
     - restart daemon
     - show
+    - show cluster-access
+    - show forwarding
     - show problem
     - show proposal
     - show topology
@@ -1641,7 +1647,10 @@ families:
     - collect
     - correlate
     - correlate alerts
+    - create
+    - create app
     - delete
+    - delete app
     - delete dashboard
     - delete rule
     - delete slo
@@ -1658,6 +1667,7 @@ families:
     - export
     - export dashboard
     - get
+    - get app
     - get dashboard
     - get rule
     - get slo
@@ -1668,18 +1678,23 @@ families:
     - ingest serve
     - list
     - list alerts
+    - list apps
     - list changes
     - list dashboards
+    - list errors
     - list labels
     - list manifests
     - list metrics
+    - list pages
     - list rules
     - list series
+    - list sessions
     - list slos
     - list systems
     - list tenants
     - list traces
     - list views
+    - list vitals
     - map
     - map entities
     - map services
@@ -1718,6 +1733,8 @@ families:
     - show cardinality
     - show retention
     - show service
+    - show session
+    - show snippet
     - show store
     - show tiers
     - show trace
@@ -2534,7 +2551,7 @@ families:
     - stats
     files: []
     points: []
-  user:
+  usrm:
     activities:
     - add
     - add global-account
@@ -2641,15 +2658,22 @@ families:
     - revoke
     - rotate
     - rotate service-account
+    - send
+    - send global-account-invite
     - service-account
     - service-account session
+    - set
+    - set realm-mail
     - show
     - show access-review
     - show approval
     - show break-glass
     - show global-account
+    - show realm-mail
     - show session
     - sync
+    - test
+    - test realm-mail
     - unbind
     - unbind cert
     - unlock
@@ -2669,22 +2693,38 @@ families:
     - change
     - change testdata
     - check
+    - check command
+    - check file
     - check testdata
+    - check text
+    - copy
+    - copy file
+    - create
+    - create directory
     - edit
     - edit testdata
+    - fetch
+    - fetch url
     - mark
     - mark testdata
     - prvd-sbatch
     - prvd-snap
+    - remove
+    - remove file
     - report
     - report testdata
     - reset
     - reset testdata
+    - show
+    - show file
     - testdata
     - testdata chain
     - testdata policy
     - testdata source
     - testdata steps
+    - wait
+    - write
+    - write file
     files: []
     points: []
   vcft:
@@ -3298,6 +3338,8 @@ families:
     - sched
     - seed
     - seed worklist
+    - show
+    - show output
     - start
     - start estate
     - start node
