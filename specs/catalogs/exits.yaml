@@ -1254,6 +1254,25 @@ families:
     - list workloads
     files: []
     points: []
+  mail:
+    activities:
+    - apply
+    - apply dns
+    - drop
+    - drop message
+    - retry
+    - retry message
+    - set
+    - set delivery
+    - show
+    - show delivery
+    - show dns
+    - show queue
+    - show status
+    - test
+    - test delivery
+    files: []
+    points: []
   mftr:
     activities:
     - audit
@@ -2553,13 +2572,22 @@ families:
     points: []
   usrm:
     activities:
+    - accept
+    - accept account-document
     - add
+    - add account-document
+    - add candidate
     - add global-account
     - add local-account
+    - add organisation
+    - adopt
+    - adopt candidate
     - apply
     - apply lifecycle-rules
     - approve
     - approve access-request
+    - approve account-document
+    - approve account-level-request
     - approve global-account
     - bind
     - bind cert
@@ -2590,6 +2618,8 @@ families:
     - define role
     - delete
     - delete global-account
+    - deliver
+    - deliver account-documents
     - deny
     - disable
     - disable global-account
@@ -2621,33 +2651,49 @@ families:
     - identity login-options list
     - import
     - import accounts
+    - import candidates
+    - invite
+    - invite candidate
     - list
     - list access-approvers
     - list access-requests
     - list access-reviews
+    - list account-documents
+    - list adoptable-accounts
     - list approvals
+    - list candidates
     - list certs
     - list global-accounts
     - list identities
     - list lifecycle-rules
     - list local-accounts
     - list login-policies
+    - list organisations
     - list requirements
     - list roles
     - list service-accounts
     - list sessions
     - login
     - logout
+    - open
+    - open account-document
     - passwd
     - passwd global-account
     - passwd local-account
     - reject
     - reject access-request
+    - reject account-document
+    - reject account-level-request
     - reject approval
     - remind
     - remind access-review
+    - remove
+    - remove account-document
+    - remove candidate
+    - remove organisation
     - request
     - request access
+    - request account-level
     - request approval
     - reset-mfa
     - reset-mfa global-account
@@ -2663,14 +2709,23 @@ families:
     - service-account
     - service-account session
     - set
+    - set account-document-status
+    - set account-level
+    - set candidate-qualification
     - set realm-mail
     - show
     - show access-review
+    - show account-document
+    - show account-level-request
     - show approval
     - show break-glass
+    - show candidate
     - show global-account
+    - show organisation
     - show realm-mail
     - show session
+    - sign
+    - sign account-document
     - sync
     - test
     - test realm-mail
@@ -2678,11 +2733,17 @@ families:
     - unbind cert
     - unlock
     - unlock local-account
+    - update
+    - update candidate
+    - update organisation
     - validate
     - validate identity
     - verify
     - verify access-evidence
+    - verify account-document
     - whoami
+    - withdraw
+    - withdraw account-level-request
     files: []
     points: []
   util:
