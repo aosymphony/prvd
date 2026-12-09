@@ -13,7 +13,7 @@ path = "src/lib.rs"
 
 [dependencies]
 # the fleet's one secret reference grammar and secret file (fndn_prim::secret)
-fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.50" }
+fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.51" }
 # rustls alone: a BMC's certificate is checked by this crate's own verifier (pin.rs)
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "logging", "tls12"] }
