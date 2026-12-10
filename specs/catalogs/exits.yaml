@@ -2205,6 +2205,8 @@ families:
     - backup
     - backup asset
     - backup asset execute
+    - backup bucket
+    - backup bucket execute
     - backup class
     - backup class execute
     - backup snapshot
@@ -2261,6 +2263,8 @@ families:
     - remove tape-library
     - remove vault
     - restore
+    - restore bucket
+    - restore bucket execute
     - restore db
     - restore db execute
     - restore drill
