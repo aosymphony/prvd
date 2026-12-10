@@ -18169,7 +18169,8 @@ providers:
   hitachi-vsp:
     also: []
     class: storage
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
@@ -18252,12 +18253,23 @@ providers:
     - family: obsv
       file: op/obsv/specs/providers/hitachi-vsp.yaml
       part:
+        connections:
+        - obsv-api
         contributes:
         - crate: obsv-lib-systems-live
           edition: enterprise
           load: builtin
           name: stor-hitachi-vsp
-          note: '`aoex obsv poll system --kind stor-hitachi-vsp` — pool capacity, the fullest pool, pools not normal, failed drives, controllers and components not Normal, blocked LDEVs, TrueCopy / Universal Replicator / GAD pairs not PAIR, Serious and Acute SIMs of the last day — the Configuration Manager REST API (embedded or an Ops Center CM server; session login, discarded after the poll); no latency or IOPS (the API has none: Ops Center Analyzer); proven over the wire against a stand-in of the API (scenario poll-hitachi-standin: login, session discard, headers, paths) and by recorded answers written from Hitachi Vantara''s own Ansible collections (vspone-block-ansible, vspone-file-ansible); no Hitachi system in the lab'
+          note: '`aoex obsv poll system --kind stor-hitachi-vsp` — pool capacity, the fullest pool, pools not normal, failed drives, controllers and components not Normal, blocked LDEVs, TrueCopy / Universal Replicator / GAD pairs not PAIR, Serious and Acute SIMs of the last day — the Configuration Manager REST API (embedded or an Ops Center CM server; session login, discarded after the poll); no latency or IOPS (the API has none: spec stor-sys/hitachi-vsp-performance reads them from Ops Center Analyzer''s RAID Agent); proven over the wire against a stand-in of the API (scenario poll-hitachi-standin: login, session discard, headers, paths) and by recorded answers written from Hitachi Vantara''s own Ansible collections (vspone-block-ansible, vspone-file-ansible); no Hitachi system in the lab'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: stor-sys/hitachi-vsp-performance
+          note: '`aoex obsv poll system --spec stor-sys/hitachi-vsp-performance --connection <obsv-api connection>` — the array''s read, write and front-end IOPS, the slowest pool''s read and write response time, the front-end response time, the slowest volume, the age of the newest interval — one RAID Agent instance per array; the spec is written against Ops Center Analyzer''s RAID Agent REST API (CSV records RAID_PI_PLS, RAID_PI_LDS, RAID_PI_PTSX behind the Ops Center portal''s bearer token), as the public OpenStorMon client reads it; polled from recorded answers written from that contract only; the cl/obsv stand-in test hitachi_standin also polls it over HTTP (the portal login, the bearer token, the CSV)'
           operations:
           - poll
           point: obsv.collector@1
@@ -33826,13 +33838,16 @@ providers:
   redfish:
     also: []
     class: facility
-    connections: []
+    connections:
+    - obsv-api
     delivery:
     - external
     families:
     - disc
+    - obsv
     hosts:
     - disc
+    - obsv
     parts:
     - family: disc
       file: op/disc/specs/providers/redfish.yaml
@@ -33851,7 +33866,26 @@ providers:
         state: partial
         version: 0.1.0
       source: family
-    scope: local
+    - family: obsv
+      file: op/obsv/specs/providers/redfish.yaml
+      part:
+        connections:
+        - obsv-api
+        contributes:
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: bmc/redfish
+          note: '`aoex obsv poll system --spec bmc/redfish --connection <obsv-api connection>` — the system''s health and its roll-up, the power state, processors and memory, fans, temperature sensors, power supplies and their redundancy, the power drawn, the BMC certificate''s days left — one system per server (Dell iDRAC, HPE iLO, Lenovo XClarity Controller, Fujitsu iRMC, Supermicro, Hitachi Advanced Server and UCP nodes); the spec is written against DMTF Redfish (DSP0266; ComputerSystem, the chassis'' Thermal and Power resources, HTTP basic); polled from recorded answers written from that contract only; the answers follow DMTF''s public mockup public-rackmount1'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: shared
     shareable: true
     subclass: null
     supports: []
@@ -36629,7 +36663,7 @@ providers:
           edition: enterprise
           load: builtin
           name: host/sol
-          note: '`poll system --kind host/sol` over OpenSSH (a read-only Bourne-shell probe: uptime, psrinfo, kstat, swap, df, svcs, zpool) — proven against a stand-in ssh answering probe output written from the commands'' documented formats (scenario poll-hosts-unix-fabric); no Solaris host in the lab'
+          note: '`poll system --kind host/sol` over OpenSSH (a read-only Bourne-shell probe: uptime, psrinfo, kstat, swap, df, svcs, zpool) — proven against a stand-in ssh answering probe output written from the commands'' documented formats (scenario poll-hosts-unix-fabric); with `--options samples=<n>,sample_secs=<s>` kstat''s interval mode in the same session gives readings down to one a second (CPU, context switches, run queue, paging, memory, disks, links), `keep_secs` keeps the SSH connection between polls — proven against the stand-in ssh (scenario poll-sol-kstat-standin) and a local OpenSSH server with a stand-in kstat; no Solaris host in the lab'
           operations:
           - poll
           point: obsv.collector@1

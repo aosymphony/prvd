@@ -57,8 +57,14 @@ families:
     - list
     - list battlecards
     - list curricula
+    - list prices
     - outline
     - outline curriculum
+    - price
+    - price document
+    - quote
+    - quote credits
+    - quote offer
     - show
     - show battlecard
     - show curriculum
@@ -211,6 +217,10 @@ families:
     - check certificate
     - complete
     - complete request
+    - create
+    - create certificate
+    - create csr
+    - create key
     - deploy
     - deploy certificate
     - docs
@@ -239,7 +249,9 @@ families:
     - show
     - show authority
     - show certificate
+    - show csr
     - show expiry
+    - show key
     - show manifest
     - show policy
     - show profile
@@ -1254,6 +1266,36 @@ families:
     - list workloads
     files: []
     points: []
+  labm:
+    activities:
+    - add
+    - add lab-member
+    - approve
+    - approve lab-request
+    - create
+    - create lab
+    - delete
+    - delete lab
+    - list
+    - list lab-requests
+    - list labs
+    - list my-labs
+    - provision
+    - provision labs
+    - reject
+    - reject lab-request
+    - remove
+    - remove lab-member
+    - request
+    - request lab
+    - show
+    - show lab
+    - update
+    - update lab
+    - withdraw
+    - withdraw lab-request
+    files: []
+    points: []
   mail:
     activities:
     - apply
@@ -1512,6 +1554,7 @@ families:
     - add maintenance-window
     - add sla-agreement
     - apply
+    - apply agent
     - apply forwarding
     - check
     - check derive
@@ -1519,6 +1562,7 @@ families:
     - check run
     - check watch
     - list
+    - list agents
     - list ai-functions
     - list assets
     - list daemons
@@ -1534,14 +1578,19 @@ families:
     - reject
     - reject proposal
     - remove
+    - remove agent
     - remove forwarding
     - remove maintenance-window
     - remove sla-agreement
     - restart
     - restart daemon
+    - run
+    - run probe
     - show
+    - show agent
     - show cluster-access
     - show forwarding
+    - show probe-access
     - show problem
     - show proposal
     - show topology
@@ -1685,6 +1734,7 @@ families:
     - explain run
     - export
     - export dashboard
+    - export telemetry
     - get
     - get app
     - get dashboard
@@ -1693,6 +1743,7 @@ families:
     - get view
     - import
     - import dashboard
+    - import telemetry
     - ingest
     - ingest serve
     - list
@@ -1736,6 +1787,8 @@ families:
     - record red
     - record rules
     - record slos
+    - relay
+    - relay serve
     - render
     - render dashboard
     - report
@@ -1750,6 +1803,7 @@ families:
     - show access
     - show archive
     - show cardinality
+    - show relay
     - show retention
     - show service
     - show session
@@ -2469,7 +2523,9 @@ families:
     - renew licence
     - run
     - run audit
+    - run example
     - run gate
+    - run test
     - show
     - show audit
     - show gate
@@ -2758,10 +2814,13 @@ families:
     - check file
     - check testdata
     - check text
+    - check value
     - copy
+    - copy directory
     - copy file
     - create
     - create directory
+    - create token
     - edit
     - edit testdata
     - fetch
@@ -2771,6 +2830,7 @@ families:
     - prvd-sbatch
     - prvd-snap
     - remove
+    - remove directory
     - remove file
     - report
     - report testdata
@@ -3091,6 +3151,8 @@ families:
     - open
     - open app
     - open console
+    - patch
+    - patch platform
     - pause
     - pause vm
     - probe
@@ -3270,6 +3332,8 @@ families:
     - report history
     - rerun
     - rerun run
+    - reset
+    - reset project
     - restore
     - restore recycle
     - resume
