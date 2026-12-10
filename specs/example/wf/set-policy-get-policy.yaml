@@ -36,14 +36,14 @@ tasks:
 - name: none-stored-yet
   depends_on: [a-scratch-installation]
   command: >-
-    unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; rc=0; aoex prvd get policy > "${WORK}/none.txt" 2>&1 || rc=$?; cat "${WORK}/none.txt"; test "$rc" -ne 0
+    unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; rc=0; aoex prvd get policy > "${WORK}/none.txt" 2>&1 || rc=$?; aoex util show file --file "${WORK}/none.txt"; aoex util check value --value "$rc" --ne 0
 - name: set-a-policy
   depends_on: [none-stored-yet]
   command: >-
-    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd set policy --command "${COMMAND}" --name "${NAME}" --class "${CLASS}" --state "${STATE}" --description 'the live workload providers' | tee "${WORK}/set.txt";
-    grep -q 'version 1' "${WORK}/set.txt"
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd set policy --command "${COMMAND}" --name "${NAME}" --class "${CLASS}" --state "${STATE}" --description 'the live workload providers' > "${WORK}/set.txt" && aoex util show file --file "${WORK}/set.txt";
+    aoex util check text --file "${WORK}/set.txt" --contains 'version 1'
 - name: get-and-use-it
   depends_on: [set-a-policy]
   command: >-
-    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd get policy --command "${COMMAND}" --name "${NAME}" | tee "${WORK}/get.txt"; grep -q -- '--class  *workload' "${WORK}/get.txt";
-    aoex prvd list --policy "${NAME}" | tee "${WORK}/use.txt"; grep -q '1 contribution(s)' "${WORK}/use.txt"; grep -q '^slurm' "${WORK}/use.txt"
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd get policy --command "${COMMAND}" --name "${NAME}" > "${WORK}/get.txt" && aoex util show file --file "${WORK}/get.txt"; aoex util check text --file "${WORK}/get.txt" --matches='--class  *workload';
+    aoex prvd list --policy "${NAME}" > "${WORK}/use.txt" && aoex util show file --file "${WORK}/use.txt"; aoex util check text --file "${WORK}/use.txt" --contains '1 contribution(s)'; aoex util check text --file "${WORK}/use.txt" --matches '^slurm'

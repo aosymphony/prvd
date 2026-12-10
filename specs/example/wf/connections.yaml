@@ -38,28 +38,28 @@ tasks:
 - name: the-types
   depends_on: [a-scratch-installation]
   command: >-
-    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd connections types | tee "${WORK}/types.txt"; grep -qE '^veeam +password token' "${WORK}/types.txt"; grep -qE '^ssh ' "${WORK}/types.txt"
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd connections types > "${WORK}/types.txt" && aoex util show file --file "${WORK}/types.txt"; aoex util check text --file "${WORK}/types.txt" --matches '^veeam +password token'; aoex util check text --file "${WORK}/types.txt" --matches '^ssh '
 - name: a-connection-with-a-file-secret
   depends_on: [the-types]
   # the secret value lives in a 0600 file of the run; the connection names the file
   command: >-
-    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; mkdir -p "${AO_HOME}/config/connections/${TYPE}" "${AO_HOME}/secrets/veeam";
-    printf 'example-only-value\n' > "${AO_HOME}/secrets/veeam/vbr01.password"; chmod 600 "${AO_HOME}/secrets/veeam/vbr01.password";
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex util create directory --directory "${AO_HOME}/config/connections/${TYPE}" && aoex util create directory --directory "${AO_HOME}/secrets/veeam";
+    aoex util write file --file "${AO_HOME}/secrets/veeam/vbr01.password" --text 'example-only-value'; chmod 600 "${AO_HOME}/secrets/veeam/vbr01.password";
     printf 'base_url: https://192.0.2.20:9419\nusername: ao-backup\npassword_file: %s\n' "${AO_HOME}/secrets/veeam/vbr01.password" > "${AO_HOME}/config/connections/${TYPE}/vbr01.yaml";
-    aoex prvd list connections | tee "${WORK}/all.txt"; grep -q 'build01' "${WORK}/all.txt";
-    aoex prvd list connections --type "${TYPE}" | tee "${WORK}/type.txt"; grep -q '1 connection(s)' "${WORK}/type.txt"
+    aoex prvd list connections > "${WORK}/all.txt" && aoex util show file --file "${WORK}/all.txt"; aoex util check text --file "${WORK}/all.txt" --contains 'build01';
+    aoex prvd list connections --type "${TYPE}" > "${WORK}/type.txt" && aoex util show file --file "${WORK}/type.txt"; aoex util check text --file "${WORK}/type.txt" --contains '1 connection(s)'
 - name: shown-and-checked-never-printed
   depends_on: [a-connection-with-a-file-secret]
   command: >-
-    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd show connection "${CONNECTION}" | tee "${WORK}/show.txt";
-    aoex prvd check connection "${CONNECTION}" 2>&1 | tee "${WORK}/check.txt"; grep -q 'secret password by file' "${WORK}/check.txt";
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd show connection "${CONNECTION}" > "${WORK}/show.txt" && aoex util show file --file "${WORK}/show.txt";
+    aoex prvd check connection "${CONNECTION}" > "${WORK}/check.txt" 2>&1 && aoex util show file --file "${WORK}/check.txt"; aoex util check text --file "${WORK}/check.txt" --contains 'secret password by file';
     ! grep -q 'example-only-value' "${WORK}/show.txt" "${WORK}/check.txt" || exit 1
 - name: loose-and-inline-secrets-are-refused
   depends_on: [shown-and-checked-never-printed]
   command: >-
     unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; chmod 644 "${AO_HOME}/secrets/veeam/vbr01.password";
-    rc=0; aoex prvd check connection "${CONNECTION}" > "${WORK}/loose.txt" 2>&1 || rc=$?; cat "${WORK}/loose.txt";
-    test "$rc" -eq 1 && grep -q 'chmod 600' "${WORK}/loose.txt" || exit 1; chmod 600 "${AO_HOME}/secrets/veeam/vbr01.password";
+    rc=0; aoex prvd check connection "${CONNECTION}" > "${WORK}/loose.txt" 2>&1 || rc=$?; aoex util show file --file "${WORK}/loose.txt";
+    test "$rc" -eq 1 && aoex util check text --file "${WORK}/loose.txt" --contains 'chmod 600' || exit 1; chmod 600 "${AO_HOME}/secrets/veeam/vbr01.password";
     printf 'base_url: https://192.0.2.21:9419\nusername: ao-backup\npassword: example-only-value\n' > "${AO_HOME}/config/connections/${TYPE}/inline.yaml";
-    rc=0; aoex prvd show connection "${TYPE}/inline" > "${WORK}/inline.txt" 2>&1 || rc=$?; cat "${WORK}/inline.txt";
-    test "$rc" -eq 1 && grep -q 'is a secret written inline' "${WORK}/inline.txt" && ! grep -q 'example-only-value' "${WORK}/inline.txt"
+    rc=0; aoex prvd show connection "${TYPE}/inline" > "${WORK}/inline.txt" 2>&1 || rc=$?; aoex util show file --file "${WORK}/inline.txt";
+    test "$rc" -eq 1 && aoex util check text --file "${WORK}/inline.txt" --contains 'is a secret written inline' && aoex util check text --file "${WORK}/inline.txt" --contains 'example-only-value' --count 0

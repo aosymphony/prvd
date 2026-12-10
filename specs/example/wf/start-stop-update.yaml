@@ -43,10 +43,10 @@ tasks:
   # the provider part and its recipe in the run's AO_HOME: the image's tag is a setting (2.6.0)
   command: >-
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
-    test -f "${AO_VCFT_PODMAN_BINARY}" || { echo "SKIP: vcft's podman stand-in is not here (${AO_VCFT_PODMAN_BINARY})"; exit 77; };
+    aoex util check file --file "${AO_VCFT_PODMAN_BINARY}" --exists true || { echo "SKIP: vcft's podman stand-in is not here (${AO_VCFT_PODMAN_BINARY})"; exit 77; };
     for f in sdlc vcft; do aoex "$f" --help > /dev/null 2>&1 || { echo "SKIP: family $f is not built here"; exit 77; }; done;
-    mkdir -p "${WORK}" "${AO_DATA}" "${AO_HOME}/cert/specs/providers" "${AO_HOME}/cert/specs/provision";
-    printf '%s' 'sha256:77eb101c607d6e3d4f5ad0c8a02c2136c689b98aba1f359e6502ba517e5c57ec' > "${STUB_DIR}/index-digest";
+    aoex util create directory --directory "${WORK}" && aoex util create directory --directory "${AO_DATA}" && aoex util create directory --directory "${AO_HOME}/cert/specs/providers" && aoex util create directory --directory "${AO_HOME}/cert/specs/provision";
+    aoex util write file --file "${STUB_DIR}/index-digest" --text 'sha256:77eb101c607d6e3d4f5ad0c8a02c2136c689b98aba1f359e6502ba517e5c57ec';
     printf '%s\n' 'family: cert' 'points:' '  - {id: cert.issuer, contract: 1, what: issues certificates, external: false}'
     > "${AO_HOME}/cert/specs/extension-points.yaml";
     printf '%s\n' "provider: ${PROVIDER}" 'title: ACME' 'vendor: IETF' 'what: an ACME CA' 'class: other' 'version: 0.1.0' 'state: partial' 'licence: Proprietary'
@@ -58,27 +58,27 @@ tasks:
     'settings:' '  tag: {default: "2.6.0", what: the image tag}' '  port: {default: 14000, what: the host port}'
     'health: {kind: none}' 'endpoint: "https://127.0.0.1:{port}/dir"'
     > "${AO_HOME}/cert/specs/provision/${PROVIDER}.container.yaml";
-    aoex prvd provision "${PROVIDER}" --form container --platform podman:///user --persist false --set port=24000 | tee "${WORK}/provision.txt";
-    grep -q 'health ok' "${WORK}/provision.txt"
+    aoex prvd provision "${PROVIDER}" --form container --platform podman:///user --persist false --set port=24000 > "${WORK}/provision.txt" && aoex util show file --file "${WORK}/provision.txt";
+    aoex util check text --file "${WORK}/provision.txt" --contains 'health ok'
 - name: stopped-its-data-stays
   depends_on: [a-provider-with-a-container-recipe]
   command: >-
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
-    aoex prvd stop "${PROVIDER}" --dry-run true | tee "${WORK}/stop-dry.txt"; grep -q "DRY RUN — ${PROVIDER} (container podman:///user/ao-${PROVIDER}) would be stopped" "${WORK}/stop-dry.txt";
-    aoex prvd stop "${PROVIDER}" | tee "${WORK}/stop.txt"; grep -q 'is stopped — its instance and its data stay' "${WORK}/stop.txt";
-    aoex prvd show instance "${PROVIDER}" | tee "${WORK}/stopped.txt"; grep -q 'health              stopped' "${WORK}/stopped.txt"
+    aoex prvd stop "${PROVIDER}" --dry-run true > "${WORK}/stop-dry.txt" && aoex util show file --file "${WORK}/stop-dry.txt"; aoex util check text --file "${WORK}/stop-dry.txt" --contains "DRY RUN — ${PROVIDER} (container podman:///user/ao-${PROVIDER}) would be stopped";
+    aoex prvd stop "${PROVIDER}" > "${WORK}/stop.txt" && aoex util show file --file "${WORK}/stop.txt"; aoex util check text --file "${WORK}/stop.txt" --contains 'is stopped — its instance and its data stay';
+    aoex prvd show instance "${PROVIDER}" > "${WORK}/stopped.txt" && aoex util show file --file "${WORK}/stopped.txt"; aoex util check text --file "${WORK}/stopped.txt" --contains 'health              stopped'
 - name: started-health-ok
   depends_on: [stopped-its-data-stays]
   command: >-
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
-    aoex prvd start "${PROVIDER}" --dry-run true | tee "${WORK}/start-dry.txt"; grep -q 'DRY RUN' "${WORK}/start-dry.txt";
-    aoex prvd start "${PROVIDER}" | tee "${WORK}/start.txt"; grep -q 'is started — health ok' "${WORK}/start.txt"
+    aoex prvd start "${PROVIDER}" --dry-run true > "${WORK}/start-dry.txt" && aoex util show file --file "${WORK}/start-dry.txt"; aoex util check text --file "${WORK}/start-dry.txt" --contains 'DRY RUN';
+    aoex prvd start "${PROVIDER}" > "${WORK}/start.txt" && aoex util show file --file "${WORK}/start.txt"; aoex util check text --file "${WORK}/start.txt" --contains 'is started — health ok'
 - name: updated-to-a-pinned-tag
   depends_on: [started-health-ok]
   command: >-
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
-    rc=0; aoex prvd update "${PROVIDER}" 2> "${WORK}/nothing.err" || rc=$?; cat "${WORK}/nothing.err"; test "$rc" = 2; grep -q 'what changes?' "${WORK}/nothing.err";
-    rc=0; aoex prvd update "${PROVIDER}" --image ghcr.io/letsencrypt/pebble:latest 2> "${WORK}/unpinned.err" || rc=$?; cat "${WORK}/unpinned.err"; test "$rc" = 2; grep -q 'is not pinned' "${WORK}/unpinned.err";
-    aoex prvd update "${PROVIDER}" --set "tag=${NEW_TAG}" --dry-run true | tee "${WORK}/update-dry.txt"; grep -q 'DRY RUN' "${WORK}/update-dry.txt"; grep -q "${NEW_TAG}" "${WORK}/update-dry.txt";
-    aoex prvd update "${PROVIDER}" --set "tag=${NEW_TAG}" | tee "${WORK}/update.txt"; grep -q "pebble:2.6.0 → ghcr.io/letsencrypt/pebble:${NEW_TAG} — health ok" "${WORK}/update.txt";
-    aoex prvd deprovision "${PROVIDER}" | tee "${WORK}/deprovision.txt"; grep -q 'it is external again' "${WORK}/deprovision.txt"
+    rc=0; aoex prvd update "${PROVIDER}" 2> "${WORK}/nothing.err" || rc=$?; aoex util show file --file "${WORK}/nothing.err"; test "$rc" = 2; aoex util check text --file "${WORK}/nothing.err" --contains 'what changes?';
+    rc=0; aoex prvd update "${PROVIDER}" --image ghcr.io/letsencrypt/pebble:latest 2> "${WORK}/unpinned.err" || rc=$?; aoex util show file --file "${WORK}/unpinned.err"; test "$rc" = 2; aoex util check text --file "${WORK}/unpinned.err" --contains 'is not pinned';
+    aoex prvd update "${PROVIDER}" --set "tag=${NEW_TAG}" --dry-run true > "${WORK}/update-dry.txt" && aoex util show file --file "${WORK}/update-dry.txt"; aoex util check text --file "${WORK}/update-dry.txt" --contains 'DRY RUN'; aoex util check text --file "${WORK}/update-dry.txt" --contains "${NEW_TAG}";
+    aoex prvd update "${PROVIDER}" --set "tag=${NEW_TAG}" > "${WORK}/update.txt" && aoex util show file --file "${WORK}/update.txt"; grep -q "pebble:2.6.0 → ghcr.io/letsencrypt/pebble:${NEW_TAG} — health ok" "${WORK}/update.txt";
+    aoex prvd deprovision "${PROVIDER}" > "${WORK}/deprovision.txt" && aoex util show file --file "${WORK}/deprovision.txt"; aoex util check text --file "${WORK}/deprovision.txt" --contains 'it is external again'

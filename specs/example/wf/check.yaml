@@ -35,11 +35,11 @@ tasks:
 - name: a-clean-installation
   depends_on: [a-scratch-installation]
   command: >-
-    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd check | tee "${WORK}/check.txt"; grep -q '0 error(s)' "${WORK}/check.txt"
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd check > "${WORK}/check.txt" && aoex util show file --file "${WORK}/check.txt"; aoex util check text --file "${WORK}/check.txt" --contains '0 error(s)'
 - name: one-provider
   depends_on: [a-clean-installation]
   command: >-
-    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd check "${PROVIDER}" | tee "${WORK}/one.txt"; grep -q '0 error(s)' "${WORK}/one.txt"
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd check "${PROVIDER}" > "${WORK}/one.txt" && aoex util show file --file "${WORK}/one.txt"; aoex util check text --file "${WORK}/one.txt" --contains '0 error(s)'
 - name: broken-parts-are-named
   depends_on: [one-provider]
   # three parts, three rules: an undeclared point, a live part whose supports name no tested version, an external contribution without requires.protocol
@@ -48,5 +48,5 @@ tasks:
     printf '%s\n' 'provider: nowhere' 'title: Nowhere' 'vendor: Example' 'what: fills a point no family hosts' 'class: workload' 'subclass: hpc-batch' 'version: 1.0.0' 'state: planned' 'licence: MIT' 'contributes:' '  - {point: wfen.nowhere@1, name: nowhere, load: builtin, crate: none}' > "$p/nowhere.yaml";
     printf '%s\n' 'provider: untested' 'title: Untested' 'vendor: Example' 'what: claims live without proof' 'class: workload' 'subclass: hpc-batch' 'version: 1.0.0' 'supports: ["Example 2.0"]' 'state: live' 'licence: MIT' 'contributes:' '  - {point: wfen.runner@1, name: untested, load: builtin, crate: none}' > "$p/untested.yaml";
     printf '%s\n' 'provider: noproto' 'title: No protocol' 'vendor: Example' 'what: an external program that does not say its protocol' 'class: workload' 'subclass: hpc-batch' 'version: 0.1.0' 'state: partial' 'licence: MIT' 'contributes:' '  - {point: wfen.runner@1, name: noproto, load: external, exec: {program: aoex-example-noproto}}' > "$p/noproto.yaml";
-    rc=0; aoex prvd check > "${WORK}/bad.txt" 2>&1 || rc=$?; cat "${WORK}/bad.txt";
-    test "$rc" -eq 1 && grep -q 'wfen.nowhere' "${WORK}/bad.txt" && grep -q '(tested)' "${WORK}/bad.txt" && grep -q 'requires.protocol' "${WORK}/bad.txt"
+    rc=0; aoex prvd check > "${WORK}/bad.txt" 2>&1 || rc=$?; aoex util show file --file "${WORK}/bad.txt";
+    aoex util check value --value "$rc" --eq 1 && aoex util check text --file "${WORK}/bad.txt" --matches 'wfen.nowhere' && aoex util check text --file "${WORK}/bad.txt" --contains '(tested)' && aoex util check text --file "${WORK}/bad.txt" --matches 'requires.protocol'

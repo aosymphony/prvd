@@ -38,16 +38,16 @@ tasks:
   depends_on: [a-scratch-installation]
   # a host that has a real sbatch passes here: that is said and the failure is not asserted
   command: >-
-    unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; rc=0; aoex prvd probe > "${WORK}/probe0.txt" 2>&1 || rc=$?; cat "${WORK}/probe0.txt"; grep -qE '^prot +clamav +ok' "${WORK}/probe0.txt" || exit 1;
+    unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; rc=0; aoex prvd probe > "${WORK}/probe0.txt" 2>&1 || rc=$?; aoex util show file --file "${WORK}/probe0.txt"; aoex util check text --file "${WORK}/probe0.txt" --matches '^prot +clamav +ok' || exit 1;
     if command -v sbatch > /dev/null; then echo 'this host has sbatch — the failing probe is not shown'; exit 0; fi;
-    test "$rc" -eq 1 && grep -q 'sbatch is not on PATH' "${WORK}/probe0.txt" && aoex prvd status "${PROVIDER}" | grep -q degraded
+    aoex util check value --value "$rc" --eq 1 && aoex util check text --file "${WORK}/probe0.txt" --contains 'sbatch is not on PATH' && aoex prvd status "${PROVIDER}" | aoex util check text --file - --contains degraded
 - name: with-a-stand-in-tool
   depends_on: [without-the-tool]
   command: >-
-    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; mkdir -p "${WORK}/bin"; printf '#!/bin/sh\nexit 0\n' > "${WORK}/bin/sbatch"; chmod +x "${WORK}/bin/sbatch"; export PATH="${WORK}/bin:$PATH";
-    aoex prvd "${FAMILY}" probe "${PROVIDER}" | tee "${WORK}/probe1.txt"; grep -qE "^wfen +${PROVIDER} +ok" "${WORK}/probe1.txt";
-    aoex prvd status "${PROVIDER}" | tee "${WORK}/status.txt"; grep -q active "${WORK}/status.txt"
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex util create directory --directory "${WORK}/bin"; printf '#!/bin/sh\nexit 0\n' > "${WORK}/bin/sbatch"; chmod +x "${WORK}/bin/sbatch"; export PATH="${WORK}/bin:$PATH";
+    aoex prvd "${FAMILY}" probe "${PROVIDER}" > "${WORK}/probe1.txt" && aoex util show file --file "${WORK}/probe1.txt"; aoex util check text --file "${WORK}/probe1.txt" --matches "^wfen +${PROVIDER} +ok";
+    aoex prvd status "${PROVIDER}" > "${WORK}/status.txt" && aoex util show file --file "${WORK}/status.txt"; aoex util check text --file "${WORK}/status.txt" --contains active
 - name: the-audit-of-the-change
   depends_on: [with-a-stand-in-tool]
   command: >-
-    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd audit "${PROVIDER}" | tee "${WORK}/audit.txt"; grep -q 'probe ' "${WORK}/audit.txt"
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd audit "${PROVIDER}" > "${WORK}/audit.txt" && aoex util show file --file "${WORK}/audit.txt"; aoex util check text --file "${WORK}/audit.txt" --contains 'probe '

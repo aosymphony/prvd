@@ -36,20 +36,20 @@ tasks:
 - name: the-points
   depends_on: [a-scratch-installation]
   command: >-
-    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd points | tee "${WORK}/points.txt";
-    grep -qE '^wfen.runner +1 +true +2' "${WORK}/points.txt" && grep -qE '^prot.scanner +1 +false +1' "${WORK}/points.txt"
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd points > "${WORK}/points.txt" && aoex util show file --file "${WORK}/points.txt";
+    aoex util check text --file "${WORK}/points.txt" --matches '^wfen.runner +1 +true +2' && aoex util check text --file "${WORK}/points.txt" --matches '^prot.scanner +1 +false +1'
 - name: every-contribution
   depends_on: [the-points]
   command: >-
-    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd list | tee "${WORK}/list.txt"; grep -q '3 contribution(s)' "${WORK}/list.txt";
-    grep -qE '^remote-shell .* external +partial' "${WORK}/list.txt"
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd list > "${WORK}/list.txt" && aoex util show file --file "${WORK}/list.txt"; aoex util check text --file "${WORK}/list.txt" --contains '3 contribution(s)';
+    aoex util check text --file "${WORK}/list.txt" --matches '^remote-shell .* external +partial'
 - name: narrowed
   depends_on: [every-contribution]
   command: >-
-    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd list --point "${POINT}" | tee "${WORK}/point.txt"; grep -q '2 contribution(s)' "${WORK}/point.txt";
-    aoex prvd list --class "${CLASS}" | tee "${WORK}/class.txt"; grep -q '^clamav' "${WORK}/class.txt";
-    aoex prvd list --state live | grep -q '2 contribution(s)';
-    aoex prvd prot list | tee "${WORK}/prot.txt"; grep -q '1 contribution(s)' "${WORK}/prot.txt"
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd list --point "${POINT}" > "${WORK}/point.txt" && aoex util show file --file "${WORK}/point.txt"; aoex util check text --file "${WORK}/point.txt" --contains '2 contribution(s)';
+    aoex prvd list --class "${CLASS}" > "${WORK}/class.txt" && aoex util show file --file "${WORK}/class.txt"; aoex util check text --file "${WORK}/class.txt" --matches '^clamav';
+    aoex prvd list --state live | aoex util check text --file - --contains '2 contribution(s)';
+    aoex prvd prot list > "${WORK}/prot.txt" && aoex util show file --file "${WORK}/prot.txt"; aoex util check text --file "${WORK}/prot.txt" --contains '1 contribution(s)'
 - name: as-json
   depends_on: [narrowed]
   command: >-
