@@ -1731,7 +1731,7 @@ types:
       - timeframe
       - odate
       type: object
-    description: a timeframe closed its ODAT (every member ended, or its deadline)
+    description: a timeframe closed its processing period (every member ended, or its deadline)
     example:
       aoestate: prod
       aofamily: wfen
@@ -1772,7 +1772,7 @@ types:
       - timeframe
       - odate
       type: object
-    description: a timeframe opened its ODAT and fired its members
+    description: a timeframe opened its processing period and fired its members
     example:
       aoestate: prod
       aofamily: wfen
