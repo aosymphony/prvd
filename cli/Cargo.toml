@@ -15,7 +15,7 @@ path = "src/main.rs"
 
 [dependencies]
 # the fleet primitives (fndn_prim)
-fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.54" }
+fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.55" }
 prvd-manifest.workspace = true
 prvd-conn.workspace = true
 prvd-lifecycle.workspace = true
@@ -31,7 +31,7 @@ serde_json.workspace = true
 serde_yaml.workspace = true
 
 [dev-dependencies]
-fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.54", features = ["fixtures"] }
+fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.55", features = ["fixtures"] }
 tempfile.workspace = true
 
 [build-dependencies]

@@ -9,7 +9,7 @@ publish = false
 
 [dependencies]
 # the one secret-name rule (fndn_prim::secret::is_secret_name, semantics owned by safe)
-fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.54" }
+fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.55" }
 serde.workspace = true
 serde_json.workspace = true
 
@@ -17,5 +17,5 @@ serde_json.workspace = true
 libc = "0.2"
 
 [dev-dependencies]
-fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.54", features = ["fixtures"] }
+fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.55", features = ["fixtures"] }
 tempfile.workspace = true
