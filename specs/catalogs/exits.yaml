@@ -637,13 +637,15 @@ families:
       veto: true
   dnsm:
     activities:
-    - add
-    - add record
     - apply
     - apply zone
     - check
     - check record
     - check zone
+    - create
+    - create record
+    - delete
+    - delete record
     - export
     - export zone
     - import
@@ -655,8 +657,6 @@ families:
     - list zones
     - plan
     - plan zone
-    - remove
-    - remove record
     - set
     - set ttl
     - show
@@ -1551,7 +1551,6 @@ families:
     - acknowledge
     - acknowledge problem
     - add
-    - add maintenance-window
     - add sla-agreement
     - apply
     - apply agent
@@ -1561,6 +1560,10 @@ families:
     - check list
     - check run
     - check watch
+    - create
+    - create maintenance-window
+    - delete
+    - delete maintenance-window
     - list
     - list agents
     - list ai-functions
@@ -1580,7 +1583,6 @@ families:
     - remove
     - remove agent
     - remove forwarding
-    - remove maintenance-window
     - remove sla-agreement
     - restart
     - restart daemon
@@ -1699,6 +1701,8 @@ families:
     activities:
     - ack
     - ack alert
+    - add
+    - add app
     - analyze
     - analyze lifecheck
     - analyze logs
@@ -1715,10 +1719,7 @@ families:
     - collect
     - correlate
     - correlate alerts
-    - create
-    - create app
     - delete
-    - delete app
     - delete dashboard
     - delete rule
     - delete slo
@@ -1789,6 +1790,8 @@ families:
     - record slos
     - relay
     - relay serve
+    - remove
+    - remove app
     - render
     - render dashboard
     - report
@@ -2082,16 +2085,15 @@ families:
       veto: false
   plnt:
     activities:
+    - add
+    - add object
     - assign
     - assign link
     - company
     - connect
     - connect link
     - create
-    - create object
     - create plan
-    - delete
-    - delete object
     - disconnect
     - disconnect link
     - list
@@ -2103,6 +2105,8 @@ families:
     - object history
     - place
     - place plan
+    - remove
+    - remove object
     - show
     - show object
     - structure
@@ -2190,7 +2194,6 @@ families:
   prot:
     activities:
     - add
-    - add rule
     - add tape-library
     - add vault
     - archive
@@ -2219,6 +2222,9 @@ families:
     - check vms
     - create
     - create rescue-image
+    - create rule
+    - delete
+    - delete rule
     - export
     - export evidence
     - export tape-media
@@ -2259,7 +2265,6 @@ families:
     - release
     - release archive
     - remove
-    - remove rule
     - remove tape-library
     - remove vault
     - restore
@@ -2857,7 +2862,6 @@ families:
     - add
     - add engine
     - add failover
-    - add image-rule
     - add platform
     - add registry
     - apply
@@ -2881,6 +2885,7 @@ families:
     - create
     - create container
     - create image
+    - create image-rule
     - create network
     - create pod
     - create snapshot
@@ -2888,6 +2893,7 @@ families:
     - delete
     - delete container
     - delete image
+    - delete image-rule
     - delete network
     - delete pod
     - delete snapshot
@@ -2950,7 +2956,6 @@ families:
     - remove
     - remove engine
     - remove failover
-    - remove image-rule
     - remove platform
     - remove registry
     - restart
@@ -3582,6 +3587,8 @@ families:
     activities:
     - abort
     - abort order
+    - add
+    - add performer
     - approve
     - approve order
     - assign
@@ -3596,14 +3603,12 @@ families:
     - count part
     - create
     - create order
-    - create performer
     - define
     - define part
     - define permit
     - define rate
     - delete
     - delete part
-    - delete performer
     - dispatch
     - dispatch order
     - list
@@ -3622,6 +3627,8 @@ families:
     - receive part
     - release
     - release order
+    - remove
+    - remove performer
     - report
     - report order
     - resume
