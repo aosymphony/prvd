@@ -39088,7 +39088,7 @@ providers:
           edition: tiny
           load: builtin
           name: vector
-          note: '`ingest serve` takes Vector''s native JSON on /api/v1/obsv/ingest/vector — live-proven: a real Vector 0.46.1 sends its internal_metrics (gauges and counters under their namespace: vector_build_info) and demo_logs lines through the http sink (codec json), the metrics and the log lines read back from the store — scenario ingest-senders-live, a scratch container on the lab host''s network, removed after the run; a metric with no single value (histogram, distribution, set, summary) is not kept'
+          note: '`ingest serve` takes Vector''s native JSON on /api/v1/obsv/ingest/vector — live-proven: a real Vector 0.46.1 sends its internal_metrics (gauges and counters under their namespace: vector_build_info) and demo_logs lines through the http sink (codec json), the metrics and the log lines read back from the store — scenario ingest-senders-live, a scratch container on the lab host''s network, removed after the run; a metric with no single value (histogram, distribution, set, summary) is not kept; the fields a pipeline parsed or added to a log event are kept as the line''s fields; `render pipeline` (enterprise edition) writes a pipeline file as this Vector''s configuration with obsv''s intake as a sink — every kind accepted by `vector validate`, a Vector container parsing and enriching an application''s lines into the store (scenario pipeline-vector-live)'
           operations:
           - receive
           point: obsv.ingest@1
@@ -39757,7 +39757,7 @@ providers:
           edition: enterprise
           load: builtin
           name: vsphere
-          note: 'schemes vsphere:// · esxi:// (lib/remote/src/vsphere.rs): /api/session, /api/vcenter/vm, /api/vcenter/vm/<id>/power; the screen = the platform''s own console page (AcquireTicket webmks over SOAP) opened beside the audited record — no relay through the GUI daemon; no serial line. User and password. Tested against recorded answers (lib/remote/tests/recorded.rs) and against vcsim up to AcquireTicket, which vcsim does not implement; no real vCenter was run against. migrate vm = RelocateVM_Task (vMotion) after CheckRelocate_Task, snapshots = CreateSnapshot_Task · RemoveSnapshot_Task · RevertToSnapshot_Task, a snapshot''s disks with change ids and QueryChangedDiskAreas (lib/remote/src/ops/vsphere.rs) — run against govmomi''s simulator (vcsim) only, not an ESXi/vCenter; QueryChangedDiskAreas tested against answers written from the documented shape (lib/remote/tests/ops_vsphere.rs)'
+          note: 'schemes vsphere:// (a vCenter) · esxi:// (a standalone ESXi host) (lib/remote/src/vsphere.rs): what answers is asked first (RetrieveServiceContent: about.apiType VirtualCenter | HostAgent); a vCenter over /api/session, /api/vcenter/vm, /api/vcenter/vm/<id>/power, over SOAP (PropertyCollector, PowerOnVM_Task …) where it has no /api or REST refuses the list; a standalone host over SOAP alone, a move refused by name; the server known by its certificate''s THUMBPRINT (lib/remote/src/pin.rs), an outbound PROXY; proven against vcsim as a vCenter and as a standalone host (-esx) and against recordings (lib/remote/tests/vsphere_endpoints.rs), no real vCenter or ESXi host; the screen = the platform''s own console page (AcquireTicket webmks over SOAP) opened beside the audited record — no relay through the GUI daemon; no serial line. User and password. Tested against recorded answers (lib/remote/tests/recorded.rs) and against vcsim up to AcquireTicket, which vcsim does not implement; no real vCenter was run against. migrate vm = RelocateVM_Task (vMotion) after CheckRelocate_Task, snapshots = CreateSnapshot_Task · RemoveSnapshot_Task · RevertToSnapshot_Task, a snapshot''s disks with change ids and QueryChangedDiskAreas (lib/remote/src/ops/vsphere.rs) — run against govmomi''s simulator (vcsim) only, not an ESXi/vCenter; QueryChangedDiskAreas tested against answers written from the documented shape (lib/remote/tests/ops_vsphere.rs)'
           operations:
           - verify
           - list
@@ -39780,7 +39780,7 @@ providers:
         supports:
         - vSphere 7.0
         - vSphere 8.0
-        version: 0.2.0
+        version: 0.3.0
       source: family
     scope: shared
     shareable: true

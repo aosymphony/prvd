@@ -92,12 +92,15 @@ families:
     points: []
   ao:
     activities:
+    - list
+    - list failover-tests
     - move
     - move store
     - restart
     - restart estate
     - restart node
     - show
+    - show failover-test
     - show nodes
     - show notice
     - show store
@@ -107,6 +110,8 @@ families:
     - stop
     - stop estate
     - stop node
+    - test
+    - test failover
     files: []
     points: []
   aoex:
@@ -1273,14 +1278,13 @@ families:
     - approve lab-request
     - create
     - create lab
+    - create labs
     - delete
     - delete lab
     - list
     - list lab-requests
     - list labs
     - list my-labs
-    - provision
-    - provision labs
     - reject
     - reject lab-request
     - remove
@@ -1789,6 +1793,7 @@ families:
     - remove app
     - render
     - render dashboard
+    - render pipeline
     - report
     - report forecasts
     - report runs
@@ -1817,6 +1822,7 @@ families:
     - sync
     - sync dashboards
     - sync manifests
+    - sync rules
     - tail
     - tail logs
     - verify
@@ -2671,6 +2677,7 @@ families:
     - compile access
     - create
     - create access-review
+    - create scim-group-mapping
     - create service-account
     - decide
     - decide access-review
@@ -2683,6 +2690,7 @@ families:
     - delete
     - delete global-account
     - delete lifecycle-rule
+    - delete scim-group-mapping
     - delete service-account
     - deliver
     - deliver account-documents
@@ -2729,6 +2737,8 @@ families:
     - list organisations
     - list requirements
     - list roles
+    - list scim-accounts
+    - list scim-groups
     - list service-accounts
     - list sessions
     - login
@@ -2783,6 +2793,7 @@ families:
     - show global-account
     - show organisation
     - show realm-mail
+    - show scim-endpoint
     - show session
     - sign
     - sign account-document
@@ -3024,6 +3035,7 @@ families:
     - verify platform
     - verify start
     - watch
+    - watch events
     - watch failovers
     files: []
     points: []
@@ -3133,6 +3145,7 @@ families:
     - list
     - list apps
     - list catalog
+    - list clusters
     - list devices
     - list events
     - list failovers
@@ -3183,6 +3196,7 @@ families:
     - revert
     - revert snapshot
     - show
+    - show cluster
     - show host
     - show image
     - show migration
@@ -3215,6 +3229,7 @@ families:
     - verify power-off
     - verify start
     - watch
+    - watch events
     - watch hosts
     files: []
     points: []
@@ -3287,6 +3302,7 @@ families:
     - list
     - list brokers
     - list calendars
+    - list correlations
     - list credentials
     - list history
     - list projects
