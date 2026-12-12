@@ -2493,6 +2493,8 @@ families:
     - audit history
     - audit import
     - audit triage
+    - check
+    - check admission
     - create
     - create licence
     - create licence-key
@@ -2509,12 +2511,9 @@ families:
     - gate waiver list
     - gate waiver remove
     - install
-    - install addition
-    - install admit
     - install bootstrap-set
     - install licence
     - install on-demand
-    - install part
     - licence
     - licence keys
     - list
@@ -2536,9 +2535,13 @@ families:
     - run gate
     - run test
     - show
+    - show addition
     - show audit
     - show gate
     - show licence
+    - show part
+    - uninstall
+    - uninstall licence
     - verify
     - verify licence
     files: []
@@ -2830,6 +2833,8 @@ families:
     - create
     - create directory
     - create token
+    - delete
+    - delete directory
     - edit
     - edit testdata
     - fetch
@@ -2839,7 +2844,6 @@ families:
     - prvd-sbatch
     - prvd-snap
     - remove
-    - remove directory
     - remove file
     - report
     - report testdata
