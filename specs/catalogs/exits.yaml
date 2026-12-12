@@ -2675,6 +2675,7 @@ families:
     - compile access
     - create
     - create access-review
+    - create scim-group-mapping
     - create service-account
     - decide
     - decide access-review
@@ -2686,6 +2687,7 @@ families:
     - define role
     - delete
     - delete global-account
+    - delete scim-group-mapping
     - deliver
     - deliver account-documents
     - deny
@@ -2739,6 +2741,8 @@ families:
     - list organisations
     - list requirements
     - list roles
+    - list scim-accounts
+    - list scim-groups
     - list service-accounts
     - list sessions
     - login
@@ -2791,6 +2795,7 @@ families:
     - show global-account
     - show organisation
     - show realm-mail
+    - show scim-endpoint
     - show session
     - sign
     - sign account-document
