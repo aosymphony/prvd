@@ -473,9 +473,6 @@ families:
     - export graph
     - export moni
     - files
-    - get
-    - get asset
-    - get history
     - list
     - list assets
     - list engines
@@ -487,6 +484,9 @@ families:
     - reachable
     - set
     - set review
+    - show
+    - show asset
+    - show history
     - start
     files:
     - op/disc/specs/exits/exits.yaml
@@ -525,6 +525,8 @@ families:
       veto: true
   dmsp:
     activities:
+    - add
+    - add doc
     - approve
     - approve doc
     - audit
@@ -549,16 +551,14 @@ families:
     - doc
     - doc edit-url
     - doc history
-    - get
-    - get doc
+    - export
+    - export doc
     - list
     - list docs
     - list libraries
     - list types
     - rebuild
     - rebuild index
-    - register
-    - register doc
     - reject
     - reject doc
     - render
@@ -1037,8 +1037,6 @@ families:
     - assign incident
     - audit
     - audit model
-    - begin
-    - begin change
     - cancel
     - cancel request
     - categorise
@@ -1203,8 +1201,8 @@ families:
     - revise knowledge
     - risk
     - risk model
-    - roll-back
-    - roll-back change
+    - rollback
+    - rollback change
     - run
     - run change
     - schedule
@@ -1237,6 +1235,7 @@ families:
     - sla measures
     - sla target
     - start
+    - start change
     - start incident
     - status
     - status sla
@@ -1300,10 +1299,10 @@ families:
     activities:
     - apply
     - apply dns
-    - drop
-    - drop message
-    - retry
-    - retry message
+    - delete
+    - delete message
+    - rerun
+    - rerun message
     - set
     - set delivery
     - show
@@ -1320,8 +1319,6 @@ families:
     - audit
     - audit scan
     - audit verify
-    - get
-    - get partner
     - issue-token
     - issue-token partner
     - list
@@ -1338,6 +1335,8 @@ families:
     - revoke-token partner
     - rotate-key
     - rotate-key partner
+    - show
+    - show partner
     - suspend
     - suspend partner
     - transfer
@@ -1395,14 +1394,14 @@ families:
     - delete plan
     - drain
     - drain phase
-    - get
-    - get plan
     - list
     - list plans
     - prepare
     - prepare phase
     - rollback
     - rollback phase
+    - show
+    - show plan
     - status
     - status plan
     - switch
@@ -1454,6 +1453,7 @@ families:
     - check catalog
     - check cutover
     - check metric
+    - check plan
     - check shadow
     - compare
     - compare files
@@ -1466,9 +1466,6 @@ families:
     - delete
     - delete plan
     - estate
-    - get
-    - get catalog
-    - get plan
     - list
     - list catalogs
     - list plans
@@ -1486,8 +1483,9 @@ families:
     - run automic
     - set
     - set plan
-    - validate
-    - validate plan
+    - show
+    - show catalog
+    - show plan
     - verify
     - verify slurm
     files:
@@ -1716,6 +1714,11 @@ families:
     - apply view
     - archive
     - archive logs
+    - check
+    - check dashboard
+    - check rule
+    - check slo
+    - check view
     - collect
     - correlate
     - correlate alerts
@@ -1736,12 +1739,6 @@ families:
     - export
     - export dashboard
     - export telemetry
-    - get
-    - get app
-    - get dashboard
-    - get rule
-    - get slo
-    - get view
     - import
     - import dashboard
     - import telemetry
@@ -1773,8 +1770,6 @@ families:
     - plan capacity
     - poll
     - poll system
-    - provision
-    - provision manifests
     - query
     - query metric
     - query signals
@@ -1804,25 +1799,26 @@ families:
     - ship logs
     - show
     - show access
+    - show app
     - show archive
     - show cardinality
+    - show dashboard
     - show relay
     - show retention
+    - show rule
     - show service
     - show session
+    - show slo
     - show snippet
     - show store
     - show tiers
     - show trace
+    - show view
     - sync
     - sync dashboards
+    - sync manifests
     - tail
     - tail logs
-    - validate
-    - validate dashboard
-    - validate rule
-    - validate slo
-    - validate view
     - verify
     - verify archive
     - write
@@ -2232,8 +2228,6 @@ families:
     - failback site
     - failover
     - failover site
-    - get
-    - get history
     - governance
     - governance violations
     - hold
@@ -2298,6 +2292,7 @@ families:
     - search
     - show
     - show dedup
+    - show history
     - show runbook
     - show site
     - show vault
@@ -2448,8 +2443,6 @@ families:
     - event
     - event history
     - features
-    - get
-    - get criteria
     - import
     - import job
     - job
@@ -2476,6 +2469,7 @@ families:
     - set criteria
     - show
     - show counts
+    - show criteria
     - show job
     - start
     - start intercept
@@ -2646,6 +2640,8 @@ families:
     - add account-document
     - add candidate
     - add global-account
+    - add identity
+    - add key
     - add local-account
     - add organisation
     - adopt
@@ -2686,26 +2682,20 @@ families:
     - define role
     - delete
     - delete global-account
+    - delete lifecycle-rule
+    - delete service-account
     - deliver
     - deliver account-documents
     - deny
     - disable
     - disable global-account
     - disable local-account
-    - drop
-    - drop key
-    - drop lifecycle-rule
-    - drop local-account
-    - drop service-account
     - enable
     - enable global-account
     - enable local-account
     - end
     - end access-request
     - end session
-    - enroll
-    - enroll identity
-    - enroll key
     - export
     - export access-evidence
     - export accounts
@@ -2758,6 +2748,8 @@ families:
     - remove
     - remove account-document
     - remove candidate
+    - remove key
+    - remove local-account
     - remove organisation
     - request
     - request access
@@ -2868,6 +2860,7 @@ families:
     - add failover
     - add platform
     - add registry
+    - add runtime
     - apply
     - apply stack
     - attach
@@ -2906,8 +2899,6 @@ families:
     - detect
     - detect software
     - docs
-    - down
-    - down stack
     - exec
     - exec container
     - export
@@ -2955,13 +2946,12 @@ families:
     - pull image
     - push
     - push image
-    - register
-    - register runtime
     - remove
     - remove engine
     - remove failover
     - remove platform
     - remove registry
+    - remove runtime
     - restart
     - restart container
     - restart pod
@@ -2970,6 +2960,8 @@ families:
     - restore container
     - restore pod
     - restore volume
+    - resume
+    - resume container
     - revert
     - revert snapshot
     - rollback
@@ -3014,14 +3006,11 @@ families:
     - stop
     - stop container
     - stop pod
+    - stop stack
     - tag
     - tag image
     - top
     - top container
-    - unpause
-    - unpause container
-    - unregister
-    - unregister runtime
     - update
     - update container
     - update pod
@@ -3053,11 +3042,11 @@ families:
     - create vm
     - define
     - define estate
+    - delete
+    - delete estate
     - docs
     - drain
     - drain host
-    - drop
-    - drop estate
     - events
     - info
     - inventory
@@ -3251,6 +3240,8 @@ families:
     - calendar years
     - cancel
     - cancel queue
+    - check
+    - check workflow
     - close
     - close project
     - close timeframe
@@ -3272,23 +3263,17 @@ families:
     - delete
     - delete history
     - delete results
+    - delete service-account
     - delete workflow
     - disarm
     - disarm trigger
     - downgrade
     - downgrade wfkind
-    - drop
-    - drop service-account
     - fire
     - fire trigger
     - force-ok
     - force-ok step
     - forecast
-    - get
-    - get history
-    - get trigger
-    - get variable
-    - get workflow
     - history
     - history logs
     - hold
@@ -3370,9 +3355,13 @@ families:
     - set variable
     - show
     - show credential
+    - show history
     - show project
     - show queue
     - show recycle
+    - show trigger
+    - show variable
+    - show workflow
     - sign
     - sign risk
     - skip
@@ -3392,8 +3381,6 @@ families:
     - trigger history
     - unset
     - unset variable
-    - validate
-    - validate workflow
     - wfkind
     - wfkind soundness
     - wfkind store-form
