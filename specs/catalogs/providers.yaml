@@ -38630,16 +38630,16 @@ providers:
         - crate: ctpl-api
           load: builtin
           name: tikv
-          note: 'lib/src/routes/self_service.rs open_tikv_registry / open_tikv_registry_with_dispatcher: the registry over fndn-kv-tikv (column families requests, request_idx) for a caller that injects a tikv-client RawKvClient. Not wired: `CTPL_KV_BACKEND=tikv` is refused by aoex-ctpl (fndn-kv-tikv would need its with-tikv-client feature and the client injected; CTPL_KV_ENDPOINTS is only echoed in the refusal). No TiKV cluster was asked'
+          note: 'lib/src/bin/aoex-ctpl.rs open_kv_store: CTPL_KV_BACKEND=tikv opens fndn-kv-tikv on the cluster of CTPL_KV_ENDPOINTS (CTPL_KV_TLS_CA/_CERT/_KEY, CTPL_KV_TIMEOUT_MS), the eight column families under the key prefix ctpl/. Proven by the live test the_control_plane_stores_open_on_a_real_tikv against TiKV v8.5.8 (one PD, three stores, mutual TLS): the readiness check, a record in every column family, the request store and the audit log. Not proven: several aoex ctpl serve replicas over one cluster. AO does not install TiKV'
           operations:
           - open
           point: ctpl.kv-store@1
-          state: stub
+          state: live
         docs:
         - docs/md/providers.md
         licence: Proprietary
-        state: stub
-        version: 0.1.0
+        state: live
+        version: 0.2.0
       source: family
     scope: local
     shareable: true
@@ -38647,7 +38647,7 @@ providers:
     supports: []
     title: TiKV
     vendor: the TiKV project (CNCF)
-    what: a distributed transactional key-value store — the request registry of the portal in Service mode; the code is there, the shipped binary refuses the backend
+    what: a distributed transactional key-value store — the control plane's stores (requests, audit, partners) on a cluster instead of the local redb file, chosen by CTPL_KV_BACKEND=tikv
   trellix-endpoint-linux:
     also: []
     class: security
