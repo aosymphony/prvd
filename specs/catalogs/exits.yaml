@@ -939,10 +939,12 @@ families:
   idra:
     activities:
     - add
+    - add kerberos
     - add sp
     - check
     - check kerberos
     - check ldap
+    - check replication
     - config
     - create
     - create link
@@ -955,6 +957,7 @@ families:
     - refresh
     - refresh mds
     - remove
+    - remove kerberos
     - remove sp
     - render
     - render filter
@@ -965,11 +968,17 @@ families:
     - show
     - show assurance
     - show baseline
+    - show idp
     - show metadata
+    - show nodes
     - show sp
     - show user
     - start
     - start idp
+    - start kerberos
+    - stop
+    - stop idp
+    - stop kerberos
     - sync
     - sync users
     files: []
