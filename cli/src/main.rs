@@ -157,10 +157,10 @@ enum Top {
     /// One secret reference — `env:NAME`, `file:/path` (0600) or
     /// `vault:<connection>/<path>#<field>` (a HashiCorp Vault KV v2 field,
     /// through the `vault` connection named): read it into a pipe (a host
-    /// engine resolving a credential); `check secret` checks it. A STEP
-    /// (`STEPS`), not a command: no card, not in --help — a run of it as a
-    /// card would put the value into the engine's step output.
-    #[command(hide = true)]
+    /// engine resolving a credential); `check secret` checks it. A MICRO
+    /// COMMAND (`MICRO`): no card — a run of it as a card would put the
+    /// value into the engine's step output; called directly by the services
+    /// holding the right (role ao-service).
     Read {
         #[command(subcommand)]
         cmd: ReadCmd,
@@ -578,19 +578,18 @@ enum ReadCmd {
     /// Write the secret to stdout — no newline, never onto a terminal:
     /// for a host that reads it through a pipe and hands it to its step
     /// by environment or a private file.
-    #[command(hide = true)]
     Secret {
         /// env:NAME · file:/path · vault:<connection>/<path>#<field>
         reference: String,
     },
 }
 
-/// THE STEPS (ao-ao docs/md/steps.md): compiled subcommands that are no
-/// commands of their own — kept in the spec as `step: true`, never given a
-/// card. `read secret` hands a value to the program that started it; as a
+/// THE MICRO COMMANDS (ao-ao docs/md/steps.md): kept in the spec as
+/// `micro: true`, never given a card; listed and called directly only with
+/// the right `micro-commands`. `read secret` hands a value to the program that started it; as a
 /// card its value would land in the engine's step output (the run record,
 /// its messages, the GUI's run view).
-pub(crate) const STEPS: &[&str] = &["read", "read secret"];
+pub(crate) const MICRO: &[&str] = &["read", "read secret"];
 
 /// A failure and its exit code.
 struct Fail {
@@ -705,8 +704,10 @@ fn rewrite(argv: Vec<String>) -> Vec<String> {
 fn main() -> ExitCode {
     // the release this binary was built from: `--version`, `info`, the GUI
     command_spec::release_main!();
+    // THE MICRO COMMANDS (ao-ao docs/md/steps.md)
+    command_spec::micro::declare(MICRO);
     let argv: Vec<String> = std::env::args().skip(1).collect();
-    let cmd = Cli::command().no_binary_name(true);
+    let cmd = command_spec::micro::shaped(Cli::command()).no_binary_name(true);
     // both orders: the plain form, then the family-first form's words; then
     // the fleet policy: set | get policy, seed policies, --policy P | none, the
     // default policy (command_spec::clap_bridge::policy_args) — after D17's
@@ -1753,7 +1754,9 @@ fn gen_man(out: &Path) -> Result<(), Fail> {
     }
     let mut n = 0;
     // the fleet policy's pages (`aoex-prvd-policy{,-set,-get}.1`) beside its own
-    render(&command_spec::clap_bridge::with_policy(Cli::command(), "prvd"), "aoex-prvd", out, &mut n)?;
+    // a micro command has no public page (ao-ao docs/md/steps.md)
+    let cmd = command_spec::micro::public(Cli::command(), &MICRO.iter().map(|p| p.to_string()).collect::<Vec<_>>());
+    render(&command_spec::clap_bridge::with_policy(cmd, "prvd"), "aoex-prvd", out, &mut n)?;
     eprintln!("wrote {n} man page(s) to {}", out.display());
     Ok(())
 }
@@ -1824,12 +1827,14 @@ mod tests {
         let man = command_spec::clap_bridge::with_policy(Cli::command(), "prvd");
         let p = |v: &str| man.find_subcommand(v).and_then(|c| c.find_subcommand("policy")).is_some();
         assert!(p("set") && p("get"), "the policy's man pages");
-        // `read secret` IS A STEP (no card, never a run's output): marked in
-        // the spec, out of the policy's commands and out of --help
+        // `read secret` IS A MICRO COMMAND (no card, never a run's output):
+        // marked in the spec, out of the policy's commands and out of the
+        // public help; no hidden command left (MICRO is the declaration)
+        assert_eq!(command_spec::micro::hidden_paths(&Cli::command()), Vec::<String>::new());
         let read = &spec.commands.subcommands["read"];
-        assert!(read.step && read.subcommands["secret"].step, "read secret is a step");
-        assert!(!set.by_command.contains_key("read secret"), "a step takes no policy");
-        let help = Cli::command().render_long_help().to_string();
+        assert!(read.micro && read.subcommands["secret"].micro, "read secret is a micro command");
+        assert!(!set.by_command.contains_key("read secret"), "a micro command takes no policy");
+        let help = command_spec::micro::public(Cli::command(), &MICRO.iter().map(|p| p.to_string()).collect::<Vec<_>>()).render_long_help().to_string();
         assert!(!help.lines().any(|l| l.trim_start().starts_with("read ")), "read is not in --help: {help}");
     }
 
