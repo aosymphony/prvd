@@ -618,11 +618,11 @@ commands:
       `vault:<connection>/<path>#<field>` (a HashiCorp Vault KV v2
       field, through the `vault` connection named): read it into a
       pipe (a host engine resolving a credential); `check secret`
-      checks it. A STEP (`STEPS`), not a command: no card, not in
-      --help — a run of it as a card would put the value into the
-      engine's step output.
+      checks it. A MICRO COMMAND (`MICRO`): no card — a run of it as
+      a card would put the value into the engine's step output; called
+      directly by the services holding the right (role ao-service).
     compiled: true
-    step: true
+    micro: true
     commands:
       secret:
         about: Write a secret to a pipe for a host that needs it
@@ -632,7 +632,7 @@ commands:
           Write the secret to stdout — no newline, never onto a
           terminal: for a host that reads it through a pipe and hands it
           to its step by environment or a private file.
-        step: true
+        micro: true
         positionals:
         - name: reference
           help: |-

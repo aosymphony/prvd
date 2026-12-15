@@ -20,12 +20,11 @@ prvd-manifest.workspace = true
 prvd-conn.workspace = true
 prvd-lifecycle.workspace = true
 clap.workspace = true
-clap_mangen.workspace = true
 # THE FLEET POLICY (`policy set | get | seed`, `--policy P`) through the
 # shared parse hook, the two syntax orders, and the cli spec + man pages
 # through the clap bridge, as every family's. Only the CLI links it — the
 # leaf crates the families depend on stay fleet-free.
-command-spec = { workspace = true, features = ["clap-bridge"] }
+command-spec = { workspace = true, features = ["clap-bridge", "generate"] }
 serde.workspace = true
 serde_json.workspace = true
 serde_yaml.workspace = true
