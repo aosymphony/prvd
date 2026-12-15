@@ -9,12 +9,25 @@ families:
   acds:
     activities:
     - check
+    - check demos
     - list
     - list catalogues
+    - list demos
     - list members
     - list paths
+    - record
+    - record demo
+    - render
+    - render demo
+    - replay
+    - replay demo
+    - reset
+    - reset demo
+    - run
+    - run demo
     - show
     - show catalogue
+    - show demo
     - show path
     - video
     - video tools
@@ -1704,6 +1717,7 @@ families:
     - create
     - create alias
     - create lag
+    - create peer-zone
     - create vlan
     - create vsan
     - create zone
@@ -2662,8 +2676,11 @@ families:
   stgm:
     activities:
     - add
+    - add access
     - add client
+    - add initiator
     - add mapping
+    - add member
     - add qos-policy
     - check
     - check system
@@ -2674,7 +2691,11 @@ families:
     - create directory
     - create file-system
     - create host
+    - create host-group
     - create lun
+    - create lun-group
+    - create pool
+    - create port-group
     - create qos-policy
     - create quota
     - create share
@@ -2685,7 +2706,11 @@ families:
     - delete directory
     - delete file-system
     - delete host
+    - delete host-group
     - delete lun
+    - delete lun-group
+    - delete pool
+    - delete port-group
     - delete qos-policy
     - delete quota
     - delete share
@@ -2696,23 +2721,42 @@ families:
     - list clients
     - list directories
     - list file-systems
+    - list host-groups
     - list hosts
+    - list initiators
     - list luns
     - list mappings
     - list pools
+    - list ports
     - list providers
     - list qos-policies
     - list quotas
     - list shares
     - list systems
+    - recover
+    - recover lun
     - remove
+    - remove access
     - remove client
+    - remove initiator
     - remove mapping
+    - remove member
     - remove qos-policy
+    - rename
+    - rename host
+    - rename host-group
+    - rename lun
+    - resize
+    - resize lun
     - set
+    - set host
+    - set lun
+    - set pool
     - set quota
     - show
     - show file-system
+    - show host
+    - show lun
     - show share
     - show system
     files: []
