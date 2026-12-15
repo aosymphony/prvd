@@ -1293,7 +1293,6 @@ families:
     - list
     - list lab-requests
     - list labs
-    - list my-labs
     - reject
     - reject lab-request
     - remove
@@ -1693,6 +1692,66 @@ families:
       modes:
       - sync
       veto: true
+  netm:
+    activities:
+    - activate
+    - activate zoneset
+    - add
+    - add member
+    - check
+    - check switch
+    - check zoning
+    - create
+    - create alias
+    - create lag
+    - create vlan
+    - create vsan
+    - create zone
+    - create zoneset
+    - deactivate
+    - deactivate zoneset
+    - delete
+    - delete alias
+    - delete lag
+    - delete vlan
+    - delete vsan
+    - delete zone
+    - delete zoneset
+    - disable
+    - disable port
+    - enable
+    - enable port
+    - list
+    - list aliases
+    - list fabrics
+    - list lags
+    - list logins
+    - list neighbors
+    - list ports
+    - list providers
+    - list switches
+    - list vlans
+    - list zones
+    - list zonesets
+    - move
+    - move port
+    - release
+    - release zoning
+    - remove
+    - remove member
+    - set
+    - set alias
+    - set port
+    - set zone
+    - set zoneset
+    - set zoning
+    - show
+    - show fabric
+    - show switch
+    - show zoneset
+    - show zoning
+    files: []
+    points: []
   ntfr:
     activities:
     - channels
@@ -2600,6 +2659,64 @@ families:
       modes:
       - sync
       veto: true
+  stgm:
+    activities:
+    - add
+    - add client
+    - add mapping
+    - add qos-policy
+    - check
+    - check system
+    - create
+    - create access-key
+    - create account
+    - create bucket
+    - create directory
+    - create file-system
+    - create host
+    - create lun
+    - create qos-policy
+    - create quota
+    - create share
+    - delete
+    - delete access-key
+    - delete account
+    - delete bucket
+    - delete directory
+    - delete file-system
+    - delete host
+    - delete lun
+    - delete qos-policy
+    - delete quota
+    - delete share
+    - list
+    - list access-keys
+    - list accounts
+    - list buckets
+    - list clients
+    - list directories
+    - list file-systems
+    - list hosts
+    - list luns
+    - list mappings
+    - list pools
+    - list providers
+    - list qos-policies
+    - list quotas
+    - list shares
+    - list systems
+    - remove
+    - remove client
+    - remove mapping
+    - remove qos-policy
+    - set
+    - set quota
+    - show
+    - show file-system
+    - show share
+    - show system
+    files: []
+    points: []
   stnd:
     activities:
     - check
