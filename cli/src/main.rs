@@ -442,18 +442,6 @@ enum Top {
         #[arg(long, num_args = 0..=1, default_value = "false", default_missing_value = "true", action = clap::ArgAction::Set, value_name = "DRY_RUN")]
         dry_run: bool,
     },
-    /// Write the man pages (`aoex-prvd.1`, `aoex-prvd-<verb>.1`).
-    #[command(hide = true)]
-    GenMan {
-        #[arg(long, default_value = "cli/man")]
-        out: PathBuf,
-    },
-    /// Write the CLI surface spec (`specs/run/cli/cli.yaml`).
-    #[command(hide = true, name = "gen-specs-cli")]
-    GenSpecsCli {
-        #[arg(long, default_value = "specs/run/cli/cli.yaml")]
-        out: PathBuf,
-    },
 }
 
 #[derive(Subcommand)]
@@ -702,6 +690,9 @@ fn rewrite(argv: Vec<String>) -> Vec<String> {
 }
 
 fn main() -> ExitCode {
+    if let Some(code) = command_spec::generate::answer(&spec::GENERATE, Cli::command) {
+        return ExitCode::from(code);
+    }
     // the release this binary was built from: `--version`, `info`, the GUI
     command_spec::release_main!();
     // THE MICRO COMMANDS (ao-ao docs/md/steps.md)
@@ -755,16 +746,6 @@ fn main() -> ExitCode {
 fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
     match &cli.command {
         Top::Help { topic } => help(topic.as_deref()),
-        Top::GenMan { out } => gen_man(out),
-        Top::GenSpecsCli { out } => {
-            let y = spec::yaml(&Cli::command(), "prvd", "aoex-prvd")?;
-            if let Some(d) = out.parent().filter(|d| !d.as_os_str().is_empty()) {
-                std::fs::create_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;
-            }
-            std::fs::write(out, y).map_err(|e| format!("write {}: {e}", out.display()))?;
-            eprintln!("wrote {}", out.display());
-            Ok(())
-        }
         Top::List { cmd: Some(ListCmd::Connections { ty }), .. } => conn_list(cli, ty.as_deref(), json),
         Top::List { cmd: Some(ListCmd::Instances { all }), .. } => deliver::list(cli, *all, json),
         Top::Show { cmd: Some(ShowCmd::Instance { provider, probe }), .. } => deliver::show(cli, provider, *probe, json),
@@ -1740,27 +1721,6 @@ Topics: aoex prvd help <topic>");
     }
 }
 
-fn gen_man(out: &Path) -> Result<(), Fail> {
-    std::fs::create_dir_all(out).map_err(|e| format!("{}: {e}", out.display()))?;
-    fn render(cmd: &clap::Command, name: &str, out: &Path, n: &mut usize) -> Result<(), String> {
-        let mut buf = Vec::new();
-        clap_mangen::Man::new(cmd.clone().name(name.to_string())).render(&mut buf).map_err(|e| e.to_string())?;
-        std::fs::write(out.join(format!("{name}.1")), buf).map_err(|e| e.to_string())?;
-        *n += 1;
-        for sub in cmd.get_subcommands().filter(|s| !s.is_hide_set()) {
-            render(sub, &format!("{name}-{}", sub.get_name()), out, n)?;
-        }
-        Ok(())
-    }
-    let mut n = 0;
-    // the fleet policy's pages (`aoex-prvd-policy{,-set,-get}.1`) beside its own
-    // a micro command has no public page (ao-ao docs/md/steps.md)
-    let cmd = command_spec::micro::public(Cli::command(), &MICRO.iter().map(|p| p.to_string()).collect::<Vec<_>>());
-    render(&command_spec::clap_bridge::with_policy(cmd, "prvd"), "aoex-prvd", out, &mut n)?;
-    eprintln!("wrote {n} man page(s) to {}", out.display());
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1773,9 +1733,6 @@ mod tests {
     #[test]
     fn every_verb_is_a_prvd_verb_and_no_family_can_take_one() {
         for v in verbs() {
-            if v == "gen-man" || v == "gen-specs-cli" {
-                continue;
-            }
             assert!(prvd_manifest::PRVD_VERBS.contains(&v.as_str()), "verb {v} is missing from PRVD_VERBS (the family gate)");
         }
     }
@@ -1816,7 +1773,7 @@ mod tests {
         ] {
             assert_eq!(rewrite(s(a)), s(a), "{a:?}");
         }
-        let y = spec::yaml(&Cli::command(), "prvd", "aoex-prvd").unwrap();
+        let y = command_spec::generate::specs_cli(&spec::GENERATE, Cli::command()).unwrap();
         let spec = command_spec::CommandSpec::load_str(&y).unwrap();
         let set = &spec.commands.subcommands["set"].subcommands["policy"];
         assert!(set.by_command.contains_key("list") && set.by_command.contains_key("activate"), "{:?}", set.by_command.keys());
