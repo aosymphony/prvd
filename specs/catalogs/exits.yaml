@@ -1079,6 +1079,7 @@ families:
     - approve change
     - approve request
     - archive
+    - archive item
     - archive knowledge
     - assign
     - assign incident
@@ -1094,6 +1095,7 @@ families:
     - change blast
     - change board
     - change calendar
+    - change conflicts
     - change plan
     - change risk
     - check
@@ -1108,15 +1110,23 @@ families:
     - decision
     - decision model
     - define
+    - define item
     - define sla
     - desk
+    - desk ask
     - desk category-define
     - desk category-list
     - desk group-define
     - desk group-list
     - desk intake
     - desk mine
+    - desk order
     - desk queue
+    - desk step
+    - desk step-run
+    - desk talk
+    - desk tell
+    - desk waiting
     - draft
     - draft change
     - draft knowledge
@@ -1195,6 +1205,7 @@ families:
     - list decisions
     - list improvements
     - list incidents
+    - list items
     - list knowledge
     - list nonconformities
     - list objectives
@@ -1216,12 +1227,27 @@ families:
     - open incident
     - party
     - party model
+    - portal
+    - portal approvals
+    - portal article
+    - portal cancel
+    - portal close
+    - portal decide
+    - portal items
+    - portal order
+    - portal reopen
+    - portal reply
+    - portal report
+    - portal search
+    - portal ticket
+    - portal tickets
     - practices
     - problem
     - problem known-error
     - problem known-errors
     - problem trend
     - publish
+    - publish item
     - publish knowledge
     - raise
     - raise problem
@@ -1266,6 +1292,7 @@ families:
     - show decision
     - show improvement
     - show incident
+    - show item
     - show knowledge
     - show nonconformity
     - show objective
