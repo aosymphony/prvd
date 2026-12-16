@@ -174,8 +174,9 @@ fn row(cli: &Cli, st: &lc::Store, l: &Located, needs: Option<&prvd_manifest::Pro
         "load": if default_of(l).is_some() { "builtin" } else { "external" },
         "tools": l.part.requires.tools,
         "connections": l.part.connections,
-        // is a system of it reached from here: a connection of one of its types is configured
-        "connected": installed && configured && !l.part.connections.is_empty(),
+        // is a system of it reached from here: a connection of one of its types
+        // is configured; null = it names no connection type, so nobody can tell
+        "connected": (!l.part.connections.is_empty()).then_some(installed && configured),
         // the licence the vendor's product needs; null = not recorded
         "product_licence": needs,
     })

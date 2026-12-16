@@ -120,7 +120,7 @@ fn the_products_licence_is_shown_and_not_recorded_is_said() {
     let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
     let row = |p: &str| v["providers"].as_array().unwrap().iter().find(|x| x["provider"] == p).unwrap().clone();
     assert_eq!((row("sap")["product_licence"]["product"].as_str(), row("sap")["connected"].as_bool()), (Some("sap-s4hana"), Some(false)));
-    assert!(row("slurm")["product_licence"].is_null());
+    assert!(row("slurm")["product_licence"].is_null() && row("slurm")["connected"].is_null(), "it names no connection: nobody can tell");
 }
 
 #[test]
