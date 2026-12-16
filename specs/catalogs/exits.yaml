@@ -105,19 +105,32 @@ families:
     points: []
   ao:
     activities:
+    - add
+    - add release
+    - backup
+    - backup installation
+    - backup node
     - copy
     - copy store
     - list
     - list failover-tests
+    - list installation-backups
     - move
     - move store
+    - purge
+    - purge family
     - restart
     - restart estate
     - restart node
+    - restore
+    - restore installation
+    - rollback
+    - rollback installation
     - show
     - show failover-test
     - show nodes
     - show notice
+    - show release
     - show store
     - start
     - start estate
@@ -127,6 +140,8 @@ families:
     - stop node
     - test
     - test failover
+    - verify
+    - verify installation
     files: []
     points: []
   aoex:
@@ -235,6 +250,7 @@ families:
     - approve request
     - check
     - check certificate
+    - check manifest
     - complete
     - complete request
     - create
@@ -256,6 +272,8 @@ families:
     - list profiles
     - list requests
     - list stores
+    - move
+    - move account-key
     - reject
     - reject request
     - render
@@ -1338,6 +1356,31 @@ families:
     - update lab
     - withdraw
     - withdraw lab-request
+    files: []
+    points: []
+  lics:
+    activities:
+    - check
+    - check providers
+    - create
+    - create licence
+    - delete
+    - delete licence
+    - export
+    - export licences
+    - extend
+    - extend evaluation
+    - import
+    - import licences
+    - list
+    - list licences
+    - send
+    - send warnings
+    - show
+    - show expiry
+    - show licence
+    - update
+    - update licence
     files: []
     points: []
   mail:
@@ -2504,6 +2547,7 @@ families:
     - verify dedup
     - verify host
     - verify host execute
+    - verify immutability
     - verify site
     - verify tape-media
     - verify vault
@@ -2583,7 +2627,15 @@ families:
     activities:
     - check
     - check access
+    - create
+    - create key
+    - decrypt
+    - decrypt file
     - docs
+    - encrypt
+    - encrypt file
+    - end
+    - end key
     - info
     - list
     - list events
@@ -2606,6 +2658,7 @@ families:
     - set secret
     - show
     - show capabilities
+    - show key
     - show secret
     - test
     - test ref
@@ -3596,6 +3649,7 @@ families:
     - define
     - define broker
     - define calendar
+    - define function
     - define project
     - define resource
     - define schedule
@@ -3631,6 +3685,7 @@ families:
     - list calendars
     - list correlations
     - list credentials
+    - list functions
     - list history
     - list projects
     - list queues
@@ -3680,6 +3735,7 @@ families:
     - resume
     - retire
     - retire calendar
+    - retire function
     - rotate
     - rotate service-account
     - runner-step
@@ -3699,6 +3755,7 @@ families:
     - set variable
     - show
     - show credential
+    - show function
     - show history
     - show project
     - show queue
@@ -3710,6 +3767,8 @@ families:
     - sign risk
     - skip
     - skip step
+    - stop
+    - stop run
     - store
     - store workflow
     - submit
