@@ -76,8 +76,10 @@ classes:
   title: Workflow systems
   what: a workflow manager a step is handed to and followed in — Control-M, Automic, ANOW!, Stonebranch, Redwood, HCL Workload Automation, Airflow
 - also:
+  - docker-swarm
   - ibm-code-engine
   - kubernetes
+  - nomad
   - rancher-rke2
   - red-hat-openshift
   default_subclass: null
@@ -157,17 +159,21 @@ classes:
   - containerd
   - cri-o
   - docker
+  - docker-swarm
   - enroot
   - freebsd-jails
   - gvisor
   - kata-containers
   - kubernetes
   - lxc
+  - nomad
   - openvz
   - podman
+  - podman-hpc
   - proxmox-lxc
   - rancher-rke2
   - red-hat-openshift
+  - sarus
   - shifter
   - solaris-zones
   - spin
@@ -191,7 +197,9 @@ classes:
     - orc
     key: orchestrator
     providers:
+    - docker-swarm
     - kubernetes
+    - nomad
     - rancher-rke2
     - red-hat-openshift
     title: Container orchestrators
@@ -211,6 +219,8 @@ classes:
     - apptainer
     - charliecloud
     - enroot
+    - podman-hpc
+    - sarus
     - shifter
     title: HPC and scientific containers
     what: an unprivileged container runtime of HPC systems — Apptainer / SingularityCE, Charliecloud, Shifter, Enroot
@@ -9477,32 +9487,37 @@ providers:
       part:
         contributes:
         - crate: vcft-engines
-          edition: enterprise
+          edition: tiny
           load: builtin
           name: charliecloud
-          note: 'scheme charliecloud:// is declared (lib/engines/src/declared.rs): ch-run starts a container as a process of its job and nothing lists running ones; an engine is registered and listed as declared and every command answers that'
+          note: 'scheme charliecloud:// (lib/engines/src/charliecloud.rs: ch-image --version, list, delete; ch-run <image> -- for a session; ://<host> over ssh). A container is a process of its job and nothing lists the running ones: nothing is powered, the log is the job''s. Live on ao01: Charliecloud 0.45.2 unprivileged — verify, list, exec, delete through `aoex vcft`. Not built: ch-image pull, build'
           operations:
+          - verify
           - list
-          - power
+          - logs
           - session
           point: vcft.engine@1
-          state: planned
+          state: partial
         docs:
         - docs/md/providers.md
         licence: Proprietary
-        state: planned
+        requires:
+          tools:
+          - ch-image
+          - ch-run
+        state: partial
         supports:
-        - Charliecloud 0.38
+        - Charliecloud 0.45 (tested)
         version: 0.1.0
       source: family
     scope: local
     shareable: true
     subclass: hpc
     supports:
-    - Charliecloud 0.38
+    - Charliecloud 0.45 (tested)
     title: Charliecloud
     vendor: Los Alamos National Laboratory
-    what: 'LANL''s unprivileged HPC container tool — declared: Charliecloud has no engine and no list of running containers'
+    what: LANL's unprivileged HPC container tool — the images of ch-image's storage listed, a session run in a container of one, an image deleted
   checkmk:
     also: []
     class: monitoring
@@ -10321,7 +10336,7 @@ providers:
           edition: enterprise
           load: builtin
           name: cloud-hypervisor
-          note: 'schemes cloud-hypervisor:// (this host: cloud-hypervisor://localhost) · cloud-hypervisor+ssh://[user@]host[:port] (lib/remote/src/cloud_hypervisor.rs, microvm.rs): a VM = one cloud-hypervisor process with its API socket in a directory of its own under the run directory (vvft.microvm.run-dir) — vm.json (vvft''s record), kernel, initrd, disks, api.sock, pid, serial.log, vmm.log, snapshots/; the list = those records joined with the live processes (and a VMM started by hand at <run>/<name>.sock, read only). Over its REST API (/api/v1, curl --unix-socket): vm.create (cpus, memory, payload kernel · initramfs · cmdline, raw disks with their image type, tap NICs, serial to a file, console off), vm.boot, vm.info, vm.counters, vmm.ping, vm.pause · vm.resume, vm.power-button then vmm.shutdown, vm.snapshot (a paused VM) and vm.restore into a fresh process. create, start, stop (graceful: the ACPI power button, --force: the process killed), restart, reset, pause, resume, snapshot (memory, device state and copies of the writable disks) and revert, the serial console (serial.log, read only), stats (vm.counters), update of a shut-off VM, delete. Rootless: the account needs /dev/kvm. The VMM''s live migration (vm.send-migration / vm.receive-migration) and hotplug (vm.resize, vm.add-disk, vm.add-net) are not used yet. Live on ao01, rootless, Cloud Hypervisor v54.1 with the project''s kernel ch-release-v7.2.8 (specs/test/cli/microvm-live.sh); against a stand-in VMM in every suite (specs/test/cli/microvm.sh); the ssh reach against a stand-in ssh only'
+          note: 'schemes cloud-hypervisor:// (this host: cloud-hypervisor://localhost) · cloud-hypervisor+ssh://[user@]host[:port] (lib/remote/src/cloud_hypervisor.rs, microvm.rs): a VM = one cloud-hypervisor process with its API socket in a directory of its own under the run directory (vvft.microvm.run-dir) — vm.json (vvft''s record), kernel, initrd, disks, api.sock, pid, serial.log, vmm.log, snapshots/; the list = those records joined with the live processes (and a VMM started by hand at <run>/<name>.sock, read only). Over its REST API (/api/v1, curl --unix-socket): vm.create (cpus, memory, payload kernel · initramfs · cmdline, raw disks with their image type, tap NICs, serial to a file, console off), vm.boot, vm.info, vm.counters, vmm.ping, vm.pause · vm.resume, vm.power-button then vmm.shutdown, vm.snapshot (a paused VM) and vm.restore into a fresh process. create, start, stop (graceful: the ACPI power button, --force: the process killed), restart, reset, pause, resume, snapshot (memory, device state and copies of the writable disks) and revert, the serial console (serial.log, read only), stats (vm.counters), update of a shut-off VM, delete. Rootless: the account needs /dev/kvm. Hotplug: vm.resize, vm.add-disk, vm.add-net. The move to another host: vm.receive-migration on a new process there, vm.send-migration here, the files copied with it, through ssh where a host is reached so (lib/remote/src/microvm_move.rs). Live on ao01, rootless, Cloud Hypervisor v54.1 with the project''s kernel ch-release-v7.2.8 (specs/test/cli/microvm-live.sh); against a stand-in VMM in every suite (specs/test/cli/microvm.sh); the ssh reach against a stand-in ssh only'
           operations:
           - verify
           - list
@@ -13139,6 +13154,51 @@ providers:
     title: Docker Engine
     vendor: Docker Inc.
     what: the container tool as arti's client — images pushed to and pulled from arti over the OCI distribution API (the Docker registry API v2)
+  docker-swarm:
+    also:
+    - workload
+    class: container
+    connections: []
+    delivery:
+    - external
+    families:
+    - vcft
+    hosts:
+    - vcft
+    parts:
+    - family: vcft
+      file: op/vcft/specs/providers/docker-swarm.yaml
+      part:
+        contributes:
+        - crate: vcft-docker
+          edition: tiny
+          load: builtin
+          name: docker-swarm
+          note: 'scheme swarm:// (swarm+ssh:// over ssh). The Docker Engine API of one manager, with the Docker Engine client and its credentials (lib/docker/src/swarm.rs). A worker is refused and the managers are named. Live: two Docker 29.10.2 engines in one rootless, unprivileged container — verify, every list, show and logs of a task, scale, restart, update to another image, an update that fails, rollback, delete, drain and active of a node. The engines ran without overlay networks: services on the host''s network only; overlay networks and published ports are read, not proven. Several managers, autolock, TLS and ssh not run against a swarm'
+          operations:
+          - verify
+          - list
+          - show
+          - restart
+          - logs
+          point: vcft.engine@1
+          state: live
+        docs:
+        - docs/md/providers.md
+        licence: Proprietary
+        state: live
+        supports:
+        - Docker Engine 29.10 (tested)
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: orchestrator
+    supports:
+    - Docker Engine 29.10 (tested)
+    title: Docker Swarm
+    vendor: Docker
+    what: 'the orchestrator in the Docker Engine — a swarm managed as a container platform through one of its managers: its nodes, its services and their containers, its stacks and networks, the names of its secrets and configs; restart, scale, update, roll back and delete a service, set a node''s availability'
   dragonfly:
     also: []
     class: database
@@ -13765,32 +13825,36 @@ providers:
       part:
         contributes:
         - crate: vcft-engines
-          edition: enterprise
+          edition: tiny
           load: builtin
           name: enroot
-          note: 'scheme enroot:// is declared (lib/engines/src/declared.rs): a container is a process of its job (enroot start) and ends with it — nothing lists running ones, nothing is powered; an engine is registered and listed as declared and every command answers that. A list of the unpacked root filesystems (enroot list): not built'
+          note: 'scheme enroot:// (lib/engines/src/enroot.rs: enroot list --fancy, exec <pid>, remove --force, import for convert image; ://<host> over ssh). A container is a process of its job: it is not powered, its log is the job''s. Live on ao01: Enroot 4.2.1 unprivileged — list, exec, delete, convert image through `aoex vcft`; the import from a registry needs the file capabilities of enroot+caps, not run'
           operations:
+          - verify
           - list
-          - power
+          - logs
           - session
           point: vcft.engine@1
-          state: planned
+          state: partial
         docs:
         - docs/md/providers.md
         licence: Proprietary
-        state: planned
+        requires:
+          tools:
+          - enroot
+        state: partial
         supports:
-        - Enroot 3.5
+        - Enroot 4.2 (tested)
         version: 0.1.0
       source: family
     scope: local
     shareable: true
     subclass: hpc
     supports:
-    - Enroot 3.5
+    - Enroot 4.2 (tested)
     title: Enroot
     vendor: NVIDIA
-    what: 'NVIDIA''s unprivileged HPC container tool — declared: Enroot has no engine and no list of running containers'
+    what: NVIDIA's unprivileged HPC container tool — its root filesystems listed with the containers that run on them, a command or a shell run in one, a root filesystem deleted, an image converted to its squashfs
   entra:
     also: []
     class: identity
@@ -27510,6 +27574,51 @@ providers:
     title: NICE Advanced Process Automation
     vendor: NICE
     what: NICE's RPA product — its automations, schedules, robots, queues and users discovered over its REST API
+  nomad:
+    also:
+    - workload
+    class: container
+    connections: []
+    delivery:
+    - external
+    families:
+    - vcft
+    hosts:
+    - vcft
+    parts:
+    - family: vcft
+      file: op/vcft/specs/providers/nomad.yaml
+      part:
+        contributes:
+        - crate: vcft-nomad
+          edition: tiny
+          load: builtin
+          name: nomad
+          note: 'scheme nomad://. lib/nomad speaks the HTTP API with TLS and an ACL token (TOKEN, in a header). Live: one Nomad 2.1.1 agent (server and client) with the docker driver on a Docker 29.10.2 engine, in a rootless, unprivileged container — verify, nodes, workloads, tasks, show, status, logs, restart, scale, update, an update that fails, rollback, stop, a node paused and active again. On recordings: the ACL token, a drain. Not run: several servers, TLS, other regions, other drivers'
+          operations:
+          - verify
+          - list
+          - show
+          - restart
+          - logs
+          point: vcft.engine@1
+          state: live
+        docs:
+        - docs/md/providers.md
+        licence: Proprietary
+        state: live
+        supports:
+        - Nomad 2.1 (tested)
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: orchestrator
+    supports:
+    - Nomad 2.1 (tested)
+    title: Nomad
+    vendor: HashiCorp
+    what: 'the workload orchestrator — a cluster managed as a container platform over its HTTP API: its nodes, its jobs by task group and the tasks of their allocations; restart, scale, update, revert and stop a job, set a node''s availability'
   ntfy:
     also: []
     class: messaging
@@ -30140,10 +30249,11 @@ providers:
           edition: tiny
           load: builtin
           name: opsgenie
-          note: '`kind = "opsgenie"` — the Alerts API: create, and close by alias; `flavor = "jsm"` for Jira Service Management''s ops integration; proven against a local mock server in the unit tests only — its real endpoint is not free and local'
+          note: '`kind = "opsgenie"` — the Alerts API: create, and close by alias; `flavor = "jsm"` for Jira Service Management''s ops integration; the acknowledgement read back by Get alert (by alias; jsm: the JSM Operations REST API Get alert by alias with an Atlassian API token); proven against a local mock server in the unit tests only — its real endpoint is not free and local'
           operations:
           - send
           - resolve
+          - sync
           - test
           point: ntfr.channel@1
           state: partial
@@ -30777,10 +30887,11 @@ providers:
           edition: tiny
           load: builtin
           name: pagerduty
-          note: '`kind = "pagerduty"` — the Events API v2: trigger, and resolve by the dedup key; proven against a local mock server in the unit tests only — its real endpoint is not free and local'
+          note: '`kind = "pagerduty"` — the Events API v2: trigger, and resolve by the dedup key; the acknowledgement read back by the REST API v2 (List incidents by incident_key, with `api_token`); proven against a local mock server in the unit tests only — its real endpoint is not free and local'
           operations:
           - send
           - resolve
+          - sync
           - test
           point: ntfr.channel@1
           state: partial
@@ -31665,6 +31776,53 @@ providers:
     title: Podman
     vendor: Red Hat
     what: the container tool as arti's client — images pushed to and pulled from arti over the OCI distribution API, with an arti token
+  podman-hpc:
+    also: []
+    class: container
+    connections: []
+    delivery:
+    - external
+    families:
+    - vcft
+    hosts:
+    - vcft
+    parts:
+    - family: vcft
+      file: op/vcft/specs/providers/podman-hpc.yaml
+      part:
+        contributes:
+        - crate: vcft-engines
+          edition: tiny
+          load: builtin
+          name: podman-hpc
+          note: 'scheme podman-hpc:// (lib/engines/src/podman_hpc.rs: podman-hpc infohpc, ps --all --format json, start, stop --time, restart --time, rm, logs, exec; ://<host> over ssh). Live on ao01: podman-hpc 1.2.2 on rootless Podman, every command through `aoex vcft`; the site modules (GPU, MPI) and the squashed image store (migrate) not run'
+          operations:
+          - verify
+          - list
+          - power
+          - logs
+          - session
+          point: vcft.engine@1
+          state: partial
+        docs:
+        - docs/md/providers.md
+        licence: Proprietary
+        requires:
+          tools:
+          - podman-hpc
+        state: partial
+        supports:
+        - podman-hpc 1.2 (tested)
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: hpc
+    supports:
+    - podman-hpc 1.2 (tested)
+    title: podman-hpc
+    vendor: NERSC
+    what: podman for the nodes of an HPC system — the containers of its own store listed, started, stopped, restarted and deleted, their output read and a command or a shell run in them
   pomerium:
     also: []
     class: identity
@@ -32493,10 +32651,11 @@ providers:
           edition: tiny
           load: builtin
           name: alertmanager
-          note: '`kind = "alertmanager"` — POST /api/v2/alerts; a resolution sends `endsAt`; scripts/notify-live.sh checks it against an Alertmanager v0.27.0 in a container on the loopback; the script is no gate scenario and no run of it is on record, so it does not count as proven'
+          note: '`kind = "alertmanager"` — POST /api/v2/alerts; a resolution sends `endsAt`; a silence over the alert read back as its acknowledgement (GET /api/v2/alerts, /api/v2/silence); scripts/notify-live.sh checks it against an Alertmanager v0.27.0 in a container on the loopback; the script is no gate scenario and no run of it is on record, so it does not count as proven'
           operations:
           - send
           - resolve
+          - sync
           - test
           point: ntfr.channel@1
           state: partial
@@ -35736,6 +35895,52 @@ providers:
     title: SAP MaxDB
     vendor: SAP SE
     what: SAP's relational database for its own applications — a backup started through dbmcli
+  sarus:
+    also: []
+    class: container
+    connections: []
+    delivery:
+    - external
+    families:
+    - vcft
+    hosts:
+    - vcft
+    parts:
+    - family: vcft
+      file: op/vcft/specs/providers/sarus.yaml
+      part:
+        contributes:
+        - crate: vcft-engines
+          edition: tiny
+          load: builtin
+          name: sarus
+          note: 'scheme sarus:// (lib/engines/src/sarus.rs: sarus --version, ps, images, kill, rmi, run; ://<host> over ssh). A container starts with its job, its log is the job''s; no session in a running one. NOT run against Sarus: it needs a setuid root program — tested on the answers of Sarus 1.7.0''s user guide (lib/engines/fixtures/sarus.json). Not built: sarus pull, load, hooks'
+          operations:
+          - verify
+          - list
+          - logs
+          - session
+          point: vcft.engine@1
+          state: partial
+        docs:
+        - docs/md/providers.md
+        licence: Proprietary
+        requires:
+          tools:
+          - sarus
+        state: partial
+        supports:
+        - Sarus 1.7
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: hpc
+    supports:
+    - Sarus 1.7
+    title: Sarus
+    vendor: CSCS
+    what: CSCS's HPC container engine — the caller's running containers and the images listed, a running one ended, a session run as a container of an image, an image deleted
   scale-hypercore:
     also: []
     class: virtualization

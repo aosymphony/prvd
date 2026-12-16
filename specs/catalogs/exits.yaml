@@ -105,6 +105,8 @@ families:
     points: []
   ao:
     activities:
+    - copy
+    - copy store
     - list
     - list failover-tests
     - move
@@ -506,6 +508,7 @@ families:
     - show asset
     - show history
     - start
+    - worker
     files:
     - op/disc/specs/exits/exits.yaml
     points:
@@ -707,6 +710,23 @@ families:
     - list
     - package
     - write
+    files: []
+    points: []
+  evid:
+    activities:
+    - check
+    - check evidence
+    - list
+    - list liars
+    - list mismatches
+    - list suspicions
+    - release
+    - release liar
+    - show
+    - show evidence
+    - show liar
+    - trace
+    - trace liars
     files: []
     points: []
   extr:
@@ -1471,6 +1491,7 @@ families:
       veto: true
   migr:
     activities:
+    - actuate
     - assess
     - automic
     - automic serve
@@ -1488,6 +1509,7 @@ families:
     - create
     - create exit-plan
     - create plan
+    - cutover-action
     - delete
     - delete plan
     - estate
@@ -1505,6 +1527,7 @@ families:
     - report files
     - report runs
     - run
+    - run ansible
     - run automic
     - set
     - set plan
@@ -1710,24 +1733,39 @@ families:
     - activate
     - activate zoneset
     - add
+    - add acl-rule
+    - add address
     - add member
+    - add relay
+    - add server
+    - add snooping
     - check
     - check switch
     - check zoning
     - create
     - create alias
+    - create checkpoint
+    - create interface
     - create lag
+    - create mlag
     - create peer-zone
+    - create route
     - create vlan
+    - create vrf
     - create vsan
     - create zone
     - create zoneset
     - deactivate
     - deactivate zoneset
     - delete
+    - delete acl
     - delete alias
+    - delete interface
     - delete lag
+    - delete mlag
+    - delete route
     - delete vlan
+    - delete vrf
     - delete vsan
     - delete zone
     - delete zoneset
@@ -1736,15 +1774,35 @@ families:
     - enable
     - enable port
     - list
+    - list acls
     - list aliases
+    - list bgp-neighbors
+    - list checkpoints
+    - list components
+    - list counters
     - list fabrics
+    - list hbas
+    - list images
+    - list interfaces
     - list lags
     - list logins
+    - list macs
     - list neighbors
+    - list optics
+    - list ospf-neighbors
+    - list port-limits
     - list ports
     - list providers
+    - list relays
+    - list routes
+    - list servers
+    - list snooping
+    - list stack-members
     - list switches
+    - list trunks
+    - list users
     - list vlans
+    - list vrfs
     - list zones
     - list zonesets
     - move
@@ -1752,15 +1810,35 @@ families:
     - release
     - release zoning
     - remove
+    - remove acl-rule
+    - remove address
     - remove member
+    - remove relay
+    - remove server
+    - remove snooping
+    - restore
+    - restore checkpoint
     - set
     - set alias
+    - set breakout
+    - set interface
+    - set lag
     - set port
+    - set spanning-tree
+    - set switch
+    - set vlan
+    - set vsan
     - set zone
     - set zoneset
     - set zoning
     - show
+    - show config
     - show fabric
+    - show lag
+    - show log
+    - show mlag
+    - show port
+    - show spanning-tree
     - show switch
     - show zoneset
     - show zoning
@@ -1768,15 +1846,24 @@ families:
     points: []
   ntfr:
     activities:
+    - acknowledge
+    - acknowledge notice
     - channels
+    - escalate
+    - escalate notices
     - events
     - list
+    - list deliveries
+    - list failing-channels
+    - list notices
     - list tickets
     - routes
     - send
     - show
     - show config
+    - show on-call
     - sync
+    - sync acknowledgements
     - sync tickets
     - test
     files: []
@@ -2051,11 +2138,14 @@ families:
     - delete chain
     - deliver
     - diff
+    - dispatch
+    - dispatch serve
     - endpoints
     - finalize
     - hold
     - init
     - init chain
+    - keygen
     - list
     - list chain-stores
     - locate
@@ -2074,11 +2164,13 @@ families:
     - select
     - show
     - show chunks
+    - source-serve
     - stamp
     - stamp policy
     - synthesize
     - unpack
     - verify
+    - worker
     files:
     - op/pkmg/specs/exits/exits.yaml
     points:
@@ -2281,6 +2373,8 @@ families:
     - add tape-library
     - add vault
     - archive
+    - archive tape
+    - archive tape execute
     - archive tier
     - assign
     - assign assets
@@ -2296,10 +2390,15 @@ families:
     - backup bucket execute
     - backup class
     - backup class execute
+    - backup figures
+    - backup host
+    - backup host execute
     - backup snapshot
     - backup snapshot execute
     - backup vm
     - backup vm execute
+    - backup vmware
+    - backup vmware execute
     - check
     - check governance
     - check tape-library
@@ -2331,8 +2430,10 @@ families:
     - housekeeping snapshots
     - import
     - import tape-media
+    - instant-recovery-server
     - list
     - list assignments
+    - list database-backups
     - list history
     - list instant-recoveries
     - list recoveries
@@ -2359,8 +2460,12 @@ families:
     - restore drill sandbox
     - restore drill start
     - restore fs
+    - restore host
+    - restore host execute
     - restore k8s
     - restore k8s execute
+    - restore m365
+    - restore m365 execute
     - restore plan
     - restore snapshot
     - restore snapshot execute
@@ -2395,10 +2500,16 @@ families:
     - unmount
     - unmount backup
     - verify
+    - verify database-backups
     - verify dedup
+    - verify host
+    - verify host execute
     - verify site
     - verify tape-media
     - verify vault
+    - verify vm
+    - verify vm execute
+    - worker
     files:
     - op/prot/specs/exits/exits.yaml
     points:
@@ -2682,12 +2793,15 @@ families:
     - add mapping
     - add member
     - add qos-policy
+    - cancel
+    - cancel restore
     - check
     - check system
     - create
     - create access-key
     - create account
     - create bucket
+    - create clone
     - create directory
     - create file-system
     - create host
@@ -2698,11 +2812,14 @@ families:
     - create port-group
     - create qos-policy
     - create quota
+    - create replication-pair
     - create share
+    - create snapshot
     - delete
     - delete access-key
     - delete account
     - delete bucket
+    - delete clone
     - delete directory
     - delete file-system
     - delete host
@@ -2713,12 +2830,15 @@ families:
     - delete port-group
     - delete qos-policy
     - delete quota
+    - delete replication-pair
     - delete share
+    - delete snapshot
     - list
     - list access-keys
     - list accounts
     - list buckets
     - list clients
+    - list clones
     - list directories
     - list file-systems
     - list host-groups
@@ -2731,9 +2851,13 @@ families:
     - list providers
     - list qos-policies
     - list quotas
+    - list remote-systems
+    - list replication-pairs
     - list shares
+    - list snapshots
     - list systems
     - recover
+    - recover bucket
     - recover lun
     - remove
     - remove access
@@ -2746,19 +2870,33 @@ families:
     - rename host
     - rename host-group
     - rename lun
+    - rename snapshot
     - resize
     - resize lun
+    - restore
+    - restore lun
     - set
+    - set bucket
     - set host
     - set lun
     - set pool
+    - set qos-policy
     - set quota
+    - set replication-pair
     - show
+    - show bucket
     - show file-system
     - show host
     - show lun
     - show share
     - show system
+    - split
+    - split replication-pair
+    - switch
+    - switch replication-pair
+    - sync
+    - sync clone
+    - sync replication-pair
     files: []
     points: []
   stnd:
@@ -2829,6 +2967,7 @@ families:
     - approve account-document
     - approve account-level-request
     - approve global-account
+    - authorize
     - bind
     - bind cert
     - bind local-account
@@ -2945,7 +3084,9 @@ families:
     - rotate
     - rotate service-account
     - send
+    - send document-set
     - send global-account-invite
+    - send invite-confirmation
     - service-account
     - service-account session
     - set
@@ -3077,6 +3218,7 @@ families:
     - delete snapshot
     - delete stack
     - delete volume
+    - delete workload
     - detect
     - detect software
     - docs
@@ -3093,6 +3235,7 @@ families:
     - list
     - list backups
     - list base-images
+    - list configs
     - list containers
     - list engines
     - list events
@@ -3101,12 +3244,14 @@ families:
     - list image-rules
     - list images
     - list networks
+    - list nodes
     - list platforms
     - list pods
     - list registries
     - list repositories
     - list runtimes
     - list scans
+    - list secrets
     - list snapshots
     - list software
     - list stacks
@@ -3117,6 +3262,9 @@ families:
     - load image
     - logs
     - logs container
+    - migrate
+    - migrate container
+    - migrate pod
     - pause
     - pause container
     - probe
@@ -3127,6 +3275,8 @@ families:
     - pull image
     - push
     - push image
+    - receive
+    - receive container
     - remove
     - remove engine
     - remove failover
@@ -3194,6 +3344,7 @@ families:
     - top container
     - update
     - update container
+    - update node
     - update pod
     - update registry
     - update stack
@@ -3215,17 +3366,22 @@ families:
     - add host
     - advise
     - advise placement
+    - balance
+    - balance hosts
     - capacity
     - check
     - check host
+    - check placement
     - config
     - create
     - create container
+    - create placement-rule
     - create vm
     - define
     - define estate
     - delete
     - delete estate
+    - delete placement-rule
     - docs
     - drain
     - drain host
@@ -3235,6 +3391,7 @@ families:
     - list
     - list estates
     - list hosts
+    - list placement-rules
     - list platforms
     - members
     - remove
@@ -3525,6 +3682,7 @@ families:
     - retire calendar
     - rotate
     - rotate service-account
+    - runner-step
     - schedule
     - schedule map
     - schedule map assign
@@ -3608,6 +3766,8 @@ families:
     activities:
     - admit
     - admit run
+    - apply
+    - apply governance
     - cancel
     - cancel job
     - close
@@ -3629,6 +3789,8 @@ families:
     - drain
     - drain cluster
     - drain node
+    - exec
+    - exec job
     - hold
     - hold job
     - list
@@ -3642,6 +3804,8 @@ families:
     - release job
     - release node
     - release run
+    - remove
+    - remove governance
     - requeue
     - requeue job
     - resume
@@ -3651,11 +3815,13 @@ families:
     - seed worklist
     - show
     - show output
+    - show store-rate
     - start
     - start estate
     - start node
     - status
     - status estate
+    - status governance
     - status job
     - status node
     - status resources
