@@ -107,6 +107,23 @@ fn list_show_points_over_a_checkout() {
 }
 
 #[test]
+fn the_products_licence_is_shown_and_not_recorded_is_said() {
+    let d = tempfile::tempdir().unwrap();
+    let r = d.path().to_str().unwrap();
+    fleet(d.path());
+    let o = run(&["show", "sap", "--fleet-root", r]);
+    assert!(out(&o).contains("the product's licence: not recorded"), "{}", out(&o));
+    write(&d.path().join("sapi/specs/providers/sap.yaml"), &format!("{SAP}product_licence: {{product: sap-s4hana, kinds: [subscription], evaluation: {{possible: true}}, source: 'https://vendor.example.org/terms'}}\n"), 0o644);
+    let t = out(&run(&["show", "sap", "--fleet-root", r]));
+    assert!(t.contains("the product's licence: subscription · evaluation possible: length not recorded · https://vendor.example.org/terms"), "{t}");
+    let o = run(&["--output", "json", "status", "--fleet-root", r]);
+    let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+    let row = |p: &str| v["providers"].as_array().unwrap().iter().find(|x| x["provider"] == p).unwrap().clone();
+    assert_eq!((row("sap")["product_licence"]["product"].as_str(), row("sap")["connected"].as_bool()), (Some("sap-s4hana"), Some(false)));
+    assert!(row("slurm")["product_licence"].is_null());
+}
+
+#[test]
 fn both_command_forms_are_one_command() {
     let d = tempfile::tempdir().unwrap();
     let r = d.path().to_str().unwrap();

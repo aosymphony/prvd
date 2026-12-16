@@ -150,7 +150,7 @@ pub(crate) fn probe_part(cli: &Cli, l: &Located) -> lc::Probe {
     lc::Probe { at: lc::now(), ok: findings.is_empty(), findings }
 }
 
-fn row(cli: &Cli, st: &lc::Store, l: &Located, now: i64) -> Value {
+fn row(cli: &Cli, st: &lc::Store, l: &Located, needs: Option<&prvd_manifest::ProductLicence>, now: i64) -> Value {
     let rec = st.get(&l.family, &l.part.provider);
     let (configured, _) = connections_of(cli, l);
     // read from an installation, every part found is installed; a checkout
@@ -174,6 +174,10 @@ fn row(cli: &Cli, st: &lc::Store, l: &Located, now: i64) -> Value {
         "load": if default_of(l).is_some() { "builtin" } else { "external" },
         "tools": l.part.requires.tools,
         "connections": l.part.connections,
+        // is a system of it reached from here: a connection of one of its types is configured
+        "connected": installed && configured && !l.part.connections.is_empty(),
+        // the licence the vendor's product needs; null = not recorded
+        "product_licence": needs,
     })
 }
 
@@ -187,12 +191,13 @@ pub(crate) fn status(cli: &Cli, provider: Option<&str>, json: bool) -> Result<()
     let (cat, _) = load(cli)?;
     let st = lc::Store::load(&data(cli)).map_err(Fail::from)?;
     let now = lc::now();
+    let provs = cat.providers();
     let rows: Vec<Value> = cat
         .parts
         .iter()
         .filter(|l| cli.family.as_deref().is_none_or(|f| l.family == f))
         .filter(|l| provider.is_none_or(|p| l.part.provider == p))
-        .map(|l| row(cli, &st, l, now))
+        .map(|l| row(cli, &st, l, provs.get(&l.part.provider).and_then(|p| p.product_licence()), now))
         .collect();
     if provider.is_some() && rows.is_empty() {
         return Err(not_found(format!("no provider `{}`{}", provider.unwrap_or(""), cli.family.as_deref().map(|f| format!(" in family {f}")).unwrap_or_default())));

@@ -52,7 +52,14 @@ pub struct Part {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub supports: Vec<String>,
     pub state: State,
+    /// the licence of the PART'S CODE — never of the product it drives
+    /// (that is `product_licence`)
     pub licence: Licence,
+    /// THE LICENCE THE VENDOR'S PRODUCT NEEDS — what whoever runs the
+    /// product must hold, never the licence of this part's code. Not set =
+    /// not recorded: nobody may read it as "none needed".
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub product_licence: Option<ProductLicence>,
     /// ao-onto ids this provider covers
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub systems: Vec<String>,
@@ -233,6 +240,75 @@ impl Licence {
     }
 }
 
+/// How a vendor licenses its product; the words of the licence register
+/// (family lics).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum LicenceKind {
+    Perpetual,
+    Subscription,
+    Evaluation,
+    OpenSource,
+    Free,
+}
+
+impl LicenceKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            LicenceKind::Perpetual => "perpetual",
+            LicenceKind::Subscription => "subscription",
+            LicenceKind::Evaluation => "evaluation",
+            LicenceKind::OpenSource => "open-source",
+            LicenceKind::Free => "free",
+        }
+    }
+    /// Does somebody have to hold a licence of it (and the register name it)?
+    pub fn to_be_held(self) -> bool {
+        !matches!(self, LicenceKind::OpenSource | LicenceKind::Free)
+    }
+}
+
+/// THE LICENCE OF THE VENDOR'S PRODUCT (`product_licence:` of a part).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct ProductLicence {
+    /// the product's key, a lowercase kebab word the register's product is
+    /// matched with (`dell-networker`) — an identifier, never a licence key
+    pub product: String,
+    /// how the vendor licenses it: the ways the source names
+    pub kinds: Vec<LicenceKind>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub evaluation: Option<EvaluationTerms>,
+    /// where the vendor says so: an https address
+    pub source: String,
+}
+
+impl ProductLicence {
+    /// Whoever runs the product holds a licence (none of its kinds is open
+    /// source or free).
+    pub fn to_be_held(&self) -> bool {
+        self.kinds.iter().all(|k| k.to_be_held())
+    }
+}
+
+/// The vendor's terms of an evaluation. A value the source does not say
+/// stays away: not recorded is never a guess.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct EvaluationTerms {
+    /// may the product be evaluated at all
+    pub possible: bool,
+    /// how long, in days
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub days: Option<u32>,
+    /// how often it can be extended
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub extensions: Option<u32>,
+    /// by how many days each time
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub extension_days: Option<u32>,
+}
+
 /// D16: `local` = the family's subtree, that family only; `shared` = the
 /// prvd subtree, every family with a point the provider fills.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -406,7 +482,7 @@ impl Contribution {
 }
 
 const PART_KEYS: &[&str] = &[
-    "provider", "title", "vendor", "what", "class", "subclass", "also", "version", "supports", "state", "licence", "systems", "aliases", "connections",
+    "provider", "title", "vendor", "what", "class", "subclass", "also", "version", "supports", "state", "licence", "product_licence", "systems", "aliases", "connections",
     "requires", "certification", "contributes", "docs", "gui", "install", "delivery",
 ];
 const DELIVERY_FORM_KEYS: &[&str] = &["recipe", "note"];
@@ -517,6 +593,34 @@ impl Part {
         }
         if self.contributes.is_empty() {
             err("contributes is empty — a part declares at least one contribution".into());
+        }
+        if let Some(l) = &self.product_licence {
+            if !is_kebab(&l.product) {
+                err("product_licence: `product` (the product's key, lowercase kebab) is required — an identifier, never a licence key".into());
+            }
+            if l.kinds.is_empty() {
+                err("product_licence: `kinds` is required — perpetual · subscription · evaluation · open-source · free".into());
+            }
+            if l.kinds.iter().collect::<std::collections::BTreeSet<_>>().len() != l.kinds.len() {
+                err("product_licence: a kind is listed twice".into());
+            }
+            if !l.source.starts_with("https://") || l.source.contains(char::is_whitespace) {
+                err("product_licence: `source` is required — the https address where the vendor says so".into());
+            }
+            if let Some(e) = &l.evaluation {
+                if !e.possible && (e.days.is_some() || e.extensions.is_some() || e.extension_days.is_some()) {
+                    err("product_licence.evaluation: terms of an evaluation that is not possible".into());
+                }
+                if e.days == Some(0) || e.extension_days == Some(0) {
+                    err("product_licence.evaluation: a number of days starts at 1 — leave out what the source does not say".into());
+                }
+                if e.extensions == Some(0) && e.extension_days.is_some() {
+                    err("product_licence.evaluation: extension_days without an extension".into());
+                }
+            }
+            if l.kinds.contains(&LicenceKind::Evaluation) && l.evaluation.as_ref().is_some_and(|e| !e.possible) {
+                err("product_licence: kind evaluation, but evaluation.possible is false".into());
+            }
         }
         for s in &self.systems {
             if !s.starts_with("ontos-") {

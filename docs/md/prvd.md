@@ -42,6 +42,7 @@ file is named after the provider.
 | `version` | yes | the provider's own semver for this part — never a crate version (crates stay at 1.0.0) |
 | `state` | yes | `live` · `partial` · `planned` · `stub` |
 | `licence` | yes | the licence of the part's code, the family's own: an SPDX identifier — `MIT` · `MPL-2.0` · `Apache-2.0` · `AGPL-3.0-only` — or `Proprietary` |
+| `product_licence` | | the licence the VENDOR'S PRODUCT needs, whoever runs it — never the licence of the part's code: `product` (the product's key, lowercase kebab: an identifier, never a licence key), `kinds` (the ways the source names: `perpetual` · `subscription` · `evaluation` · `open-source` · `free`), `evaluation` `{possible, days, extensions, extension_days}`, `source` (the vendor's https address). What the source does not say is left out; one part of a provider records it. Without it the provider reads "not recorded", never "none needed". `aoex prvd show` prints it, `aoex prvd status --output json` carries it beside `connected`, and `aoex lics check providers` holds it against the licence register |
 | `systems` | | ao-onto ids the provider covers (`ontos-wl-slurm`) |
 | `aliases` | | the id it has in each family's selection key (`disc: prot/veeam`, `migr-registry: net_backup`) |
 | `connections` | | connection type ids (defined in ao-prvd, §4) |

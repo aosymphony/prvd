@@ -681,3 +681,58 @@ fn an_instance_is_the_form_an_estate_uses() {
         assert_eq!(instance::is_reference(r), ok, "{r}");
     }
 }
+
+// ── the licence the vendor's product needs ─────────────────────────────
+
+const NEEDS: &str = "product_licence:\n  product: example-backup\n  kinds: [perpetual, evaluation]\n  evaluation: {possible: true, days: 90, extensions: 1, extension_days: 30}\n  source: https://vendor.example.org/evaluation\n";
+
+#[test]
+fn the_products_licence_is_apart_from_the_codes() {
+    let p = Part::load(SAP, "sap.yaml", None).0.unwrap();
+    assert!(p.product_licence.is_none(), "not recorded");
+    assert!(!serde_yaml::to_string(&p).unwrap().contains("product_licence"));
+    let (p, f) = Part::load(&format!("{SAP}{NEEDS}"), "sap.yaml", None);
+    assert!(errors(&f).is_empty(), "{f:?}");
+    let p = p.unwrap();
+    assert_eq!(p.licence, Licence::Proprietary);
+    let l = p.product_licence.unwrap();
+    assert!(l.to_be_held());
+    assert_eq!((l.product.as_str(), l.evaluation.as_ref().unwrap().days), ("example-backup", Some(90)));
+    // a product also to be had free of charge is not one that must be licensed
+    assert!(!ProductLicence { kinds: vec![LicenceKind::Subscription, LicenceKind::OpenSource], ..l }.to_be_held());
+}
+
+#[test]
+fn the_rules_of_the_products_licence() {
+    let bad = |from: &str, to: &str, want: &str| {
+        let t = NEEDS.replace(from, to);
+        assert_ne!(t, NEEDS, "{from}");
+        let e = errors(&Part::load(&format!("{SAP}{t}"), "sap.yaml", None).1);
+        assert!(e.iter().any(|m| m.contains(want)), "{from} → {to}: {e:?}");
+    };
+    bad("source: https://vendor.example.org/evaluation", "source: the salesman", "`source` is required");
+    bad("product: example-backup", "product: Example Backup", "`product`");
+    bad("kinds: [perpetual, evaluation]", "kinds: []", "`kinds` is required");
+    bad("kinds: [perpetual, evaluation]", "kinds: [perpetual, perpetual]", "listed twice");
+    bad("kinds: [perpetual, evaluation]", "kinds: [rented]", "rented");
+    bad("possible: true", "possible: false", "not possible");
+    bad("days: 90", "days: 0", "starts at 1");
+    bad("extensions: 1", "extensions: 0", "without an extension");
+    bad("days: 90", "weeks: 12", "weeks");
+}
+
+#[test]
+fn the_parts_of_a_provider_record_one_licence() {
+    let d = tempfile::tempdir().unwrap();
+    let r = d.path();
+    write(&r.join("wfen/specs/extension-points.yaml"), WFEN_POINTS);
+    let part = |name: &str| format!("provider: k\ntitle: K\nvendor: V\nwhat: w\nclass: workload\nsubclass: clusters\nversion: 1.0.0\nstate: partial\nlicence: MIT\ncontributes:\n  - {{point: wfen.runner, name: {name}, load: builtin, crate: c}}\n");
+    write(&r.join("wfen/specs/providers/k.yaml"), &part("k"));
+    write(&r.join("wfyy/specs/providers/k.yaml"), &format!("{}{NEEDS}", part("k-two")));
+    let cat = fleet(r);
+    assert_eq!(cat.providers()["k"].product_licence().unwrap().product, "example-backup", "the part that records it speaks for the provider");
+    assert!(errors(&cat.check(None)).is_empty(), "{:?}", cat.check(None));
+    assert_eq!(cat.to_value(Some(r))["providers"]["k"]["product_licence"]["kinds"][0], "perpetual");
+    write(&r.join("wfen/specs/providers/k.yaml"), &format!("{}{}", part("k"), NEEDS.replace("days: 90", "days: 60")));
+    assert!(errors(&fleet(r).check(None)).iter().any(|m| m.contains("different product licences")));
+}
