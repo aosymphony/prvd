@@ -34,5 +34,5 @@ ureq = { version = "2", features = ["json"] }
 clap = { version = "4", features = ["derive", "env", "string"] }
 # THE TWO SYNTAX ORDERS (command_spec::syntax_order): the CLI only; no
 # features — `exits` would link prvd-manifest back
-command-spec = { git = "https://github.com/aosymphony/clap.git", tag = "v1.1.62" }
+command-spec = { git = "https://github.com/aosymphony/clap.git", tag = "v1.1.63" }
 tempfile = "3"
