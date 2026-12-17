@@ -439,6 +439,7 @@ families:
     - completeness
     - delete
     - delete asset
+    - delete policy
     - discover
     - discover blk
     - discover blk devices
