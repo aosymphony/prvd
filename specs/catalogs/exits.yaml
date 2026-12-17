@@ -10,6 +10,8 @@ families:
     activities:
     - check
     - check demos
+    - delete
+    - delete policy
     - list
     - list catalogues
     - list demos
@@ -39,6 +41,8 @@ families:
     - certification plan
     - check
     - check lab
+    - delete
+    - delete policy
     - draw
     - draw exam
     - exam
@@ -65,6 +69,8 @@ families:
     - build video
     - check
     - check lab
+    - delete
+    - delete policy
     - family
     - family document
     - list
@@ -92,6 +98,8 @@ families:
     - build video
     - check
     - check lab
+    - delete
+    - delete policy
     - list
     - list curricula
     - outline
@@ -112,6 +120,8 @@ families:
     - backup node
     - copy
     - copy store
+    - delete
+    - delete policy
     - list
     - list failover-tests
     - list installation-backups
@@ -173,6 +183,7 @@ families:
     - define standard
     - delete
     - delete image
+    - delete policy
     - deny
     - deny anonymous
     - deny curate
@@ -227,6 +238,8 @@ families:
     - ceilings
     - check
     - compare
+    - delete
+    - delete policy
     - history
     - import
     - list
@@ -257,6 +270,8 @@ families:
     - create certificate
     - create csr
     - create key
+    - delete
+    - delete policy
     - deploy
     - deploy certificate
     - docs
@@ -301,6 +316,8 @@ families:
     points: []
   cfgs:
     activities:
+    - delete
+    - delete policy
     - force
     - force key
     - get
@@ -323,6 +340,8 @@ families:
     - accept finding
     - analyze
     - analyze estate
+    - delete
+    - delete policy
     - done
     - done finding
     - list
@@ -345,10 +364,14 @@ families:
     - check
     - check rules
     - correlate
+    - delete
+    - delete policy
     files: []
     points: []
   crwl:
     activities:
+    - delete
+    - delete policy
     - files
     - merge
     files:
@@ -380,6 +403,8 @@ families:
     activities:
     - build
     - build work
+    - delete
+    - delete policy
     - dispatch
     - extract
     - extract plan
@@ -414,6 +439,8 @@ families:
     - audit-export
     - check
     - check jwt-secret
+    - delete
+    - delete policy
     - migrate-users
     - new-totp
     - status
@@ -430,6 +457,7 @@ families:
     - completeness
     - delete
     - delete asset
+    - delete policy
     - discover
     - discover blk
     - discover blk devices
@@ -587,6 +615,8 @@ families:
     - define
     - define library
     - define type
+    - delete
+    - delete policy
     - doc
     - doc edit-url
     - doc history
@@ -684,6 +714,7 @@ families:
     - create
     - create record
     - delete
+    - delete policy
     - delete record
     - export
     - export zone
@@ -718,6 +749,8 @@ families:
     points: []
   eamp:
     activities:
+    - delete
+    - delete policy
     - mapping
     - products
     - scope
@@ -725,6 +758,8 @@ families:
     points: []
   emit:
     activities:
+    - delete
+    - delete policy
     - list
     - package
     - write
@@ -734,6 +769,8 @@ families:
     activities:
     - check
     - check evidence
+    - delete
+    - delete policy
     - list
     - list liars
     - list mismatches
@@ -749,12 +786,16 @@ families:
     points: []
   extr:
     activities:
+    - delete
+    - delete policy
     - hook
     - view
     files: []
     points: []
   frze:
     activities:
+    - delete
+    - delete policy
     - hold
     - release
     - sweep
@@ -784,6 +825,8 @@ families:
   hlth:
     activities:
     - check
+    - delete
+    - delete policy
     - explain
     - report
     - show
@@ -851,6 +894,8 @@ families:
     - dc trail
     - define
     - define license
+    - delete
+    - delete policy
     - export
     - export dc
     - import
@@ -914,6 +959,8 @@ families:
     - define access
     - define binding
     - define content
+    - delete
+    - delete policy
     - export
     - export provider
     - host
@@ -944,6 +991,8 @@ families:
     activities:
     - define
     - define service
+    - delete
+    - delete policy
     - list
     - list services
     - mapping
@@ -966,6 +1015,8 @@ families:
     - check assertion
     - check assurance
     - check token
+    - delete
+    - delete policy
     - diff
     - diff manifest
     - docs
@@ -999,6 +1050,8 @@ families:
     - config
     - create
     - create link
+    - delete
+    - delete policy
     - docs
     - info
     - list
@@ -1038,6 +1091,8 @@ families:
     activities:
     - add
     - add asset
+    - delete
+    - delete policy
     - functions
     - lifecycle
     - list
@@ -1130,6 +1185,8 @@ families:
     - define
     - define item
     - define sla
+    - delete
+    - delete policy
     - desk
     - desk ask
     - desk category-define
@@ -1345,6 +1402,8 @@ families:
     - check classes
     - collect
     - collect node
+    - delete
+    - delete policy
     - import
     - import findings
     - import registry
@@ -1368,6 +1427,7 @@ families:
     - create labs
     - delete
     - delete lab
+    - delete policy
     - list
     - list lab-requests
     - list labs
@@ -1391,6 +1451,7 @@ families:
     - apply dns
     - delete
     - delete message
+    - delete policy
     - rerun
     - rerun message
     - set
@@ -1409,6 +1470,8 @@ families:
     - audit
     - audit scan
     - audit verify
+    - delete
+    - delete policy
     - issue-token
     - issue-token partner
     - list
@@ -1482,6 +1545,7 @@ families:
     - create plan
     - delete
     - delete plan
+    - delete policy
     - drain
     - drain phase
     - list
@@ -1557,6 +1621,7 @@ families:
     - cutover-action
     - delete
     - delete plan
+    - delete policy
     - estate
     - list
     - list catalogs
@@ -1622,6 +1687,7 @@ families:
     - define plan
     - delete
     - delete card
+    - delete policy
     - generate
     - inspection
     - list
@@ -1655,6 +1721,7 @@ families:
     - create maintenance-window
     - delete
     - delete maintenance-window
+    - delete policy
     - list
     - list agents
     - list ai-functions
@@ -1808,6 +1875,7 @@ families:
     - delete interface
     - delete lag
     - delete mlag
+    - delete policy
     - delete route
     - delete vlan
     - delete vrf
@@ -1894,6 +1962,8 @@ families:
     - acknowledge
     - acknowledge notice
     - channels
+    - delete
+    - delete policy
     - escalate
     - escalate notices
     - events
@@ -1942,6 +2012,7 @@ families:
     - correlate alerts
     - delete
     - delete dashboard
+    - delete policy
     - delete rule
     - delete slo
     - delete view
@@ -2087,6 +2158,8 @@ families:
     activities:
     - count
     - dataset
+    - delete
+    - delete policy
     - info
     - read
     - write
@@ -2097,6 +2170,8 @@ families:
     - acquire
     - acquire asset
     - book
+    - delete
+    - delete policy
     - dispose
     - dispose asset
     - import
@@ -2120,6 +2195,8 @@ families:
     - adopt
     - check
     - cleanup
+    - delete
+    - delete policy
     - list
     - list copies
     - materialize
@@ -2181,6 +2258,7 @@ families:
     - check chunks
     - delete
     - delete chain
+    - delete policy
     - deliver
     - diff
     - dispatch
@@ -2315,6 +2393,8 @@ families:
     - connect link
     - create
     - create plan
+    - delete
+    - delete policy
     - disconnect
     - disconnect link
     - list
@@ -2355,6 +2435,8 @@ families:
     - compile
     - define
     - define project
+    - delete
+    - delete policy
     - import
     - link
     - link task
@@ -2452,6 +2534,7 @@ families:
     - create rescue-image
     - create rule
     - delete
+    - delete policy
     - delete rule
     - export
     - export evidence
@@ -2603,6 +2686,8 @@ families:
     - connections
     - connections types
     - deactivate
+    - delete
+    - delete policy
     - deprovision
     - list
     - list connections
@@ -2633,6 +2718,8 @@ families:
     - create key
     - decrypt
     - decrypt file
+    - delete
+    - delete policy
     - docs
     - encrypt
     - encrypt file
@@ -2693,6 +2780,7 @@ families:
     - delete
     - delete criteria
     - delete job
+    - delete policy
     - delete variant
     - event
     - event history
@@ -2746,6 +2834,8 @@ families:
     - create
     - create licence
     - create licence-key
+    - delete
+    - delete policy
     - families
     - families available
     - families closure
@@ -2797,6 +2887,8 @@ families:
   sens:
     activities:
     - confirm
+    - delete
+    - delete policy
     - list
     - reject
     - show
@@ -2806,6 +2898,8 @@ families:
   snap:
     activities:
     - create
+    - delete
+    - delete policy
     - hold
     - holds
     - probe
@@ -2886,6 +2980,7 @@ families:
     - delete host-group
     - delete lun
     - delete lun-group
+    - delete policy
     - delete pool
     - delete port-group
     - delete qos-policy
@@ -2982,6 +3077,8 @@ families:
     - check
     - conformance
     - deadlines
+    - delete
+    - delete policy
     - evidence
     - export
     - export evidence-pack
@@ -3007,6 +3104,8 @@ families:
     points: []
   trfm:
     activities:
+    - delete
+    - delete policy
     - list
     - transform
     files: []
@@ -3014,6 +3113,8 @@ families:
   uasm:
     activities:
     - classes
+    - delete
+    - delete policy
     - ingest
     - list
     - merge
@@ -3077,6 +3178,7 @@ families:
     - delete
     - delete global-account
     - delete lifecycle-rule
+    - delete policy
     - delete scim-group-mapping
     - delete service-account
     - deliver
@@ -3227,6 +3329,7 @@ families:
     - create token
     - delete
     - delete directory
+    - delete policy
     - edit
     - edit testdata
     - fetch
@@ -3293,6 +3396,7 @@ families:
     - delete image-rule
     - delete network
     - delete pod
+    - delete policy
     - delete snapshot
     - delete stack
     - delete volume
@@ -3460,6 +3564,7 @@ families:
     - delete
     - delete estate
     - delete placement-rule
+    - delete policy
     - docs
     - drain
     - drain host
@@ -3522,6 +3627,7 @@ families:
     - delete
     - delete image
     - delete network
+    - delete policy
     - delete snapshot
     - delete template
     - delete vm
@@ -3683,6 +3789,7 @@ families:
     - define trigger
     - delete
     - delete history
+    - delete policy
     - delete results
     - delete service-account
     - delete workflow
@@ -3826,6 +3933,8 @@ families:
     - cancel run
     - check
     - check site
+    - delete
+    - delete policy
     - job
     - job log
     - list
@@ -3868,6 +3977,8 @@ families:
     - cluster prio
     - cluster queue
     - cluster usage
+    - delete
+    - delete policy
     - down
     - down cluster
     - drain
@@ -3929,6 +4040,7 @@ families:
     - define site
     - delete
     - delete placement
+    - delete policy
     - delete site
     - explain
     - explain placement
@@ -3949,6 +4061,8 @@ families:
     - add
     - add resource
     - add work
+    - delete
+    - delete policy
     - list
     - list resources
     - list work
@@ -4036,6 +4150,7 @@ families:
     - define rate
     - delete
     - delete part
+    - delete policy
     - dispatch
     - dispatch order
     - list
