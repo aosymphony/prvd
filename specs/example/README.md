@@ -10,7 +10,7 @@ What ships under `specs/example`: one runnable workflow per example (`wf/`) and 
 ## Run them
 
 ```sh
-aoex sdlc run example --family prvd --list true        # the examples by name
+aoex sdlc run example --family prvd --list-only true        # the examples by name
 aoex sdlc run example --family prvd           # every example, as a smoke test
 aoex sdlc run example --family prvd --name lifecycle
 ```
