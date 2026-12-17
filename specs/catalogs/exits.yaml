@@ -105,19 +105,32 @@ families:
     points: []
   ao:
     activities:
+    - add
+    - add release
+    - backup
+    - backup installation
+    - backup node
     - copy
     - copy store
     - list
     - list failover-tests
+    - list installation-backups
     - move
     - move store
+    - purge
+    - purge family
     - restart
     - restart estate
     - restart node
+    - restore
+    - restore installation
+    - rollback
+    - rollback installation
     - show
     - show failover-test
     - show nodes
     - show notice
+    - show release
     - show store
     - start
     - start estate
@@ -127,6 +140,8 @@ families:
     - stop node
     - test
     - test failover
+    - verify
+    - verify installation
     files: []
     points: []
   aoex:
@@ -235,6 +250,7 @@ families:
     - approve request
     - check
     - check certificate
+    - check manifest
     - complete
     - complete request
     - create
@@ -256,6 +272,8 @@ families:
     - list profiles
     - list requests
     - list stores
+    - move
+    - move account-key
     - reject
     - reject request
     - render
@@ -2531,6 +2549,7 @@ families:
     - verify dedup
     - verify host
     - verify host execute
+    - verify immutability
     - verify site
     - verify tape-media
     - verify vault
@@ -2610,7 +2629,15 @@ families:
     activities:
     - check
     - check access
+    - create
+    - create key
+    - decrypt
+    - decrypt file
     - docs
+    - encrypt
+    - encrypt file
+    - end
+    - end key
     - info
     - list
     - list events
@@ -2633,6 +2660,7 @@ families:
     - set secret
     - show
     - show capabilities
+    - show key
     - show secret
     - test
     - test ref
@@ -2819,10 +2847,14 @@ families:
     - add initiator
     - add mapping
     - add member
+    - add permission
     - add qos-policy
+    - add system
     - cancel
     - cancel restore
     - check
+    - check access
+    - check change
     - check system
     - create
     - create access-key
@@ -2839,6 +2871,7 @@ families:
     - create port-group
     - create qos-policy
     - create quota
+    - create replication-group
     - create replication-pair
     - create share
     - create snapshot
@@ -2857,6 +2890,7 @@ families:
     - delete port-group
     - delete qos-policy
     - delete quota
+    - delete replication-group
     - delete replication-pair
     - delete share
     - delete snapshot
@@ -2864,6 +2898,8 @@ families:
     - list access-keys
     - list accounts
     - list buckets
+    - list capacity
+    - list changes
     - list clients
     - list clones
     - list directories
@@ -2871,18 +2907,26 @@ families:
     - list host-groups
     - list hosts
     - list initiators
+    - list lun-groups
     - list luns
     - list mappings
+    - list paths
+    - list permissions
     - list pools
     - list ports
     - list providers
     - list qos-policies
     - list quotas
+    - list reclaimable
     - list remote-systems
+    - list replication-groups
     - list replication-pairs
     - list shares
+    - list snapshot-schedules
     - list snapshots
     - list systems
+    - record
+    - record capacity
     - recover
     - recover bucket
     - recover lun
@@ -2892,6 +2936,7 @@ families:
     - remove initiator
     - remove mapping
     - remove member
+    - remove permission
     - remove qos-policy
     - rename
     - rename host
@@ -2910,19 +2955,25 @@ families:
     - set qos-policy
     - set quota
     - set replication-pair
+    - set snapshot-schedule
     - show
     - show bucket
+    - show change
     - show file-system
     - show host
     - show lun
+    - show report
     - show share
     - show system
     - split
+    - split replication-group
     - split replication-pair
     - switch
+    - switch replication-group
     - switch replication-pair
     - sync
     - sync clone
+    - sync replication-group
     - sync replication-pair
     files: []
     points: []
@@ -3623,6 +3674,7 @@ families:
     - define
     - define broker
     - define calendar
+    - define function
     - define project
     - define resource
     - define schedule
@@ -3658,6 +3710,7 @@ families:
     - list calendars
     - list correlations
     - list credentials
+    - list functions
     - list history
     - list projects
     - list queues
@@ -3707,6 +3760,7 @@ families:
     - resume
     - retire
     - retire calendar
+    - retire function
     - rotate
     - rotate service-account
     - runner-step
@@ -3726,6 +3780,7 @@ families:
     - set variable
     - show
     - show credential
+    - show function
     - show history
     - show project
     - show queue
@@ -3737,6 +3792,8 @@ families:
     - sign risk
     - skip
     - skip step
+    - stop
+    - stop run
     - store
     - store workflow
     - submit
