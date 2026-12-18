@@ -2298,7 +2298,7 @@ points:
         - session
         - scale
       rust: vcft_lib_core::providers
-      selection: the scheme of the --target endpoint URI (podman://, docker://, docker+ssh://, proxmox:// …); `aoex vcft add platform` registers an engine, `aoex vcft list platforms` lists every provider
+      selection: the scheme of the object's endpoint URI (podman://, docker://, docker+ssh://, proxmox:// …); `aoex vcft add platform` registers an engine, `aoex vcft list platforms` lists every provider
       what: a container engine vcft manages as a platform — its containers listed and shown, started, stopped and restarted, a session opened in them; where the client carries them also created, changed and deleted, with their images, volumes, networks, pods and snapshots
   vvft:
     file: op/vvft/specs/extension-points.yaml
@@ -2324,7 +2324,7 @@ points:
         - export
         - import
       rust: vvft_remote::Client
-      selection: 'the scheme of a platform''s endpoint URI: `aoex vvft add platform --target <scheme>://<host>[:port] --credentials <file>`; a VM is `<scheme>://<host>/<vm>`'
+      selection: 'the scheme of a platform''s endpoint URI: `aoex vvft add platform --platform <scheme>://<host>[:port] --credentials <file>`; a VM is `<scheme>://<host>/<vm>`'
       what: a VM platform vvft reaches — its VMs listed with their power state, the power acts, the console (the screen, the serial line) joined to the browser by the GUI daemon
   wfen:
     file: op/wfen/specs/extension-points.yaml
@@ -17220,7 +17220,7 @@ providers:
           edition: enterprise
           load: builtin
           name: harvester
-          note: 'scheme harvester://<vip>[:443] — a provider of its own (lib/remote/src/harvester.rs, lib/remote/src/ops/harvester.rs), not KubeVirt''s client: Harvester''s resource API /v1/harvester/<type> on the VIP. Login: an API key of Harvester or its Rancher (TOKEN, token-xxxxx:<secret>, the bearer token) or Harvester''s kubeconfig (KUBECONFIG_FILE, read once by add platform: its token, CA and server). verify = the setting server-version, the nodes, and what the key may do (SelfSubjectAccessReviews); list = kubevirt.io.virtualmachines, and with --target the hosts (nodes with their maintenance state), the VM images (harvesterhci.io.virtualmachineimages), the volumes (persistentvolumeclaims, Longhorn''s, with image and VM) and the VM networks (network-attachment-definitions: VLAN, cluster network, route); power = the VM''s actions start · stop · restart · pause · unpause, the hard ones KubeVirt''s subresources with gracePeriod 0; console = the instance''s vnc and console subresources as the VIP serves them (websockets, subprotocol plain.kubevirt.io); migrate = the VM''s action migrate after findMigratableNodes, the VirtualMachineInstanceMigration followed; snapshot = harvesterhci.io VirtualMachineBackup of type snapshot, or with --backup of type backup to the cluster''s backup target (S3, NFS), quiesced by Harvester''s own controller where the guest agent is connected (vvft reads the agent''s connection: consistency app | crash), restored by a VirtualMachineRestore (the replaced volumes retained) — the contract vvft.snapshot/1 a backup reads (docs/md/protect-contract.md, The Harvester pattern). PROOF: recordings only — answers written from Harvester''s documented API shape (lib/remote/tests/recorded/harvester-*.json; tests lib/remote/tests/recorded_harvester.rs, cli/tests/console_api.rs), none captured; no Harvester was run against. Not built: creating VMs, images, volumes and networks; a host''s maintenance acts'
+          note: 'scheme harvester://<vip>[:443] — a provider of its own (lib/remote/src/harvester.rs, lib/remote/src/ops/harvester.rs), not KubeVirt''s client: Harvester''s resource API /v1/harvester/<type> on the VIP. Login: an API key of Harvester or its Rancher (TOKEN, token-xxxxx:<secret>, the bearer token) or Harvester''s kubeconfig (KUBECONFIG_FILE, read once by add platform: its token, CA and server). verify = the setting server-version, the nodes, and what the key may do (SelfSubjectAccessReviews); list = kubevirt.io.virtualmachines, and with --platform the hosts (nodes with their maintenance state), the VM images (harvesterhci.io.virtualmachineimages), the volumes (persistentvolumeclaims, Longhorn''s, with image and VM) and the VM networks (network-attachment-definitions: VLAN, cluster network, route); power = the VM''s actions start · stop · restart · pause · unpause, the hard ones KubeVirt''s subresources with gracePeriod 0; console = the instance''s vnc and console subresources as the VIP serves them (websockets, subprotocol plain.kubevirt.io); migrate = the VM''s action migrate after findMigratableNodes, the VirtualMachineInstanceMigration followed; snapshot = harvesterhci.io VirtualMachineBackup of type snapshot, or with --backup of type backup to the cluster''s backup target (S3, NFS), quiesced by Harvester''s own controller where the guest agent is connected (vvft reads the agent''s connection: consistency app | crash), restored by a VirtualMachineRestore (the replaced volumes retained) — the contract vvft.snapshot/1 a backup reads (docs/md/protect-contract.md, The Harvester pattern). PROOF: recordings only — answers written from Harvester''s documented API shape (lib/remote/tests/recorded/harvester-*.json; tests lib/remote/tests/recorded_harvester.rs, cli/tests/console_api.rs), none captured; no Harvester was run against. Not built: creating VMs, images, volumes and networks; a host''s maintenance acts'
           operations:
           - verify
           - list
@@ -31830,7 +31830,7 @@ providers:
           edition: tiny
           load: builtin
           name: podman
-          note: 'lib/podman runs the podman command (podman:///user, podman:///system through the system socket, podman://<host> over podman''s ssh connection URL), LC_ALL=C, stdin closed, a time limit per call; a checkpoint needs a rootful engine. Live: Podman 6.1.4 rootless on ao01 — `verify platform --target podman:///user` (16 containers, 77 images); the operations run against the real podman in a store of the test''s own (cli/tests/podman_real.rs, AO_VCFT_LIVE=1) and against a stand-in in the scenario suite'
+          note: 'lib/podman runs the podman command (podman:///user, podman:///system through the system socket, podman://<host> over podman''s ssh connection URL), LC_ALL=C, stdin closed, a time limit per call; a checkpoint needs a rootful engine. Live: Podman 6.1.4 rootless on ao01 — `verify platform --platform podman:///user` (16 containers, 77 images); the operations run against the real podman in a store of the test''s own (cli/tests/podman_real.rs, AO_VCFT_LIVE=1) and against a stand-in in the scenario suite'
           operations:
           - verify
           - list

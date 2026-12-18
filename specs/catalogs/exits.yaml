@@ -123,8 +123,8 @@ families:
     - delete
     - delete policy
     - list
-    - list failover-tests
     - list installation-backups
+    - list switchover-tests
     - move
     - move store
     - purge
@@ -137,11 +137,11 @@ families:
     - rollback
     - rollback installation
     - show
-    - show failover-test
     - show nodes
     - show notice
     - show release
     - show store
+    - show switchover-test
     - start
     - start estate
     - start node
@@ -149,7 +149,7 @@ families:
     - stop estate
     - stop node
     - test
-    - test failover
+    - test switchover
     - verify
     - verify installation
     files: []
@@ -324,14 +324,14 @@ families:
     - get key
     - list
     - list changes
-    - list kvs
+    - list keys
     - migrate
     - migrate envs
     - migrate units
     - reset
     - reset key
     - set
-    - set kv
+    - set key
     files: []
     points: []
   cimp:
@@ -2860,6 +2860,8 @@ families:
     - start instant-recovery
     - stop
     - stop instant-recovery
+    - switchover
+    - switchover site
     - sync
     - sync vault
     - unassign
@@ -3230,6 +3232,12 @@ families:
     - delete replication-pair
     - delete share
     - delete snapshot
+    - failback
+    - failback replication-group
+    - failback replication-pair
+    - failover
+    - failover replication-group
+    - failover replication-pair
     - list
     - list access-keys
     - list accounts
@@ -3304,9 +3312,9 @@ families:
     - split
     - split replication-group
     - split replication-pair
-    - switch
-    - switch replication-group
-    - switch replication-pair
+    - switchover
+    - switchover replication-group
+    - switchover replication-pair
     - sync
     - sync clone
     - sync replication-group
