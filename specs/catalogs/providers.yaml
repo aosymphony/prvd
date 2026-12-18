@@ -1452,7 +1452,7 @@ points:
         operations:
         - export
       rust: aoex_disc::ext::Registry::set_cmdb
-      selection: '`aoex disc export cmdb --apply --instance <url>`'
+      selection: '`aoex disc export cmdb --apply true --instance <url>`'
       what: an outside CMDB the discovered assets are exported to — identified by correlation id, reconciled by the sync mode
   dmsp:
     file: cl/dmsp/specs/extension-points.yaml
@@ -1716,7 +1716,7 @@ points:
         - assess
         - step-up
       rust: idpr_core::profile::Profile
-      selection: the provider's kind in the identity configuration, or its `profile:` override (`aoex idpr show config`); `aoex idpr list profiles` lists the profiles, `aoex idpr show profile <name>` shows one
+      selection: the provider's kind in the identity configuration, or its `profile:` override (`aoex idpr show config`); `aoex idpr list profiles` lists the profiles, `aoex idpr show profile --profile <name>` shows one
       what: 'a driver profile of one identity provider: where its tokens carry the name, the groups and the roles (the claim mapping), how its report of strength (acr, amr) becomes an AO assurance level AAL1 to AAL3, and how a step-up is asked of it'
     - contract: 1
       external: false
@@ -1750,7 +1750,7 @@ points:
         operations:
         - check
         - negotiate
-      selection: '`aoex idra check kerberos` (phase P3)'
+      selection: '`aoex idra check kerberos-service` (phase P3)'
       what: 'Kerberos/SPNEGO logins: the keytab and the service principal HTTP/<idra name>, the ticket''s authentication indicators as the strength of the login'
     - contract: 1
       external: false
@@ -1758,7 +1758,7 @@ points:
       protocol:
         operations:
         - refresh
-      selection: '`aoex idra refresh mds` (phase P3)'
+      selection: '`aoex idra refresh metadata` (phase P3)'
       what: the metadata of passkey authenticators (by AAGUID) the passkey policy is checked against, its signature verified
   k8op:
     file: op/k8op/specs/extension-points.yaml
@@ -1942,7 +1942,7 @@ points:
         - read
         - retention
       rust: obsv_lib_engine_stor_prs::TelemetryStore
-      selection: '`--greptime-url` / AO_OBSV_STORE_GREPTIME_URL and `--greptime-db` / AO_OBSV_STORE_GREPTIME_DB'
+      selection: '`--store-url` / AO_OBSV_STORE_GREPTIME_URL and `--store-database` / AO_OBSV_STORE_GREPTIME_DB'
       what: the time-series store obsv writes metrics, logs and traces into and reads them back from
     - contract: 1
       external: false
@@ -2149,7 +2149,7 @@ points:
         operations:
         - ci
         - visibility
-      selection: the repo's own workflow file (CI); a gate by its id — `aoex sdlc run gate <id>`
+      selection: the repo's own workflow file (CI); a gate by its id — `aoex sdlc run gate --gates <id>`
       what: 'the forge the fleet''s repos live at: its CI on a pull request, and the gates of the catalogue that ask it a question'
     - contract: 1
       external: false
@@ -14175,7 +14175,7 @@ providers:
         - crate: idra-lib-core
           load: builtin
           name: fido-mds
-          note: 'phase P3: `aoex idra refresh mds` is in the command table and answers IDRA1001E not built yet (exit 2); no code fetches or verifies the blob'
+          note: 'phase P3: `aoex idra refresh metadata` is in the command table and answers IDRA1001E not built yet (exit 2); no code fetches or verifies the blob'
           point: idra.authenticator-metadata@1
           state: planned
         licence: Apache-2.0
@@ -14916,7 +14916,7 @@ providers:
         - crate: idra-lib-core
           load: builtin
           name: freeipa
-          note: 'phase P3 (Kerberos and hardening): `aoex idra check kerberos` answers not built yet; the assurance a Kerberos ticket would assert is modelled in lib/claims (`aoex idra show assurance`)'
+          note: 'phase P3 (Kerberos and hardening): `aoex idra check kerberos-service` answers not built yet; the assurance a Kerberos ticket would assert is modelled in lib/claims (`aoex idra show assurance`)'
           point: idra.kerberos@1
           state: planned
         licence: Apache-2.0
@@ -16913,7 +16913,7 @@ providers:
           edition: tiny
           load: builtin
           name: greptime
-          note: '`--greptime-url` / AO_OBSV_STORE_GREPTIME_URL: `collect`, `ingest serve`, `write ingest`, `read metric`, `list metrics`, `read logs`, `apply retention` — proven on a real GreptimeDB in a private podman container (scenario telemetry-store-greptime, PASS on the gate hosts) and on the installed store `ao-greptime`'
+          note: '`--store-url` / AO_OBSV_STORE_GREPTIME_URL: `collect`, `ingest serve`, `write ingest`, `read metric`, `list metrics`, `read logs`, `apply retention` — proven on a real GreptimeDB in a private podman container (scenario telemetry-store-greptime, PASS on the gate hosts) and on the installed store `ao-greptime`'
           operations:
           - write
           - read
@@ -22478,7 +22478,7 @@ providers:
         - crate: usrl-lib
           load: builtin
           name: keycloak
-          note: 'the Admin REST API through a service account (client credentials; realm-management view-users, query-groups, view-clients — and manage-users, query-users for the people AO keeps): `aoex usrm sync --provider <name> [--dry-run]` enrols (sync.enrol: mapped · all · none), refreshes groups, disables an account disabled, gone at the realm or past its end and ends its sessions; `aoex usrm identity directory` lists the groups and roles with the AO roles they map to; `aoex usrm add | show | change | disable | enable | reset-mfa | passwd | delete global-account`, `list global-accounts` creates and keeps the realm''s people from AO (Keycloak''s enrolment e-mail, or a temporary password handed over once)'
+          note: 'the Admin REST API through a service account (client credentials; realm-management view-users, query-groups, view-clients — and manage-users, query-users for the people AO keeps): `aoex usrm sync --provider <name> [--dry-run true]` enrols (sync.enrol: mapped · all · none), refreshes groups, disables an account disabled, gone at the realm or past its end and ends its sessions; `aoex usrm identity directory` lists the groups and roles with the AO roles they map to; `aoex usrm add | show | change | disable | enable | reset password | reset second-factor | delete global-account`, `list global-accounts` creates and keeps the realm''s people from AO (Keycloak''s enrolment e-mail, or a temporary password handed over once)'
           operations:
           - users
           - groups
@@ -23741,7 +23741,7 @@ providers:
           edition: tiny
           load: builtin
           name: fs walk
-          note: '`aoex disc discover fs walk run <path>` — the crate''s own words: Filesystem discoverer for the AO Platform; live-proven: scenarios files, fs-walk-tools, fs-walk-stress and host-discovery — real trees of the test host''s file system'
+          note: '`aoex disc discover fs walk run --path <path>` — the crate''s own words: Filesystem discoverer for the AO Platform; live-proven: scenarios files, fs-walk-tools, fs-walk-stress and host-discovery — real trees of the test host''s file system'
           operations:
           - discover
           point: disc.step@1
@@ -36147,7 +36147,7 @@ providers:
           edition: enterprise
           load: builtin
           name: servicenow
-          note: '`aoex disc export cmdb --apply --instance <url>` — the assets pushed through the Table API, identified by correlation_id, reconciled by `--sync-mode upsert|create|update`; tested against recordings/stand-in: scenario export-cmdb-apply — a Table API stand-in; a run against a real instance (a PDI) is outstanding'
+          note: '`aoex disc export cmdb --apply true --instance <url>` — the assets pushed through the Table API, identified by correlation_id, reconciled by `--sync-mode upsert|create|update`; tested against recordings/stand-in: scenario export-cmdb-apply — a Table API stand-in; a run against a real instance (a PDI) is outstanding'
           operations:
           - export
           point: disc.cmdb-target@1

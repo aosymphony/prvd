@@ -1226,10 +1226,10 @@ families:
   idra:
     activities:
     - add
-    - add kerberos
-    - add sp
+    - add kerberos-service
+    - add service-provider
     - check
-    - check kerberos
+    - check kerberos-service
     - check ldap
     - check replication
     - config
@@ -1240,14 +1240,15 @@ families:
     - docs
     - info
     - list
+    - list nodes
     - list passkeys
-    - list sps
+    - list service-providers
     - list users
     - refresh
-    - refresh mds
+    - refresh metadata
     - remove
-    - remove kerberos
-    - remove sp
+    - remove kerberos-service
+    - remove service-provider
     - render
     - render filter
     - revoke
@@ -1257,17 +1258,16 @@ families:
     - show
     - show assurance
     - show baseline
-    - show idp
+    - show identity-provider
     - show metadata
-    - show nodes
-    - show sp
+    - show service-provider
     - show user
     - start
-    - start idp
-    - start kerberos
+    - start identity-provider
+    - start kerberos-service
     - stop
-    - stop idp
-    - stop kerberos
+    - stop identity-provider
+    - stop kerberos-service
     - sync
     - sync users
     files: []
@@ -3483,9 +3483,6 @@ families:
     - logout
     - open
     - open account-document
-    - passwd
-    - passwd global-account
-    - passwd local-account
     - reject
     - reject access-request
     - reject account-document
@@ -3503,9 +3500,13 @@ families:
     - request access
     - request account-level
     - request approval
-    - reset-mfa
-    - reset-mfa global-account
-    - reset-mfa local-account
+    - reset
+    - reset password
+    - reset password global-account
+    - reset password local-account
+    - reset second-factor
+    - reset second-factor global-account
+    - reset second-factor local-account
     - review
     - review access
     - review access confirm
