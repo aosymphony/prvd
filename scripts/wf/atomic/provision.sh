@@ -45,6 +45,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: provision"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd provision "${PROVIDER}" --form "${FORM}" --platform "${PLATFORM}" --name "${NAME}" --set "${SETTING}" --secret "${SECRET}" --scope "${SCOPE}" --persist "${PERSIST}" --dry-run "${DRY_RUN}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd provision --provider "${PROVIDER}" --form "${FORM}" --platform "${PLATFORM}" --name "${NAME}" --set "${SETTING}" --secret "${SECRET}" --scope "${SCOPE}" --persist "${PERSIST}" --dry-run "${DRY_RUN}"
 
 log "provision complete."

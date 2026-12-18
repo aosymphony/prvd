@@ -32,6 +32,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: start"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd start "${PROVIDER}" --dry-run "${DRY_RUN}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd start --provider "${PROVIDER}" --dry-run "${DRY_RUN}"
 
 log "start complete."

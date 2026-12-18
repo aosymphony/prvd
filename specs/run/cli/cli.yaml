@@ -62,12 +62,13 @@ commands:
   activate:
     about: Let a family use a provider (an external one starts inactive)
     permission: provider-admin
-    positionals:
-    - name: provider
-      help: |-
-        The provider id or a word that selects it in the family
-      type: string
-      required: true
+    parameters:
+      provider:
+        help: |-
+          The provider id or a word that selects it in the family
+        type: string
+        value: PROVIDER
+        required: true
   admit:
     about: |-
       May the family use the provider this word selects now? Exit 0
@@ -81,24 +82,26 @@ commands:
       provider is suspended or deactivated for the family, the reason
       on stderr.
     permission: read
-    positionals:
-    - name: name
-      help: |-
-        The word the host selects the provider by (`htcondor`,
-        `ontap`, `clamav`)
-      type: string
-      required: true
+    parameters:
+      provider:
+        help: |-
+          The word the host selects the provider by (`htcondor`,
+          `ontap`, `clamav`)
+        type: string
+        value: PROVIDER
+        required: true
   audit:
     about: |-
       The lifecycle's transitions: when, who, family, provider, from
       → to, why
     permission: read
-    positionals:
-    - name: provider
-      help: |-
-        Only this provider's transitions; empty = every
-        provider's
-      type: string
+    parameters:
+      provider:
+        help: |-
+          Only this provider's transitions; empty = every
+          provider's
+        type: string
+        value: PROVIDER
   catalogue:
     about: |-
       The fleet catalogue: every family's parts and points joined, as
@@ -116,7 +119,9 @@ commands:
         help: |-
           Compare with --out instead of writing; exit 1 when it
           differs
+        type: enum
         value: CHECK
+        default: 'false'
         possible_values:
         - 'true'
         - 'false'
@@ -127,7 +132,9 @@ commands:
           and its declared `specs/exits/*.yaml` points, checked
           (ids of activities the surface has, veto only before the
           action, context fields in the parameter vocabulary)
+        type: enum
         value: EXITS
+        default: 'false'
         possible_values:
         - 'true'
         - 'false'
@@ -139,7 +146,9 @@ commands:
           type ao.<family>.<noun>.<verb>, the extensions, the
           example against its declaration), and the rule that
           every exit point is the type ao.<point id> (D20)
+        type: enum
         value: EVENTS
+        default: 'false'
         possible_values:
         - 'true'
         - 'false'
@@ -158,18 +167,20 @@ commands:
       reference.
     compiled: true
     parameters:
+      provider:
+        help: |-
+          Only this provider's findings
+        type: string
+        value: PROVIDER
       strict:
         help: |-
           A warning fails the check too
+        type: enum
         value: STRICT
+        default: 'false'
         possible_values:
         - 'true'
         - 'false'
-    positionals:
-    - name: provider
-      help: |-
-        Only this provider's findings
-      type: string
     commands:
       connection:
         about: Check that one connection can be read and its secrets resolved
@@ -179,12 +190,13 @@ commands:
           Check one connection: it reads, nothing is inline, every secret
           reference can be read now (the file private, the variable set).
           The value is dropped unseen.
-        positionals:
-        - name: connection
-          help: |-
-            `<type>/<name>` (`sap/PRD`)
-          type: string
-          required: true
+        parameters:
+          connection:
+            help: |-
+              `<type>/<name>` (`sap/PRD`)
+            type: string
+            value: CONNECTION
+            required: true
       secret:
         about: Check that a secret can be read now, without showing it
         about_long: |-
@@ -193,13 +205,14 @@ commands:
           Can it be read now? The value is read and dropped unseen; `ok`
           or why not (the variable unset, the file loose, the Vault
           answer).
-        positionals:
-        - name: reference
-          help: |-
-            env:NAME · file:/path ·
-            vault:<connection>/<path>#<field>
-          type: string
-          required: true
+        parameters:
+          secret:
+            help: |-
+              env:NAME · file:/path ·
+              vault:<connection>/<path>#<field>
+            type: string
+            value: SECRET_REF
+            required: true
   connect:
     about: |-
       Connect a provider that runs outside AO: its endpoint and
@@ -218,6 +231,10 @@ commands:
       Exit 1 when it is recorded but not reached.
     permission: provider-admin
     parameters:
+      provider:
+        type: string
+        value: PROVIDER
+        required: true
       endpoint:
         help: |-
           Where the system answers: a URL or host:port
@@ -293,10 +310,6 @@ commands:
         possible_values:
         - 'true'
         - 'false'
-    positionals:
-    - name: provider
-      type: string
-      required: true
   connections:
     about: |-
       The connection types (`connections types`); alone, the
@@ -310,16 +323,16 @@ commands:
     about: Stop a family using a provider until it is activated again
     permission: provider-admin
     parameters:
+      provider:
+        type: string
+        value: PROVIDER
+        required: true
       reason:
         help: |-
           Why (kept with the decision and in the audit trail);
           empty = none kept
         type: string
         value: REASON
-    positionals:
-    - name: provider
-      type: string
-      required: true
   delete:
     about: Delete a named policy (`delete policy`)
     compiled: true
@@ -374,6 +387,10 @@ commands:
       stay.
     permission: provider-admin
     parameters:
+      provider:
+        type: string
+        value: PROVIDER
+        required: true
       purge:
         help: |-
           true = its data goes too (the container's volumes, the
@@ -394,10 +411,6 @@ commands:
         possible_values:
         - 'true'
         - 'false'
-    positionals:
-    - name: provider
-      type: string
-      required: true
   get:
     about: Show the stored parameter policies (`get policy`)
     compiled: true
@@ -428,9 +441,9 @@ commands:
             value: COMMAND
           json:
             help: |-
-              Machine-readable: one JSON object (`{family, policies:
-              […]}`)
+              `--output json` in its former spelling (still taken)
             value: JSON
+            hidden: true
             possible_values:
             - 'true'
             - 'false'
@@ -526,7 +539,9 @@ commands:
       exits:
         help: |-
           The exit points instead of the extension points
+        type: enum
         value: EXITS
+        default: 'false'
         possible_values:
         - 'true'
         - 'false'
@@ -545,12 +560,13 @@ commands:
       part of the family (no --family: of the installation). Exit 1
       when one failed.
     permission: provider-operator
-    positionals:
-    - name: provider
-      help: |-
-        The provider; empty = every part of the family (no
-        --family: of the installation)
-      type: string
+    parameters:
+      provider:
+        help: |-
+          The provider; empty = every part of the family (no
+          --family: of the installation)
+        type: string
+        value: PROVIDER
   provision:
     about: Provide a provider as a container or a VM that AO runs
     about_long: |-
@@ -567,6 +583,12 @@ commands:
       that form, already provided).
     permission: provider-admin
     parameters:
+      provider:
+        help: |-
+          The provider id (`postgresql`, `keycloak`)
+        type: string
+        value: PROVIDER
+        required: true
       form:
         help: |-
           The form AO runs it in
@@ -646,12 +668,6 @@ commands:
         possible_values:
         - 'true'
         - 'false'
-    positionals:
-    - name: provider
-      help: |-
-        The provider id (`postgresql`, `keycloak`)
-      type: string
-      required: true
   read:
     about: Read one secret reference into a pipe — `read secret`
     about_long: |-
@@ -676,20 +692,22 @@ commands:
           terminal: for a host that reads it through a pipe and hands it
           to its step by environment or a private file.
         micro: true
-        positionals:
-        - name: reference
-          help: |-
-            env:NAME · file:/path ·
-            vault:<connection>/<path>#<field>
-          type: string
-          required: true
+        parameters:
+          secret:
+            help: |-
+              env:NAME · file:/path ·
+              vault:<connection>/<path>#<field>
+            type: string
+            value: SECRET_REF
+            required: true
   resume:
     about: Resume a suspended provider for a family
     permission: provider-operator
-    positionals:
-    - name: provider
-      type: string
-      required: true
+    parameters:
+      provider:
+        type: string
+        value: PROVIDER
+        required: true
   set:
     about: |-
       Set: instance (the form this estate uses for a provider); `set
@@ -712,6 +730,10 @@ commands:
           4).
         permission: provider-admin
         parameters:
+          provider:
+            type: string
+            value: PROVIDER
+            required: true
           form:
             help: |-
               The form the estate uses
@@ -764,10 +786,6 @@ commands:
             possible_values:
             - estate
             - family
-        positionals:
-        - name: provider
-          type: string
-          required: true
       policy:
         about: Set a parameter policy as its next version
         about_long: |-
@@ -847,14 +865,20 @@ commands:
         by_command:
           activate:
             about: Let a family use a provider (an external one starts inactive)
+            parameters:
+            - provider
           admit:
             about: |-
               May the family use the provider this word selects now? Exit 0
               yes, 4 refused
+            parameters:
+            - provider
           audit:
             about: |-
               The lifecycle's transitions: when, who, family, provider, from
               → to, why
+            parameters:
+            - provider
           catalogue:
             about: |-
               The fleet catalogue: every family's parts and points joined, as
@@ -869,17 +893,23 @@ commands:
           check:
             about: Check the provider parts and the rules that join them
             parameters:
+            - provider
             - strict
           check connection:
             about: |-
               Check that one connection can be read and its secrets resolved
+            parameters:
+            - connection
           check secret:
             about: Check that a secret can be read now, without showing it
+            parameters:
+            - secret
           connect:
             about: |-
               Connect a provider that runs outside AO: its endpoint and
               credentials
             parameters:
+            - provider
             - endpoint
             - credentials
             - type
@@ -892,10 +922,12 @@ commands:
           deactivate:
             about: Stop a family using a provider until it is activated again
             parameters:
+            - provider
             - reason
           deprovision:
             about: Stop and remove the container or VM AO runs for a provider
             parameters:
+            - provider
             - purge
           list:
             about: |-
@@ -929,9 +961,12 @@ commands:
             about: |-
               Probe a family's providers: their tools on PATH, their
               connections
+            parameters:
+            - provider
           provision:
             about: Provide a provider as a container or a VM that AO runs
             parameters:
+            - provider
             - form
             - platform
             - set
@@ -939,9 +974,12 @@ commands:
             - persist
           resume:
             about: Resume a suspended provider for a family
+            parameters:
+            - provider
           set instance:
             about: Record the form this estate uses for a provider, by hand
             parameters:
+            - provider
             - form
             - platform
             - endpoint
@@ -953,27 +991,39 @@ commands:
             about: |-
               Show one provider with its connections, contributions and
               certification; `show connection`: one connection
+            parameters:
+            - provider
           show connection:
             about: |-
               One connection: its fields and how each secret is referenced (a
               file, a variable, a store) — never the secret
+            parameters:
+            - connection
           show instance:
             about: |-
               The form this estate uses for one provider, and what it offers
             parameters:
+            - provider
             - probe
           start:
             about: Start the container or VM AO runs for a provider
+            parameters:
+            - provider
           status:
             about: Each provider's state at this installation, per family
+            parameters:
+            - provider
           stop:
             about: |-
               Stop the container or VM AO runs for a provider; its data stays
+            parameters:
+            - provider
           suspend:
             about: |-
               Suspend a provider for a family: a run naming it is refused, a
               schedule naming it holds, until resumed (or --until)
             parameters:
+            - provider
             - reason
             - until
           update:
@@ -981,6 +1031,7 @@ commands:
               Update the container AO runs for a provider to a new pinned
               image
             parameters:
+            - provider
             - image
             - set
   show:
@@ -995,23 +1046,25 @@ commands:
       connection types and connections, every contribution with its
       family and version, its certification.
     compiled: true
-    positionals:
-    - name: provider
-      help: |-
-        The provider id (`sap`, `slurm`, `veeam`)
-      type: string
-      required: true
+    parameters:
+      provider:
+        help: |-
+          The provider id (`sap`, `slurm`, `veeam`)
+        type: string
+        value: PROVIDER
+        required: true
     commands:
       connection:
         about: |-
           One connection: its fields and how each secret is referenced (a
           file, a variable, a store) — never the secret
-        positionals:
-        - name: connection
-          help: |-
-            `<type>/<name>` (`sap/PRD`)
-          type: string
-          required: true
+        parameters:
+          connection:
+            help: |-
+              `<type>/<name>` (`sap/PRD`)
+            type: string
+            value: CONNECTION
+            required: true
       instance:
         about: The form this estate uses for one provider, and what it offers
         about_long: |-
@@ -1023,6 +1076,10 @@ commands:
           provided it. No instance recorded = external, the default.
         permission: read
         parameters:
+          provider:
+            type: string
+            value: PROVIDER
+            required: true
           probe:
             help: |-
               Check it now: a container or VM through sdlc's record
@@ -1035,10 +1092,6 @@ commands:
             possible_values:
             - 'true'
             - 'false'
-        positionals:
-        - name: provider
-          type: string
-          required: true
   start:
     about: Start the container or VM AO runs for a provider
     about_long: |-
@@ -1053,6 +1106,10 @@ commands:
       not run it).
     permission: provider-operator
     parameters:
+      provider:
+        type: string
+        value: PROVIDER
+        required: true
       dry-run:
         help: |-
           true = change nothing: say what would be run; false
@@ -1063,10 +1120,6 @@ commands:
         possible_values:
         - 'true'
         - 'false'
-    positionals:
-    - name: provider
-      type: string
-      required: true
   status:
     about: Each provider's state at this installation, per family
     about_long: |-
@@ -1079,11 +1132,12 @@ commands:
       stub), the last probe and why it is not active. `--family` one
       family's; a PROVIDER one's.
     permission: read
-    positionals:
-    - name: provider
-      help: |-
-        Only this provider
-      type: string
+    parameters:
+      provider:
+        help: |-
+          Only this provider
+        type: string
+        value: PROVIDER
   stop:
     about: Stop the container or VM AO runs for a provider; its data stays
     about_long: |-
@@ -1096,6 +1150,10 @@ commands:
       external system).
     permission: provider-operator
     parameters:
+      provider:
+        type: string
+        value: PROVIDER
+        required: true
       dry-run:
         help: |-
           true = change nothing: say what would be run; false
@@ -1106,16 +1164,16 @@ commands:
         possible_values:
         - 'true'
         - 'false'
-    positionals:
-    - name: provider
-      type: string
-      required: true
   suspend:
     about: |-
       Suspend a provider for a family: a run naming it is refused, a
       schedule naming it holds, until resumed (or --until)
     permission: provider-admin
     parameters:
+      provider:
+        type: string
+        value: PROVIDER
+        required: true
       reason:
         help: |-
           Why (kept with the suspension and in the audit trail)
@@ -1128,10 +1186,6 @@ commands:
           or 2026-11-07T06:00:00Z
         type: string
         value: UNTIL
-    positionals:
-    - name: provider
-      type: string
-      required: true
   update:
     about: |-
       Update the container AO runs for a provider to a new pinned
@@ -1150,6 +1204,10 @@ commands:
       external system).
     permission: provider-admin
     parameters:
+      provider:
+        type: string
+        value: PROVIDER
+        required: true
       image:
         help: |-
           The new image, pinned: a tag that is not `latest`, or a
@@ -1175,7 +1233,3 @@ commands:
         possible_values:
         - 'true'
         - 'false'
-    positionals:
-    - name: provider
-      type: string
-      required: true

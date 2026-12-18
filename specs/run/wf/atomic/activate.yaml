@@ -20,5 +20,5 @@ variables:
 tasks:
 - name: activate
   command: >-
-    aoex prvd activate "${PROVIDER}"
+    aoex prvd activate --provider "${PROVIDER}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

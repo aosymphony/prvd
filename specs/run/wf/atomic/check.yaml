@@ -18,5 +18,5 @@ variables:
 tasks:
 - name: check
   command: >-
-    aoex prvd check "${PROVIDER}" --strict "${STRICT}"
+    aoex prvd check --provider "${PROVIDER}" --strict "${STRICT}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

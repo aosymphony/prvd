@@ -4,16 +4,16 @@
 .SH NAME
 aoex\-prvd\-deactivate \- Stop a family using a provider until it is activated again
 .SH SYNOPSIS
-\fBaoex\-prvd\-deactivate\fR [\fB\-\-reason\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIPROVIDER\fR> 
+\fBaoex\-prvd\-deactivate\fR <\fB\-\-provider\fR> [\fB\-\-reason\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
 Stop a family using a provider until it is activated again
 .SH OPTIONS
+.TP
+\fB\-\-provider\fR \fI<PROVIDER>\fR
+
 .TP
 \fB\-\-reason\fR \fI<REASON>\fR
 Why (kept with the decision and in the audit trail); empty = none kept
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help
-.TP
-<\fIPROVIDER\fR>
-

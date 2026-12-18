@@ -51,6 +51,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: connect"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd connect "${PROVIDER}" --endpoint "${ENDPOINT}" --credentials "${CREDENTIALS}" --type "${TYPE}" --name "${NAME}" --field "${FIELD}" --secret-field "${SECRET_FIELD}" --endpoint-field "${ENDPOINT_FIELD}" --replace "${REPLACE}" --scope "${SCOPE}" --dry-run "${DRY_RUN}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd connect --provider "${PROVIDER}" --endpoint "${ENDPOINT}" --credentials "${CREDENTIALS}" --type "${TYPE}" --name "${NAME}" --field "${FIELD}" --secret-field "${SECRET_FIELD}" --endpoint-field "${ENDPOINT_FIELD}" --replace "${REPLACE}" --scope "${SCOPE}" --dry-run "${DRY_RUN}"
 
 log "connect complete."

@@ -4,18 +4,18 @@
 .SH NAME
 aoex\-prvd\-show \- Show one provider with its connections, contributions and certification; `show connection`: one connection
 .SH SYNOPSIS
-\fBaoex\-prvd\-show\fR [\fB\-h\fR|\fB\-\-help\fR] <\fIPROVIDER\fR> [\fIsubcommands\fR]
+\fBaoex\-prvd\-show\fR <\fB\-\-provider\fR> [\fB\-h\fR|\fB\-\-help\fR] [\fIsubcommands\fR]
 .SH DESCRIPTION
 Show one provider with its connections, contributions and certification; `show connection`: one connection.
 .PP
 One provider joined from its parts: what it is, its scope, the connection types and connections, every contribution with its family and version, its certification.
 .SH OPTIONS
 .TP
+\fB\-\-provider\fR \fI<PROVIDER>\fR
+The provider id (`sap`, `slurm`, `veeam`)
+.TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help (see a summary with \*(Aq\-h\*(Aq)
-.TP
-<\fIPROVIDER\fR>
-The provider id (`sap`, `slurm`, `veeam`)
 .SH SUBCOMMANDS
 .TP
 aoex\-prvd\-show\-instance(1)

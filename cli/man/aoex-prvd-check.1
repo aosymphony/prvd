@@ -4,21 +4,31 @@
 .SH NAME
 aoex\-prvd\-check \- Check the provider parts and the rules that join them
 .SH SYNOPSIS
-\fBaoex\-prvd\-check\fR [\fB\-\-strict\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fIPROVIDER\fR] [\fIsubcommands\fR]
+\fBaoex\-prvd\-check\fR [\fB\-\-provider\fR] [\fB\-\-strict\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fIsubcommands\fR]
 .SH DESCRIPTION
 Check the provider parts and the rules that join them.
 .PP
 Check the parts: the schema, each part\*(Aqs rules (a class from the class list, a subclass of it when it has subclasses), the joined rules (one class and one subclass per provider, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed once, connection types that exist, no family named like a prvd verb). Exit 1 on an error. `check connection`, `check secret`: one connection, one secret reference.
 .SH OPTIONS
 .TP
-\fB\-\-strict\fR
+\fB\-\-provider\fR \fI<PROVIDER>\fR
+Only this provider\*(Aqs findings
+.TP
+\fB\-\-strict\fR \fI<STRICT>\fR [default: false]
 A warning fails the check too
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help (see a summary with \*(Aq\-h\*(Aq)
-.TP
-[\fIPROVIDER\fR]
-Only this provider\*(Aqs findings
 .SH SUBCOMMANDS
 .TP
 aoex\-prvd\-check\-connection(1)

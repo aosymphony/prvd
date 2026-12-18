@@ -10,15 +10,15 @@ description: |-
   May the family use the provider this word selects now? Exit 0 yes, 4 refused
 runner: shell
 parameters:
-  NAME: {required: true}
+  PROVIDER: {required: true}
 variables:
   WORKFLOW: 'wfen'  # wfen | queue — the workflow engine that runs this card
   WORKLOAD: 'wlen'  # wlen | slurm — the workload engine that places its work
-  NAME: ''  # The word the host selects the provider by (`htcondor`, `ontap`, `clamav`)
+  PROVIDER: ''  # The word the host selects the provider by (`htcondor`, `ontap`, `clamav`)
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
   MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
 - name: admit
   command: >-
-    aoex prvd admit "${NAME}"
+    aoex prvd admit --provider "${PROVIDER}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

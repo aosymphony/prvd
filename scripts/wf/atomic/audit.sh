@@ -30,6 +30,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: audit"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd audit "${PROVIDER}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd audit --provider "${PROVIDER}"
 
 log "audit complete."

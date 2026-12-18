@@ -4,12 +4,15 @@
 .SH NAME
 aoex\-prvd\-provision \- Provide a provider as a container or a VM that AO runs
 .SH SYNOPSIS
-\fBaoex\-prvd\-provision\fR <\fB\-\-form\fR> <\fB\-\-platform\fR> [\fB\-\-name\fR] [\fB\-\-set\fR] [\fB\-\-secret\fR] [\fB\-\-scope\fR] [\fB\-\-persist\fR] [\fB\-\-dry\-run\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIPROVIDER\fR> 
+\fBaoex\-prvd\-provision\fR <\fB\-\-provider\fR> <\fB\-\-form\fR> <\fB\-\-platform\fR> [\fB\-\-name\fR] [\fB\-\-set\fR] [\fB\-\-secret\fR] [\fB\-\-scope\fR] [\fB\-\-persist\fR] [\fB\-\-dry\-run\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
 Provide a provider as a container or a VM that AO runs.
 .PP
 THE DELIVERY (provider\-concept §2.1f): the recipe of the family that holds the provider\*(Aqs part (its `delivery.container` or `delivery.vm`) is executed by sdlc — the container is started through vcft, the VM through vvft, on the platform named — its health is checked and the instance is recorded ($AO_HOME/config/providers/<provider>/instance.yaml). Several families with a recipe: \-\-family names the one that runs. Exit 1 when it started but is not healthy, 4 refused (not offered in that form, already provided).
 .SH OPTIONS
+.TP
+\fB\-\-provider\fR \fI<PROVIDER>\fR
+The provider id (`postgresql`, `keycloak`)
 .TP
 \fB\-\-form\fR \fI<FORM>\fR
 The form AO runs it in
@@ -79,6 +82,3 @@ false
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help (see a summary with \*(Aq\-h\*(Aq)
-.TP
-<\fIPROVIDER\fR>
-The provider id (`postgresql`, `keycloak`)

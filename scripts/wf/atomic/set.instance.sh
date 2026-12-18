@@ -44,6 +44,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: instance"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd set instance "${PROVIDER}" --form "${FORM}" --platform "${PLATFORM}" --target "${TARGET}" --endpoint "${ENDPOINT}" --connection "${CONNECTION}" --credentials "${CREDENTIALS}" --scope "${SCOPE}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd set instance --provider "${PROVIDER}" --form "${FORM}" --platform "${PLATFORM}" --target "${TARGET}" --endpoint "${ENDPOINT}" --connection "${CONNECTION}" --credentials "${CREDENTIALS}" --scope "${SCOPE}"
 
 log "set instance complete."

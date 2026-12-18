@@ -19,5 +19,5 @@ variables:
 tasks:
 - name: show
   command: >-
-    aoex prvd show "${PROVIDER}"
+    aoex prvd show --provider "${PROVIDER}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

@@ -34,6 +34,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: deprovision"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd deprovision "${PROVIDER}" --purge "${PURGE}" --dry-run "${DRY_RUN}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd deprovision --provider "${PROVIDER}" --purge "${PURGE}" --dry-run "${DRY_RUN}"
 
 log "deprovision complete."

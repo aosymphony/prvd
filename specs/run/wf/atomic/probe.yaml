@@ -18,5 +18,5 @@ variables:
 tasks:
 - name: probe
   command: >-
-    aoex prvd probe "${PROVIDER}"
+    aoex prvd probe --provider "${PROVIDER}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

@@ -32,6 +32,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: deactivate"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd deactivate "${PROVIDER}" --reason "${REASON}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd deactivate --provider "${PROVIDER}" --reason "${REASON}"
 
 log "deactivate complete."

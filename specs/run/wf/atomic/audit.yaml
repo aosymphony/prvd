@@ -18,5 +18,5 @@ variables:
 tasks:
 - name: audit
   command: >-
-    aoex prvd audit "${PROVIDER}"
+    aoex prvd audit --provider "${PROVIDER}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

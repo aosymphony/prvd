@@ -18,5 +18,5 @@ variables:
 tasks:
 - name: status
   command: >-
-    aoex prvd status "${PROVIDER}"
+    aoex prvd status --provider "${PROVIDER}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

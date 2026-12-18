@@ -2,14 +2,14 @@
 # check secret.sh — standalone shell form of ../../../specs/run/wf/atomic/check.secret.yaml.
 # Check that a secret can be read now, without showing it
 # 1 step(s).
-# Required (export as environment variables): REFERENCE
+# Required (export as environment variables): SECRET_REF
 # Optional (--flag, or environment variable): --workflow, --workload,
 # --time-limit, --memory-limit
 # Generated from the wfen workflow by ao/gen-wf-scripts.py — edit the yaml.
 
 set -euo pipefail
 
-: "${REFERENCE:?required — set the REFERENCE environment variable}"
+: "${SECRET_REF:?required — set the SECRET_REF environment variable}"
 
 WORKFLOW="${WORKFLOW:-wfen}"
 WORKLOAD="${WORKLOAD:-wlen}"
@@ -30,6 +30,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: secret"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd check secret "${REFERENCE}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd check secret --secret "${SECRET_REF}"
 
 log "check secret complete."

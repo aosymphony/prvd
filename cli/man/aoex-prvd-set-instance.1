@@ -4,12 +4,15 @@
 .SH NAME
 aoex\-prvd\-set\-instance \- Record the form this estate uses for a provider, by hand
 .SH SYNOPSIS
-\fBaoex\-prvd\-set\-instance\fR <\fB\-\-form\fR> [\fB\-\-platform\fR] [\fB\-\-target\fR] [\fB\-\-endpoint\fR] [\fB\-\-connection\fR] [\fB\-\-credentials\fR] [\fB\-\-scope\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIPROVIDER\fR> 
+\fBaoex\-prvd\-set\-instance\fR <\fB\-\-provider\fR> <\fB\-\-form\fR> [\fB\-\-platform\fR] [\fB\-\-target\fR] [\fB\-\-endpoint\fR] [\fB\-\-connection\fR] [\fB\-\-credentials\fR] [\fB\-\-scope\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
 Record the form this estate uses for a provider, by hand.
 .PP
 The instance of a provider ($AO_HOME/config/providers/<provider>/instance.yaml; \-\-scope family: $AO_HOME/config/<family>/providers/<provider>/instance.yaml): the form — container, vm or external — and where it runs or how it is reached. Nothing is started or reached: `provision` runs a container or VM and records it, `connect` an external system. A form no part of the provider offers is refused (exit 4).
 .SH OPTIONS
+.TP
+\fB\-\-provider\fR \fI<PROVIDER>\fR
+
 .TP
 \fB\-\-form\fR \fI<FORM>\fR
 The form the estate uses
@@ -56,6 +59,3 @@ family
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help (see a summary with \*(Aq\-h\*(Aq)
-.TP
-<\fIPROVIDER\fR>
-

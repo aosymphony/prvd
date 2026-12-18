@@ -31,6 +31,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: connection"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd show connection "${CONNECTION}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd show connection --connection "${CONNECTION}"
 
 log "show connection complete."

@@ -19,5 +19,5 @@ variables:
 tasks:
 - name: connection
   command: >-
-    aoex prvd show connection "${CONNECTION}"
+    aoex prvd show connection --connection "${CONNECTION}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}
