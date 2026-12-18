@@ -30,5 +30,5 @@ variables:
 tasks:
 - name: provision
   command: >-
-    aoex prvd provision "${PROVIDER}" --form "${FORM}" --platform "${PLATFORM}" --name "${NAME}" --set "${SETTING}" --secret "${SECRET}" --scope "${SCOPE}" --persist "${PERSIST}" --dry-run "${DRY_RUN}"
+    aoex prvd provision --provider "${PROVIDER}" --form "${FORM}" --platform "${PLATFORM}" --name "${NAME}" --set "${SETTING}" --secret "${SECRET}" --scope "${SCOPE}" --persist "${PERSIST}" --dry-run "${DRY_RUN}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

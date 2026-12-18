@@ -42,39 +42,39 @@ tasks:
     aoex prvd status --family wfen > "${WORK}/status0.txt";
     grep -Eq '^wfen +slurm +active +live ' "${WORK}/status0.txt";
     aoex prvd wfen status | diff - "${WORK}/status0.txt";
-    aoex prvd status slurm --family wfen --output json > "${WORK}/status0.json";
+    aoex prvd status --provider slurm --family wfen --output json > "${WORK}/status0.json";
     python3 -c 'import json,sys; p=json.load(open(sys.argv[1]))["providers"]; assert [(x["family"], x["provider"], x["state"], x["maturity"]) for x in p]==[("wfen", "slurm", "active", "live")], p' "${WORK}/status0.json"
 - name: deactivated-then-activated
   depends_on: [an-estate-with-one-provider]
   command: >-
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
-    aoex prvd deactivate slurm --family wfen --reason 'no licence yet' > "${WORK}/deactivate.txt";
+    aoex prvd deactivate --provider slurm --family wfen --reason 'no licence yet' > "${WORK}/deactivate.txt";
     grep -qx 'slurm in wfen: active → deactivated — no licence yet' "${WORK}/deactivate.txt";
-    rc=0; aoex prvd admit slurm --family wfen 2> "${WORK}/admit.err" || rc=$?;
+    rc=0; aoex prvd admit --provider slurm --family wfen 2> "${WORK}/admit.err" || rc=$?;
     test "$rc" = 4; grep -q 'PRVD3101E provider slurm is deactivated in wfen' "${WORK}/admit.err";
-    rc=0; aoex prvd deactivate slurm --family wfen 2> "${WORK}/twice.err" || rc=$?;
+    rc=0; aoex prvd deactivate --provider slurm --family wfen 2> "${WORK}/twice.err" || rc=$?;
     test "$rc" = 4; grep -q 'slurm is already deactivated in wfen' "${WORK}/twice.err";
     aoex prvd status --family wfen --output json > "${WORK}/status1.json";
     python3 -c 'import json,sys; x=json.load(open(sys.argv[1]))["providers"][0]; assert x["state"]=="deactivated" and x["decision"]=="deactivated" and x["by"], x' "${WORK}/status1.json";
-    aoex prvd activate slurm --family wfen > "${WORK}/activate.txt";
+    aoex prvd activate --provider slurm --family wfen > "${WORK}/activate.txt";
     grep -qx 'slurm in wfen: deactivated → active' "${WORK}/activate.txt";
-    aoex prvd admit slurm --family wfen;
-    rc=0; aoex prvd activate no-such-provider --family wfen 2> "${WORK}/nope.err" || rc=$?;
+    aoex prvd admit --provider slurm --family wfen;
+    rc=0; aoex prvd activate --provider no-such-provider --family wfen 2> "${WORK}/nope.err" || rc=$?;
     test "$rc" = 3; grep -q 'family wfen uses no provider `no-such-provider` (it uses: slurm)' "${WORK}/nope.err"
 - name: suspended-then-resumed
   depends_on: [deactivated-then-activated]
   command: >-
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
-    rc=0; aoex prvd suspend slurm --family wfen 2> "${WORK}/noreason.err" || rc=$?;
+    rc=0; aoex prvd suspend --provider slurm --family wfen 2> "${WORK}/noreason.err" || rc=$?;
     test "$rc" -ne 0; grep -q 'reason' "${WORK}/noreason.err";
-    aoex prvd suspend slurm --family wfen --reason 'cluster maintenance' > "${WORK}/suspend.txt";
+    aoex prvd suspend --provider slurm --family wfen --reason 'cluster maintenance' > "${WORK}/suspend.txt";
     grep -q 'active → suspended' "${WORK}/suspend.txt";
-    rc=0; aoex prvd admit slurm --family wfen 2> "${WORK}/admit2.err" || rc=$?;
+    rc=0; aoex prvd admit --provider slurm --family wfen 2> "${WORK}/admit2.err" || rc=$?;
     test "$rc" = 4; grep -q 'slurm is suspended in wfen: cluster maintenance' "${WORK}/admit2.err";
-    aoex prvd resume slurm --family wfen > "${WORK}/resume.txt";
+    aoex prvd resume --provider slurm --family wfen > "${WORK}/resume.txt";
     grep -q 'suspended → active' "${WORK}/resume.txt";
-    aoex prvd admit slurm --family wfen;
-    rc=0; aoex prvd resume slurm --family wfen 2> "${WORK}/resume2.err" || rc=$?;
+    aoex prvd admit --provider slurm --family wfen;
+    rc=0; aoex prvd resume --provider slurm --family wfen 2> "${WORK}/resume2.err" || rc=$?;
     test "$rc" -ne 0
 - name: probed-and-audited
   depends_on: [suspended-then-resumed]
@@ -82,10 +82,10 @@ tasks:
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
     aoex prvd probe --family wfen > "${WORK}/probe.txt";
     grep -Eq '^wfen +slurm +ok$' "${WORK}/probe.txt";
-    aoex prvd probe slurm --family wfen --output json > "${WORK}/probe.json";
+    aoex prvd probe --provider slurm --family wfen --output json > "${WORK}/probe.json";
     python3 -c 'import json,sys; p=json.load(open(sys.argv[1]))["probes"]; assert [(x["family"], x["provider"], x["ok"], x["findings"]) for x in p]==[("wfen", "slurm", True, [])], p' "${WORK}/probe.json";
     aoex prvd status --family wfen | grep -Eq '^wfen +slurm +active +live +(ok|ready)';
-    aoex prvd audit slurm > "${WORK}/audit.txt";
+    aoex prvd audit --provider slurm > "${WORK}/audit.txt";
     python3 -c 'import sys; a=[l.split()[1] for l in open(sys.argv[1]) if l.strip()]; w=["deactivate", "activate", "suspend", "resume", "probe"];
     assert [x for x in a if x in w][:5]==w, a' "${WORK}/audit.txt";
     grep -q 'deactivate .* active → deactivated' "${WORK}/audit.txt"
@@ -95,11 +95,11 @@ tasks:
   depends_on: [probed-and-audited]
   command: >-
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
-    aoex prvd --output json show slurm > "${WORK}/show.json";
+    aoex prvd --output json show --provider slurm > "${WORK}/show.json";
     python3 -c 'import json,sys; v=json.load(open(sys.argv[1])); s=json.dumps(v); assert "slurm" in s and "wfen.runner" in s and "SchedMD" in s, v' "${WORK}/show.json";
-    aoex prvd --fleet-root "${WORK}/fleet" show slurm > "${WORK}/show-fleet.txt";
+    aoex prvd --fleet-root "${WORK}/fleet" show --provider slurm > "${WORK}/show-fleet.txt";
     grep -q 'slurm' "${WORK}/show-fleet.txt" && grep -q 'wfen.runner' "${WORK}/show-fleet.txt" || exit 1;
-    rc=0; aoex prvd show no-such-provider > /dev/null 2> "${WORK}/show-none.err" || rc=$?;
+    rc=0; aoex prvd show --provider no-such-provider > /dev/null 2> "${WORK}/show-none.err" || rc=$?;
     test "$rc" -ne 0
 - name: the-catalogue-of-a-checkout
   depends_on: [show-one-provider]
@@ -111,9 +111,9 @@ tasks:
     aoex prvd catalogue --fleet-root "${WORK}/fleet" --out "${WORK}/providers.yaml" > "${WORK}/written.txt" 2>&1;
     grep -q "wrote ${WORK}/providers.yaml (1 provider(s), 1 part(s))" "${WORK}/written.txt";
     cmp "${WORK}/catalogue.yaml" "${WORK}/providers.yaml";
-    aoex prvd catalogue --fleet-root "${WORK}/fleet" --out "${WORK}/providers.yaml" --check 2>&1 | grep -q "is current";
+    aoex prvd catalogue --fleet-root "${WORK}/fleet" --out "${WORK}/providers.yaml" --check true 2>&1 | grep -q "is current";
     sed -i 's/^title: Slurm$/title: Slurm Workload Manager/' "${WORK}/fleet/ao-wfen/specs/providers/slurm.yaml";
-    rc=0; aoex prvd catalogue --fleet-root "${WORK}/fleet" --out "${WORK}/providers.yaml" --check 2> "${WORK}/stale.err" || rc=$?;
+    rc=0; aoex prvd catalogue --fleet-root "${WORK}/fleet" --out "${WORK}/providers.yaml" --check true 2> "${WORK}/stale.err" || rc=$?;
     test "$rc" = 1; grep -q 'providers.yaml is stale — regenerate it' "${WORK}/stale.err";
     rc=0; aoex prvd catalogue 2> "${WORK}/nofleet.err" || rc=$?;
     test "$rc" -ne 0; grep -q 'catalogue reads a checkout: --fleet-root <dir>' "${WORK}/nofleet.err"

@@ -34,6 +34,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: suspend"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd suspend "${PROVIDER}" --reason "${REASON}" --until "${UNTIL}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd suspend --provider "${PROVIDER}" --reason "${REASON}" --until "${UNTIL}"
 
 log "suspend complete."

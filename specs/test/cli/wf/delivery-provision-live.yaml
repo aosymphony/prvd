@@ -53,13 +53,13 @@ tasks:
     'health: {kind: tcp, port: "{port}", timeout: 120}' 'endpoint: "https://127.0.0.1:{port}/dir"'
     > "${AO_HOME}/cert/specs/provision/acme.container.yaml";
     aoex prvd check > "${WORK}/check.txt"; grep -q '0 error(s)' "${WORK}/check.txt";
-    aoex prvd provision acme --form container --platform podman:///user --persist false --name "$name" --set "port=${PORT}" > "${WORK}/provision.txt";
+    aoex prvd provision --provider acme --form container --platform podman:///user --persist false --name "$name" --set "port=${PORT}" > "${WORK}/provision.txt";
     grep -q "provided as a container — podman:///user/$name" "${WORK}/provision.txt";
     grep -q "health ok — 127.0.0.1:${PORT} accepts connections" "${WORK}/provision.txt";
     test "$(podman inspect -f '{{.State.Running}} {{index .Config.Labels "ao.provider"}}' "$name")" = "true acme";
     python3 -c "import socket; socket.create_connection(('127.0.0.1', ${PORT}), 3)";
-    aoex prvd show instance acme --probe > "${WORK}/probe.txt"; grep -q 'probe now           ok' "${WORK}/probe.txt";
-    aoex sdlc provider status acme --check > "${WORK}/sdlc.txt"; grep -q "container .*podman:///user/$name .*ok" "${WORK}/sdlc.txt";
-    aoex prvd deprovision acme > "${WORK}/deprovision.txt"; grep -q 'it is external again' "${WORK}/deprovision.txt";
+    aoex prvd show instance --provider acme --probe true > "${WORK}/probe.txt"; grep -q 'probe now           ok' "${WORK}/probe.txt";
+    aoex sdlc provider status --provider acme --check true > "${WORK}/sdlc.txt"; grep -q "container .*podman:///user/$name .*ok" "${WORK}/sdlc.txt";
+    aoex prvd deprovision --provider acme > "${WORK}/deprovision.txt"; grep -q 'it is external again' "${WORK}/deprovision.txt";
     ! podman container exists "$name" || exit 1;
     test ! -e "${AO_HOME}/config/providers/acme/instance.yaml"

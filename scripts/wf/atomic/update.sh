@@ -36,6 +36,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: update"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd update "${PROVIDER}" --image "${IMAGE}" --set "${SETTING}" --dry-run "${DRY_RUN}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd update --provider "${PROVIDER}" --image "${IMAGE}" --set "${SETTING}" --dry-run "${DRY_RUN}"
 
 log "update complete."

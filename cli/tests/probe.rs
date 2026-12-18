@@ -55,7 +55,7 @@ fn probe_finds_the_vendor_tools_on_the_hosts_path_and_names_a_missing_one() {
     // the result is recorded: the status shows it, the audit has the turn once
     let (_, status, _) = prvd(&home, &data, &["status", "--family", "wfen"]);
     assert!(status.contains("shell") && status.contains("ghost"), "{status}");
-    prvd(&home, &data, &["probe", "ghost", "--family", "wfen"]);
-    let (_, audit, _) = prvd(&home, &data, &["audit", "ghost"]);
+    prvd(&home, &data, &["probe", "--provider", "ghost", "--family", "wfen"]);
+    let (_, audit, _) = prvd(&home, &data, &["audit", "--provider", "ghost"]);
     assert_eq!(audit.lines().filter(|l| l.contains("probe")).count(), 1, "a probe that did not turn is not audited again: {audit}");
 }

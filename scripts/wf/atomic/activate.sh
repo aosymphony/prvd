@@ -30,6 +30,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: activate"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd activate "${PROVIDER}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd activate --provider "${PROVIDER}"
 
 log "activate complete."

@@ -51,34 +51,34 @@ tasks:
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
     aoex prvd list instances > "${WORK}/list0.txt";
     grep -q 'no provider instance is recorded' "${WORK}/list0.txt";
-    aoex prvd list instances --all > "${WORK}/all0.txt";
+    aoex prvd list instances --all true > "${WORK}/all0.txt";
     grep -q 'postgresql .*(external) .*container · external' "${WORK}/all0.txt";
     grep -q 'keycloak .*(external) .*external' "${WORK}/all0.txt";
-    aoex prvd show instance postgresql > "${WORK}/show0.txt";
+    aoex prvd show instance --provider postgresql > "${WORK}/show0.txt";
     grep -q 'can be provided as  container · external' "${WORK}/show0.txt";
     grep -q 'recipe (container)  specs/provision/postgresql.container.yaml — family migr' "${WORK}/show0.txt";
     grep -q 'external (the default' "${WORK}/show0.txt";
-    rc=0; aoex prvd show instance nope 2> "${WORK}/nope.err" || rc=$?;
+    rc=0; aoex prvd show instance --provider nope 2> "${WORK}/nope.err" || rc=$?;
     test "$rc" = 3
 - name: set-instance-records-a-form
   depends_on: [external-until-an-instance-says-otherwise]
   command: >-
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
-    rc=0; aoex prvd set instance keycloak --form container --platform podman:///user 2> "${WORK}/notoffered.err" || rc=$?;
+    rc=0; aoex prvd set instance --provider keycloak --form container --platform podman:///user 2> "${WORK}/notoffered.err" || rc=$?;
     test "$rc" = 4; grep -q 'not offered as container — its parts offer external' "${WORK}/notoffered.err";
-    rc=0; aoex prvd set instance postgresql --form container 2> "${WORK}/noplatform.err" || rc=$?;
+    rc=0; aoex prvd set instance --provider postgresql --form container 2> "${WORK}/noplatform.err" || rc=$?;
     test "$rc" = 2; grep -q '`platform` is required' "${WORK}/noplatform.err";
-    rc=0; aoex prvd set instance postgresql --form external --endpoint db1.example.com:5432 --credentials hunter2 2> "${WORK}/secret.err" || rc=$?;
+    rc=0; aoex prvd set instance --provider postgresql --form external --endpoint db1.example.com:5432 --credentials hunter2 2> "${WORK}/secret.err" || rc=$?;
     test "$rc" = 2; grep -q 'never the secret' "${WORK}/secret.err"; ! grep -q hunter2 "${WORK}/secret.err" || exit 1;
     test ! -e "${AO_HOME}/config/providers/postgresql/instance.yaml";
-    aoex prvd set instance postgresql --form container --platform podman:///user --target podman:///user/pg1 --endpoint 127.0.0.1:5432 > "${WORK}/set1.txt";
+    aoex prvd set instance --provider postgresql --form container --platform podman:///user --target podman:///user/pg1 --endpoint 127.0.0.1:5432 > "${WORK}/set1.txt";
     grep -q 'external (default) → container' "${WORK}/set1.txt";
     grep -q '^form: container' "${AO_HOME}/config/providers/postgresql/instance.yaml";
-    aoex prvd migr set instance postgresql --form external --endpoint db1.example.com:5432 --credentials env:PG_PASSWORD --scope family > "${WORK}/set2.txt";
+    aoex prvd migr set instance --provider postgresql --form external --endpoint db1.example.com:5432 --credentials env:PG_PASSWORD --scope family > "${WORK}/set2.txt";
     grep -q '^form: external' "${AO_HOME}/config/migr/providers/postgresql/instance.yaml";
-    aoex prvd migr show instance postgresql > "${WORK}/show-migr.txt";
+    aoex prvd migr show instance --provider postgresql > "${WORK}/show-migr.txt";
     grep -q 'provided as         external' "${WORK}/show-migr.txt"; grep -q 'scope               family migr' "${WORK}/show-migr.txt";
-    aoex prvd show instance postgresql > "${WORK}/show-estate.txt";
+    aoex prvd show instance --provider postgresql > "${WORK}/show-estate.txt";
     grep -q 'provided as         container' "${WORK}/show-estate.txt"; grep -q 'runs as             podman:///user/pg1' "${WORK}/show-estate.txt";
     aoex prvd instances list > "${WORK}/list1.txt";
     test "$(grep -c '^postgresql ' "${WORK}/list1.txt")" = 2
@@ -89,21 +89,21 @@ tasks:
     python3 -u -m http.server 0 --bind 127.0.0.1 > "${WORK}/http.log" 2>&1 & listener=$!;
     trap 'kill "$listener" 2>/dev/null || true' EXIT;
     port=; for i in $(seq 100); do port=$(sed -n 's/^Serving HTTP on [^ ]* port \([0-9][0-9]*\).*/\1/p;T;q' "${WORK}/http.log"); test -n "$port" && break; sleep 0.05; done; test -n "$port";
-    rc=0; aoex prvd connect keycloak --endpoint "http://127.0.0.1:$port" --credentials hunter2 2> "${WORK}/connect-secret.err" || rc=$?;
+    rc=0; aoex prvd connect --provider keycloak --endpoint "http://127.0.0.1:$port" --credentials hunter2 2> "${WORK}/connect-secret.err" || rc=$?;
     test "$rc" = 2; grep -q 'never the secret' "${WORK}/connect-secret.err"; ! grep -q hunter2 "${WORK}/connect-secret.err" || exit 1;
-    aoex prvd connect keycloak --endpoint "http://127.0.0.1:$port" --credentials env:KC_CASE_SECRET --field realm=ao --dry-run > "${WORK}/connect-dry.txt";
+    aoex prvd connect --provider keycloak --endpoint "http://127.0.0.1:$port" --credentials env:KC_CASE_SECRET --field realm=ao --dry-run true > "${WORK}/connect-dry.txt";
     grep -q 'DRY RUN' "${WORK}/connect-dry.txt"; test ! -e "${AO_HOME}/config/connections/keycloak/main.yaml";
     export KC_CASE_SECRET=the-case-secret-value;
-    aoex prvd connect keycloak --endpoint "http://127.0.0.1:$port" --credentials env:KC_CASE_SECRET --field realm=ao --field client_id=ao-gui > "${WORK}/connect.txt";
+    aoex prvd connect --provider keycloak --endpoint "http://127.0.0.1:$port" --credentials env:KC_CASE_SECRET --field realm=ao --field client_id=ao-gui > "${WORK}/connect.txt";
     grep -q 'connected as an external system' "${WORK}/connect.txt"; grep -q 'health ok' "${WORK}/connect.txt";
     grep -q "^base_url: http://127.0.0.1:$port" "${AO_HOME}/config/connections/keycloak/main.yaml";
     grep -q '^client_secret_env: KC_CASE_SECRET' "${AO_HOME}/config/connections/keycloak/main.yaml";
     ! grep -rq the-case-secret-value "${AO_HOME}/config" || exit 1;
     grep -q '^connection: keycloak/main' "${AO_HOME}/config/providers/keycloak/instance.yaml";
-    aoex prvd check connection keycloak/main > "${WORK}/conn-check.txt"; grep -q 'every secret reference can be read' "${WORK}/conn-check.txt";
-    aoex prvd show instance keycloak --probe > "${WORK}/probe-ok.txt"; grep -q 'probe now           ok' "${WORK}/probe-ok.txt";
+    aoex prvd check connection --connection keycloak/main > "${WORK}/conn-check.txt"; grep -q 'every secret reference can be read' "${WORK}/conn-check.txt";
+    aoex prvd show instance --provider keycloak --probe true > "${WORK}/probe-ok.txt"; grep -q 'probe now           ok' "${WORK}/probe-ok.txt";
     kill "$listener"; wait "$listener" 2>/dev/null || true;
-    rc=0; aoex prvd show instance keycloak --probe > "${WORK}/probe-down.txt" 2> "${WORK}/probe-down.err" || rc=$?;
+    rc=0; aoex prvd show instance --provider keycloak --probe true > "${WORK}/probe-down.txt" 2> "${WORK}/probe-down.err" || rc=$?;
     test "$rc" = 1; grep -q 'probe now           failed' "${WORK}/probe-down.txt"
 - name: every-change-is-audited
   depends_on: [connect-an-external-system]
@@ -111,7 +111,7 @@ tasks:
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
     test "$(grep -c '"verb":"set instance"' "${AO_DATA}/state/prvd/instances.jsonl")" = 2;
     test "$(grep -c '"verb":"connect"' "${AO_DATA}/state/prvd/instances.jsonl")" = 1;
-    AO_DRY_RUN=1 aoex prvd set instance postgresql --form external --endpoint db2.example.com:5432 > "${WORK}/latch.txt" 2>&1;
+    AO_DRY_RUN=1 aoex prvd set instance --provider postgresql --form external --endpoint db2.example.com:5432 > "${WORK}/latch.txt" 2>&1;
     grep -q 'DRY RUN' "${WORK}/latch.txt";
     grep -q '^form: container' "${AO_HOME}/config/providers/postgresql/instance.yaml";
     test "$(grep -c '"verb":"set instance"' "${AO_DATA}/state/prvd/instances.jsonl")" = 2

@@ -41,25 +41,25 @@ tasks:
   depends_on: [a-scratch-installation]
   command: >-
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd status > "${WORK}/status0.txt" && aoex util show file --file "${WORK}/status0.txt"; aoex util check text --file "${WORK}/status0.txt" --matches '^wfen +remote-shell +configured';
-    aoex prvd "${FAMILY}" activate remote-shell | aoex util check text --file - --contains 'inactive → active'; aoex prvd "${FAMILY}" admit remote-shell
+    aoex prvd "${FAMILY}" activate --provider remote-shell | aoex util check text --file - --contains 'inactive → active'; aoex prvd "${FAMILY}" admit --provider remote-shell
 - name: suspend-needs-a-reason
   depends_on: [status-and-activate]
   command: >-
-    unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; rc=0; aoex prvd "${FAMILY}" suspend "${PROVIDER}" 2> "${WORK}/noreason.err" || rc=$?; aoex util show file --file "${WORK}/noreason.err";
+    unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; rc=0; aoex prvd "${FAMILY}" suspend --provider "${PROVIDER}" 2> "${WORK}/noreason.err" || rc=$?; aoex util show file --file "${WORK}/noreason.err";
     aoex util check value --value "$rc" --ne 0 && aoex util check text --file "${WORK}/noreason.err" --contains 'reason'
 - name: suspended-admit-refuses
   depends_on: [suspend-needs-a-reason]
   command: >-
-    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd "${FAMILY}" suspend "${PROVIDER}" --reason "${REASON}" --until "${UNTIL}" > "${WORK}/suspend.txt" && aoex util show file --file "${WORK}/suspend.txt"; aoex util check text --file "${WORK}/suspend.txt" --contains '→ suspended';
-    rc=0; aoex prvd "${FAMILY}" admit "${PROVIDER}" 2> "${WORK}/admit.err" || rc=$?; aoex util show file --file "${WORK}/admit.err";
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd "${FAMILY}" suspend --provider "${PROVIDER}" --reason "${REASON}" --until "${UNTIL}" > "${WORK}/suspend.txt" && aoex util show file --file "${WORK}/suspend.txt"; aoex util check text --file "${WORK}/suspend.txt" --contains '→ suspended';
+    rc=0; aoex prvd "${FAMILY}" admit --provider "${PROVIDER}" 2> "${WORK}/admit.err" || rc=$?; aoex util show file --file "${WORK}/admit.err";
     aoex util check value --value "$rc" --eq 4; aoex util check text --file "${WORK}/admit.err" --contains "${REASON}";
-    aoex prvd prot admit clamav; aoex prvd status "${PROVIDER}"
+    aoex prvd prot admit --provider clamav; aoex prvd status --provider "${PROVIDER}"
 - name: resume-and-deactivate
   depends_on: [suspended-admit-refuses]
   command: >-
-    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd "${FAMILY}" resume "${PROVIDER}" | aoex util check text --file - --contains 'suspended → '; aoex prvd "${FAMILY}" admit "${PROVIDER}";
-    aoex prvd "${FAMILY}" deactivate remote-shell --reason 'replaced by slurm' | aoex util check text --file - --contains '→ deactivated';
-    rc=0; aoex prvd "${FAMILY}" admit remote-shell 2> "${WORK}/deact.err" || rc=$?; aoex util show file --file "${WORK}/deact.err"; aoex util check value --value "$rc" --eq 4
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd "${FAMILY}" resume --provider "${PROVIDER}" | aoex util check text --file - --contains 'suspended → '; aoex prvd "${FAMILY}" admit --provider "${PROVIDER}";
+    aoex prvd "${FAMILY}" deactivate --provider remote-shell --reason 'replaced by slurm' | aoex util check text --file - --contains '→ deactivated';
+    rc=0; aoex prvd "${FAMILY}" admit --provider remote-shell 2> "${WORK}/deact.err" || rc=$?; aoex util show file --file "${WORK}/deact.err"; aoex util check value --value "$rc" --eq 4
 - name: the-audit
   depends_on: [resume-and-deactivate]
   command: >-

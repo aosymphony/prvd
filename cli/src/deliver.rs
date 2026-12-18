@@ -237,7 +237,7 @@ pub(crate) fn list(cli: &Cli, all: bool, json: bool) -> Result<(), Fail> {
         return emit(&json!({ "instances": rows, "unreadable": bad }));
     }
     if rows.is_empty() {
-        println!("no provider instance is recorded — every provider is external (aoex prvd list instances --all; provision, connect or set instance records one)");
+        println!("no provider instance is recorded — every provider is external (aoex prvd list instances --all true; provision, connect or set instance records one)");
     } else {
         print_rows(&rows);
         if all {
@@ -258,6 +258,7 @@ fn probe_instance(cli: &Cli, i: &Instance) -> InstanceHealth {
     let done = |ok: bool, detail: String| InstanceHealth { status: if ok { "ok" } else { "failed" }.into(), at: at.clone(), detail };
     match i.form {
         Form::Container | Form::Vm => {
+            // former-form: keep — sdlc on this node may still be the previous release while the families are updated
             let args = vec!["provider".to_string(), "status".into(), i.provider.clone(), "--check".into(), "--json".into()];
             match sdlc(cli, &args) {
                 Ok((code, out, err)) => match serde_json::from_str::<Value>(&out) {
@@ -347,7 +348,7 @@ fn reach(endpoint: &str) -> Result<(), String> {
     Err(last)
 }
 
-/// `show instance <provider> [--probe]`
+/// `show instance --provider <provider> [--probe true]`
 pub(crate) fn show(cli: &Cli, provider: &str, probe: bool, json: bool) -> Result<(), Fail> {
     let home = home_of(cli)?;
     let (cat, _) = load(cli)?;
@@ -590,17 +591,18 @@ pub(crate) fn provision(cli: &Cli, a: &ProvisionArgs, json: bool) -> Result<(), 
     let (recipe, findings) = l.recipe(form).unwrap_or((None, Vec::new()));
     let errors: Vec<String> = findings.iter().filter(|f| f.level == Level::Error).map(|f| f.to_string()).collect();
     let Some(recipe) = recipe.filter(|_| errors.is_empty()) else {
-        return Err(refused(format!("{}: its {} recipe is not sound (aoex prvd check {}):\n  {}", a.provider, form.as_str(), a.provider, errors.join("\n  "))));
+        return Err(refused(format!("{}: its {} recipe is not sound (aoex prvd check --provider {}):\n  {}", a.provider, form.as_str(), a.provider, errors.join("\n  "))));
     };
     let recipe_file = l.recipe_file(form).unwrap_or_default();
     let (scope, family) = scope_of(cli, a.scope)?;
     let file = Instance::file(home, scope, family, a.provider);
     if let Some(old) = file.is_file().then(|| Instance::read(&file, a.provider)).transpose().map_err(Fail::from)? {
         if old.form.provisioned() && old.provisioned.is_some() && !a.dry_run {
-            return Err(refused(format!("{}: already provided as a {} ({}) — `aoex prvd deprovision {}` first", a.provider, old.form.as_str(), old.target.as_deref().unwrap_or(""), a.provider)));
+            return Err(refused(format!("{}: already provided as a {} ({}) — `aoex prvd deprovision --provider {}` first", a.provider, old.form.as_str(), old.target.as_deref().unwrap_or(""), a.provider)));
         }
     }
     let name = given(a.name).unwrap_or_else(|| recipe.default_name());
+    // former-form: keep — sdlc on this node may still be the previous release while the families are updated
     let mut args: Vec<String> = ["provider", "install", a.provider, "--family", &l.family, "--recipe"].iter().map(|s| s.to_string()).collect();
     args.push(recipe_file.display().to_string());
     args.extend(["--form".to_string(), form.as_str().into(), "--platform".into(), platform.into(), "--name".into(), name.clone()]);
@@ -625,6 +627,7 @@ pub(crate) fn provision(cli: &Cli, a: &ProvisionArgs, json: bool) -> Result<(), 
         args.extend(["--dry-run".to_string(), "true".into()]);
     }
     let (code, out, err) = sdlc(cli, &args)?;
+    // former-form: keep — sdlc on this node may still be the previous release while the families are updated
     let v: Value = serde_json::from_str(&out).map_err(|_| Fail { code: 1, error: "sdlc-failed", message: format!("aoex sdlc provider install {}: exit {code}\n{}{}", a.provider, out, err) })?;
     if v["error"].is_string() && v["started"] != true && code == 2 {
         // sdlc refused the call (a unit on a remote engine, a VM as a unit)
@@ -675,7 +678,7 @@ pub(crate) fn provision(cli: &Cli, a: &ProvisionArgs, json: bool) -> Result<(), 
         println!("  recorded in {}", file.display());
     }
     if !healthy {
-        return Err(Fail { code: 1, error: "unhealthy", message: format!("{}: it was started but its health check failed — `aoex prvd show instance {} --probe`, or deprovision it", a.provider, a.provider) });
+        return Err(Fail { code: 1, error: "unhealthy", message: format!("{}: it was started but its health check failed — `aoex prvd show instance --provider {} --probe true`, or deprovision it", a.provider, a.provider) });
     }
     Ok(())
 }
@@ -690,6 +693,7 @@ pub(crate) fn deprovision(cli: &Cli, provider: &str, purge: bool, dry_run: bool,
     if !i.form.provisioned() {
         return Err(Fail { code: 4, error: "refused", message: format!("{provider}: it is an external system — AO does not run it; `aoex prvd set instance` changes the record") });
     }
+    // former-form: keep — sdlc on this node may still be the previous release while the families are updated
     let mut args: Vec<String> = ["provider", "uninstall", provider, "--json"].iter().map(|s| s.to_string()).collect();
     if purge {
         args.extend(["--purge".to_string(), "true".into()]);
@@ -698,6 +702,7 @@ pub(crate) fn deprovision(cli: &Cli, provider: &str, purge: bool, dry_run: bool,
         args.extend(["--dry-run".to_string(), "true".into()]);
     }
     let (code, out, err) = sdlc(cli, &args)?;
+    // former-form: keep — sdlc on this node may still be the previous release while the families are updated
     let v: Value = serde_json::from_str(&out).map_err(|_| Fail { code: 1, error: "sdlc-failed", message: format!("aoex sdlc provider uninstall {provider}: exit {code}\n{out}{err}") })?;
     if dry_run {
         if json {
@@ -730,7 +735,7 @@ pub(crate) fn deprovision(cli: &Cli, provider: &str, purge: bool, dry_run: bool,
 fn run_instance(cli: &Cli, provider: &str, verb: &str) -> Result<(Instance, InstanceScope, PathBuf), Fail> {
     let home = home_of(cli)?;
     let Some((i, scope, file)) = Instance::find(home, cli.family.as_deref(), provider).map_err(Fail::from)? else {
-        return Err(not_found(format!("{provider}: no instance is recorded — nothing to {verb} (aoex prvd provision {provider} --form container|vm --platform <platform>)")));
+        return Err(not_found(format!("{provider}: no instance is recorded — nothing to {verb} (aoex prvd provision --provider {provider} --form container|vm --platform <platform>)")));
     };
     if !i.form.provisioned() || i.provisioned.is_none() {
         return Err(Fail { code: 4, error: "refused", message: format!("{provider}: AO does not run it ({}) — {verb} is for a container or a VM that `aoex prvd provision` started", if i.form.provisioned() { "its instance was recorded by hand" } else { "it is an external system" }) });
@@ -741,6 +746,7 @@ fn run_instance(cli: &Cli, provider: &str, verb: &str) -> Result<(Instance, Inst
 /// sdlc's answer, or why there is none.
 fn sdlc_json(cli: &Cli, what: &str, provider: &str, args: &[String]) -> Result<(i32, Value, String), Fail> {
     let (code, out, err) = sdlc(cli, args)?;
+    // former-form: keep — sdlc on this node may still be the previous release while the families are updated
     let v: Value = serde_json::from_str(&out).map_err(|_| Fail { code: 1, error: "sdlc-failed", message: format!("aoex sdlc provider {what} {provider}: exit {code}\n{out}{err}") })?;
     Ok((code, v, err))
 }
@@ -766,6 +772,7 @@ fn health_of(v: &Value) -> Option<InstanceHealth> {
 pub(crate) fn power(cli: &Cli, provider: &str, start: bool, dry_run: bool, json: bool) -> Result<(), Fail> {
     let verb = if start { "start" } else { "stop" };
     let (mut i, _scope, file) = run_instance(cli, provider, verb)?;
+    // former-form: keep — sdlc on this node may still be the previous release while the families are updated
     let mut args: Vec<String> = ["provider", verb, provider, "--json"].iter().map(|s| s.to_string()).collect();
     if dry_run {
         args.extend(["--dry-run".to_string(), "true".into()]);
@@ -816,6 +823,7 @@ pub(crate) fn update(cli: &Cli, provider: &str, image: Option<&str>, set: &[Stri
     if image.is_none() && sets.is_empty() {
         return Err(usage("what changes? --image <pinned image> (a tag that is not `latest`, or a digest), or --set <setting>=<value> (the recipe's image with a new tag)"));
     }
+    // former-form: keep — sdlc on this node may still be the previous release while the families are updated
     let mut args: Vec<String> = ["provider", "update", provider, "--json"].iter().map(|s| s.to_string()).collect();
     if let Some(img) = &image {
         args.extend(["--image".to_string(), img.clone()]);
@@ -1013,7 +1021,7 @@ pub(crate) fn connect(cli: &Cli, a: &ConnectArgs, json: bool) -> Result<(), Fail
     }
     let old = if file.is_file() { Instance::read(&file, a.provider).ok() } else { None };
     if let Some(o) = old.as_ref().filter(|o| o.form.provisioned() && o.provisioned.is_some()) {
-        return Err(Fail { code: 4, error: "refused", message: format!("{}: AO runs it as a {} ({}) — `aoex prvd deprovision {}` first", a.provider, o.form.as_str(), o.target.as_deref().unwrap_or(""), a.provider) });
+        return Err(Fail { code: 4, error: "refused", message: format!("{}: AO runs it as a {} ({}) — `aoex prvd deprovision --provider {}` first", a.provider, o.form.as_str(), o.target.as_deref().unwrap_or(""), a.provider) });
     }
     if let Some((cf, text)) = &conn_file {
         let dir = cf.parent().unwrap_or(Path::new("."));

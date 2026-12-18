@@ -125,7 +125,7 @@ enum Top {
         #[command(subcommand)]
         cmd: Option<ShowCmd>,
         /// The provider id (`sap`, `slurm`, `veeam`).
-        #[arg(required = true)]
+        #[arg(long, value_name = "PROVIDER", required = true)]
         provider: Option<String>,
     },
     /// Check the provider parts and the rules that join them.
@@ -141,9 +141,10 @@ enum Top {
         #[command(subcommand)]
         cmd: Option<CheckCmd>,
         /// Only this provider's findings.
+        #[arg(long, value_name = "PROVIDER")]
         provider: Option<String>,
         /// A warning fails the check too.
-        #[arg(long)]
+        #[arg(long, value_name = "STRICT", action = clap::ArgAction::Set, default_value_t = false)]
         strict: bool,
     },
     /// The connection types (`connections types`); alone, the connections
@@ -171,7 +172,7 @@ enum Top {
     /// the declared stage points; user-exits.md §4.1).
     Points {
         /// The exit points instead of the extension points.
-        #[arg(long)]
+        #[arg(long, value_name = "EXITS", action = clap::ArgAction::Set, default_value_t = false)]
         exits: bool,
     },
     /// The fleet catalogue: every family's parts and points joined, as YAML
@@ -183,20 +184,20 @@ enum Top {
         #[arg(long, value_name = "FILE")]
         out: Option<PathBuf>,
         /// Compare with --out instead of writing; exit 1 when it differs.
-        #[arg(long)]
+        #[arg(long, value_name = "CHECK", action = clap::ArgAction::Set, default_value_t = false)]
         check: bool,
         /// The EXIT-POINT catalogue instead (`specs/catalogs/exits.yaml`):
         /// every family's activities and its declared `specs/exits/*.yaml`
         /// points, checked (ids of activities the surface has, veto only
         /// before the action, context fields in the parameter vocabulary).
-        #[arg(long)]
+        #[arg(long, value_name = "EXITS", action = clap::ArgAction::Set, default_value_t = false)]
         exits: bool,
         /// The EVENT-TYPE catalogue instead (`specs/catalogs/events.yaml`):
         /// every family's declared CloudEvents types (`specs/events/*.yaml`),
         /// checked (the type ao.<family>.<noun>.<verb>, the extensions, the
         /// example against its declaration), and the rule that every exit
         /// point is the type ao.<point id> (D20).
-        #[arg(long, conflicts_with = "exits")]
+        #[arg(long, conflicts_with = "exits", value_name = "EVENTS", action = clap::ArgAction::Set, default_value_t = false)]
         events: bool,
     },
     /// Each provider's state at this installation, per family.
@@ -208,15 +209,18 @@ enum Top {
     /// why it is not active. `--family` one family's; a PROVIDER one's.
     Status {
         /// Only this provider.
+        #[arg(long, value_name = "PROVIDER")]
         provider: Option<String>,
     },
     /// Let a family use a provider (an external one starts inactive).
     Activate {
         /// The provider id or a word that selects it in the family.
+        #[arg(long, value_name = "PROVIDER")]
         provider: String,
     },
     /// Stop a family using a provider until it is activated again.
     Deactivate {
+        #[arg(long, value_name = "PROVIDER")]
         provider: String,
         /// Why (kept with the decision and in the audit trail); empty =
         /// none kept.
@@ -226,6 +230,7 @@ enum Top {
     /// Suspend a provider for a family: a run naming it is refused, a
     /// schedule naming it holds, until resumed (or --until).
     Suspend {
+        #[arg(long, value_name = "PROVIDER")]
         provider: String,
         /// Why (kept with the suspension and in the audit trail).
         #[arg(long, required = true)]
@@ -236,7 +241,10 @@ enum Top {
         until: Option<String>,
     },
     /// Resume a suspended provider for a family.
-    Resume { provider: String },
+    Resume {
+        #[arg(long, value_name = "PROVIDER")]
+        provider: String,
+    },
     /// Probe a family's providers: their tools on PATH, their connections.
     ///
     /// The probe (§2.1a): the vendor tools the part requires on PATH, its
@@ -247,6 +255,7 @@ enum Top {
     Probe {
         /// The provider; empty = every part of the family (no --family:
         /// of the installation).
+        #[arg(long, value_name = "PROVIDER")]
         provider: Option<String>,
     },
     /// May the family use the provider this word selects now? Exit 0 yes, 4 refused.
@@ -256,11 +265,13 @@ enum Top {
     /// suspended or deactivated for the family, the reason on stderr.
     Admit {
         /// The word the host selects the provider by (`htcondor`, `ontap`, `clamav`).
+        #[arg(long = "provider", value_name = "PROVIDER")]
         name: String,
     },
     /// The lifecycle's transitions: when, who, family, provider, from → to, why.
     Audit {
         /// Only this provider's transitions; empty = every provider's.
+        #[arg(long, value_name = "PROVIDER")]
         provider: Option<String>,
     },
     /// Set: instance (the form this estate uses for a provider); `set
@@ -282,6 +293,7 @@ enum Top {
     /// form, already provided).
     Provision {
         /// The provider id (`postgresql`, `keycloak`).
+        #[arg(long, value_name = "PROVIDER")]
         provider: String,
         /// The form AO runs it in.
         #[arg(long, value_enum)]
@@ -331,6 +343,7 @@ enum Top {
     /// did not start or is not healthy, 3 no instance, 4 refused (an
     /// external system: AO does not run it).
     Start {
+        #[arg(long, value_name = "PROVIDER")]
         provider: String,
         /// true = change nothing: say what would be run; false (default) =
         /// do it.
@@ -344,6 +357,7 @@ enum Top {
     /// container through vcft, a VM through vvft. The instance stays and
     /// says `stopped`. Exit 3 no instance, 4 refused (an external system).
     Stop {
+        #[arg(long, value_name = "PROVIDER")]
         provider: String,
         /// true = change nothing: say what would be run; false (default) =
         /// do it.
@@ -360,6 +374,7 @@ enum Top {
     /// (the ROLLBACK) and the exit code is 1. Exit 2 an image that is not
     /// pinned, 3 no instance, 4 refused (a VM, an external system).
     Update {
+        #[arg(long, value_name = "PROVIDER")]
         provider: String,
         /// The new image, pinned: a tag that is not `latest`, or a digest
         /// (…@sha256:…); empty = the recipe's image with --set.
@@ -380,6 +395,7 @@ enum Top {
     /// instance names and closes its installation record; the instance file
     /// goes — the provider is external again — its settings stay.
     Deprovision {
+        #[arg(long, value_name = "PROVIDER")]
         provider: String,
         /// true = its data goes too (the container's volumes, the VM's
         /// disks); false (default) = they stay.
@@ -401,6 +417,7 @@ enum Top {
     /// the endpoint and the reference alone. Exit 1 when it is recorded but
     /// not reached.
     Connect {
+        #[arg(long, value_name = "PROVIDER")]
         provider: String,
         /// Where the system answers: a URL or host:port.
         #[arg(long, value_name = "ENDPOINT")]
@@ -477,6 +494,7 @@ enum SetCmd {
     /// runs a container or VM and records it, `connect` an external system.
     /// A form no part of the provider offers is refused (exit 4).
     Instance {
+        #[arg(long, value_name = "PROVIDER")]
         provider: String,
         /// The form the estate uses.
         #[arg(long, value_enum)]
@@ -517,6 +535,7 @@ enum ShowCmd {
     /// where it runs or how it is reached, its health and who provided it.
     /// No instance recorded = external, the default.
     Instance {
+        #[arg(long, value_name = "PROVIDER")]
         provider: String,
         /// Check it now: a container or VM through sdlc's record and its
         /// health check, an external system through its connection's
@@ -528,6 +547,7 @@ enum ShowCmd {
     /// file, a variable, a store) — never the secret.
     Connection {
         /// `<type>/<name>` (`sap/PRD`).
+        #[arg(long, value_name = "CONNECTION")]
         connection: String,
     },
 }
@@ -541,6 +561,7 @@ enum CheckCmd {
     /// The value is dropped unseen.
     Connection {
         /// `<type>/<name>` (`sap/PRD`).
+        #[arg(long, value_name = "CONNECTION")]
         connection: String,
     },
     /// Check that a secret can be read now, without showing it.
@@ -549,6 +570,7 @@ enum CheckCmd {
     /// why not (the variable unset, the file loose, the Vault answer).
     Secret {
         /// env:NAME · file:/path · vault:<connection>/<path>#<field>
+        #[arg(long = "secret", value_name = "SECRET_REF")]
         reference: String,
     },
 }
@@ -568,6 +590,7 @@ enum ReadCmd {
     /// by environment or a private file.
     Secret {
         /// env:NAME · file:/path · vault:<connection>/<path>#<field>
+        #[arg(long = "secret", value_name = "SECRET_REF")]
         reference: String,
     },
 }
@@ -689,6 +712,25 @@ fn rewrite(argv: Vec<String>) -> Vec<String> {
     argv
 }
 
+/// The call with its former forms rewritten (command_spec::former, the table
+/// this binary was built with); a warning on stderr for each, exit 2 for one
+/// whose release is over.
+fn former_forms(cmd: &clap::Command, argv: Vec<String>) -> Vec<String> {
+    let call: Vec<String> = std::iter::once("aoex-prvd".to_string()).chain(argv).collect();
+    match command_spec::former::rewrite_registered(&call, "prvd", &command_spec::command_path::ClapShape(cmd)) {
+        Ok(r) => {
+            for w in &r.warnings {
+                eprintln!("{w}");
+            }
+            r.argv.into_iter().skip(1).collect()
+        }
+        Err(e) => {
+            eprintln!("error: {e}");
+            std::process::exit(2)
+        }
+    }
+}
+
 fn main() -> ExitCode {
     if let Some(code) = command_spec::generate::answer(&spec::GENERATE, Cli::command) {
         return ExitCode::from(code);
@@ -703,7 +745,12 @@ fn main() -> ExitCode {
     // the fleet policy: set | get policy, seed policies, --policy P | none, the
     // default policy (command_spec::clap_bridge::policy_args) — after D17's
     // rewrite, so `aoex prvd <family> <verb> --policy P` is one call too
-    let argv = command_spec::clap_bridge::policy_args(&cmd, in_order(rewrite(in_order(argv))));
+    // THE FORMER FORMS (specs/run/cli/former.yaml): an old call — also in the
+    // family-first form, once its family word is --family — is rewritten to
+    // the new one, each old form named in a warning (refused from the
+    // table's release)
+    let argv = former_forms(&cmd, in_order(rewrite(in_order(argv))));
+    let argv = command_spec::clap_bridge::policy_args(&cmd, argv);
     // THE DRY RUN'S LATCH (AO_DRY_RUN, command_spec::dry_run): a change
     // with no dry run of its own is reported, not run — even told
     // `--dry-run false`; a read runs — prvd's reads are all the dry-run
@@ -1259,7 +1306,7 @@ fn events_catalogue(cli: &Cli, out: Option<&Path>, check: bool) -> Result<(), Fa
                 eprintln!("{} is current", o.display());
                 Ok(())
             } else {
-                Err(Fail { code: 1, error: "stale", message: format!("{} is stale — regenerate it: aoex prvd catalogue --events --fleet-root {} --out {}", o.display(), root.display(), o.display()) })
+                Err(Fail { code: 1, error: "stale", message: format!("{} is stale — regenerate it: aoex prvd catalogue --events true --fleet-root {} --out {}", o.display(), root.display(), o.display()) })
             }
         }
         (Some(o), false) => {
@@ -1317,7 +1364,7 @@ fn exits_catalogue(cli: &Cli, out: Option<&Path>, check: bool) -> Result<(), Fai
                 eprintln!("{} is current", o.display());
                 Ok(())
             } else {
-                Err(Fail { code: 1, error: "stale", message: format!("{} is stale — regenerate it: aoex prvd catalogue --exits --fleet-root {} --out {}", o.display(), root.display(), o.display()) })
+                Err(Fail { code: 1, error: "stale", message: format!("{} is stale — regenerate it: aoex prvd catalogue --exits true --fleet-root {} --out {}", o.display(), root.display(), o.display()) })
             }
         }
         (Some(o), false) => {
@@ -1595,8 +1642,8 @@ probe credentials):
   vault: — one field of a HashiCorp Vault KV v2 secret's latest version,
   through the `vault` connection named (address, namespace, kv_mount, auth
   token | approle; plain http on the loopback only)
-  aoex prvd check secret <ref>   it can be read now (the value dropped unseen)
-  aoex prvd read secret <ref>    the value into a pipe — never a terminal (a step: no card)
+  aoex prvd check secret --secret <ref>   it can be read now (the value dropped unseen)
+  aoex prvd read secret --secret <ref>    the value into a pipe — never a terminal (a step: no card)
 "),
     ("protocol", "\
 THE PROVIDER PROTOCOL (an external contribution: a program)
@@ -1634,15 +1681,15 @@ THE INSTANCE — the form this estate uses per provider
   $AO_HOME/config/providers/<p>/instance.yaml            the estate's
   $AO_HOME/config/<family>/providers/<p>/instance.yaml   one family's own (it wins for it)
   none = external, the default
-  aoex prvd list instances [--all]
-  aoex prvd show instance <p> [--probe]
-  aoex prvd set instance <p> --form container|vm|external [--platform P] [--target T] [--endpoint E] [--connection T/N]
-  aoex prvd provision <p> --form container|vm --platform <vcft or vvft platform> [--name N] [--set S=V] [--secret S=file:/path] [--persist auto|true|false] [--dry-run]
-  aoex prvd start <p> [--dry-run]
-  aoex prvd stop <p> [--dry-run]
-  aoex prvd update <p> --image <pinned image> | --set tag=T [--dry-run]
-  aoex prvd deprovision <p> [--purge] [--dry-run]
-  aoex prvd connect <p> --endpoint URL --credentials env:NAME|file:/path|vault:<connection>/<path>#<field> [--type T] [--name N] [--field F=V] [--dry-run]
+  aoex prvd list instances [--all true]
+  aoex prvd show instance --provider <p> [--probe true]
+  aoex prvd set instance --provider <p> --form container|vm|external [--platform P] [--target T] [--endpoint E] [--connection T/N]
+  aoex prvd provision --provider <p> --form container|vm --platform <vcft or vvft platform> [--name N] [--set S=V] [--secret S=file:/path] [--persist auto|true|false] [--dry-run true]
+  aoex prvd start --provider <p> [--dry-run true]
+  aoex prvd stop --provider <p> [--dry-run true]
+  aoex prvd update --provider <p> --image <pinned image> | --set tag=T [--dry-run true]
+  aoex prvd deprovision --provider <p> [--purge true] [--dry-run true]
+  aoex prvd connect --provider <p> --endpoint URL --credentials env:NAME|file:/path|vault:<connection>/<path>#<field> [--type T] [--name N] [--field F=V] [--dry-run true]
 sdlc executes a recipe (aoex sdlc provider install | uninstall | start | stop |
 update | status): the settings from the recipe,
 $AO_HOME/config/[<family>/]providers/<p>/settings.yaml, AO_PROVIDER_<P>_<S>
@@ -1689,11 +1736,11 @@ referenced. An EXTERNAL contribution is a program speaking the provider
 protocol.
 
   aoex prvd list [--point P] [--state S] [--class C [--subclass S]]   the provider × point matrix
-  aoex prvd show <provider>                one provider, joined from its parts
-  aoex prvd check [<provider>] [--strict]  the parts, each and joined
+  aoex prvd show --provider <provider>                one provider, joined from its parts
+  aoex prvd check [--provider <provider>] [--strict true]  the parts, each and joined
   aoex prvd connections [list|types|show|check]
-  aoex prvd points [--exits]               the points the families host (--exits: the exit points)
-  aoex prvd catalogue --fleet-root <dir> [--exits|--events] [--out F] [--check]
+  aoex prvd points [--exits true]               the points the families host (--exits true: the exit points)
+  aoex prvd catalogue --fleet-root <dir> [--exits true|--events true] [--out F] [--check true]
 
 Reads --fleet-root <dir> (a checkout), else --home / AO_HOME (the installation).
 Topics: aoex prvd help <topic>");
@@ -1766,7 +1813,7 @@ mod tests {
     #[test]
     fn both_forms_are_one_command() {
         assert_eq!(rewrite(s(&["wfen", "list"])), s(&["--family", "wfen", "list"]));
-        assert_eq!(rewrite(s(&["ao-wfen", "show", "slurm"])), s(&["--family", "wfen", "show", "slurm"]));
+        assert_eq!(rewrite(s(&["ao-wfen", "show", "--provider", "slurm"])), s(&["--family", "wfen", "show", "--provider", "slurm"]));
         assert_eq!(rewrite(s(&["wfen"])), s(&["--family", "wfen", "list"]));
         assert_eq!(rewrite(s(&["--output", "json", "wfen", "points"])), s(&["--output", "json", "--family", "wfen", "points"]));
         assert_eq!(rewrite(s(&["list", "--point", "wfen.runner"])), s(&["list", "--point", "wfen.runner"]));
@@ -1827,21 +1874,21 @@ mod tests {
         };
         assert_eq!(canonical(&["connections", "list", "--type", "sap"]).unwrap(), s(&["list", "connections", "--type", "sap"]));
         assert_eq!(canonical(&["types", "connections"]).unwrap(), s(&["connections", "types"]));
-        assert_eq!(canonical(&["secret", "check", "env:X"]).unwrap(), s(&["check", "secret", "env:X"]));
+        assert_eq!(canonical(&["secret", "check", "--secret", "env:X"]).unwrap(), s(&["check", "secret", "--secret", "env:X"]));
         // the object in its other number
-        assert_eq!(canonical(&["connections", "show", "sap/PRD"]).unwrap(), s(&["show", "connection", "sap/PRD"]));
-        assert_eq!(canonical(&["connections", "check", "sap/PRD"]).unwrap(), s(&["check", "connection", "sap/PRD"]));
+        assert_eq!(canonical(&["connections", "show", "--connection", "sap/PRD"]).unwrap(), s(&["show", "connection", "--connection", "sap/PRD"]));
+        assert_eq!(canonical(&["connections", "check", "--connection", "sap/PRD"]).unwrap(), s(&["check", "connection", "--connection", "sap/PRD"]));
         // after the leading options: the family-first form's words too
         assert_eq!(canonical(&["--output", "json", "--family", "wfen", "connections", "list"]).unwrap(), s(&["--output", "json", "--family", "wfen", "list", "connections"]));
         assert_eq!(rewrite(s(&["wfen", "list", "connections"])), s(&["--family", "wfen", "list", "connections"]));
         // the canonical order, a provider, a family: as typed
-        for a in [&["list", "connections"][..], &["show", "sap"], &["check", "slurm"], &["wfen", "list"], &["help", "connections"], &["read", "secret", "env:X"]] {
+        for a in [&["list", "connections"][..], &["show", "--provider", "sap"], &["check", "--provider", "slurm"], &["wfen", "list"], &["help", "connections"], &["read", "secret", "--secret", "env:X"]] {
             assert_eq!(canonical(a).unwrap(), s(a), "{a:?}");
         }
         assert_eq!(command_start(&s(&["--fleet-root=/x", "list"])), 1);
         assert_eq!(command_start(&s(&["--home"])), 1);
         // in_order over a call that is not this process's: the same words
-        assert_eq!(in_order(s(&["secret", "read", "env:X"])), s(&["read", "secret", "env:X"]));
+        assert_eq!(in_order(s(&["secret", "read", "--secret", "env:X"])), s(&["read", "secret", "--secret", "env:X"]));
     }
 
     #[test]

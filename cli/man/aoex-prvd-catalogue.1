@@ -12,14 +12,44 @@ The fleet catalogue: every family\*(Aqs parts and points joined, as YAML (`\-\-f
 \fB\-\-out\fR \fI<FILE>\fR
 The file to write (or, with \-\-check, to compare); empty = the catalogue printed on stdout (\-\-check needs a file)
 .TP
-\fB\-\-check\fR
+\fB\-\-check\fR \fI<CHECK>\fR [default: false]
 Compare with \-\-out instead of writing; exit 1 when it differs
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
 .TP
-\fB\-\-exits\fR
+\fB\-\-exits\fR \fI<EXITS>\fR [default: false]
 The EXIT\-POINT catalogue instead (`specs/catalogs/exits.yaml`): every family\*(Aqs activities and its declared `specs/exits/*.yaml` points, checked (ids of activities the surface has, veto only before the action, context fields in the parameter vocabulary)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
 .TP
-\fB\-\-events\fR
+\fB\-\-events\fR \fI<EVENTS>\fR [default: false]
 The EVENT\-TYPE catalogue instead (`specs/catalogs/events.yaml`): every family\*(Aqs declared CloudEvents types (`specs/events/*.yaml`), checked (the type ao.<family>.<noun>.<verb>, the extensions, the example against its declaration), and the rule that every exit point is the type ao.<point id> (D20)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help

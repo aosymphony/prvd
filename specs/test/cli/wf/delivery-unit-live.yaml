@@ -66,7 +66,7 @@ tasks:
     > "${AO_HOME}/cert/specs/provision/acme.container.yaml";
     answers() { python3 -c "import socket,sys; s=socket.create_connection(('127.0.0.1', ${PORT}), 3); s.settimeout(0.5); exec('try:\n d=s.recv(1)\nexcept socket.timeout:\n d=b\"x\"'); sys.exit(0 if d else 1)"; };
     healthy() { for i in 1 2 3 4 5 6 7 8 9 10; do answers 2> /dev/null && return 0; sleep 1; done; return 1; };
-    aoex prvd provision acme --form container --platform podman:///user --name "$name" --set "port=${PORT}" > "${WORK}/provision.txt";
+    aoex prvd provision --provider acme --form container --platform podman:///user --name "$name" --set "port=${PORT}" > "${WORK}/provision.txt";
     grep -q "provided as a container — podman:///user/$name" "${WORK}/provision.txt";
     grep -q "health ok — 127.0.0.1:${PORT} accepts connections" "${WORK}/provision.txt"; grep -q "unit $name.service — a user unit" "${WORK}/provision.txt";
     test -f "$unit"; grep -qx "ContainerName=$name" "$unit"; grep -qx 'WantedBy=default.target' "$unit";
@@ -75,20 +75,20 @@ tasks:
     first="$(podman inspect -f '{{.Id}}' "$name")";
     systemctl --user restart "$name.service"; test "$(systemctl --user is-active "$name.service")" = active; healthy;
     second="$(podman inspect -f '{{.Id}}' "$name")"; test "$second" != "$first";
-    aoex prvd show instance acme --probe > "${WORK}/probe.txt"; grep -q 'probe now           ok' "${WORK}/probe.txt";
+    aoex prvd show instance --provider acme --probe true > "${WORK}/probe.txt"; grep -q 'probe now           ok' "${WORK}/probe.txt";
     systemctl --user daemon-reload; test "$(systemctl --user is-active "$name.service")" = active;
     test "$(podman inspect -f '{{.Id}}' "$name")" = "$second"; answers;
-    aoex prvd stop acme > "${WORK}/stop.txt"; grep -q 'is stopped' "${WORK}/stop.txt";
+    aoex prvd stop --provider acme > "${WORK}/stop.txt"; grep -q 'is stopped' "${WORK}/stop.txt";
     no podman container exists "$name"; test -f "$unit"; test "$(systemctl --user is-active "$name.service" || true)" != active;
-    aoex prvd start acme > "${WORK}/start.txt"; grep -q 'is started — health ok' "${WORK}/start.txt"; test "$(systemctl --user is-active "$name.service")" = active;
-    aoex prvd update acme --image ghcr.io/letsencrypt/pebble:2.8.0 > "${WORK}/update.txt"; grep -q '→ ghcr.io/letsencrypt/pebble:2.8.0 — health ok' "${WORK}/update.txt";
+    aoex prvd start --provider acme > "${WORK}/start.txt"; grep -q 'is started — health ok' "${WORK}/start.txt"; test "$(systemctl --user is-active "$name.service")" = active;
+    aoex prvd update --provider acme --image ghcr.io/letsencrypt/pebble:2.8.0 > "${WORK}/update.txt"; grep -q '→ ghcr.io/letsencrypt/pebble:2.8.0 — health ok' "${WORK}/update.txt";
     grep -qx 'Image=ghcr.io/letsencrypt/pebble:2.8.0' "$unit"; test "$(podman inspect -f '{{.ImageName}}' "$name")" = ghcr.io/letsencrypt/pebble:2.8.0; answers;
-    rc=0; aoex prvd update acme --image ghcr.io/letsencrypt/pebble-challtestsrv:2.8.0 2> "${WORK}/rollback.err" || rc=$?;
+    rc=0; aoex prvd update --provider acme --image ghcr.io/letsencrypt/pebble-challtestsrv:2.8.0 2> "${WORK}/rollback.err" || rc=$?;
     test "$rc" = 1; grep -q 'acme: not updated' "${WORK}/rollback.err";
     grep -q 'rolled back to ghcr.io/letsencrypt/pebble:2.8.0, which is healthy again' "${WORK}/rollback.err";
     grep -qx 'Image=ghcr.io/letsencrypt/pebble:2.8.0' "$unit"; test "$(podman inspect -f '{{.ImageName}}' "$name")" = ghcr.io/letsencrypt/pebble:2.8.0;
     test "$(systemctl --user is-active "$name.service")" = active; answers;
-    aoex prvd show instance acme > "${WORK}/after.txt"; grep -q 'health              ok' "${WORK}/after.txt";
-    aoex prvd deprovision acme > "${WORK}/deprovision.txt"; grep -q 'it is external again' "${WORK}/deprovision.txt";
+    aoex prvd show instance --provider acme > "${WORK}/after.txt"; grep -q 'health              ok' "${WORK}/after.txt";
+    aoex prvd deprovision --provider acme > "${WORK}/deprovision.txt"; grep -q 'it is external again' "${WORK}/deprovision.txt";
     test ! -e "$unit"; no podman container exists "$name"; no systemctl --user cat "$name.service" > /dev/null 2>&1;
     test ! -e "${AO_HOME}/config/providers/acme/instance.yaml"

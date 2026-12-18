@@ -51,7 +51,7 @@ The form this estate uses for a provider; first match wins:
 - An external system names its `endpoint` and its `connection` (`<type>/<name>`), or `credentials` as a reference where it has no connection type.
 - `health` (ok · failed · stopped · unknown, when, why) and `provisioned` (when, by whom) are written by `provision` and `connect`; `start`, `stop` and `update` write the health again.
 - It is written by `set instance`, `provision` and `connect`, removed by `deprovision`; an AO update never touches it.
-- The unit of a container that survives a reboot is not in it: sdlc's installation record names it (`aoex sdlc provider status <provider> --json`, `persist`).
+- The unit of a container that survives a reboot is not in it: sdlc's installation record names it (`aoex sdlc provider status --provider <provider> --output json`, `persist`).
 - A connection `connect` writes holds the credentials as a reference: `<field>_env`, `<field>_file`, or `<field>_ref` for `vault:<connection>/<path>#<field>` and the store references.
 - The same directory holds the provider's `settings.yaml` (the values of its recipe's settings) and `secrets/` (the secret files sdlc made, the directory mode 0700).
 

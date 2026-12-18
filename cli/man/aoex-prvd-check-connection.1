@@ -4,15 +4,15 @@
 .SH NAME
 aoex\-prvd\-check\-connection \- Check that one connection can be read and its secrets resolved
 .SH SYNOPSIS
-\fBaoex\-prvd\-check\-connection\fR [\fB\-h\fR|\fB\-\-help\fR] <\fICONNECTION\fR> 
+\fBaoex\-prvd\-check\-connection\fR <\fB\-\-connection\fR> [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
 Check that one connection can be read and its secrets resolved.
 .PP
 Check one connection: it reads, nothing is inline, every secret reference can be read now (the file private, the variable set). The value is dropped unseen.
 .SH OPTIONS
 .TP
+\fB\-\-connection\fR \fI<CONNECTION>\fR
+`<type>/<name>` (`sap/PRD`)
+.TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help (see a summary with \*(Aq\-h\*(Aq)
-.TP
-<\fICONNECTION\fR>
-`<type>/<name>` (`sap/PRD`)

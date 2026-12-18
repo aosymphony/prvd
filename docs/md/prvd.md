@@ -251,9 +251,9 @@ references its secret as one word:
 | `vault:<connection>/<path>#<field>` | one field of the latest version of a HashiCorp Vault **KV v2** secret, `GET /v1/<kv_mount>/data/<path>`, through the `vault` connection `<connection>` (`$AO_HOME/config/connections/vault/<connection>.yaml`: `address`, `namespace`, `kv_mount` default `secret`, `auth: token` with `token_env`/`token_file`, or `auth: approle` with `role_id` and `secret_id_*`); plain http only on the loopback; `ca_file` not read yet |
 
 - `prvd-conn` parses it (`Reference`) and, with the feature `vault`, reads a KV v2 field (`vault::kv_read`, `vault::check`).
-- `aoex prvd check secret <ref>` says whether it can be read now (the value dropped unseen).
-- `aoex prvd read secret <ref>` writes the value into a pipe — never onto a terminal — for a host that hands it to its step by environment or a private file (wfen does: no family links prvd). It is a step, not a command: no card, not in `--help` — run as a card, the value would land in the engine's step output (the run record, its messages, the GUI's run view).
-- `aoex prvd check connection vault/<name>` also logs on (`auth/token/lookup-self`).
+- `aoex prvd check secret --secret <ref>` says whether it can be read now (the value dropped unseen).
+- `aoex prvd read secret --secret <ref>` writes the value into a pipe — never onto a terminal — for a host that hands it to its step by environment or a private file (wfen does: no family links prvd). It is a step, not a command: no card, not in `--help` — run as a card, the value would land in the engine's step output (the run record, its messages, the GUI's run view).
+- `aoex prvd check connection --connection vault/<name>` also logs on (`auth/token/lookup-self`).
 - An error names the HTTP status and Vault's own message, never the token.
 
 ## 5. The provider protocol
@@ -300,26 +300,26 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 | | |
 |---|---|
 | `aoex prvd list [--point P] [--state S] [--class C]` | one row per contribution, in the classes' order: provider, class, point, name, load, state, version, family, scope; `--point snap.*` takes a family's points; `--class database` the providers of a class |
-| `aoex prvd show <provider>` | the provider joined from its parts, its class (and `also`), its connections, its certification |
-| `aoex prvd check [<provider>] [--strict]` | each part's rules (a class from the list among them) and the joined ones — one class, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed by one provider, connection types that exist, no family named like a prvd verb; exit 1 on an error (`--strict`: on a warning too) |
+| `aoex prvd show --provider <provider>` | the provider joined from its parts, its class (and `also`), its connections, its certification |
+| `aoex prvd check [--provider <provider>] [--strict true]` | each part's rules (a class from the list among them) and the joined ones — one class, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed by one provider, connection types that exist, no family named like a prvd verb; exit 1 on an error (`--strict`: on a warning too) |
 | `aoex prvd list connections [--type T]` · `connections types` · `show connection T/N` · `check connection T/N` | the connections; `check connection` reads every secret reference now and drops the value unseen (a `vault` connection: it also logs on) |
-| `aoex prvd check secret <ref>` · `read secret <ref>` | a one-word secret reference (`env:` · `file:` · `vault:`): can it be read now (the value dropped unseen) · the value into a pipe, never a terminal (a step: no card) |
-| `aoex prvd points [--exits]` | the points the families host: id, contract, external adapter, what it is; `--exits`: the exit points of the families' activities instead (before · after · failed of every activity, and the declared stage points) |
-| `aoex prvd catalogue --fleet-root <dir> [--out F] [--check]` | the fleet catalogue, `specs/catalogs/providers.yaml` — generated, never edited; `--check` fails when it is stale |
-| `aoex prvd catalogue --fleet-root <dir> --exits [--out F] [--check]` | the exit-point catalogue, `specs/catalogs/exits.yaml` |
-| `aoex prvd catalogue --fleet-root <dir> --events [--out F] [--check]` | the event-type catalogue, `specs/catalogs/events.yaml`: every family's declared CloudEvents types (`specs/events/*.yaml`, checked: the type `ao.<family>.<noun>.<verb>`, the extensions, the example against its declaration), the `ao*` extensions, and every exit point as the type `ao.<point id>` (D20 of ao-wfen/docs/md/scheduling-design.md); a declared type that is an exit point is refused |
-| `aoex prvd status [<provider>]` | the lifecycle: one row per provider and family — its state here (available · installed · configured · ready · active · suspended · degraded · deactivated · uninstalled), the code's maturity (live · partial · planned · stub), the last probe and why it is not active |
-| `aoex prvd activate <provider>` | let a family use a provider; an external one starts inactive |
-| `aoex prvd deactivate <provider> [--reason R]` | stop a family using a provider until it is activated again |
-| `aoex prvd suspend <provider> --reason R [--until T]` | a run naming the provider is refused, a schedule naming it holds, until `resume` or `--until` (`30m`, `2h`, `3d`, `1w`, epoch seconds or an RFC 3339 time) |
-| `aoex prvd resume <provider>` | resume a suspended provider for a family |
-| `aoex prvd probe [<provider>]` | the vendor tools the part requires on `PATH`, its connections configured and their secrets readable; the result is kept (an active provider whose probe fails reads degraded) and a change is audited; exit 1 when one failed |
-| `aoex prvd admit <name>` | the host's question before it uses a provider (a card's `runner:`, a `--vendor`, a scan engine): exit 0 yes, 4 refused (suspended or deactivated for the family, the reason on stderr) |
-| `aoex prvd audit [<provider>]` | the lifecycle's transitions: when, who, family, provider, from → to, why |
-| `aoex prvd list instances [--all]` · `show instance <provider> [--probe]` | the form this estate uses per provider (§9): the instances recorded, or one with what its parts offer and its health |
-| `aoex prvd set instance <provider> --form container\|vm\|external …` | record the form by hand; a form no part offers is refused |
-| `aoex prvd provision <provider> --form container\|vm --platform P` · `deprovision <provider>` | AO runs it from the family's recipe (sdlc executes it through vcft or vvft) and records the instance · stops and removes it |
-| `aoex prvd connect <provider> --endpoint E --credentials <reference>` | an external system: its connection written, the secret by reference, the instance recorded |
+| `aoex prvd check secret --secret <ref>` · `read secret <ref>` | a one-word secret reference (`env:` · `file:` · `vault:`): can it be read now (the value dropped unseen) · the value into a pipe, never a terminal (a step: no card) |
+| `aoex prvd points [--exits true]` | the points the families host: id, contract, external adapter, what it is; `--exits`: the exit points of the families' activities instead (before · after · failed of every activity, and the declared stage points) |
+| `aoex prvd catalogue --fleet-root <dir> [--out F] [--check true]` | the fleet catalogue, `specs/catalogs/providers.yaml` — generated, never edited; `--check` fails when it is stale |
+| `aoex prvd catalogue --fleet-root <dir> --exits true [--out F] [--check true]` | the exit-point catalogue, `specs/catalogs/exits.yaml` |
+| `aoex prvd catalogue --fleet-root <dir> --events true [--out F] [--check true]` | the event-type catalogue, `specs/catalogs/events.yaml`: every family's declared CloudEvents types (`specs/events/*.yaml`, checked: the type `ao.<family>.<noun>.<verb>`, the extensions, the example against its declaration), the `ao*` extensions, and every exit point as the type `ao.<point id>` (D20 of ao-wfen/docs/md/scheduling-design.md); a declared type that is an exit point is refused |
+| `aoex prvd status [--provider <provider>]` | the lifecycle: one row per provider and family — its state here (available · installed · configured · ready · active · suspended · degraded · deactivated · uninstalled), the code's maturity (live · partial · planned · stub), the last probe and why it is not active |
+| `aoex prvd activate --provider <provider>` | let a family use a provider; an external one starts inactive |
+| `aoex prvd deactivate --provider <provider> [--reason R]` | stop a family using a provider until it is activated again |
+| `aoex prvd suspend --provider <provider> --reason R [--until T]` | a run naming the provider is refused, a schedule naming it holds, until `resume` or `--until` (`30m`, `2h`, `3d`, `1w`, epoch seconds or an RFC 3339 time) |
+| `aoex prvd resume --provider <provider>` | resume a suspended provider for a family |
+| `aoex prvd probe [--provider <provider>]` | the vendor tools the part requires on `PATH`, its connections configured and their secrets readable; the result is kept (an active provider whose probe fails reads degraded) and a change is audited; exit 1 when one failed |
+| `aoex prvd admit --provider <name>` | the host's question before it uses a provider (a card's `runner:`, a `--vendor`, a scan engine): exit 0 yes, 4 refused (suspended or deactivated for the family, the reason on stderr) |
+| `aoex prvd audit [--provider <provider>]` | the lifecycle's transitions: when, who, family, provider, from → to, why |
+| `aoex prvd list instances [--all true]` · `show instance --provider <provider> [--probe true]` | the form this estate uses per provider (§9): the instances recorded, or one with what its parts offer and its health |
+| `aoex prvd set instance --provider <provider> --form container\|vm\|external …` | record the form by hand; a form no part offers is refused |
+| `aoex prvd provision --provider <provider> --form container\|vm --platform P` · `deprovision <provider>` | AO runs it from the family's recipe (sdlc executes it through vcft or vvft) and records the instance · stops and removes it |
+| `aoex prvd connect --provider <provider> --endpoint E --credentials <reference>` | an external system: its connection written, the secret by reference, the instance recorded |
 | `aoex prvd help [<topic>]` | forms, manifest, points, connections, secrets, protocol, scope, delivery, versions, classes |
 
 Every verb takes `--output text|json` (default json when `AO_MODE=agent`), `--fleet-root <dir>` (a checkout instead of the installation), `--home <dir>` (the installation, `$AO_HOME`) and `--family <family>`.

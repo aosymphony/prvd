@@ -29,30 +29,30 @@ tasks:
     > "${AO_HOME}/wfen/specs/providers/slurm.yaml";
     aoex prvd wfen status > "${WORK}/status0.txt";
     grep -q 'slurm .* active' "${WORK}/status0.txt";
-    aoex prvd wfen admit slurm
+    aoex prvd wfen admit --provider slurm
 - name: a-suspension-needs-a-reason
   depends_on: [an-active-provider]
   command: >-
     unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
-    rc=0; aoex prvd wfen suspend slurm 2> "${WORK}/noreason.err" || rc=$?;
+    rc=0; aoex prvd wfen suspend --provider slurm 2> "${WORK}/noreason.err" || rc=$?;
     test "$rc" -ne 0 && grep -q 'reason' "${WORK}/noreason.err"
 - name: suspended-admit-refuses
   depends_on: [a-suspension-needs-a-reason]
   command: >-
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
-    aoex prvd wfen suspend slurm --reason 'cluster maintenance' > "${WORK}/suspend.txt";
+    aoex prvd wfen suspend --provider slurm --reason 'cluster maintenance' > "${WORK}/suspend.txt";
     grep -q 'active → suspended' "${WORK}/suspend.txt";
-    rc=0; aoex prvd wfen admit slurm 2> "${WORK}/admit.err" || rc=$?;
+    rc=0; aoex prvd wfen admit --provider slurm 2> "${WORK}/admit.err" || rc=$?;
     test "$rc" = 4;
     grep -q 'slurm is suspended in wfen: cluster maintenance' "${WORK}/admit.err";
-    aoex prvd snap admit slurm;
+    aoex prvd snap admit --provider slurm;
     test -f "${AO_DATA}/state/prvd/lifecycle.json"
 - name: resumed-admitted-and-audited
   depends_on: [suspended-admit-refuses]
   command: >-
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
-    aoex prvd wfen resume slurm | grep -q 'suspended → active';
-    aoex prvd wfen admit slurm;
-    aoex prvd audit slurm > "${WORK}/audit.txt";
+    aoex prvd wfen resume --provider slurm | grep -q 'suspended → active';
+    aoex prvd wfen admit --provider slurm;
+    aoex prvd audit --provider slurm > "${WORK}/audit.txt";
     grep -q 'suspend .* active → suspended — cluster maintenance' "${WORK}/audit.txt";
     grep -q 'resume .* suspended → active' "${WORK}/audit.txt"

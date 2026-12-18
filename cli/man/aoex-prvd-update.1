@@ -4,12 +4,15 @@
 .SH NAME
 aoex\-prvd\-update \- Update the container AO runs for a provider to a new pinned image
 .SH SYNOPSIS
-\fBaoex\-prvd\-update\fR [\fB\-\-image\fR] [\fB\-\-set\fR] [\fB\-\-dry\-run\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIPROVIDER\fR> 
+\fBaoex\-prvd\-update\fR <\fB\-\-provider\fR> [\fB\-\-image\fR] [\fB\-\-set\fR] [\fB\-\-dry\-run\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
 Update the container AO runs for a provider to a new pinned image.
 .PP
 The recipe runs again (sdlc\*(Aqs `provider update`) with the image named — a tag that is not `latest`, or a digest — or with new settings (\-\-set tag=…); the recorded settings, secrets and volumes stay. Its health check decides: when the new container does not start or is not healthy, the image before is put back and checked (the ROLLBACK) and the exit code is 1. Exit 2 an image that is not pinned, 3 no instance, 4 refused (a VM, an external system).
 .SH OPTIONS
+.TP
+\fB\-\-provider\fR \fI<PROVIDER>\fR
+
 .TP
 \fB\-\-image\fR \fI<IMAGE>\fR
 The new image, pinned: a tag that is not `latest`, or a digest (…@sha256:…); empty = the recipe\*(Aqs image with \-\-set
@@ -32,6 +35,3 @@ false
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help (see a summary with \*(Aq\-h\*(Aq)
-.TP
-<\fIPROVIDER\fR>
-

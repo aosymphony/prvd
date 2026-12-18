@@ -39,7 +39,7 @@ tasks:
 - name: one-provider
   depends_on: [a-clean-installation]
   command: >-
-    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd check "${PROVIDER}" > "${WORK}/one.txt" && aoex util show file --file "${WORK}/one.txt"; aoex util check text --file "${WORK}/one.txt" --contains '0 error(s)'
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd check --provider "${PROVIDER}" > "${WORK}/one.txt" && aoex util show file --file "${WORK}/one.txt"; aoex util check text --file "${WORK}/one.txt" --contains '0 error(s)'
 - name: broken-parts-are-named
   depends_on: [one-provider]
   # three parts, three rules: an undeclared point, a live part whose supports name no tested version, an external contribution without requires.protocol

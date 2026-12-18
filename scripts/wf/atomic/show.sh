@@ -31,6 +31,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: show"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd show "${PROVIDER}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd show --provider "${PROVIDER}"
 
 log "show complete."

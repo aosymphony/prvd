@@ -3,14 +3,14 @@
 # May the family use the provider this word selects now? Exit 0 yes, 4
 # refused
 # 1 step(s).
-# Required (export as environment variables): NAME
+# Required (export as environment variables): PROVIDER
 # Optional (--flag, or environment variable): --workflow, --workload,
 # --time-limit, --memory-limit
 # Generated from the wfen workflow by ao/gen-wf-scripts.py — edit the yaml.
 
 set -euo pipefail
 
-: "${NAME:?required — set the NAME environment variable}"
+: "${PROVIDER:?required — set the PROVIDER environment variable}"
 
 WORKFLOW="${WORKFLOW:-wfen}"
 WORKLOAD="${WORKLOAD:-wlen}"
@@ -31,6 +31,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: admit"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd admit "${NAME}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd admit --provider "${PROVIDER}"
 
 log "admit complete."

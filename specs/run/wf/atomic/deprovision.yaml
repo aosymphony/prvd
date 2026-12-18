@@ -14,7 +14,7 @@ parameters:
 variables:
   WORKFLOW: 'wfen'  # wfen | queue — the workflow engine that runs this card
   WORKLOAD: 'wlen'  # wlen | slurm — the workload engine that places its work
-  PROVIDER: ''  # the positional <provider>
+  PROVIDER: ''
   PURGE: 'false'  # true = its data goes too (the container's volumes, the VM's disks); false (default) = they stay — true | false
   DRY_RUN: 'false'  # true = change nothing: say what would be stopped and removed; false (default) = do it — true | false
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
@@ -22,5 +22,5 @@ variables:
 tasks:
 - name: deprovision
   command: >-
-    aoex prvd deprovision "${PROVIDER}" --purge "${PURGE}" --dry-run "${DRY_RUN}"
+    aoex prvd deprovision --provider "${PROVIDER}" --purge "${PURGE}" --dry-run "${DRY_RUN}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}
