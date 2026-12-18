@@ -836,6 +836,20 @@ families:
     points: []
   icas:
     activities:
+    - add
+    - add contract-asset
+    - add cost
+    - adopt
+    - adopt asset
+    - approve
+    - approve disposal
+    - audit
+    - audit assets
+    - cancel
+    - cancel contract
+    - create
+    - create contract
+    - create service-map
     - dc
     - dc cable
     - dc cable connect
@@ -895,23 +909,54 @@ families:
     - define
     - define license
     - delete
+    - delete contract
     - delete policy
+    - delete service-map
     - export
     - export dc
     - import
     - import dc
+    - import eol
+    - import license-users
+    - import rules
     - ingest
     - license
     - license position
     - list
+    - list contracts
+    - list costs
+    - list disposals
     - list licenses
+    - list rules
+    - list service-candidates
+    - list service-maps
     - list software
+    - list unrecognised-packages
+    - refresh
+    - refresh service-map
+    - reject
+    - reject disposal
+    - remove
+    - remove contract-asset
+    - renew
+    - renew contract
     - report
     - report dc
+    - report eol
+    - report value
+    - request
+    - request disposal
+    - set
+    - set depreciation
+    - show
+    - show contract
+    - show service-map
     - software
     - software inventory
     - software products
     - store-stats
+    - transition
+    - transition asset
     files:
     - cl/icas/specs/exits/exits.yaml
     points:
@@ -954,11 +999,16 @@ families:
   iclc:
     activities:
     - apply
+    - apply configuration
+    - apply installation
     - apply patch
     - define
     - define access
     - define binding
+    - define configuration
     - define content
+    - define installation
+    - define site
     - delete
     - delete policy
     - export
@@ -972,9 +1022,13 @@ families:
     - list
     - list access
     - list bindings
+    - list configurations
     - list content
+    - list cves
     - list errata
+    - list installations
     - list patches
+    - list sites
     - plan
     - plan patch
     - promote
@@ -983,26 +1037,157 @@ families:
     - publish content
     - refresh
     - refresh errata
+    - rollback
+    - rollback patch
     - sync
     - sync content
-    files: []
-    points: []
+    - sync site
+    - update
+    - update content
+    files:
+    - cl/iclc/specs/exits/exits.yaml
+    points:
+    - context:
+        name:
+          help: the configuration
+        scope:
+          help: the hosts (comma separated), the group or the environment
+        scope-kind:
+          help: 'what the scope names: hosts | group | environment | inventoried'
+        store:
+          help: the lifecycle store, when the call names one
+      fires: before a configuration is applied to the hosts of a scope (the customer's tool runs) — an attached activity that exits non-zero blocks it, no host is touched
+      id: iclc.apply.configuration.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        host:
+          help: the host
+        name:
+          help: the installation
+        reinstall:
+          help: true = a host that is installed already, its disk is overwritten
+        store:
+          help: the lifecycle store, when the call names one
+      fires: before a host is installed (its answers are written, the runner creates the machine or powers it on) — an attached activity that exits non-zero blocks it, nothing is written
+      id: iclc.apply.installation.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the apply's exit code
+        errata:
+          help: which errata were applied
+        scope:
+          help: the hosts (comma separated), the group or the environment
+      fires: after a patch run ended (recorded, done, partial or failed — the run is in `list patches`)
+      id: iclc.apply.patch.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        batch:
+          help: hosts at a time; 0 = all at once
+        errata:
+          help: 'which errata: kinds, a minimum severity, advisory ids; all'
+        patch-runner:
+          help: the command per host; empty = the run is only recorded
+        scope:
+          help: the hosts (comma separated), the group or the environment
+        scope-kind:
+          help: 'what the scope names: hosts | group | environment | inventoried'
+        store:
+          help: the lifecycle store, when the call names one
+      fires: before a patch is applied to the hosts of a scope (the runner runs per host) — an attached activity that exits non-zero blocks it, no host is touched
+      id: iclc.apply.patch.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        environment:
+          help: the environment it is promoted to
+        name:
+          help: the content view
+        store:
+          help: the lifecycle store, when the call names one
+        version:
+          help: the version promoted; 0 = the latest
+      fires: before a content view version is promoted into an environment (the hosts bound there are served it from then on) — an attached activity that exits non-zero blocks it
+      id: iclc.promote.content.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        name:
+          help: the content view
+        store:
+          help: the lifecycle store, when the call names one
+      fires: before a content view's next version is published (immutable from then on) — an attached activity that exits non-zero blocks it
+      id: iclc.publish.content.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        hosts:
+          help: only these hosts of the run, comma separated; empty = all
+        patch-run:
+          help: the patch run taken back
+        patch-runner:
+          help: the command per host; empty = the rollback is only recorded
+        store:
+          help: the lifecycle store, when the call names one
+      fires: before a patch run is taken back on its hosts (the runner runs per host) — an attached activity that exits non-zero blocks it, no host is touched
+      id: iclc.rollback.patch.before
+      modes:
+      - sync
+      veto: true
   icsv:
     activities:
+    - activate
+    - activate ai-system
+    - approve
+    - approve ai-system
+    - assess
+    - assess ai-system
     - define
+    - define ai-system
+    - define experience
+    - define portfolio
+    - define product
     - define service
     - delete
     - delete policy
+    - import
+    - import experience
     - list
+    - list ai-systems
+    - list changes
+    - list experiences
+    - list portfolios
+    - list products
     - list services
     - mapping
     - ontology
     - publish
+    - publish changes
     - publish measures
+    - record
+    - record experience
+    - reject
+    - reject ai-system
     - retire
+    - retire ai-system
+    - retire portfolio
+    - retire product
     - retire service
     - show
+    - show ai-system
+    - show experience
     - show measures
+    - show portfolio
+    - show product
     - show service
     - stages
     files: []
@@ -1089,12 +1274,19 @@ families:
     activities:
     - add
     - add asset
+    - approve
+    - approve disposal
     - delete
     - delete policy
     - functions
     - lifecycle
     - list
     - list assets
+    - list disposals
+    - reject
+    - reject disposal
+    - request
+    - request disposal
     - show
     - show asset
     - transition
@@ -1122,10 +1314,12 @@ families:
     - act audit
     - act certification
     - act decision
+    - act deployment
     - act improvement
     - act nonconformity
     - act objective
     - act party
+    - act release
     - act requirement
     - act review
     - act risk
@@ -1136,10 +1330,12 @@ families:
     - add certification
     - add ci
     - add decision
+    - add deployment
     - add improvement
     - add nonconformity
     - add objective
     - add party
+    - add release
     - add requirement
     - add review
     - add risk
@@ -1185,6 +1381,8 @@ families:
     - define sla
     - delete
     - delete policy
+    - deployment
+    - deployment model
     - desk
     - desk ask
     - desk category-define
@@ -1208,11 +1406,13 @@ families:
     - edit audit
     - edit certification
     - edit decision
+    - edit deployment
     - edit improvement
     - edit knowledge
     - edit nonconformity
     - edit objective
     - edit party
+    - edit release
     - edit requirement
     - edit review
     - edit risk
@@ -1226,10 +1426,12 @@ families:
     - feed audit
     - feed certification
     - feed decision
+    - feed deployment
     - feed improvement
     - feed nonconformity
     - feed objective
     - feed party
+    - feed release
     - feed requirement
     - feed review
     - feed risk
@@ -1258,6 +1460,7 @@ families:
     - link certification
     - link change
     - link decision
+    - link deployment
     - link improvement
     - link incident
     - link knowledge
@@ -1265,6 +1468,7 @@ families:
     - link objective
     - link party
     - link problem
+    - link release
     - link requirement
     - link review
     - link risk
@@ -1276,14 +1480,17 @@ families:
     - list changes
     - list cis
     - list decisions
+    - list deployments
     - list improvements
     - list incidents
     - list items
     - list knowledge
+    - list messages
     - list nonconformities
     - list objectives
     - list parties
     - list problems
+    - list releases
     - list requests
     - list requirements
     - list reviews
@@ -1330,6 +1537,8 @@ families:
     - relate
     - relate ci
     - relationships
+    - release
+    - release model
     - reopen
     - reopen incident
     - request
@@ -1356,6 +1565,8 @@ families:
     - search
     - search desk
     - search knowledge
+    - send
+    - send messages
     - show
     - show adoption
     - show audit
@@ -1363,6 +1574,7 @@ families:
     - show change
     - show ci
     - show decision
+    - show deployment
     - show improvement
     - show incident
     - show item
@@ -1371,6 +1583,7 @@ families:
     - show objective
     - show party
     - show problem
+    - show release
     - show request
     - show requirement
     - show review
@@ -1441,6 +1654,32 @@ families:
     - update lab
     - withdraw
     - withdraw lab-request
+    files: []
+    points: []
+  lics:
+    activities:
+    - check
+    - check providers
+    - create
+    - create licence
+    - delete
+    - delete licence
+    - delete policy
+    - export
+    - export licences
+    - extend
+    - extend evaluation
+    - import
+    - import licences
+    - list
+    - list licences
+    - send
+    - send warnings
+    - show
+    - show expiry
+    - show licence
+    - update
+    - update licence
     files: []
     points: []
   mail:
@@ -2747,6 +2986,8 @@ families:
     - show capabilities
     - show key
     - show secret
+    - sign
+    - sign file
     - test
     - test ref
     files: []

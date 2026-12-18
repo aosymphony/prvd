@@ -1690,8 +1690,8 @@ points:
       external: false
       id: iclc.sites
       rust: iclc_lib_provider::SiteProvider
-      selection: not wired into a command yet
-      what: remote content sites — list them with their features, their health, sync an environment's content there
+      selection: the site's kind (define site), asked by list sites --health
+      what: remote content sites — what each offers, its health
     - contract: 1
       external: false
       id: iclc.patch
@@ -2109,9 +2109,10 @@ points:
         - rotate
         - destroy
         - versions
+        - sign
       rust: safe_core::KeyBackend
       selection: 'the backend''s `kind` in $AO_HOME/config/safe/backends.yaml; built: bao (OpenBao''s transit engine)'
-      what: 'the keys plane: a key-encryption key that never leaves the product — data keys generated and wrapped by it, rotation, destruction, versions'
+      what: 'the keys plane: a key that never leaves the product — a key-encryption key (data keys generated and wrapped by it, rotation, destruction, versions) or a signing key (its public key read, signatures made)'
     - contract: 1
       external: false
       id: safe.manifest
@@ -12590,9 +12591,25 @@ providers:
           point: snap.catalogue@1
           state: planned
         licence: Proprietary
+        product_licence:
+          evaluation:
+            possible: true
+          kinds:
+          - evaluation
+          - perpetual
+          product: dell-networker
+          source: https://www.dell.com/support/manuals/en-us/networker/networker_licensing_guide_19.14/the-evaluation-process?guid=guid-55e55fc9-0361-4fd6-806c-73acd6b74496&lang=en-us
         state: planned
         version: 0.1.0
       source: family
+    product_licence:
+      evaluation:
+        possible: true
+      kinds:
+      - evaluation
+      - perpetual
+      product: dell-networker
+      source: https://www.dell.com/support/manuals/en-us/networker/networker_licensing_guide_19.14/the-evaluation-process?guid=guid-55e55fc9-0361-4fd6-806c-73acd6b74496&lang=en-us
     scope: shared
     shareable: true
     subclass: software
@@ -25070,32 +25087,35 @@ providers:
         - crate: cert-drv-adcs
           load: builtin
           name: adcs
-          note: 'a request''s CSR posted to certsrv/certfnsh.asp under the profile''s map.adcs.template, the certificate fetched by its request id; a template held for a CA manager answers PENDING with the CA''s request id, a denial in the CA''s words. Revocation is not offered by the web enrolment (CERT1001E names certutil -revoke). BUILT AND PROVEN against a stand-in of certsrv (scenario ca-adcs) and unit tests; NOT PROVEN against a real AD CS — the Hyper-V lab is its live test. Not built: CES/CEP, Kerberos and NTLM logins, revocation through WinRM'
+          note: 'a request''s CSR posted to certsrv/certfnsh.asp under the profile''s map.adcs.template, the certificate fetched by its request id; a template held for a CA manager answers PENDING with the CA''s request id, a denial in the CA''s words. Revocation is not offered by the web enrolment (CERT1001E names certutil -revoke). LIVE (ao01, 2026-12-17): scenario ca-adcs-live against AD CS on Windows Server 2025 Standard Evaluation 10.0.26100 (the Windows lab, op/disc specs/test/cli/fixtures/live/windows-lab: a standalone root CA, certsrv over HTTPS on IIS, Basic): a request issued at once with its name (the CA''s request id, chained to the CA, in the inventory), the CA set to hold requests answers PENDING with its request id and nothing is put in force, revocation refused naming certutil, a wrong password the CA''s 401; also proven against a stand-in (scenario ca-adcs). Not run live: an enterprise CA with templates (a standalone CA has none: the template is not checked, and the PENDING message names the template though the CA''s policy held it), a denial. Not built: CES/CEP, Kerberos and NTLM logins, revocation through WinRM'
           operations:
           - issue
           - renew
           point: cert.issuer@1
-          state: partial
+          state: live
         - crate: cert-drv-adcs
           load: builtin
           name: adcs
-          note: the CA's certificate (certnew.cer?ReqID=CACert), its CRL (certcrl.crl), an Online Responder at /ocsp where one is installed; the issued list and template management are not offered by the web enrolment (CERT1001E names certutil -view and the Certificate Templates console). Proven against the stand-in only
+          note: 'the CA''s certificate (certnew.cer?ReqID=CACert), its CRL (certcrl.crl), an Online Responder at /ocsp where one is installed; the issued list and template management are not offered by the web enrolment (CERT1001E names certutil -view and the Certificate Templates console). Live (ao01, 2026-12-17): scenario ca-adcs-live — the CA''s certificate and CRL of the Windows lab''s standalone root CA read, no Online Responder noted; also proven against the stand-in (scenario ca-adcs)'
           operations:
           - info
           - crl
           point: cert.authority@1
-          state: partial
+          state: live
         docs:
         - docs/md/certificate-manager.md
         - docs/md/providers.md
         licence: MPL-2.0
-        state: partial
-        version: 0.2.0
+        state: live
+        supports:
+        - AD CS on Windows Server 2025, a standalone root CA with web enrolment (tested)
+        version: 1.0.0
       source: family
     scope: local
     shareable: true
     subclass: null
-    supports: []
+    supports:
+    - AD CS on Windows Server 2025, a standalone root CA with web enrolment (tested)
     title: Microsoft Active Directory Certificate Services
     vendor: Microsoft
     what: the Windows enterprise CA as a connected authority of cert's certificate manager, through its web enrolment (certsrv) with HTTP Basic over TLS
@@ -25173,17 +25193,17 @@ providers:
           edition: enterprise
           load: builtin
           name: virt-hyperv
-          note: 'fabric `virt-hyperv` (`aoex disc virt hyperv --config …`) — the crate''s own words: Microsoft Hyper-V VM intension discoverer; tested against recordings/stand-in: unit tests over a mocked transport, no run against a real Microsoft Hyper-V is recorded'
+          note: 'fabric `virt-hyperv` (`aoex disc virt hyperv`: Get-VMHost, Get-VM, Get-VMSwitch through pwsh where the host is) — the crate''s own words: Microsoft Hyper-V VM intension discoverer; live-proven (ao01, 2026-12-17): scenario live-windows-hyperv (specs/test/cli/wf/live-windows.yaml) — Hyper-V on Windows Server 2025 Standard Evaluation 10.0.26100, nested in the Windows lab''s KVM VM (fixtures/live/windows-lab); the discoverer''s pwsh calls run on the host in its Windows PowerShell 5.1 through the lab''s pwsh stand-in over WinRM: the host, its switch and the Generation 2 VM ao-hv-1 found. Not run: PowerShell 7 on the host itself, a failover cluster'
           operations:
           - discover
           point: disc.fabric@1
-          state: partial
+          state: live
         licence: Proprietary
         requires:
           tools:
           - pwsh
-        state: partial
-        version: 0.1.0
+        state: live
+        version: 1.0.0
       source: family
     - family: extr
       file: op/extr/specs/providers/microsoft-hyper-v.yaml
@@ -25193,14 +25213,19 @@ providers:
           edition: enterprise
           load: builtin
           name: virt-hyperv
-          note: the Hyper-V driver's read of a VM — wired in `aoex extr`; the crate's unit tests prove its calls against stand-ins — not run against a real Hyper-V host yet
+          note: 'the Hyper-V driver: a checkpoint of the VM through pwsh where the host is (Checkpoint-VM under the VM''s checkpoint type, set for the call and put back: a standard checkpoint for a crash-consistent point, a production-only one for an application-consistent point) — live (ao01, 2026-12-17): scenario extract-live-hyperv, Hyper-V on Windows Server 2025 Standard Evaluation 10.0.26100 nested in the Windows lab (op/disc fixtures/live/windows-lab), the driver''s pwsh calls run on the host over WinRM by the lab''s pwsh stand-in: a crash-consistent point of a Generation 2 VM taken and packaged, an application-consistent one refused in Hyper-V''s words (no VSS in the guest), the VM''s checkpoint type kept. The package holds the checkpoint''s record, not the VHDX bytes (Export-VMSnapshot is not called)'
           operations:
           - extract
           - view
           point: extr.extractor@1
-          state: partial
+          state: live
         licence: Proprietary
-        state: partial
+        requires:
+          tools:
+          - pwsh
+        state: live
+        supports:
+        - Hyper-V on Windows Server 2025 (tested)
         version: 0.1.0
       source: family
     - family: migr
@@ -25234,13 +25259,15 @@ providers:
           edition: enterprise
           load: builtin
           name: virt/hyperv
-          note: '`poll system --kind virt/hyperv` over WinRM (root/virtualization/v2); tested against recorded answers only'
+          note: '`poll system --kind virt/hyperv` over WinRM (root/virtualization/v2) — live (ao01, 2026-12-17): scenario poll-windows-live against Hyper-V on Windows Server 2025 Standard Evaluation 10.0.26100, nested in the Windows lab (op/disc fixtures/live/windows-lab): the VMs counted, running and critical, the checkpoints; also tested against recorded answers. Not run live: a failover cluster'
           operations:
           - poll
           point: obsv.collector@1
-          state: partial
+          state: live
         licence: Proprietary
-        state: partial
+        state: live
+        supports:
+        - Hyper-V on Windows Server 2025 (tested)
         version: 0.1.0
       source: family
     - family: prot
@@ -25288,18 +25315,20 @@ providers:
           edition: enterprise
           load: builtin
           name: hyperv
-          note: Checkpoint-VM / Remove-VMSnapshot via pwsh; tests check the command lines
+          note: 'LIVE (ao01, 2026-12-17): scenario hyperv-live against Hyper-V on Windows Server 2025 Standard Evaluation 10.0.26100 (the Windows lab, nested; pwsh is the lab''s stand-in that runs each script on the lab over WinRM): a standard checkpoint of a running VM taken and listed by Hyper-V as Standard, the VM''s CheckpointType put back; a production one refused by Hyper-V (no guest to quiesce) and none left in its place; release removes it by its exact name, a second release fails naming it. Repaired by that run: Checkpoint-VM has no -SnapshotType (the kind is now the VM''s CheckpointType, ProductionOnly for production, put back after); a release of a checkpoint that is not there answered success. Not run live: a production checkpoint of a guest with integration services'
           operations:
           - create
           - release
           point: snap.snapshot@1
-          state: planned
+          state: live
         licence: Proprietary
         requires:
           tools:
           - pwsh
-        state: planned
-        version: 0.1.0
+        state: live
+        supports:
+        - Hyper-V on Windows Server 2025 (tested)
+        version: 1.0.0
       source: family
     - family: vvft
       file: op/vvft/specs/providers/microsoft-hyper-v.yaml
@@ -25309,7 +25338,7 @@ providers:
           edition: enterprise
           load: builtin
           name: hyperv
-          note: 'scheme hyperv:// to the host''s WinRM listener, port 5986 (lib/remote/src/hyperv.rs, lib/remote/src/ops/hyperv.rs): WS-Management Create → Command (powershell.exe -EncodedCommand) → Receive (TimedOut asked again) → Signal → Delete; one script per call, its parameters as base64 JSON, JSON out, PowerShell''s refusals mapped to vvft''s words. Get-VM with the cluster''s VM roles, the power cmdlets, New-VM generation 2 on a differencing or copied VHDX template, Remove-VM with its own disks, Checkpoint-VM (Production, ProductionOnly, Standard) / Restore-VMSnapshot / Remove-VMSnapshot, Move-VM after Compare-VM (Kerberos constrained delegation) and Move-ClusterVirtualMachineRole, Get-VMHost / Get-ClusterNode / Get-ClusterGroup, Get-VMSwitch, Get-VHD of the templates directory, Measure-VM / Get-Counter, Export-VM, Compare-VM + Import-VM; basic auth over HTTPS or Kerberos (HTTP Negotiate), each by safe:// reference too, no NTLM. Console: none — Microsoft offers no web console (VMConnect, RDP to port 2179 with the VM''s id). TESTED AGAINST RECORDINGS ONLY (lib/remote/tests/recorded_hyperv.rs, recorded_commercial.rs; the scenario hyperv against a WinRM stand-in) — no run against a live system; `verify platform` says so'
+          note: 'scheme hyperv:// to the host''s WinRM listener, port 5986 (lib/remote/src/hyperv.rs, lib/remote/src/ops/hyperv.rs): WS-Management Create → Command (powershell.exe -EncodedCommand) → Receive (TimedOut asked again) → Signal → Delete; one script per call, its parameters as base64 JSON, JSON out, PowerShell''s refusals mapped to vvft''s words. Get-VM with the cluster''s VM roles, the power cmdlets, New-VM generation 2 on a differencing or copied VHDX template, Remove-VM with its own disks, Checkpoint-VM (Production, ProductionOnly, Standard) / Restore-VMSnapshot / Remove-VMSnapshot, Move-VM after Compare-VM (Kerberos constrained delegation) and Move-ClusterVirtualMachineRole, Get-VMHost / Get-ClusterNode / Get-ClusterGroup, Get-VMSwitch, Get-VHD of the templates directory, Measure-VM / Get-Counter, Export-VM, Compare-VM + Import-VM; basic auth over HTTPS or Kerberos (HTTP Negotiate), each by safe:// reference too, no NTLM. Console: none — Microsoft offers no web console (VMConnect, RDP to port 2179 with the VM''s id). LIVE (ao01, 2026-12-17): Windows Server 2025 Standard Evaluation 10.0.26100 with Hyper-V, nested in a KVM VM (the Windows lab, op/disc specs/test/cli/fixtures/live/windows-lab), Basic over HTTP on the lab''s loopback forward — scenario hyperv-live: verify platform, list vms / hosts / networks / images, a checkpoint with AO''s tags taken (a production checkpoint fallen back to a standard one: crash consistent, the memory kept), listed, reverted to, deleted, a production-only one refused in Hyper-V''s words, stop vm and start vm. Repaired by that run: Checkpoint-VM returned before its checkpoint was listed (the script now waits for it), a standard checkpoint''s memory was reported missing (Hyper-V lists it Saved), and start vm said VVFT1015E after the start (the outside-route lookup asked libvirt''s client). NOT RUN live: create vm from a template, clone, delete vm, migrate (Move-VM, cluster roles), export and import, metrics, a failover cluster, HTTPS with a CA file and Kerberos — those are proven against recordings (lib/remote/tests/recorded_hyperv.rs, the scenario hyperv); the client''s proof marker (`verify platform`: recordings) stays until they are run'
           operations:
           - verify
           - list
@@ -25326,7 +25355,7 @@ providers:
           - export
           - import
           point: vvft.platform@1
-          state: partial
+          state: live
         docs:
         - docs/md/providers.md
         - docs/md/console.md
@@ -25335,22 +25364,22 @@ providers:
         requires:
           tools:
           - curl
-        state: partial
+        state: live
         supports:
         - Hyper-V on Windows Server 2016
         - Hyper-V on Windows Server 2019
         - Hyper-V on Windows Server 2022
-        - Hyper-V on Windows Server 2025
-        version: 0.2.0
+        - Hyper-V on Windows Server 2025 (tested)
+        version: 1.0.0
       source: family
     scope: shared
     shareable: true
     subclass: hypervisors
     supports:
+    - Hyper-V on Windows Server 2025 (tested)
     - Hyper-V on Windows Server 2016
     - Hyper-V on Windows Server 2019
     - Hyper-V on Windows Server 2022
-    - Hyper-V on Windows Server 2025
     title: Microsoft Hyper-V
     vendor: Microsoft
     what: Microsoft's hypervisor — its virtual machines discovered through PowerShell
@@ -25803,20 +25832,20 @@ providers:
           edition: enterprise
           load: builtin
           name: host-windows
-          note: 'fabric `host-windows` (`aoex disc host windows --uri … --creds …`) — the crate''s own words: Windows SERVER DISCOVERY, agentless; tested against recordings/stand-in: scenario host-windows — a fake WinRM listener; no run against a real Windows server is recorded'
+          note: 'fabric `host-windows` (`aoex disc host windows --uri … --creds …`) — the crate''s own words: Windows SERVER DISCOVERY, agentless; live-proven (ao01, 2026-12-17): scenario live-windows-host (specs/test/cli/wf/live-windows.yaml) — Windows Server 2025 Standard Evaluation 10.0.26100 (the Windows lab, fixtures/live/windows-lab), WinRM Basic over HTTP on the lab''s loopback forward: the operating system, the roles the lab installed (Hyper-V, the certification authority, IIS, Containers, the file server), the listeners, the services, the hypervisor seen; a wrong password fails with WinRM''s 401. Not run: HTTPS with a CA, NTLM or Kerberos, a domain member'
           operations:
           - discover
           point: disc.fabric@1
-          state: partial
+          state: live
         - crate: disc-lib-systems-fs-win-srv-ntfs
           edition: enterprise
           load: builtin
           name: fileserver metadata windows
-          note: '`aoex disc discover fileserver metadata --product windows --host <server> --source <share> --path …` — the crate''s own words: Windows / NTFS ServerDiscoverer — read full NTFS metadata from a Windows file server by running PowerShell over SSH (OpenSSH for Windows), so the captured identity/ACL/attributes are the server''s truth rather than the client''s SMB-mapped view; tested against recordings/stand-in: scenario fileserver, task windows-metadata-through-recorded-powershell — the PowerShell script sent encoded through a fake ssh that prints a recorded answer; no run against a real Windows server is recorded'
+          note: '`aoex disc discover fileserver metadata --product windows --host <server> --source <share> --path …` — the crate''s own words: Windows / NTFS ServerDiscoverer — read full NTFS metadata from a Windows file server by running PowerShell over SSH (OpenSSH for Windows), so the captured identity/ACL/attributes are the server''s truth rather than the client''s SMB-mapped view; live-proven: scenario live-windows-fileserver (specs/test/cli/wf/live-windows.yaml) — run on Windows Server 2025 Standard Evaluation 10.0.26100 (the Windows lab): the NTFS owner, the ACL as SDDL, the attributes, an alternate data stream and the write time of a file and a directory of a real SMB share, equal to the server''s own; a share the server does not have refused by name (repaired: it read as no files); the PowerShell''s CLIXML stderr read as its text (repaired). The ssh to the server is the lab''s ssh stand-in, which hands the command line to the server over WinRM: OpenSSH for Windows itself is not run; also tested against a recorded answer (scenario fileserver)'
           operations:
           - discover
           point: disc.step@1
-          state: partial
+          state: live
         - crate: disc-lib-systems-fs-win-clt-ntfs
           edition: enterprise
           load: builtin
@@ -25827,8 +25856,8 @@ providers:
           point: disc.discoverer@1
           state: stub
         licence: Proprietary
-        state: partial
-        version: 0.1.0
+        state: live
+        version: 1.0.0
       source: family
     scope: local
     shareable: true
@@ -28432,9 +28461,11 @@ providers:
         - crate: cert-csr
           load: builtin
           name: safe
-          note: a `safe://` key (OpenBao Transit, kept by family safe) would sign through the CsrSigner trait; until safe ships its keys plane a safe:// key answers CERT1001E
+          note: 'lib/csr/src/safe.rs: a `safe://` key (a signing key of OpenBao''s transit engine, not exportable, made by `aoex safe create key`) gives its public key and signs the request through `aoex safe` — under safe''s access policy, in its audit; cert holds no token for it. PROVEN live with ECDSA P-256 and P-384, Ed25519 and RSA keys, the certificate issued and renewed by the same OpenBao''s PKI (scenario sign-through-safe)'
+          operations:
+          - sign
           point: cert.signer@1
-          state: planned
+          state: live
         docs:
         - docs/md/certificate-manager.md
         - docs/md/providers.md
@@ -28471,13 +28502,14 @@ providers:
         - crate: safe-drv-bao
           load: builtin
           name: bao
-          note: 'lib/drv-bao/src/transit.rs: key-encryption keys of the transit engine (aes256-gcm96, not exportable, no plaintext backup) — data keys generated, unwrapped and wrapped anew, a new version, the versions before one ended (min_decryption_version, read back), ended versions trimmed. Live: specs/test/e2e/openbao-keys-e2e.sh (scenario openbao-keys-live) against OpenBao 2.7.3 in a container, under the OpenBao policy `aoex safe render manifest` writes. Not proven: a cluster and a leader change, HashiCorp Vault. No command calls the trim. Not built: signing keys'
+          note: 'lib/drv-bao/src/transit.rs: key-encryption keys of the transit engine (aes256-gcm96, not exportable, no plaintext backup) — data keys generated, unwrapped and wrapped anew, a new version, the versions before one ended (min_decryption_version, read back), ended versions trimmed. Live: specs/test/e2e/openbao-keys-e2e.sh (scenario openbao-keys-live) against OpenBao 2.7.3 in a container, under the OpenBao policy `aoex safe render manifest` writes. Not proven: a cluster and a leader change, HashiCorp Vault. No command calls the trim. Signing keys (ECDSA P-256 and P-384, Ed25519, RSA; not exportable) made, their public key read, signatures checked outside OpenBao. Not built: ML-DSA keys, RSA-PSS'
           operations:
           - wrap
           - generate
           - rotate
           - destroy
           - versions
+          - sign
           point: safe.key-backend@1
           state: live
         delivery:
@@ -40395,19 +40427,22 @@ providers:
           edition: enterprise
           load: builtin
           name: host/windows
-          note: '`poll system --kind host/windows` over WinRM (WS-Management, WMI/CIM enumerations, StdRegProv; basic over HTTPS or NTLM) — proven against a recorded WinRM endpoint replaying the SOAP exchanges (scenario poll-hosts-platforms); no Windows host in the lab'
+          note: '`poll system --kind host/windows` over WinRM (WS-Management, WMI/CIM enumerations, StdRegProv; basic over HTTPS or NTLM) — live (ao01, 2026-12-17): scenario poll-windows-live against Windows Server 2025 Standard Evaluation 10.0.26100 (the Windows lab, op/disc fixtures/live/windows-lab), Basic over HTTP on the lab''s loopback forward: up, CPUs, memory, the system drive, services, event-log errors, patch age and uptime read; a wrong password refused with WinRM''s 401; also proven against a recorded WinRM endpoint (scenario poll-hosts-platforms). Not run live: HTTPS, NTLM'
           operations:
           - poll
           point: obsv.collector@1
-          state: partial
+          state: live
         licence: Proprietary
-        state: partial
+        state: live
+        supports:
+        - Windows Server 2025 (tested)
         version: 0.1.0
       source: family
     scope: local
     shareable: true
     subclass: hosts
-    supports: []
+    supports:
+    - Windows Server 2025 (tested)
     title: Microsoft Windows Server (WinRM)
     vendor: Microsoft
     what: a Windows host read without an agent over WinRM — CPU, memory, disks, stopped services, the event log
@@ -40430,7 +40465,7 @@ providers:
           edition: tiny
           load: builtin
           name: windows
-          note: 'scheme windows://<host>[:2375] | windows://<host>:2376?tls=1 | windows://<host>?via=ssh (lib/types/src/windows.rs over hosted.rs: the Docker Engine of a Windows host, asked with the docker client — verify refuses an engine whose OS is not windows (that one is the docker provider''s); every container is listed with its isolation, process or hyperv; start, stop, restart, logs; a session is cmd in the container; a new one is run from …/<name>?image=<ref>, isolated as ?isolation= says). NOT run against Windows: no Windows host in the lab — tested on answers written from the documented output of Docker Engine 27 on Windows Server 2022 (lib/types/fixtures/windows.json) and through the CLI with a stand-in docker. The engine drives the Host Compute Service; containerd on Windows (hcsshim, for Kubernetes nodes) is the CRI''s. Once the Docker Engine client of lib/docker takes a platform field, this provider moves onto it (no docker program needed)'
+          note: 'scheme windows://<host>[:2375] | windows://<host>:2376?tls=1 | windows://<host>?via=ssh (lib/types/src/windows.rs over hosted.rs: the Docker Engine of a Windows host, asked with the docker client — verify refuses an engine whose OS is not windows (that one is the docker provider''s); every container is listed with its isolation, process or hyperv; start, stop, restart, logs; a session is cmd in the container; a new one is run from …/<name>?image=<ref>, isolated as ?isolation= says). LIVE (ao01, 2026-12-17): scenario windows-containers-live against Windows Server 2025 Standard Evaluation 10.0.26100 with the Docker Engine 29.10.2 (the Windows lab, op/disc specs/test/cli/fixtures/live/windows-lab; the docker client is the lab''s own docker.exe, run there over WinRM by the lab''s docker stand-in): the engine verified and probed, a nanoserver:ltsc2025 container run process-isolated, listed with its isolation, shown, a command run in it, its output read, restarted, stopped; a Hyper-V-isolated one run in a utility VM (nested Hyper-V). Repaired by that run: a container''s own ?isolation= was dropped (it ran process-isolated). Not run live: TLS on 2376, via=ssh, a session with a terminal; also tested on answers written from the documented output of Docker Engine 27 on Windows Server 2022 (lib/types/fixtures/windows.json) and through the CLI with a stand-in docker. The engine drives the Host Compute Service; containerd on Windows (hcsshim, for Kubernetes nodes) is the CRI''s. Once the Docker Engine client of lib/docker takes a platform field, this provider moves onto it (no docker program needed)'
           operations:
           - verify
           - list
@@ -40441,7 +40476,7 @@ providers:
           - logs
           - exec
           point: vcft.engine@1
-          state: partial
+          state: live
         docs:
         - docs/md/container-types.md
         - docs/md/providers.md
@@ -40449,13 +40484,14 @@ providers:
         requires:
           tools:
           - docker
-        state: partial
+        state: live
         supports:
         - Windows Server 2019
         - Windows Server 2022
-        - Windows Server 2025
+        - Windows Server 2025 (tested)
         - Docker Engine 27 (Windows)
-        version: 0.1.0
+        - Docker Engine 29.10 (Windows) (tested)
+        version: 1.0.0
       source: family
     scope: local
     shareable: true
@@ -40463,8 +40499,9 @@ providers:
     supports:
     - Windows Server 2019
     - Windows Server 2022
-    - Windows Server 2025
+    - Windows Server 2025 (tested)
     - Docker Engine 27 (Windows)
+    - Docker Engine 29.10 (Windows) (tested)
     title: Windows containers
     vendor: Microsoft
     what: the containers of a Windows host — process-isolated or Hyper-V-isolated — managed through that host's Docker Engine
