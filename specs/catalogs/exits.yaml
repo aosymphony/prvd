@@ -1235,6 +1235,8 @@ families:
     - config
     - create
     - create link
+    - delete
+    - delete policy
     - docs
     - info
     - list
