@@ -318,6 +318,153 @@ types:
     shared: true
     source: /ao/{estate}/{host}/fs
     subject: the path
+  ao.lics.licence.expired:
+    data:
+      properties:
+        day:
+          type: string
+        days_left:
+          type: integer
+        licence:
+          type: string
+        owner:
+          type: string
+        product:
+          type: string
+        vendor:
+          type: string
+      required:
+      - licence
+      - product
+      - vendor
+      - day
+      - days_left
+      type: object
+    description: the last day of a licence or an evaluation has passed (the notifier's lics.licence.expired)
+    example:
+      aoestate: prod
+      aofamily: lics
+      aonode: ao01
+      data:
+        day: 2027-02-28
+        days_left: -1
+        licence: example-backup
+        owner: storage
+        product: Example Backup
+        vendor: Example Inc
+      datacontenttype: application/json
+      id: ao01-lics-2
+      source: /ao/prod/ao01/lics/register
+      specversion: '1.0'
+      subject: example-backup
+      time: 2027-03-01T07:00:00+01:00
+      type: ao.lics.licence.expired
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: lics
+    file: op/lics/specs/events/licence.yaml
+    source: /ao/{estate}/{host}/lics/register
+    subject: the licence's id
+  ao.lics.licence.expiring:
+    data:
+      properties:
+        day:
+          type: string
+        days_left:
+          type: integer
+        licence:
+          type: string
+        owner:
+          type: string
+        product:
+          type: string
+        vendor:
+          type: string
+      required:
+      - licence
+      - product
+      - vendor
+      - day
+      - days_left
+      type: object
+    description: a licence or an evaluation ends soon (the notifier's lics.licence.expiring; resolved once it has a new end)
+    example:
+      aoestate: prod
+      aofamily: lics
+      aonode: ao01
+      data:
+        day: 2027-03-31
+        days_left: 30
+        licence: example-backup
+        owner: storage
+        product: Example Backup
+        vendor: Example Inc
+      datacontenttype: application/json
+      id: ao01-lics-1
+      source: /ao/prod/ao01/lics/register
+      specversion: '1.0'
+      subject: example-backup
+      time: 2027-03-01T07:00:00+01:00
+      type: ao.lics.licence.expiring
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: lics
+    file: op/lics/specs/events/licence.yaml
+    source: /ao/{estate}/{host}/lics/register
+    subject: the licence's id
+  ao.lics.licence.notice:
+    data:
+      properties:
+        day:
+          type: string
+        days_left:
+          type: integer
+        licence:
+          type: string
+        owner:
+          type: string
+        product:
+          type: string
+        vendor:
+          type: string
+      required:
+      - licence
+      - product
+      - vendor
+      - day
+      - days_left
+      type: object
+    description: the last day to cancel or renew a licence's contract is near (the notifier's lics.licence.notice)
+    example:
+      aoestate: prod
+      aofamily: lics
+      aonode: ao01
+      data:
+        day: 2027-03-15
+        days_left: 14
+        licence: example-backup
+        owner: storage
+        product: Example Backup
+        vendor: Example Inc
+      datacontenttype: application/json
+      id: ao01-lics-3
+      source: /ao/prod/ao01/lics/register
+      specversion: '1.0'
+      subject: example-backup
+      time: 2027-03-01T07:00:00+01:00
+      type: ao.lics.licence.notice
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: lics
+    file: op/lics/specs/events/licence.yaml
+    source: /ao/{estate}/{host}/lics/register
+    subject: the licence's id
   ao.mftr.file.arrived:
     data:
       description: the transfer record

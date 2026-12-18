@@ -39,7 +39,7 @@ pub use classes::{
 };
 pub use catalogue::{fleet, installed, Catalogue, Located, LocatedPoints, Provider, Source};
 pub use part::{
-    supports_entry, Certification, Contribution, Delivery, DeliveryForm, Edition, Exec, Form, Install, Licence, Load, Part, Requires, Scope, State,
+    supports_entry, Certification, Contribution, Delivery, DeliveryForm, Edition, EvaluationTerms, Exec, Form, Install, Licence, LicenceKind, Load, Part, ProductLicence, Requires, Scope, State,
     CERT_STATUSES, TESTED_MARK,
 };
 pub use instance::{Instance, InstanceHealth, InstanceScope, Stamp};

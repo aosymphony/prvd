@@ -213,6 +213,11 @@ impl Provider<'_> {
         }
         out
     }
+    /// THE LICENCE THE VENDOR'S PRODUCT NEEDS: the first part's that records
+    /// it (the parts agree); `None` = not recorded, never "none needed".
+    pub fn product_licence(&self) -> Option<&crate::ProductLicence> {
+        self.parts.iter().find_map(|l| l.part.product_licence.as_ref())
+    }
     /// THE DELIVERY FORMS the provider can be provided in: every form a
     /// part offers, in display order (a provider no part declares a
     /// delivery for is external).
@@ -430,6 +435,12 @@ impl Catalogue {
             if subclasses.len() > 1 {
                 f.push(Finding::error(&at, format!("its parts name different subclasses ({}) — one provider is of one subclass", subclasses.into_iter().collect::<Vec<_>>().join(", "))));
             }
+            let mut needs = p.parts.iter().filter_map(|l| l.part.product_licence.as_ref());
+            if let Some(first) = needs.next() {
+                if needs.any(|n| n != first) {
+                    f.push(Finding::error(&at, "its parts record different product licences — one product is licensed one way; record it in one part"));
+                }
+            }
             if p.certified() {
                 let versions: BTreeSet<&str> = p.parts.iter().map(|l| l.part.version.as_str()).collect();
                 if versions.len() > 1 {
@@ -519,17 +530,20 @@ impl Catalogue {
                     json!({ "family": l.family, "file": rel(&l.path), "source": l.source.as_str(), "part": v })
                 })
                 .collect();
-            providers.insert(
-                id.clone(),
-                json!({
+            let mut entry = json!({
                     "title": p.title(), "vendor": p.vendor(), "what": p.what(),
                     "class": p.class(), "subclass": p.subclass(), "also": p.also(), "supports": p.supports(),
                     "scope": p.scope().as_str(), "shareable": p.shareable(),
                     "families": p.families(), "hosts": p.hosts(), "connections": p.connections(),
                     "delivery": p.delivery(),
                     "parts": parts,
-                }),
-            );
+                });
+            // said only where it is recorded: a provider without it is "not
+            // recorded" to every reader
+            if let Some(l) = p.product_licence() {
+                entry["product_licence"] = json!(l);
+            }
+            providers.insert(id.clone(), entry);
         }
         let mut points = serde_json::Map::new();
         for h in &self.hosts {

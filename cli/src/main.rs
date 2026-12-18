@@ -1015,7 +1015,7 @@ fn show(cli: &Cli, id: &str, json: bool) -> Result<(), Fail> {
         "subclass_title": p.class().and_then(|c| prvd_manifest::class(&c)).zip(p.subclass()).and_then(|(c, s)| c.subclass(&s)).map(|s| s.title.clone()),
         "also": p.also(),
         "scope": p.scope().as_str(), "shareable": p.shareable(), "families": p.families(), "hosts": p.hosts(),
-        "licence": licences, "supports": p.supports(), "connection_types": p.connections(), "connections": conns,
+        "licence": licences, "product_licence": p.product_licence(), "supports": p.supports(), "connection_types": p.connections(), "connections": conns,
         "contributions": contributions, "certification": certs,
     });
     if json {
@@ -1051,6 +1051,22 @@ fn show(cli: &Cli, id: &str, json: bool) -> Result<(), Fail> {
         licences.into_iter().collect::<Vec<_>>().join(", "),
         p.families().into_iter().collect::<Vec<_>>().join(", ")
     );
+    match p.product_licence() {
+        Some(l) => {
+            let e = match &l.evaluation {
+                None => "evaluation not recorded".to_string(),
+                Some(e) if !e.possible => "no evaluation".into(),
+                Some(e) => {
+                    let mut w = vec![e.days.map(|d| format!("{d} day(s)")).unwrap_or_else(|| "length not recorded".into())];
+                    w.extend(e.extensions.map(|n| format!("{n} extension(s)")));
+                    w.extend(e.extension_days.map(|d| format!("{d} day(s) each")));
+                    format!("evaluation possible: {}", w.join(", "))
+                }
+            };
+            println!("  the product's licence: {} · {e} · {}", l.kinds.iter().map(|k| k.as_str()).collect::<Vec<_>>().join(" | "), l.source);
+        }
+        None => println!("  the product's licence: not recorded"),
+    }
     if !p.supports().is_empty() {
         // the outside product's versions — `version` below is the part's own
         println!("  supports {}", p.supports().join(", "));
@@ -1526,6 +1542,12 @@ THE MANIFEST PART — specs/providers/<provider>.yaml, in the family that holds 
   state         live · partial · planned · stub
   licence       the licence of the part's code: an SPDX id — MIT · MPL-2.0 ·
                 Apache-2.0 · AGPL-3.0-only — or Proprietary
+  product_licence   the licence the VENDOR'S PRODUCT needs, whoever runs it (never the
+                code's): product (its key, an identifier — never a licence key), kinds
+                (perpetual · subscription · evaluation · open-source · free),
+                evaluation {possible, days, extensions, extension_days}, source (the
+                vendor's https address). Leave out what the source does not say; a
+                provider without it reads \"not recorded\". In one part of the provider
   systems       ao-onto ids (ontos-prot-veeam)
   aliases       the id it has in each family's selection key (disc: prot/veeam)
   connections   connection type ids (ao-prvd/specs/connections/<type>.yaml)
