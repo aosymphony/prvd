@@ -834,7 +834,44 @@ families:
     - status
     files: []
     points: []
-  icas:
+  icaf:
+    activities:
+    - add
+    - add asset
+    - approve
+    - approve disposal
+    - delete
+    - delete policy
+    - functions
+    - lifecycle
+    - list
+    - list assets
+    - list disposals
+    - reject
+    - reject disposal
+    - request
+    - request disposal
+    - show
+    - show asset
+    - transition
+    - transition asset
+    files:
+    - op/icaf/specs/exits/exits.yaml
+    points:
+    - context:
+        name:
+          help: the asset's display name, when given
+      fires: before an asset is registered — an attached activity that exits non-zero blocks it
+      id: icaf.add.asset.before
+      modes:
+      - sync
+      veto: true
+    - fires: before an asset moves to another lifecycle state (retired, disposed …; the id and the state are in AO_EXIT_COMMAND) — an attached activity that exits non-zero blocks it
+      id: icaf.transition.asset.before
+      modes:
+      - sync
+      veto: true
+  icam:
     activities:
     - add
     - add contract-asset
@@ -958,7 +995,7 @@ families:
     - transition
     - transition asset
     files:
-    - cl/icas/specs/exits/exits.yaml
+    - cl/icam/specs/exits/exits.yaml
     points:
     - context:
         file:
@@ -972,7 +1009,7 @@ families:
         strict:
           help: 'true: a bad row refuses the whole import'
       fires: before a DCIM import writes sites, rooms, racks or devices into the store — an attached activity that exits non-zero blocks it
-      id: icas.import.dc.before
+      id: icam.import.dc.before
       modes:
       - sync
       veto: true
@@ -984,7 +1021,7 @@ families:
         store:
           help: the asset store written, when the call names one
       fires: when an ingest has ended, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed)
-      id: icas.ingest.after
+      id: icam.ingest.after
       modes:
       - sync
       veto: false
@@ -992,11 +1029,11 @@ families:
         store:
           help: the asset store written, when the call names one
       fires: before asset and relationship files are written into the store (one transaction; the files are in AO_EXIT_COMMAND) — an attached activity that exits non-zero blocks it
-      id: icas.ingest.before
+      id: icam.ingest.before
       modes:
       - sync
       veto: true
-  iclc:
+  iclm:
     activities:
     - apply
     - apply configuration
@@ -1045,7 +1082,7 @@ families:
     - update
     - update content
     files:
-    - cl/iclc/specs/exits/exits.yaml
+    - cl/iclm/specs/exits/exits.yaml
     points:
     - context:
         name:
@@ -1057,7 +1094,7 @@ families:
         store:
           help: the lifecycle store, when the call names one
       fires: before a configuration is applied to the hosts of a scope (the customer's tool runs) — an attached activity that exits non-zero blocks it, no host is touched
-      id: iclc.apply.configuration.before
+      id: iclm.apply.configuration.before
       modes:
       - sync
       veto: true
@@ -1071,7 +1108,7 @@ families:
         store:
           help: the lifecycle store, when the call names one
       fires: before a host is installed (its answers are written, the runner creates the machine or powers it on) — an attached activity that exits non-zero blocks it, nothing is written
-      id: iclc.apply.installation.before
+      id: iclm.apply.installation.before
       modes:
       - sync
       veto: true
@@ -1083,7 +1120,7 @@ families:
         scope:
           help: the hosts (comma separated), the group or the environment
       fires: after a patch run ended (recorded, done, partial or failed — the run is in `list patches`)
-      id: iclc.apply.patch.after
+      id: iclm.apply.patch.after
       modes:
       - sync
       veto: false
@@ -1101,7 +1138,7 @@ families:
         store:
           help: the lifecycle store, when the call names one
       fires: before a patch is applied to the hosts of a scope (the runner runs per host) — an attached activity that exits non-zero blocks it, no host is touched
-      id: iclc.apply.patch.before
+      id: iclm.apply.patch.before
       modes:
       - sync
       veto: true
@@ -1115,7 +1152,7 @@ families:
         version:
           help: the version promoted; 0 = the latest
       fires: before a content view version is promoted into an environment (the hosts bound there are served it from then on) — an attached activity that exits non-zero blocks it
-      id: iclc.promote.content.before
+      id: iclm.promote.content.before
       modes:
       - sync
       veto: true
@@ -1125,7 +1162,7 @@ families:
         store:
           help: the lifecycle store, when the call names one
       fires: before a content view's next version is published (immutable from then on) — an attached activity that exits non-zero blocks it
-      id: iclc.publish.content.before
+      id: iclm.publish.content.before
       modes:
       - sync
       veto: true
@@ -1139,177 +1176,11 @@ families:
         store:
           help: the lifecycle store, when the call names one
       fires: before a patch run is taken back on its hosts (the runner runs per host) — an attached activity that exits non-zero blocks it, no host is touched
-      id: iclc.rollback.patch.before
+      id: iclm.rollback.patch.before
       modes:
       - sync
       veto: true
-  icsv:
-    activities:
-    - activate
-    - activate ai-system
-    - approve
-    - approve ai-system
-    - assess
-    - assess ai-system
-    - define
-    - define ai-system
-    - define experience
-    - define portfolio
-    - define product
-    - define service
-    - delete
-    - delete policy
-    - import
-    - import experience
-    - list
-    - list ai-systems
-    - list changes
-    - list experiences
-    - list portfolios
-    - list products
-    - list services
-    - mapping
-    - ontology
-    - publish
-    - publish changes
-    - publish measures
-    - record
-    - record experience
-    - reject
-    - reject ai-system
-    - retire
-    - retire ai-system
-    - retire portfolio
-    - retire product
-    - retire service
-    - show
-    - show ai-system
-    - show experience
-    - show measures
-    - show portfolio
-    - show product
-    - show service
-    - stages
-    files: []
-    points: []
-  idpr:
-    activities:
-    - apply
-    - apply manifest
-    - check
-    - check assertion
-    - check assurance
-    - check token
-    - delete
-    - delete policy
-    - diff
-    - diff manifest
-    - docs
-    - info
-    - list
-    - list profiles
-    - list requirements
-    - login
-    - login code
-    - login device
-    - login saml
-    - logout
-    - render
-    - render manifest
-    - show
-    - show assurance
-    - show config
-    - show principal
-    - show profile
-    files: []
-    points: []
-  idra:
-    activities:
-    - add
-    - add kerberos-service
-    - add service-provider
-    - check
-    - check kerberos-service
-    - check ldap
-    - check replication
-    - config
-    - create
-    - create link
-    - delete
-    - delete policy
-    - docs
-    - info
-    - list
-    - list nodes
-    - list passkeys
-    - list service-providers
-    - list users
-    - refresh
-    - refresh metadata
-    - remove
-    - remove kerberos-service
-    - remove service-provider
-    - render
-    - render filter
-    - revoke
-    - revoke passkeys
-    - rotate
-    - rotate key
-    - show
-    - show assurance
-    - show baseline
-    - show identity-provider
-    - show metadata
-    - show service-provider
-    - show user
-    - start
-    - start identity-provider
-    - start kerberos-service
-    - stop
-    - stop identity-provider
-    - stop kerberos-service
-    - sync
-    - sync users
-    files: []
-    points: []
-  ifas:
-    activities:
-    - add
-    - add asset
-    - approve
-    - approve disposal
-    - delete
-    - delete policy
-    - functions
-    - lifecycle
-    - list
-    - list assets
-    - list disposals
-    - reject
-    - reject disposal
-    - request
-    - request disposal
-    - show
-    - show asset
-    - transition
-    - transition asset
-    files:
-    - op/ifas/specs/exits/exits.yaml
-    points:
-    - context:
-        name:
-          help: the asset's display name, when given
-      fires: before an asset is registered — an attached activity that exits non-zero blocks it
-      id: ifas.add.asset.before
-      modes:
-      - sync
-      veto: true
-    - fires: before an asset moves to another lifecycle state (retired, disposed …; the id and the state are in AO_EXIT_COMMAND) — an attached activity that exits non-zero blocks it
-      id: ifas.transition.asset.before
-      modes:
-      - sync
-      veto: true
-  ifsv:
+  icsf:
     activities:
     - act
     - act adoption
@@ -1607,6 +1478,135 @@ families:
     - submit request
     - supplier
     - supplier model
+    files: []
+    points: []
+  icsm:
+    activities:
+    - activate
+    - activate ai-system
+    - approve
+    - approve ai-system
+    - assess
+    - assess ai-system
+    - define
+    - define ai-system
+    - define experience
+    - define portfolio
+    - define product
+    - define service
+    - delete
+    - delete policy
+    - import
+    - import experience
+    - list
+    - list ai-systems
+    - list changes
+    - list experiences
+    - list portfolios
+    - list products
+    - list services
+    - mapping
+    - ontology
+    - publish
+    - publish changes
+    - publish measures
+    - record
+    - record experience
+    - reject
+    - reject ai-system
+    - retire
+    - retire ai-system
+    - retire portfolio
+    - retire product
+    - retire service
+    - show
+    - show ai-system
+    - show experience
+    - show measures
+    - show portfolio
+    - show product
+    - show service
+    - stages
+    files: []
+    points: []
+  idpr:
+    activities:
+    - apply
+    - apply manifest
+    - check
+    - check assertion
+    - check assurance
+    - check token
+    - delete
+    - delete policy
+    - diff
+    - diff manifest
+    - docs
+    - info
+    - list
+    - list profiles
+    - list requirements
+    - login
+    - login code
+    - login device
+    - login saml
+    - logout
+    - render
+    - render manifest
+    - show
+    - show assurance
+    - show config
+    - show principal
+    - show profile
+    files: []
+    points: []
+  idra:
+    activities:
+    - add
+    - add kerberos-service
+    - add service-provider
+    - check
+    - check kerberos-service
+    - check ldap
+    - check replication
+    - config
+    - create
+    - create link
+    - delete
+    - delete policy
+    - docs
+    - info
+    - list
+    - list nodes
+    - list passkeys
+    - list service-providers
+    - list users
+    - refresh
+    - refresh metadata
+    - remove
+    - remove kerberos-service
+    - remove service-provider
+    - render
+    - render filter
+    - revoke
+    - revoke passkeys
+    - rotate
+    - rotate key
+    - show
+    - show assurance
+    - show baseline
+    - show identity-provider
+    - show metadata
+    - show service-provider
+    - show user
+    - start
+    - start identity-provider
+    - start kerberos-service
+    - stop
+    - stop identity-provider
+    - stop kerberos-service
+    - sync
+    - sync users
     files: []
     points: []
   invt:
