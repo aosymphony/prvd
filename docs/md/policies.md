@@ -28,10 +28,10 @@ aoex prvd get policy --command list --name storage-live
 
 | Command | Permission | Decision |
 |---|---|---|
-| `aoex prvd activate <provider> --family F` | provider-admin | active |
-| `aoex prvd deactivate <provider> --family F [--reason R]` | provider-admin | deactivated |
-| `aoex prvd suspend <provider> --family F --reason R [--until T]` | provider-admin | suspended, until resumed or until `T` |
-| `aoex prvd resume <provider> --family F` | provider-operator | active again |
+| `aoex prvd activate --provider <provider> --family F` | provider-admin | active |
+| `aoex prvd deactivate --provider <provider> --family F [--reason R]` | provider-admin | deactivated |
+| `aoex prvd suspend --provider <provider> --family F --reason R [--until T]` | provider-admin | suspended, until resumed or until `T` |
+| `aoex prvd resume --provider <provider> --family F` | provider-operator | active again |
 
 - The permissions are named in each verb's card (`permission:`); the rights are ao-user's.
 - Every decision is kept in `$AO_DATA/state/prvd/lifecycle.json` and every transition is a line of `$AO_DATA/state/prvd/audit.jsonl` (`aoex prvd audit`).

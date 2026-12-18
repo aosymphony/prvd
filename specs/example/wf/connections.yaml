@@ -51,15 +51,15 @@ tasks:
 - name: shown-and-checked-never-printed
   depends_on: [a-connection-with-a-file-secret]
   command: >-
-    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd show connection "${CONNECTION}" > "${WORK}/show.txt" && aoex util show file --file "${WORK}/show.txt";
-    aoex prvd check connection "${CONNECTION}" > "${WORK}/check.txt" 2>&1 && aoex util show file --file "${WORK}/check.txt"; aoex util check text --file "${WORK}/check.txt" --contains 'secret password by file';
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd show connection --connection "${CONNECTION}" > "${WORK}/show.txt" && aoex util show file --file "${WORK}/show.txt";
+    aoex prvd check connection --connection "${CONNECTION}" > "${WORK}/check.txt" 2>&1 && aoex util show file --file "${WORK}/check.txt"; aoex util check text --file "${WORK}/check.txt" --contains 'secret password by file';
     ! grep -q 'example-only-value' "${WORK}/show.txt" "${WORK}/check.txt" || exit 1
 - name: loose-and-inline-secrets-are-refused
   depends_on: [shown-and-checked-never-printed]
   command: >-
     unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; chmod 644 "${AO_HOME}/secrets/veeam/vbr01.password";
-    rc=0; aoex prvd check connection "${CONNECTION}" > "${WORK}/loose.txt" 2>&1 || rc=$?; aoex util show file --file "${WORK}/loose.txt";
+    rc=0; aoex prvd check connection --connection "${CONNECTION}" > "${WORK}/loose.txt" 2>&1 || rc=$?; aoex util show file --file "${WORK}/loose.txt";
     test "$rc" -eq 1 && aoex util check text --file "${WORK}/loose.txt" --contains 'chmod 600' || exit 1; chmod 600 "${AO_HOME}/secrets/veeam/vbr01.password";
     printf 'base_url: https://192.0.2.21:9419\nusername: ao-backup\npassword: example-only-value\n' > "${AO_HOME}/config/connections/${TYPE}/inline.yaml";
-    rc=0; aoex prvd show connection "${TYPE}/inline" > "${WORK}/inline.txt" 2>&1 || rc=$?; aoex util show file --file "${WORK}/inline.txt";
+    rc=0; aoex prvd show connection --connection "${TYPE}/inline" > "${WORK}/inline.txt" 2>&1 || rc=$?; aoex util show file --file "${WORK}/inline.txt";
     test "$rc" -eq 1 && aoex util check text --file "${WORK}/inline.txt" --contains 'is a secret written inline' && aoex util check text --file "${WORK}/inline.txt" --contains 'example-only-value' --count 0

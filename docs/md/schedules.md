@@ -9,7 +9,7 @@ topic: schedules
 
 ## A suspended provider holds its schedules
 
-- `aoex prvd suspend <provider> --family F --reason R [--until T]` — every schedule of a card of F that names the provider holds (WFEN4015W) until `resume` or until `T`.
+- `aoex prvd suspend --provider <provider> --family F --reason R [--until T]` — every schedule of a card of F that names the provider holds (WFEN4015W) until `resume` or until `T`.
 - `T` is `30m`, `2h`, `3d`, `1w`, epoch seconds or an RFC 3339 time.
 - A held slot is not fired and is not a failure; the next slot after the resume fires as usual.
 - `deactivate` holds them too, until `activate`.

@@ -320,7 +320,7 @@ mod tests {
         assert!(!type_matches("ao.{family}.message", "ao.pkmg.x.message"));
     }
 
-    /// THE GATE (with `aoex prvd catalogue --events --check`): the committed
+    /// THE GATE (with `aoex prvd catalogue --events true --check true`): the committed
     /// catalogue is what the checkout's declarations make, every declaration
     /// passes, and no declared type is an exit point.
     #[test]
@@ -338,7 +338,7 @@ mod tests {
         assert!(cat.types.contains_key("ao.wfen.run.failed"));
         let committed = std::fs::read_to_string(repo.join("specs/catalogs/events.yaml")).unwrap_or_default();
         let made = format!("{}{}", HEAD, serde_yaml::to_string(&cat.to_value(Some(&root))).unwrap());
-        assert!(committed == made, "specs/catalogs/events.yaml is stale — regenerate it: aoex prvd catalogue --events --fleet-root <dir> --out specs/catalogs/events.yaml");
+        assert!(committed == made, "specs/catalogs/events.yaml is stale — regenerate it: aoex prvd catalogue --events true --fleet-root <dir> --out specs/catalogs/events.yaml");
     }
 }
 

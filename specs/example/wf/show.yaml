@@ -1,7 +1,7 @@
 # AO example workflow — the example IS this file.
 # Run it with: scripts/aoex.sh prvd example show
 #
-# `aoex prvd show <provider>`: one provider joined from its parts — what it
+# `aoex prvd show --provider <provider>`: one provider joined from its parts — what it
 # is, its class, scope and licence, the product versions it supports, its
 # connection types and the connections of the installation, and every
 # contribution with its family and version. An unknown provider is refused.
@@ -34,18 +34,18 @@ tasks:
 - name: a-builtin-provider
   depends_on: [a-scratch-installation]
   command: >-
-    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd show "${PROVIDER}" > "${WORK}/slurm.txt" && aoex util show file --file "${WORK}/slurm.txt"; grep -q 'supports Slurm 24.05 (tested)' "${WORK}/slurm.txt"
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd show --provider "${PROVIDER}" > "${WORK}/slurm.txt" && aoex util show file --file "${WORK}/slurm.txt"; grep -q 'supports Slurm 24.05 (tested)' "${WORK}/slurm.txt"
 - name: an-external-provider-and-its-connection
   depends_on: [a-builtin-provider]
   command: >-
-    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd show remote-shell > "${WORK}/remote.txt" && aoex util show file --file "${WORK}/remote.txt"; aoex util check text --file "${WORK}/remote.txt" --contains 'connections ssh/build01';
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd show --provider remote-shell > "${WORK}/remote.txt" && aoex util show file --file "${WORK}/remote.txt"; aoex util check text --file "${WORK}/remote.txt" --contains 'connections ssh/build01';
     aoex util check text --file "${WORK}/remote.txt" --matches 'wfen.runner@1 +remote-shell +external'
 - name: as-json
   depends_on: [an-external-provider-and-its-connection]
   command: >-
-    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd show remote-shell --output json > "${WORK}/remote.json"; head -c 700 "${WORK}/remote.json"; echo;
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; aoex prvd show --provider remote-shell --output json > "${WORK}/remote.json"; head -c 700 "${WORK}/remote.json"; echo;
     python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "${WORK}/remote.json"
 - name: an-unknown-provider-is-refused
   depends_on: [as-json]
   command: >-
-    unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; rc=0; aoex prvd show no-such-provider > "${WORK}/nope.txt" 2>&1 || rc=$?; aoex util show file --file "${WORK}/nope.txt"; aoex util check value --value "$rc" --ne 0
+    unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; rc=0; aoex prvd show --provider no-such-provider > "${WORK}/nope.txt" 2>&1 || rc=$?; aoex util show file --file "${WORK}/nope.txt"; aoex util check value --value "$rc" --ne 0

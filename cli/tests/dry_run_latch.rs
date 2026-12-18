@@ -56,7 +56,7 @@ fn under_the_latch_a_change_is_reported_and_a_read_runs() {
 
     // A CHANGE (no dry run of its own): reported, not run — with the flag
     // not given, given, and given false
-    for flag in [&[][..], &["--dry-run"], &["--dry-run", "false"], &["--dry-run=false"]] {
+    for flag in [&[][..], &["--dry-run", "true"], &["--dry-run", "false"], &["--dry-run=false"]] {
         let call: Vec<&str> = ["--home", h, "suspend", "--family", "wfen", "--reason", "t", "slurm"].iter().chain(flag).copied().collect();
         let o = run(&data, true, &call);
         assert!(o.status.success() && out(&o).contains("DRY RUN") && out(&o).contains("it was not run"), "{call:?}: {}{}", out(&o), err(&o));
@@ -77,11 +77,11 @@ fn under_the_latch_a_change_is_reported_and_a_read_runs() {
         assert!(o.status.success() && out(&o).contains("no lifecycle transition") && !out(&o).contains("DRY RUN"), "{call:?}: {}{}", out(&o), err(&o));
     }
     // a read that fails still fails under the latch
-    let o = run(&data, true, &["check", "secret", "env:PRVD_LATCH_UNSET_XYZ"]);
+    let o = run(&data, true, &["check", "secret", "--secret", "env:PRVD_LATCH_UNSET_XYZ"]);
     assert!(!o.status.success() && err(&o).contains("PRVD_LATCH_UNSET_XYZ is not set"), "{}", err(&o));
 
     // NOT latched: the change runs, `--dry-run false` is the real run
-    let o = run(&data, false, &["--home", h, "suspend", "--family", "wfen", "--reason", "t", "slurm", "--dry-run", "false"]);
+    let o = run(&data, false, &["--home", h, "suspend", "--family", "wfen", "--reason", "t", "--provider", "slurm", "--dry-run", "false"]);
     assert!(o.status.success() && out(&o).contains("active → suspended"), "{}{}", out(&o), err(&o));
     assert!(state.exists());
     let o = run(&data, true, &["--home", h, "audit"]);

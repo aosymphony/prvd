@@ -1,0 +1,29 @@
+# specs/run/cli/former.yaml — the former forms of this family's commands (accepted with a warning until `until`, then refused).
+family: prvd
+until: v1.1.69
+commands: []
+flags: []
+positionals:       # words that were positional objects: in their old order, the flags they are now. command = the NEW command path
+  - {command: "show", flags: [--provider]}
+  - {command: "check", flags: [--provider]}
+  - {command: "status", flags: [--provider]}
+  - {command: "activate", flags: [--provider]}
+  - {command: "deactivate", flags: [--provider]}
+  - {command: "suspend", flags: [--provider]}
+  - {command: "resume", flags: [--provider]}
+  - {command: "probe", flags: [--provider]}
+  - {command: "admit", flags: [--provider]}
+  - {command: "audit", flags: [--provider]}
+  - {command: "provision", flags: [--provider]}
+  - {command: "start", flags: [--provider]}
+  - {command: "stop", flags: [--provider]}
+  - {command: "update", flags: [--provider]}
+  - {command: "deprovision", flags: [--provider]}
+  - {command: "connect", flags: [--provider]}
+  - {command: "set instance", flags: [--provider]}
+  - {command: "show instance", flags: [--provider]}
+  - {command: "show connection", flags: [--connection]}
+  - {command: "check connection", flags: [--connection]}
+  - {command: "check secret", flags: [--secret]}
+  - {command: "read secret", flags: [--secret]}
+by-hand: []

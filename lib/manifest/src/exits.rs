@@ -17,7 +17,7 @@
 //! `veto: true`; an undeclared one is documented by nothing and never
 //! vetoes. [`fleet`] reads every family of a checkout, and
 //! [`ExitsCatalogue::to_value`] is the generated fleet catalogue
-//! `ao-prvd/specs/catalogs/exits.yaml` (`aoex prvd catalogue --exits`).
+//! `ao-prvd/specs/catalogs/exits.yaml` (`aoex prvd catalogue --exits true`).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
