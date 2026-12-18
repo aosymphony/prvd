@@ -18,4 +18,4 @@ fields:
   organizations: {help: "the organizations (names or labels) whose subscription manifests are checked; empty = every one the user sees"}
   ca_file: {help: "the server's CA certificate (the Katello server CA) to verify its TLS chain"}
 secrets: [password]
-from: op/hlth/lib/src/providers/foreman.rs (provider health); cl/iclc providers/katello (flags today)
+from: op/hlth/lib/src/providers/foreman.rs (provider health); cl/iclm providers/katello (flags today)

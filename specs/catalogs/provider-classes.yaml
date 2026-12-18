@@ -190,7 +190,7 @@ classes:
       - {key: fibre-channel, title: Fibre Channel SAN switches, fabrics: [fc], what: "a Fibre Channel switch or director of a SAN fabric, its ports, zones, ISLs and logged-in HBAs and arrays — Brocade (FOS), Cisco MDS"}
   # DNS AND IPAM (user 2026-12-07: "add those classes"): the DNS services
   # whose zones and records dnsm and cert keep, and the network sources of
-  # truth (IPAM, DCIM) icas imports from. No disc fabric discovers them yet
+  # truth (IPAM, DCIM) icam imports from. No disc fabric discovers them yet
   - key: dns-ipam
     title: DNS and IPAM
     icon: "◎"
