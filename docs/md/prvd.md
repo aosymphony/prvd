@@ -294,6 +294,10 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 - `shareable: false` forbids sharing (and a shared scope with it is an error).
 - A family looks in its own `providers/` first.
 - A part shipped with a family's specs needs no install at all.
+- A provider no family ships is registered as a shared drop-in by `aoex prvd add provider`.
+- A registered provider names the system only: `state: planned`, `delivery: {external: {}}`, `contributes: []` (a drop-in may contribute nothing; a part shipped with a family may not).
+- How a registered provider is reached is its instance (§9): external, the endpoint, the credentials by reference.
+- A drop-in is inactive until `aoex prvd activate --provider <id> --family <its family>`; the family of a shared drop-in is `prvd`.
 
 ## 7. The command
 
@@ -320,6 +324,7 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 | `aoex prvd set instance --provider <provider> --form container\|vm\|external …` | record the form by hand; a form no part offers is refused |
 | `aoex prvd provision --provider <provider> --form container\|vm --platform P` · `deprovision <provider>` | AO runs it from the family's recipe (sdlc executes it through vcft or vvft) and records the instance · stops and removes it |
 | `aoex prvd connect --provider <provider> --endpoint E --credentials <reference>` | an external system: its connection written, the secret by reference, the instance recorded |
+| `aoex prvd add provider --id ID --title T --vendor V --class C [--subclass S] --what TEXT --endpoint URL [--credentials <reference>] [--dry-run true]` | register an outside system no family ships: the shared drop-in `prvd/providers/<id>/provider.yaml` and its instance (external, the endpoint, the credentials by reference) are written; inactive until `activate --provider <id> --family prvd`; an id that is taken is refused (exit 4), `--dry-run true` prints both files and writes nothing |
 | `aoex prvd help [<topic>]` | forms, manifest, points, connections, secrets, protocol, scope, delivery, versions, classes |
 
 Every verb takes `--output text|json` (default json when `AO_MODE=agent`), `--fleet-root <dir>` (a checkout instead of the installation), `--home <dir>` (the installation, `$AO_HOME`) and `--family <family>`.

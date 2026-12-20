@@ -27,7 +27,7 @@ use prvd_lifecycle as lc;
 use prvd_manifest::instance::is_reference;
 use prvd_manifest::{Form, Instance, InstanceHealth, InstanceScope, Stamp};
 
-fn home_of(cli: &Cli) -> Result<&Path, Fail> {
+pub(crate) fn home_of(cli: &Cli) -> Result<&Path, Fail> {
     match cli.home.as_deref().filter(|h| !h.as_os_str().is_empty()) {
         Some(h) if h.is_dir() => Ok(h),
         Some(h) => Err(usage(format!("AO_HOME {}: not a directory", h.display()))),
@@ -46,7 +46,7 @@ fn actor() -> String {
     "unknown".into()
 }
 
-fn stamp() -> Stamp {
+pub(crate) fn stamp() -> Stamp {
     Stamp { at: lc::iso(lc::now()), by: actor() }
 }
 
@@ -103,7 +103,7 @@ fn scope_of(cli: &Cli, scope: Option<ScopeArg>) -> Result<(InstanceScope, Option
 
 /// The audit trail of the instances: one JSON line per change, beside the
 /// lifecycle's (`$AO_DATA/state/prvd/instances.jsonl`).
-fn audit(verb: &str, provider: &str, from: &str, to: &str, detail: &str) {
+pub(crate) fn audit(verb: &str, provider: &str, from: &str, to: &str, detail: &str) {
     let dir = lc::data_dir().join("state").join("prvd");
     if std::fs::create_dir_all(&dir).is_err() {
         return;

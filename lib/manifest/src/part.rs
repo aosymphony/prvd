@@ -502,6 +502,15 @@ impl Part {
     /// id it must carry). Returns the part (when it parses) and every
     /// finding.
     pub fn load(text: &str, at: &str, stem: Option<&str>) -> (Option<Part>, Vec<Finding>) {
+        Part::load_as(text, at, stem, false)
+    }
+
+    /// [`Part::load`] for a part of either kind. `drop_in` = it is a drop-in
+    /// of an installation (`…/providers/<p>/provider.yaml`): it may be a
+    /// REGISTERED provider — the system named (title, vendor, class) with
+    /// no code yet, `contributes: []` — which a part shipped with a family
+    /// never is.
+    pub fn load_as(text: &str, at: &str, stem: Option<&str>, drop_in: bool) -> (Option<Part>, Vec<Finding>) {
         let mut out = Vec::new();
         let raw: serde_yaml::Value = match serde_yaml::from_str(text) {
             Ok(v) => v,
@@ -515,13 +524,20 @@ impl Part {
                 return (None, out);
             }
         };
-        out.extend(part.validate(at, stem));
+        out.extend(part.validate_as(at, stem, drop_in));
         (Some(part), out)
     }
 
     /// The rules one part must keep on its own (the joined rules are the
     /// catalogue's).
     pub fn validate(&self, at: &str, stem: Option<&str>) -> Vec<Finding> {
+        self.validate_as(at, stem, false)
+    }
+
+    /// [`Part::validate`] for a part of either kind: a drop-in (`drop_in`)
+    /// may contribute nothing — a registered provider (`aoex prvd add
+    /// provider`); every other rule is the same.
+    pub fn validate_as(&self, at: &str, stem: Option<&str>, drop_in: bool) -> Vec<Finding> {
         let mut f = Vec::new();
         let mut err = |m: String| f.push(Finding::error(at, m));
         if !is_kebab(&self.provider) {
@@ -591,7 +607,7 @@ impl Part {
                 _ => {}
             }
         }
-        if self.contributes.is_empty() {
+        if self.contributes.is_empty() && !drop_in {
             err("contributes is empty — a part declares at least one contribution".into());
         }
         if let Some(l) = &self.product_licence {
@@ -752,6 +768,35 @@ impl Part {
             err("an external contribution needs `requires.protocol` (the protocol versions it speaks)".into());
         }
         f
+    }
+
+    /// A REGISTERED PROVIDER's part (`aoex prvd add provider`): an outside
+    /// system an operator names — what it is and its class — before any
+    /// family holds code for it. It contributes nothing, is `planned`
+    /// (nothing of it ran) and is offered as an external system only.
+    pub fn registered(provider: &str, title: &str, vendor: &str, what: &str, class: &str, subclass: Option<&str>) -> Part {
+        Part {
+            provider: provider.to_string(),
+            title: Some(title.to_string()),
+            vendor: Some(vendor.to_string()),
+            what: Some(what.to_string()),
+            class: Some(class.to_string()),
+            subclass: subclass.map(str::to_string),
+            version: "0.1.0".to_string(),
+            state: State::Planned,
+            licence: Licence::Proprietary,
+            delivery: Delivery { external: Some(DeliveryForm::default()), ..Delivery::default() },
+            ..Part::default()
+        }
+    }
+
+    /// The text of a drop-in's `provider.yaml` for this part.
+    pub fn drop_in_text(&self) -> Result<String, String> {
+        let body = serde_yaml::to_string(self).map_err(|e| e.to_string())?;
+        Ok(format!(
+            "# The provider {} — a drop-in of this installation, written by `aoex prvd add provider`.\n# How it is reached (endpoint, credentials by reference) is its instance: config/providers/{}/instance.yaml.\n{body}",
+            self.provider, self.provider
+        ))
     }
 
     /// The `supports` entries a real run proved (the marker removed).
