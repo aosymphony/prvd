@@ -26,6 +26,9 @@ fn permission_of_pair(verb: &str, object: &str) -> Option<&'static str> {
     match (verb, object) {
         ("set", "instance") => Some("provider-admin"),
         ("list", "instances") | ("show", "instance") => Some("read"),
+        // who looks at what a provider holds: it reaches the outside system
+        // and records what it found, it changes nothing of the estate's
+        ("discover", "provider") => Some("provider-operator"),
         _ => None,
     }
 }

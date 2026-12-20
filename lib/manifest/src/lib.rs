@@ -58,6 +58,8 @@ pub const PRVD_VERBS: &[&str] = &[
     "provision", "deprovision", "connect", "set",
     // what AO runs for a provider: started, stopped, its image updated
     "start", "stop", "update",
+    // a provider added by hand: what it holds, or what answers at its endpoint
+    "discover",
 ];
 
 /// One finding of a check: an error fails it, a warning is reported.

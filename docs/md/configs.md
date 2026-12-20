@@ -71,6 +71,9 @@ The form this estate uses for a provider; first match wins:
 | `$AO_DATA/state/prvd/lifecycle.json` | the decisions per (provider, family): active · suspended · deactivated, and the last probe |
 | `$AO_DATA/state/prvd/audit.jsonl` | one line per transition |
 | `$AO_DATA/state/prvd/instances.jsonl` | one line per change of an instance: set instance, provision, deprovision, start, stop, update (updated · rolled back · failed), connect |
+| `$AO_DATA/state/prvd/discover/<provider>.json` | the last answer of `discover provider` for a provider: state, message, the discoverer, disc's result or the identity |
+| `$AO_DATA/state/prvd/discover.jsonl` | one line per `discover provider` run: when, who, provider, state, message |
+| `$AO_HOME/config/providers/<provider>/discover.toml` · `discover.json` | the config a driver fabric or a registry discoverer reads when `discover provider` runs it (the operator's file; secrets by reference) |
 | `$AO_HOME/<family>/providers/<provider>/` | a provider installed for one family (local scope) |
 | `$AO_HOME/prvd/providers/<provider>/` | a provider shared by every family whose point it fills |
 

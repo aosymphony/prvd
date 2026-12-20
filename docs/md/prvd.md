@@ -320,6 +320,7 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 | `aoex prvd set instance --provider <provider> --form container\|vm\|external …` | record the form by hand; a form no part offers is refused |
 | `aoex prvd provision --provider <provider> --form container\|vm --platform P` · `deprovision <provider>` | AO runs it from the family's recipe (sdlc executes it through vcft or vvft) and records the instance · stops and removes it |
 | `aoex prvd connect --provider <provider> --endpoint E --credentials <reference>` | an external system: its connection written, the secret by reference, the instance recorded |
+| `aoex prvd discover provider --id <provider> [--product P] [--dry-run true]` | a provider added by hand (§7a): a product family disc has a discoverer for is discovered with its endpoint and its credentials reference; an unknown one is identified by disc, or only reached |
 | `aoex prvd help [<topic>]` | forms, manifest, points, connections, secrets, protocol, scope, delivery, versions, classes |
 
 Every verb takes `--output text|json` (default json when `AO_MODE=agent`), `--fleet-root <dir>` (a checkout instead of the installation), `--home <dir>` (the installation, `$AO_HOME`) and `--family <family>`.
@@ -330,6 +331,33 @@ Both command forms (D17):
 - `--package <family>` is the third form.
 - Each two-word command may be typed in the other order (`connections list` is `list connections`), in every form (ao-clap `command_spec::syntax_order`).
 - With a family, `list` shows the parts it holds and the providers of the points it hosts, and connections are found in its local directory first.
+
+## 7a. Discover a provider added by hand
+
+`aoex prvd discover provider --id <provider>` looks at what answers at the endpoint `add provider` recorded.
+
+- The record is `$AO_HOME/prvd/providers/<provider>/provider.yaml`: `endpoint` and `credentials` (a reference, never a secret); what it does not say is read from the estate's instance.
+- A product AO knows is one family disc contributes a discoverer for: the record's id, its `product`, or its title (same vendor and class) names a provider of the catalogue with a contribution to `disc.fabric`, `disc.step` or `disc.discoverer`.
+- That discoverer runs: `aoex disc discover --kind K --product P --source <endpoint> --credentials <reference>`.
+- disc resolves the reference and writes the assets where every discovery writes them.
+- A storage array, a BMC, a Kubernetes API, a facility controller and an SNMP device need the endpoint and the reference alone.
+- A driver fabric (`db`, `virt`, `ctr`, `wf`) and a registry discoverer read their own config: `$AO_HOME/config/providers/<provider>/discover.toml` or `discover.json`; without it the command says so and ends with exit 4.
+- An unknown product is identified: `aoex disc identify address --address <host> [--credentials <reference>]` says what it is (server, storage, switch, file-server, management-board, unknown), its vendor, product, version, confidence and evidence.
+- An identified product disc has a discoverer for is named as the next step: `discover provider --id <provider> --product <product>`.
+- A disc without `identify` leaves the reach check: a TCP connection to the endpoint within 5 seconds — "reachable, no discovery for this product yet" or "not reachable: <reason>".
+- The credentials reference is checked before a discoverer runs (`env:`, `file:`, `vault:` are read and the value dropped); the value is in no answer.
+- `--dry-run true` reaches nothing and stores nothing: it names the discoverer and its call.
+- `--output json` answers one object: `provider`, `endpoint`, `credentials` (the reference), `known`, `discoverer`, `state`, `message`, and `result` (disc's answer) or `identity` and `next`.
+
+| State | Exit | Meaning |
+|---|---|---|
+| `discovered` | 0 | the discoverer ran |
+| `identified` | 0 | disc says what answers at the endpoint |
+| `reachable` | 0 | the endpoint accepts a connection; no discovery for this product yet |
+| `planned` | 0 | a dry run |
+| `unreachable` | 1 | the endpoint does not answer; the reason is in the message |
+| `failed` | 1 | the credentials cannot be read, or the discoverer failed |
+| `needs-config` | 4 | the discoverer reads a config that is not written |
 
 ## 8. What exists
 
