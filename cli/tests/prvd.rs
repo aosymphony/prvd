@@ -56,7 +56,7 @@ fn the_former_forms_run_with_a_warning_until_their_release() {
     let d = tempfile::tempdir().unwrap();
     let r = d.path().to_str().unwrap();
     fleet(d.path());
-    let until = "(the old one is refused from v1.1.69)";
+    let until = "(the old one is refused from v1.1.70)";
     let o = run(&["show", "slurm", "--fleet-root", r]); // former-form: keep
     assert!(o.status.success() && out(&o).contains("Slurm"), "{}", err(&o));
     assert!(err(&o).contains(&format!("warning: aoex prvd show <provider> is an old form — write aoex prvd show --provider <provider> {until}")), "{}", err(&o)); // former-form: keep
@@ -69,10 +69,10 @@ fn the_former_forms_run_with_a_warning_until_their_release() {
     let o = run(&["show", "--provider", "slurm", "--fleet-root", r]);
     assert!(o.status.success() && !err(&o).contains("old form"), "{}", err(&o));
     // from the release the table names: refused
-    let at = |a: &[&str]| Command::new(BIN).args(a).env("AO_DATA", scratch_data()).env("AO_FORMER_AS_OF", "1.1.69").env_remove("AO_HOME").env_remove("AO_OUTPUT").env_remove("AO_MODE").output().unwrap();
+    let at = |a: &[&str]| Command::new(BIN).args(a).env("AO_DATA", scratch_data()).env("AO_FORMER_AS_OF", "1.1.70").env_remove("AO_HOME").env_remove("AO_OUTPUT").env_remove("AO_MODE").output().unwrap();
     let o = at(&["show", "slurm", "--fleet-root", r]); // former-form: keep
     assert_eq!(o.status.code(), Some(2), "{}", err(&o));
-    assert!(err(&o).contains("is an old form, refused since v1.1.69 — write aoex prvd show --provider <provider>") && out(&o).is_empty(), "{}", err(&o));
+    assert!(err(&o).contains("is an old form, refused since v1.1.70 — write aoex prvd show --provider <provider>") && out(&o).is_empty(), "{}", err(&o));
 }
 
 #[test]
