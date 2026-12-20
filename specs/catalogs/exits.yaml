@@ -1967,6 +1967,7 @@ families:
     - acknowledge
     - acknowledge problem
     - add
+    - add note
     - add sla-agreement
     - apply
     - apply agent
@@ -1988,6 +1989,7 @@ families:
     - list daemons
     - list forwardings
     - list maintenance-windows
+    - list problem-groups
     - list problems
     - list proposals
     - list rules
@@ -2220,6 +2222,8 @@ families:
     activities:
     - acknowledge
     - acknowledge notice
+    - add
+    - add override
     - channels
     - delete
     - delete policy
@@ -2230,7 +2234,10 @@ families:
     - list deliveries
     - list failing-channels
     - list notices
+    - list overrides
     - list tickets
+    - remove
+    - remove override
     - routes
     - send
     - show
@@ -2267,6 +2274,8 @@ families:
     - check slo
     - check view
     - collect
+    - compare
+    - compare profiles
     - correlate
     - correlate alerts
     - delete
@@ -2302,6 +2311,7 @@ families:
     - list manifests
     - list metrics
     - list pages
+    - list profiles
     - list rules
     - list series
     - list sessions
@@ -2317,6 +2327,10 @@ families:
     - plan
     - plan capacity
     - poll
+    - poll backups
+    - poll job-runs
+    - poll job-slas
+    - poll profile
     - poll system
     - query
     - query metric
@@ -2352,6 +2366,8 @@ families:
     - show archive
     - show cardinality
     - show dashboard
+    - show instrumentation
+    - show profile
     - show relay
     - show retention
     - show rule
@@ -2371,6 +2387,7 @@ families:
     - tail logs
     - verify
     - verify archive
+    - verify instrumentation
     - write
     - write ingest
     files:
@@ -4116,6 +4133,8 @@ families:
     - api key create
     - api key list
     - api key revoke
+    - approve
+    - approve promotion
     - arm
     - arm trigger
     - backfill
@@ -4126,6 +4145,7 @@ families:
     - cancel
     - cancel queue
     - check
+    - check audit-trail
     - check workflow
     - close
     - close project
@@ -4172,13 +4192,16 @@ families:
     - lift rulebook
     - lineage
     - list
+    - list audit-trail
     - list brokers
     - list calendars
     - list correlations
     - list credentials
     - list functions
     - list history
+    - list integrations
     - list projects
+    - list promotions
     - list queues
     - list recycle
     - list resources
@@ -4207,6 +4230,8 @@ families:
     - registry
     - registry path
     - registry stats
+    - reject
+    - reject promotion
     - release
     - release run
     - reload
@@ -4248,7 +4273,9 @@ families:
     - show credential
     - show function
     - show history
+    - show integration
     - show project
+    - show promotion
     - show queue
     - show recycle
     - show trigger
@@ -4263,6 +4290,7 @@ families:
     - store
     - store workflow
     - submit
+    - submit promotion
     - submit queue
     - tail
     - tail broker
@@ -4270,6 +4298,7 @@ families:
     - take work
     - test
     - test credential
+    - test integration
     - test trigger
     - trigger
     - trigger history
