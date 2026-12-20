@@ -751,9 +751,15 @@ families:
     activities:
     - delete
     - delete policy
+    - list
+    - list areas
     - mapping
     - products
+    - profiles
     - scope
+    - setup
+    - show
+    - show area
     files: []
     points: []
   emit:
@@ -1923,18 +1929,32 @@ families:
     - create card
     - define
     - define code
+    - define code-mapping
+    - define failure-analysis
+    - define meter
     - define plan
     - delete
     - delete card
+    - delete code
+    - delete failure-analysis
+    - delete meter
+    - delete plan
     - delete policy
     - generate
     - inspection
     - list
     - list cards
     - list codes
+    - list due-plans
+    - list failure-analyses
+    - list meters
     - list plans
+    - record
+    - record reading
     - show
     - show card
+    - show failure-analysis
+    - show meter
     - show plan
     - update
     - update card
@@ -2413,13 +2433,33 @@ families:
     - delete policy
     - dispose
     - dispose asset
+    - export
+    - export ledger
+    - fit
+    - fit asset
     - import
     - list
+    - list assets
+    - migrate
+    - migrate assets
     - move
     - move asset
+    - plan
+    - plan investment
+    - remove
+    - remove asset
+    - return
+    - return asset
     - revalue
     - revalue asset
+    - send
+    - send asset
+    - set
+    - set asset
+    - set book
+    - set criticality
     - show
+    - show asset
     - state
     - state asset
     - transfer
@@ -2624,7 +2664,9 @@ families:
   plnt:
     activities:
     - add
+    - add document
     - add object
+    - add segment
     - assign
     - assign link
     - company
@@ -2636,7 +2678,15 @@ families:
     - delete policy
     - disconnect
     - disconnect link
+    - export
+    - export labels
+    - export map
+    - import
+    - import ifc
+    - import map
     - list
+    - list documents
+    - list lines
     - list objects
     - migrate
     - migrate assets
@@ -2644,17 +2694,26 @@ families:
     - object
     - object history
     - place
+    - place line
+    - place map
     - place plan
     - remove
+    - remove document
     - remove object
+    - remove segment
     - show
+    - show document
+    - show line
     - show object
     - structure
     - unassign
     - unassign link
     - unplace
+    - unplace line
+    - unplace map
     - unplace plan
     - update
+    - update line
     - update object
     files: []
     points: []
@@ -3176,6 +3235,56 @@ families:
       modes:
       - sync
       veto: true
+  sprm:
+    activities:
+    - approve
+    - approve requisition
+    - cancel
+    - cancel purchase-order
+    - cancel requisition
+    - count
+    - count part
+    - create
+    - create purchase-order
+    - create requisition
+    - define
+    - define part
+    - define storeroom
+    - delete
+    - delete part
+    - delete policy
+    - delete storeroom
+    - issue
+    - issue part
+    - list
+    - list movements
+    - list part-costs
+    - list parts
+    - list purchase-orders
+    - list reorder-proposals
+    - list requisitions
+    - list storerooms
+    - receive
+    - receive part
+    - receive purchase-order
+    - reserve
+    - reserve part
+    - return
+    - return part
+    - show
+    - show part
+    - show purchase-order
+    - show requisition
+    - show storeroom
+    - transfer
+    - transfer part
+    - unreserve
+    - unreserve part
+    - update
+    - update part
+    - update storeroom
+    files: []
+    points: []
   stgm:
     activities:
     - add
@@ -4311,13 +4420,19 @@ families:
     - add
     - add resource
     - add work
+    - commit
+    - commit plan
     - delete
     - delete policy
+    - import
+    - import work
     - list
     - list resources
     - list work
     - migrate
     - migrate resources
+    - place
+    - place work
     - plan
     - remove
     - remove resource
@@ -4326,6 +4441,8 @@ families:
     - set
     - set resource
     - set work
+    - unplace
+    - unplace work
     - work
     - work done
     - work history
@@ -4378,37 +4495,76 @@ families:
     activities:
     - abort
     - abort order
+    - accept
+    - accept request
+    - acknowledge
+    - acknowledge handover
     - add
+    - add document
     - add performer
+    - add shift-entry
     - approve
+    - approve change-request
     - approve order
+    - approve release
+    - approve requisition
     - assign
     - assign order
     - book
     - book order
     - cancel
+    - cancel change-request
     - cancel order
+    - cancel purchase
+    - cancel requisition
     - close
+    - close change-request
+    - close incident
     - close order
+    - complete
+    - complete order
     - count
     - count part
     - create
+    - create change-request
+    - create handover
+    - create incident
     - create order
+    - create purchase
+    - create report-link
+    - create request
+    - create requisition
     - define
+    - define instrument
     - define part
     - define permit
     - define rate
+    - define storeroom
     - delete
     - delete part
     - delete policy
+    - delete report-link
     - dispatch
     - dispatch order
     - list
+    - list change-requests
+    - list documents
+    - list failures
+    - list handovers
+    - list incidents
+    - list inspections
+    - list instruments
     - list orders
     - list parts
     - list performers
     - list permits
+    - list purchases
     - list rates
+    - list report-links
+    - list requests
+    - list requisitions
+    - list shift-entries
+    - list storerooms
     - order
     - order cost
     - order history
@@ -4417,25 +4573,43 @@ families:
     - postpone order
     - receive
     - receive part
+    - receive purchase
+    - record
+    - record failure
+    - reject
+    - reject request
     - release
     - release order
     - remove
+    - remove document
     - remove performer
     - report
+    - report calibration
     - report order
     - resume
     - resume order
     - schedule
     - schedule order
     - show
+    - show certificate
+    - show document
+    - show instrument
+    - show key-figures
     - show order
     - show part
     - show performer
+    - show purchase
+    - show request
+    - show requisition
     - stop
     - stop order
     - sync
     - sync order
+    - transfer
+    - transfer part
     - update
+    - update change-request
+    - update incident
     - update order
     - update performer
     files:
