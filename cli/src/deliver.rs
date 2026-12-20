@@ -258,8 +258,7 @@ fn probe_instance(cli: &Cli, i: &Instance) -> InstanceHealth {
     let done = |ok: bool, detail: String| InstanceHealth { status: if ok { "ok" } else { "failed" }.into(), at: at.clone(), detail };
     match i.form {
         Form::Container | Form::Vm => {
-            // former-form: keep — sdlc on this node may still be the previous release while the families are updated
-            let args = vec!["provider".to_string(), "status".into(), i.provider.clone(), "--check".into(), "--json".into()];
+            let args = vec!["provider".to_string(), "status".into(), "--provider".into(), i.provider.clone(), "--check".into(), "true".into(), "--output".into(), "json".into()];
             match sdlc(cli, &args) {
                 Ok((code, out, err)) => match serde_json::from_str::<Value>(&out) {
                     Ok(v) => {
@@ -602,8 +601,7 @@ pub(crate) fn provision(cli: &Cli, a: &ProvisionArgs, json: bool) -> Result<(), 
         }
     }
     let name = given(a.name).unwrap_or_else(|| recipe.default_name());
-    // former-form: keep — sdlc on this node may still be the previous release while the families are updated
-    let mut args: Vec<String> = ["provider", "install", a.provider, "--family", &l.family, "--recipe"].iter().map(|s| s.to_string()).collect();
+    let mut args: Vec<String> = ["provider", "install", "--provider", a.provider, "--family", &l.family, "--recipe"].iter().map(|s| s.to_string()).collect();
     args.push(recipe_file.display().to_string());
     args.extend(["--form".to_string(), form.as_str().into(), "--platform".into(), platform.into(), "--name".into(), name.clone()]);
     for s in a.set.iter().filter(|s| !s.trim().is_empty()) {
@@ -618,7 +616,7 @@ pub(crate) fn provision(cli: &Cli, a: &ProvisionArgs, json: bool) -> Result<(), 
             _ => return Err(usage(format!("--secret {}: <secret>=file:/path — a private file; never the secret", s.split('=').next().unwrap_or("")))),
         }
     }
-    args.push("--json".to_string());
+    args.extend(["--output".to_string(), "json".into()]);
     let persist = persists(a.persist, scope);
     if let Some(p) = persist {
         args.extend(["--persist".to_string(), p.into()]);
@@ -627,8 +625,7 @@ pub(crate) fn provision(cli: &Cli, a: &ProvisionArgs, json: bool) -> Result<(), 
         args.extend(["--dry-run".to_string(), "true".into()]);
     }
     let (code, out, err) = sdlc(cli, &args)?;
-    // former-form: keep — sdlc on this node may still be the previous release while the families are updated
-    let v: Value = serde_json::from_str(&out).map_err(|_| Fail { code: 1, error: "sdlc-failed", message: format!("aoex sdlc provider install {}: exit {code}\n{}{}", a.provider, out, err) })?;
+    let v: Value = serde_json::from_str(&out).map_err(|_| Fail { code: 1, error: "sdlc-failed", message: format!("aoex sdlc provider install --provider {}: exit {code}\n{}{}", a.provider, out, err) })?;
     if v["error"].is_string() && v["started"] != true && code == 2 {
         // sdlc refused the call (a unit on a remote engine, a VM as a unit)
         return Err(usage(format!("{}: {}", a.provider, v["error"].as_str().unwrap_or(""))));
@@ -693,8 +690,7 @@ pub(crate) fn deprovision(cli: &Cli, provider: &str, purge: bool, dry_run: bool,
     if !i.form.provisioned() {
         return Err(Fail { code: 4, error: "refused", message: format!("{provider}: it is an external system — AO does not run it; `aoex prvd set instance` changes the record") });
     }
-    // former-form: keep — sdlc on this node may still be the previous release while the families are updated
-    let mut args: Vec<String> = ["provider", "uninstall", provider, "--json"].iter().map(|s| s.to_string()).collect();
+    let mut args: Vec<String> = ["provider", "uninstall", "--provider", provider, "--output", "json"].iter().map(|s| s.to_string()).collect();
     if purge {
         args.extend(["--purge".to_string(), "true".into()]);
     }
@@ -702,8 +698,7 @@ pub(crate) fn deprovision(cli: &Cli, provider: &str, purge: bool, dry_run: bool,
         args.extend(["--dry-run".to_string(), "true".into()]);
     }
     let (code, out, err) = sdlc(cli, &args)?;
-    // former-form: keep — sdlc on this node may still be the previous release while the families are updated
-    let v: Value = serde_json::from_str(&out).map_err(|_| Fail { code: 1, error: "sdlc-failed", message: format!("aoex sdlc provider uninstall {provider}: exit {code}\n{out}{err}") })?;
+    let v: Value = serde_json::from_str(&out).map_err(|_| Fail { code: 1, error: "sdlc-failed", message: format!("aoex sdlc provider uninstall --provider {provider}: exit {code}\n{out}{err}") })?;
     if dry_run {
         if json {
             return emit(&json!({ "dry_run": true, "provider": provider, "would": v, "instance": file.display().to_string() }));
@@ -746,8 +741,7 @@ fn run_instance(cli: &Cli, provider: &str, verb: &str) -> Result<(Instance, Inst
 /// sdlc's answer, or why there is none.
 fn sdlc_json(cli: &Cli, what: &str, provider: &str, args: &[String]) -> Result<(i32, Value, String), Fail> {
     let (code, out, err) = sdlc(cli, args)?;
-    // former-form: keep — sdlc on this node may still be the previous release while the families are updated
-    let v: Value = serde_json::from_str(&out).map_err(|_| Fail { code: 1, error: "sdlc-failed", message: format!("aoex sdlc provider {what} {provider}: exit {code}\n{out}{err}") })?;
+    let v: Value = serde_json::from_str(&out).map_err(|_| Fail { code: 1, error: "sdlc-failed", message: format!("aoex sdlc provider {what} --provider {provider}: exit {code}\n{out}{err}") })?;
     Ok((code, v, err))
 }
 
@@ -772,8 +766,7 @@ fn health_of(v: &Value) -> Option<InstanceHealth> {
 pub(crate) fn power(cli: &Cli, provider: &str, start: bool, dry_run: bool, json: bool) -> Result<(), Fail> {
     let verb = if start { "start" } else { "stop" };
     let (mut i, _scope, file) = run_instance(cli, provider, verb)?;
-    // former-form: keep — sdlc on this node may still be the previous release while the families are updated
-    let mut args: Vec<String> = ["provider", verb, provider, "--json"].iter().map(|s| s.to_string()).collect();
+    let mut args: Vec<String> = ["provider", verb, "--provider", provider, "--output", "json"].iter().map(|s| s.to_string()).collect();
     if dry_run {
         args.extend(["--dry-run".to_string(), "true".into()]);
     }
@@ -823,8 +816,7 @@ pub(crate) fn update(cli: &Cli, provider: &str, image: Option<&str>, set: &[Stri
     if image.is_none() && sets.is_empty() {
         return Err(usage("what changes? --image <pinned image> (a tag that is not `latest`, or a digest), or --set <setting>=<value> (the recipe's image with a new tag)"));
     }
-    // former-form: keep — sdlc on this node may still be the previous release while the families are updated
-    let mut args: Vec<String> = ["provider", "update", provider, "--json"].iter().map(|s| s.to_string()).collect();
+    let mut args: Vec<String> = ["provider", "update", "--provider", provider, "--output", "json"].iter().map(|s| s.to_string()).collect();
     if let Some(img) = &image {
         args.extend(["--image".to_string(), img.clone()]);
     }

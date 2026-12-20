@@ -24,7 +24,7 @@ fn scratch_data() -> &'static std::path::Path {
 }
 
 fn run(args: &[&str]) -> Output {
-    Command::new(BIN).args(args).env("AO_DATA", scratch_data()).env_remove("AO_FORMER_AS_OF").env_remove("AO_HOME").env_remove("AO_OUTPUT").env_remove("AO_MODE").env_remove("AO_CONNECTIONS_DIR").output().unwrap()
+    Command::new(BIN).args(args).env("AO_DATA", scratch_data()).env("AO_FORMER_AS_OF", "1.1.70").env_remove("AO_HOME").env_remove("AO_OUTPUT").env_remove("AO_MODE").env_remove("AO_CONNECTIONS_DIR").output().unwrap()
 }
 
 fn out(o: &Output) -> String {

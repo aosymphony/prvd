@@ -56,7 +56,7 @@ pub fn read(reference: &str, what: &str) -> Result<Secret, ConnError> {
     }
     let bin = safe_bin().map_err(ConnError::Unsupported)?;
     let out = Command::new(&bin)
-        .args(["resolve", "ref", reference, "--family", "prvd", "--reason", what])
+        .args(["resolve", "ref", "--reference", reference, "--family", "prvd", "--reason", what])
         .env(RESOLVING_ENV, "1")
         // checked as the account this process runs as, not as a step
         .env_remove("AO_ACCESS_TOKEN")
