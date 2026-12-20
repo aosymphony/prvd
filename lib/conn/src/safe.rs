@@ -1,7 +1,7 @@
 //! `safe://` IN A CONNECTION — a connection's `<field>_ref` may name the
 //! estate's secret store (`password_ref: safe://bao/kv/ao/connections/ssh/host1#password`,
 //! written by `aoex safe move secrets`). It is read through safe's
-//! resolver, the `aoex-safe` binary (`aoex-safe resolve ref <reference>
+//! resolver, the `aoex-safe` binary (`aoex-safe resolve ref --reference <reference>
 //! --family prvd`): the store from the estate's backends, AO's policy for
 //! this account, safe's audit line — the value over a pipe. prvd-conn links
 //! no store driver and no policy code. The reference grammar and the

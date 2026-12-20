@@ -71,7 +71,7 @@ tasks:
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
     aoex prvd provision --provider acme --form container --platform podman:///user --persist false --set port=24000 --dry-run true > "${WORK}/dry.txt";
     grep -q 'DRY RUN' "${WORK}/dry.txt";
-    grep -q 'would run: aoex vcft run container --target podman:///user/ao-acme --image ghcr.io/letsencrypt/pebble:2.6.0' "${WORK}/dry.txt";
+    grep -q 'would run: aoex vcft run container --container podman:///user/ao-acme --image ghcr.io/letsencrypt/pebble:2.6.0' "${WORK}/dry.txt";
     grep -q -- '--publish 127.0.0.1:24000:14000/tcp' "${WORK}/dry.txt";
     test ! -e "${AO_HOME}/config/providers/acme/instance.yaml"; test ! -e "${AO_DATA}/state/sdlc/providers/installations.json";
     aoex prvd provision --provider acme --form container --platform podman:///user --persist false --set port=24000 > "${WORK}/provision.txt";
@@ -90,7 +90,7 @@ tasks:
   depends_on: [the-container-dry-then-real]
   command: >-
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
-    aoex prvd stop --provider acme --dry-run true > "${WORK}/stop-dry.txt"; grep -q 'would run: aoex vcft stop container --target podman:///user/ao-acme' "${WORK}/stop-dry.txt";
+    aoex prvd stop --provider acme --dry-run true > "${WORK}/stop-dry.txt"; grep -q 'would run: aoex vcft stop container --container podman:///user/ao-acme' "${WORK}/stop-dry.txt";
     test "$(cat "${STUB_DIR}/c.ao-acme")" = running;
     aoex prvd stop --provider acme > "${WORK}/stop.txt"; grep -q 'acme: the container podman:///user/ao-acme is stopped — its instance and its data stay' "${WORK}/stop.txt";
     test "$(cat "${STUB_DIR}/c.ao-acme")" = exited;
@@ -114,7 +114,7 @@ tasks:
   command: >-
     set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
     aoex prvd deprovision --provider acme --dry-run true > "${WORK}/deprovision-dry.txt";
-    grep -q 'would run: aoex vcft delete container --target podman:///user/ao-acme --force' "${WORK}/deprovision-dry.txt";
+    grep -q 'would run: aoex vcft delete container --container podman:///user/ao-acme --force true' "${WORK}/deprovision-dry.txt";
     test -f "${AO_HOME}/config/providers/acme/instance.yaml";
     aoex prvd deprovision --provider acme > "${WORK}/deprovision.txt";
     grep -q 'it is external again' "${WORK}/deprovision.txt";
@@ -130,11 +130,11 @@ tasks:
     install -m 0755 "${VVFT_FIXTURES}/virsh-stand-in.sh" "${AO_VVFT_LIBVIRT_VIRSH}"; install -m 0755 "${VVFT_FIXTURES}/curl-stand-in.sh" "${AO_VVFT_IMAGES_CURL}";
     qemu-img create -q -f qcow2 "${CURL_FILES}/el9.img" 16M; (cd "${CURL_FILES}" && sha256sum el9.img | sed 's/  / */' > SHA256SUMS);
     echo "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleKeyOfThePrvdCaseNotARealOne000000000000 ao-case" > "${AO_VVFT_VM_SSH_KEY}";
-    aoex vvft add platform --target libvirt:///session > "${WORK}/platform.txt" 2>&1;
-    aoex vvft import image --target vmimage://libvirt:///session/vvft-images/el9.img --source https://images.example.invalid/el9/el9.img > "${WORK}/image.txt" 2>&1;
+    aoex vvft add platform --platform libvirt:///session > "${WORK}/platform.txt" 2>&1;
+    aoex vvft import image --image vmimage://libvirt:///session/vvft-images/el9.img --source https://images.example.invalid/el9/el9.img > "${WORK}/image.txt" 2>&1;
     aoex prvd provision --provider acme --form vm --platform libvirt:///session --name ao-acme-vm --dry-run true > "${WORK}/vm-dry.txt";
-    grep -q 'would run: aoex vvft create vm --target libvirt:///session/ao-acme-vm --image vmimage://libvirt:///session/vvft-images/el9.img --cpus 2 --memory 2GiB --disk vvft-images:10GiB --nic user --cloud-init' "${WORK}/vm-dry.txt";
-    grep -q 'would run: aoex vvft start vm --target libvirt:///session/ao-acme-vm' "${WORK}/vm-dry.txt";
+    grep -q 'would run: aoex vvft create vm --vm libvirt:///session/ao-acme-vm --image vmimage://libvirt:///session/vvft-images/el9.img --cpus 2 --memory 2GiB --disk vvft-images:10GiB --nic user --cloud-init' "${WORK}/vm-dry.txt";
+    grep -q 'would run: aoex vvft start vm --vm libvirt:///session/ao-acme-vm' "${WORK}/vm-dry.txt";
     aoex prvd provision --provider acme --form vm --platform libvirt:///session --name ao-acme-vm > "${WORK}/vm.txt";
     grep -q 'provided as a vm — libvirt:///session/ao-acme-vm' "${WORK}/vm.txt"; grep -q 'health ok — it runs' "${WORK}/vm.txt";
     grep -q '^form: vm' "${AO_HOME}/config/providers/acme/instance.yaml";
