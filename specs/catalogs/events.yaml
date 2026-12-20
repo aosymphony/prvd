@@ -162,6 +162,41 @@ types:
     shared: true
     source: the Alertmanager's external URL
     subject: the alert name
+  ao.db.rows:
+    data:
+      properties:
+        row:
+          type: object
+      required:
+      - row
+      type: object
+    description: a new row of a watched query
+    example:
+      aoestate: prod
+      aofamily: wfen
+      aofeed: 1b3e5f7092a4c6e84f2d8a6c
+      aoseq: 42
+      data:
+        row:
+          id: 17
+          state: new
+      datacontenttype: application/json
+      id: 4f2d8a6c1b3e5f7092a4c6e8
+      source: /ao/prod/wfen/source/db-poll
+      specversion: '1.0'
+      subject: erp
+      time: 2026-11-02T08:00:00+01:00
+      type: ao.db.rows
+    extensions:
+    - aoestate
+    - aofamily
+    - aofeed
+    - aoseq
+    family: wfen
+    file: op/wfen/specs/events/wfen.yaml
+    shared: true
+    source: /ao/{estate}/wfen/source/db-poll
+    subject: the database
   ao.file.closed:
     data:
       properties:
@@ -318,6 +353,49 @@ types:
     shared: true
     source: /ao/{estate}/{host}/fs
     subject: the path
+  ao.kafka.record:
+    data:
+      properties:
+        offset:
+          type: integer
+        partition:
+          type: integer
+        topic:
+          type: string
+        value:
+          type: object
+      required:
+      - value
+      type: object
+    description: a record of a watched Kafka topic that is no CloudEvent itself
+    example:
+      aoestate: prod
+      aofamily: wfen
+      aofeed: 1b3e5f7092a4c6e84f2d8a6c
+      aoseq: 42
+      data:
+        offset: 17
+        partition: 0
+        topic: orders
+        value:
+          id: 17
+      datacontenttype: application/json
+      id: 4f2d8a6c1b3e5f7092a4c6e8
+      source: /ao/prod/wfen/source/kafka
+      specversion: '1.0'
+      subject: orders
+      time: 2026-11-02T08:00:00+01:00
+      type: ao.kafka.record
+    extensions:
+    - aoestate
+    - aofamily
+    - aofeed
+    - aoseq
+    family: wfen
+    file: op/wfen/specs/events/wfen.yaml
+    shared: true
+    source: /ao/{estate}/wfen/source/kafka
+    subject: the topic
   ao.lics.licence.expired:
     data:
       properties:
@@ -465,6 +543,54 @@ types:
     file: op/lics/specs/events/licence.yaml
     source: /ao/{estate}/{host}/lics/register
     subject: the licence's id
+  ao.mail.received:
+    data:
+      properties:
+        account:
+          type: string
+        from:
+          type: string
+        mailbox:
+          type: string
+        message_id:
+          type: string
+        subject:
+          type: string
+        uid:
+          type: integer
+      required:
+      - mailbox
+      type: object
+    description: a new mail in a watched mailbox (its headers)
+    example:
+      aoestate: prod
+      aofamily: wfen
+      aofeed: 1b3e5f7092a4c6e84f2d8a6c
+      aoseq: 42
+      data:
+        account: ops@example.org
+        from: a@example.org
+        mailbox: INBOX
+        message_id: <17@example.org>
+        subject: Order 17
+        uid: 42
+      datacontenttype: application/json
+      id: 4f2d8a6c1b3e5f7092a4c6e8
+      source: /ao/prod/wfen/source/imap
+      specversion: '1.0'
+      subject: INBOX
+      time: 2026-11-02T08:00:00+01:00
+      type: ao.mail.received
+    extensions:
+    - aoestate
+    - aofamily
+    - aofeed
+    - aoseq
+    family: wfen
+    file: op/wfen/specs/events/wfen.yaml
+    shared: true
+    source: /ao/{estate}/wfen/source/imap
+    subject: the mailbox
   ao.mftr.file.arrived:
     data:
       description: the transfer record
@@ -1329,6 +1455,46 @@ types:
     file: op/prvd/specs/events/provider.yaml
     source: /ao/{estate}/{host}/prvd/lifecycle
     subject: the provider id
+  ao.pubsub.message:
+    data:
+      properties:
+        body:
+          type: object
+        message_id:
+          type: string
+        subscription:
+          type: string
+      required:
+      - body
+      type: object
+    description: a message of a watched Google Pub/Sub subscription that is no CloudEvent itself
+    example:
+      aoestate: prod
+      aofamily: wfen
+      aofeed: 1b3e5f7092a4c6e84f2d8a6c
+      aoseq: 42
+      data:
+        body:
+          id: 17
+        message_id: '17'
+        subscription: projects/p/subscriptions/orders
+      datacontenttype: application/json
+      id: 4f2d8a6c1b3e5f7092a4c6e8
+      source: /ao/prod/wfen/source/pubsub
+      specversion: '1.0'
+      subject: projects/p/subscriptions/orders
+      time: 2026-11-02T08:00:00+01:00
+      type: ao.pubsub.message
+    extensions:
+    - aoestate
+    - aofamily
+    - aofeed
+    - aoseq
+    family: wfen
+    file: op/wfen/specs/events/wfen.yaml
+    shared: true
+    source: /ao/{estate}/wfen/source/pubsub
+    subject: the subscription
   ao.sdlc.gate-run.blocked:
     data:
       properties:
@@ -1406,6 +1572,86 @@ types:
     file: op/sdlc/specs/events/gate.yaml
     source: /ao/{estate}/{host}/sdlc/gates
     subject: the purpose (release)
+  ao.servicebus.message:
+    data:
+      properties:
+        body:
+          type: object
+        message_id:
+          type: string
+        queue:
+          type: string
+      required:
+      - body
+      type: object
+    description: a message of a watched Azure Service Bus queue that is no CloudEvent itself
+    example:
+      aoestate: prod
+      aofamily: wfen
+      aofeed: 1b3e5f7092a4c6e84f2d8a6c
+      aoseq: 42
+      data:
+        body:
+          id: 17
+        message_id: m-17
+        queue: orders
+      datacontenttype: application/json
+      id: 4f2d8a6c1b3e5f7092a4c6e8
+      source: /ao/prod/wfen/source/servicebus
+      specversion: '1.0'
+      subject: orders
+      time: 2026-11-02T08:00:00+01:00
+      type: ao.servicebus.message
+    extensions:
+    - aoestate
+    - aofamily
+    - aofeed
+    - aoseq
+    family: wfen
+    file: op/wfen/specs/events/wfen.yaml
+    shared: true
+    source: /ao/{estate}/wfen/source/servicebus
+    subject: the queue
+  ao.sqs.message:
+    data:
+      properties:
+        body:
+          type: object
+        message_id:
+          type: string
+        queue:
+          type: string
+      required:
+      - body
+      type: object
+    description: a message of a watched Amazon SQS queue that is no CloudEvent itself
+    example:
+      aoestate: prod
+      aofamily: wfen
+      aofeed: 1b3e5f7092a4c6e84f2d8a6c
+      aoseq: 42
+      data:
+        body:
+          id: 17
+        message_id: m-17
+        queue: orders
+      datacontenttype: application/json
+      id: 4f2d8a6c1b3e5f7092a4c6e8
+      source: /ao/prod/wfen/source/sqs
+      specversion: '1.0'
+      subject: orders
+      time: 2026-11-02T08:00:00+01:00
+      type: ao.sqs.message
+    extensions:
+    - aoestate
+    - aofamily
+    - aofeed
+    - aoseq
+    family: wfen
+    file: op/wfen/specs/events/wfen.yaml
+    shared: true
+    source: /ao/{estate}/wfen/source/sqs
+    subject: the queue
   ao.webhook.received:
     data:
       properties:
