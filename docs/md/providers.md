@@ -31,7 +31,7 @@ The families that hold parts in the checkout:
 | fgui | 11 |
 | frze | 5 |
 | hlth | 12 |
-| icam | 1 |
+| asim | 1 |
 | iclm | 4 |
 | idpr | 4 |
 | idra | 2 |
