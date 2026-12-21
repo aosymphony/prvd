@@ -77,7 +77,7 @@ fn a_known_product_is_discovered_with_its_endpoint_and_the_reference() {
     e.add("filer-lab", &format!("title: NetApp ONTAP\nvendor: NetApp\nclass: storage\nsubclass: nas\nendpoint: {endpoint}\ncredentials: env:FILER_CRED\n"));
 
     // a dry run names the discoverer and its call; nothing is called or kept
-    let (code, out, err) = e.prvd(&[], &["discover", "provider", "--id", "filer-lab", "--dry-run", "--output", "json"]);
+    let (code, out, err) = e.prvd(&[], &["discover", "provider", "--id", "filer-lab", "--dry-run", "true", "--output", "json"]);
     let v = json(&out, &err);
     assert_eq!((code, v["state"].as_str(), v["discoverer"]["name"].as_str()), (0, Some("planned"), Some("stor-ontap")), "{out}{err}");
     assert_eq!(e.calls(), "");
