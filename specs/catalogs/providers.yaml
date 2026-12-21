@@ -1311,6 +1311,19 @@ points:
       rust: arti_lib_registry::rpm
       selection: on PATH; the signing key by `AO_ARTI_RPM_GPG_KEY`
       what: a host program arti calls for a format — reading an rpm's header, signing a repository's metadata
+  asim:
+    file: cl/asim/specs/extension-points.yaml
+    points:
+    - contract: 1
+      external: false
+      id: asim.dc-import
+      protocol:
+        operations:
+        - model-import
+        - import
+      rust: aoex_asim::dc (cli/src/dc.rs)
+      selection: '`aoex asim dc model import` (a devicetype-library YAML), `aoex asim import dc --format csv | netbox-json`'
+      what: an outside data-centre inventory whose device types and devices are imported into the DCIM model — read from files the user exported or downloaded, never fetched
   cert:
     file: op/cert/specs/extension-points.yaml
     points:
@@ -1658,19 +1671,6 @@ points:
       rust: hlth_lib::providers
       selection: the type of a prvd connection of the estate (or an entry of `providers.list` in hlth.yaml)
       what: provider health — reach, TLS and login of a provider's connection, and the product's own health where an adapter reads it
-  icam:
-    file: cl/icam/specs/extension-points.yaml
-    points:
-    - contract: 1
-      external: false
-      id: icam.dc-import
-      protocol:
-        operations:
-        - model-import
-        - import
-      rust: aoex_icam::dc (cli/src/dc.rs)
-      selection: '`aoex icam dc model import` (a devicetype-library YAML), `aoex icam import dc --format csv | netbox-json`'
-      what: an outside data-centre inventory whose device types and devices are imported into the DCIM model — read from files the user exported or downloaded, never fetched
   iclm:
     file: cl/iclm/specs/extension-points.yaml
     points:
@@ -27351,23 +27351,23 @@ providers:
     delivery:
     - external
     families:
-    - icam
+    - asim
     hosts:
-    - icam
+    - asim
     parts:
-    - family: icam
-      file: cl/icam/specs/providers/netbox.yaml
+    - family: asim
+      file: cl/asim/specs/providers/netbox.yaml
       part:
         contributes:
-        - crate: aoex-icam
+        - crate: aoex-asim
           edition: enterprise
           load: builtin
           name: netbox
-          note: '`aoex icam dc model import` reads a NetBox devicetype-library YAML; `aoex icam import dc --format netbox-json` a NetBox REST export saved as JSON; `--format csv` takes NetBox''s columns. Files only — ICAM opens no connection to a NetBox and ships none of the library files. Proven on sample files (scenario specs/test/cli/wf/dcim.yaml, cli/tests/interchange.rs, cli/src/dc_tests.rs). LIVE (ao01, 2026-12-17): scenario netbox-live — NetBox 4.7.7 (netboxcommunity/netbox:v4.7.7 with PostgreSQL 17 and Valkey 8, census reporting off) filled through its REST API, its GET /api/dcim/devices/ export imported: a racked device placed at its unit, an unracked one defined unplaced, one overlapping a local device refused; by hand, two files of the devicetype-library (Dell PowerEdge-R750.yml, Cisco C9300-48P.yaml) imported as models. The CSV columns were not exported from that NetBox (its CSV export is a GUI download)'
+          note: '`aoex asim dc model import` reads a NetBox devicetype-library YAML; `aoex asim import dc --format netbox-json` a NetBox REST export saved as JSON; `--format csv` takes NetBox''s columns. Files only — ASIM opens no connection to a NetBox and ships none of the library files. Proven on sample files (scenario specs/test/cli/wf/dcim.yaml, cli/tests/interchange.rs, cli/src/dc_tests.rs). LIVE (ao01, 2026-12-17): scenario netbox-live — NetBox 4.7.7 (netboxcommunity/netbox:v4.7.7 with PostgreSQL 17 and Valkey 8, census reporting off) filled through its REST API, its GET /api/dcim/devices/ export imported: a racked device placed at its unit, an unracked one defined unplaced, one overlapping a local device refused; by hand, two files of the devicetype-library (Dell PowerEdge-R750.yml, Cisco C9300-48P.yaml) imported as models. The CSV columns were not exported from that NetBox (its CSV export is a GUI download)'
           operations:
           - model-import
           - import
-          point: icam.dc-import@1
+          point: asim.dc-import@1
           state: live
         docs:
         - docs/md/providers.md
@@ -27385,7 +27385,7 @@ providers:
     - NetBox 4.7 (tested)
     title: NetBox
     vendor: NetBox Labs and the NetBox community
-    what: the data-centre and network source of truth — its device-type library and its exported devices imported into ICAM's DCIM model, from files
+    what: the data-centre and network source of truth — its device-type library and its exported devices imported into ASIM's DCIM model, from files
   nfs:
     also: []
     class: filesystem

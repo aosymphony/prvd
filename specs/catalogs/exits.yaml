@@ -232,6 +232,313 @@ families:
     - yank
     files: []
     points: []
+  asfm:
+    activities:
+    - add
+    - add asset
+    - approve
+    - approve disposal
+    - delete
+    - delete policy
+    - functions
+    - lifecycle
+    - list
+    - list assets
+    - list disposals
+    - reject
+    - reject disposal
+    - request
+    - request disposal
+    - show
+    - show asset
+    - transition
+    - transition asset
+    files:
+    - op/asfm/specs/exits/exits.yaml
+    points:
+    - context:
+        name:
+          help: the asset's display name, when given
+      fires: before an asset is registered — an attached activity that exits non-zero blocks it
+      id: asfm.add.asset.before
+      modes:
+      - sync
+      veto: true
+    - fires: before an asset moves to another lifecycle state (retired, disposed …; the id and the state are in AO_EXIT_COMMAND) — an attached activity that exits non-zero blocks it
+      id: asfm.transition.asset.before
+      modes:
+      - sync
+      veto: true
+  asim:
+    activities:
+    - add
+    - add contract-asset
+    - add cost
+    - adopt
+    - adopt asset
+    - approve
+    - approve disposal
+    - audit
+    - audit assets
+    - cancel
+    - cancel contract
+    - create
+    - create contract
+    - create service-map
+    - dc
+    - dc cable
+    - dc cable connect
+    - dc cable disconnect
+    - dc cable list
+    - dc cable trace
+    - dc capacity
+    - dc change
+    - dc change approve
+    - dc change create
+    - dc change execute
+    - dc change list
+    - dc change reject
+    - dc change show
+    - dc ci-sync
+    - dc device
+    - dc device define
+    - dc device list
+    - dc device move
+    - dc device place
+    - dc device remove
+    - dc device show
+    - dc device unplace
+    - dc discovered
+    - dc model
+    - dc model define
+    - dc model import
+    - dc model list
+    - dc model remove
+    - dc model show
+    - dc place
+    - dc power
+    - dc power circuit
+    - dc power feed
+    - dc power list
+    - dc power panel
+    - dc power show
+    - dc power unfeed
+    - dc rack
+    - dc rack define
+    - dc rack list
+    - dc rack remove
+    - dc rack show
+    - dc room
+    - dc room define
+    - dc room list
+    - dc room remove
+    - dc row
+    - dc row define
+    - dc row list
+    - dc row remove
+    - dc site
+    - dc site define
+    - dc site list
+    - dc site remove
+    - dc trail
+    - define
+    - define license
+    - delete
+    - delete contract
+    - delete policy
+    - delete service-map
+    - export
+    - export dc
+    - import
+    - import dc
+    - import eol
+    - import license-users
+    - import rules
+    - ingest
+    - license
+    - license position
+    - list
+    - list contracts
+    - list costs
+    - list disposals
+    - list licenses
+    - list rules
+    - list service-candidates
+    - list service-maps
+    - list software
+    - list unrecognised-packages
+    - refresh
+    - refresh service-map
+    - reject
+    - reject disposal
+    - remove
+    - remove contract-asset
+    - renew
+    - renew contract
+    - report
+    - report dc
+    - report eol
+    - report value
+    - request
+    - request disposal
+    - set
+    - set depreciation
+    - show
+    - show contract
+    - show service-map
+    - software
+    - software inventory
+    - software products
+    - store-stats
+    - transition
+    - transition asset
+    files:
+    - cl/asim/specs/exits/exits.yaml
+    points:
+    - context:
+        file:
+          help: the file imported
+        format:
+          help: its format
+        kind:
+          help: what it holds
+        store:
+          help: the asset store written, when the call names one
+        strict:
+          help: 'true: a bad row refuses the whole import'
+      fires: before a DCIM import writes sites, rooms, racks or devices into the store — an attached activity that exits non-zero blocks it
+      id: asim.import.dc.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the ingest's exit code
+        outcome:
+          help: ok | failed | vetoed
+        store:
+          help: the asset store written, when the call names one
+      fires: when an ingest has ended, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed)
+      id: asim.ingest.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        store:
+          help: the asset store written, when the call names one
+      fires: before asset and relationship files are written into the store (one transaction; the files are in AO_EXIT_COMMAND) — an attached activity that exits non-zero blocks it
+      id: asim.ingest.before
+      modes:
+      - sync
+      veto: true
+  aspm:
+    activities:
+    - acquire
+    - acquire asset
+    - book
+    - delete
+    - delete policy
+    - dispose
+    - dispose asset
+    - export
+    - export ledger
+    - fit
+    - fit asset
+    - import
+    - list
+    - list assets
+    - migrate
+    - migrate assets
+    - move
+    - move asset
+    - plan
+    - plan investment
+    - remove
+    - remove asset
+    - return
+    - return asset
+    - revalue
+    - revalue asset
+    - send
+    - send asset
+    - set
+    - set asset
+    - set book
+    - set criticality
+    - show
+    - show asset
+    - state
+    - state asset
+    - transfer
+    - transfer asset
+    - value
+    files: []
+    points: []
+  asrm:
+    activities:
+    - approve
+    - approve requisition
+    - cancel
+    - cancel purchase-order
+    - cancel requisition
+    - count
+    - count part
+    - create
+    - create purchase-order
+    - create requisition
+    - define
+    - define part
+    - define storeroom
+    - delete
+    - delete part
+    - delete policy
+    - delete storeroom
+    - issue
+    - issue part
+    - list
+    - list movements
+    - list part-costs
+    - list parts
+    - list purchase-orders
+    - list reorder-proposals
+    - list requisitions
+    - list storerooms
+    - receive
+    - receive part
+    - receive purchase-order
+    - reserve
+    - reserve part
+    - return
+    - return part
+    - show
+    - show part
+    - show purchase-order
+    - show requisition
+    - show storeroom
+    - transfer
+    - transfer part
+    - unreserve
+    - unreserve part
+    - update
+    - update part
+    - update storeroom
+    files: []
+    points: []
+  asum:
+    activities:
+    - classes
+    - delete
+    - delete policy
+    - ingest
+    - list
+    - merge
+    - migrate
+    - set
+    - set facet
+    - show
+    - stats
+    files: []
+    points: []
   bnch:
     activities:
     - catalogue
@@ -771,6 +1078,26 @@ families:
     - write
     files: []
     points: []
+  estm:
+    activities:
+    - check
+    - check classes
+    - collect
+    - collect node
+    - delete
+    - delete policy
+    - import
+    - import findings
+    - import registry
+    - list
+    - list capacity
+    - list containers
+    - list platforms
+    - list security
+    - list vms
+    - list workloads
+    files: []
+    points: []
   evid:
     activities:
     - check
@@ -840,205 +1167,6 @@ families:
     - status
     files: []
     points: []
-  icaf:
-    activities:
-    - add
-    - add asset
-    - approve
-    - approve disposal
-    - delete
-    - delete policy
-    - functions
-    - lifecycle
-    - list
-    - list assets
-    - list disposals
-    - reject
-    - reject disposal
-    - request
-    - request disposal
-    - show
-    - show asset
-    - transition
-    - transition asset
-    files:
-    - op/icaf/specs/exits/exits.yaml
-    points:
-    - context:
-        name:
-          help: the asset's display name, when given
-      fires: before an asset is registered — an attached activity that exits non-zero blocks it
-      id: icaf.add.asset.before
-      modes:
-      - sync
-      veto: true
-    - fires: before an asset moves to another lifecycle state (retired, disposed …; the id and the state are in AO_EXIT_COMMAND) — an attached activity that exits non-zero blocks it
-      id: icaf.transition.asset.before
-      modes:
-      - sync
-      veto: true
-  icam:
-    activities:
-    - add
-    - add contract-asset
-    - add cost
-    - adopt
-    - adopt asset
-    - approve
-    - approve disposal
-    - audit
-    - audit assets
-    - cancel
-    - cancel contract
-    - create
-    - create contract
-    - create service-map
-    - dc
-    - dc cable
-    - dc cable connect
-    - dc cable disconnect
-    - dc cable list
-    - dc cable trace
-    - dc capacity
-    - dc change
-    - dc change approve
-    - dc change create
-    - dc change execute
-    - dc change list
-    - dc change reject
-    - dc change show
-    - dc ci-sync
-    - dc device
-    - dc device define
-    - dc device list
-    - dc device move
-    - dc device place
-    - dc device remove
-    - dc device show
-    - dc device unplace
-    - dc discovered
-    - dc model
-    - dc model define
-    - dc model import
-    - dc model list
-    - dc model remove
-    - dc model show
-    - dc place
-    - dc power
-    - dc power circuit
-    - dc power feed
-    - dc power list
-    - dc power panel
-    - dc power show
-    - dc power unfeed
-    - dc rack
-    - dc rack define
-    - dc rack list
-    - dc rack remove
-    - dc rack show
-    - dc room
-    - dc room define
-    - dc room list
-    - dc room remove
-    - dc row
-    - dc row define
-    - dc row list
-    - dc row remove
-    - dc site
-    - dc site define
-    - dc site list
-    - dc site remove
-    - dc trail
-    - define
-    - define license
-    - delete
-    - delete contract
-    - delete policy
-    - delete service-map
-    - export
-    - export dc
-    - import
-    - import dc
-    - import eol
-    - import license-users
-    - import rules
-    - ingest
-    - license
-    - license position
-    - list
-    - list contracts
-    - list costs
-    - list disposals
-    - list licenses
-    - list rules
-    - list service-candidates
-    - list service-maps
-    - list software
-    - list unrecognised-packages
-    - refresh
-    - refresh service-map
-    - reject
-    - reject disposal
-    - remove
-    - remove contract-asset
-    - renew
-    - renew contract
-    - report
-    - report dc
-    - report eol
-    - report value
-    - request
-    - request disposal
-    - set
-    - set depreciation
-    - show
-    - show contract
-    - show service-map
-    - software
-    - software inventory
-    - software products
-    - store-stats
-    - transition
-    - transition asset
-    files:
-    - cl/icam/specs/exits/exits.yaml
-    points:
-    - context:
-        file:
-          help: the file imported
-        format:
-          help: its format
-        kind:
-          help: what it holds
-        store:
-          help: the asset store written, when the call names one
-        strict:
-          help: 'true: a bad row refuses the whole import'
-      fires: before a DCIM import writes sites, rooms, racks or devices into the store — an attached activity that exits non-zero blocks it
-      id: icam.import.dc.before
-      modes:
-      - sync
-      veto: true
-    - context:
-        code:
-          help: the ingest's exit code
-        outcome:
-          help: ok | failed | vetoed
-        store:
-          help: the asset store written, when the call names one
-      fires: when an ingest has ended, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed)
-      id: icam.ingest.after
-      modes:
-      - sync
-      veto: false
-    - context:
-        store:
-          help: the asset store written, when the call names one
-      fires: before asset and relationship files are written into the store (one transaction; the files are in AO_EXIT_COMMAND) — an attached activity that exits non-zero blocks it
-      id: icam.ingest.before
-      modes:
-      - sync
-      veto: true
   iclm:
     activities:
     - apply
@@ -1613,26 +1741,6 @@ families:
     - stop kerberos-service
     - sync
     - sync users
-    files: []
-    points: []
-  invt:
-    activities:
-    - check
-    - check classes
-    - collect
-    - collect node
-    - delete
-    - delete policy
-    - import
-    - import findings
-    - import registry
-    - list
-    - list capacity
-    - list containers
-    - list platforms
-    - list security
-    - list vms
-    - list workloads
     files: []
     points: []
   labm:
@@ -2441,49 +2549,6 @@ families:
     - write
     files: []
     points: []
-  pasm:
-    activities:
-    - acquire
-    - acquire asset
-    - book
-    - delete
-    - delete policy
-    - dispose
-    - dispose asset
-    - export
-    - export ledger
-    - fit
-    - fit asset
-    - import
-    - list
-    - list assets
-    - migrate
-    - migrate assets
-    - move
-    - move asset
-    - plan
-    - plan investment
-    - remove
-    - remove asset
-    - return
-    - return asset
-    - revalue
-    - revalue asset
-    - send
-    - send asset
-    - set
-    - set asset
-    - set book
-    - set criticality
-    - show
-    - show asset
-    - state
-    - state asset
-    - transfer
-    - transfer asset
-    - value
-    files: []
-    points: []
   pkcm:
     activities:
     - add
@@ -3203,6 +3268,22 @@ families:
     - verify licence
     files: []
     points: []
+  secm:
+    activities:
+    - accept
+    - accept finding
+    - check
+    - check nodes
+    - collect
+    - collect node
+    - delete
+    - delete policy
+    - list
+    - list findings
+    - show
+    - show finding
+    files: []
+    points: []
   sens:
     activities:
     - confirm
@@ -3212,6 +3293,22 @@ families:
     - reject
     - show
     - workflow
+    files: []
+    points: []
+  shpp:
+    activities:
+    - create
+    - create order
+    - delete
+    - delete order
+    - delete policy
+    - list
+    - list offerings
+    - list orders
+    - show
+    - show download
+    - show offering
+    - show order
     files: []
     points: []
   snap:
@@ -3252,56 +3349,6 @@ families:
       modes:
       - sync
       veto: true
-  sprm:
-    activities:
-    - approve
-    - approve requisition
-    - cancel
-    - cancel purchase-order
-    - cancel requisition
-    - count
-    - count part
-    - create
-    - create purchase-order
-    - create requisition
-    - define
-    - define part
-    - define storeroom
-    - delete
-    - delete part
-    - delete policy
-    - delete storeroom
-    - issue
-    - issue part
-    - list
-    - list movements
-    - list part-costs
-    - list parts
-    - list purchase-orders
-    - list reorder-proposals
-    - list requisitions
-    - list storerooms
-    - receive
-    - receive part
-    - receive purchase-order
-    - reserve
-    - reserve part
-    - return
-    - return part
-    - show
-    - show part
-    - show purchase-order
-    - show requisition
-    - show storeroom
-    - transfer
-    - transfer part
-    - unreserve
-    - unreserve part
-    - update
-    - update part
-    - update storeroom
-    files: []
-    points: []
   stgm:
     activities:
     - add
@@ -3483,21 +3530,6 @@ families:
     - delete policy
     - list
     - transform
-    files: []
-    points: []
-  uasm:
-    activities:
-    - classes
-    - delete
-    - delete policy
-    - ingest
-    - list
-    - merge
-    - migrate
-    - set
-    - set facet
-    - show
-    - stats
     files: []
     points: []
   usrm:
