@@ -25,6 +25,8 @@ fn permission_of(verb: &str) -> Option<&'static str> {
 fn permission_of_pair(verb: &str, object: &str) -> Option<&'static str> {
     match (verb, object) {
         ("set", "instance") => Some("provider-admin"),
+        // who registers an outside system as a provider of the installation
+        ("add", "provider") => Some("provider-admin"),
         ("list", "instances") | ("show", "instance") => Some("read"),
         _ => None,
     }

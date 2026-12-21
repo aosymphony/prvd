@@ -197,7 +197,7 @@ fn provision_hands_the_recipe_to_sdlc_and_records_the_instance() {
     assert!(out(&o).contains("provided as a container — podman:///user/ao-postgresql") && out(&o).contains("health ok"), "{}", out(&o));
     let recipe = e.home.join("migr/specs/provision/postgresql.container.yaml");
     let last = e.calls().lines().last().unwrap().to_string();
-    assert_eq!(last, format!("provider install postgresql --family migr --recipe {} --form container --platform podman:///user --name ao-postgresql --set port=5544 --json --persist auto", recipe.display()), "the estate's instance: a unit where sdlc can install one");
+    assert_eq!(last, format!("provider install --provider postgresql --family migr --recipe {} --form container --platform podman:///user --name ao-postgresql --set port=5544 --output json --persist auto", recipe.display()), "the estate's instance: a unit where sdlc can install one");
     let v = e.json(&["show", "instance", "--provider", "postgresql"]);
     assert_eq!(v["form"], "container");
     assert_eq!(v["platform"], "podman:///user");
@@ -210,7 +210,7 @@ fn provision_hands_the_recipe_to_sdlc_and_records_the_instance() {
     // probed through sdlc's record
     let o = e.run(&["show", "instance", "--provider", "postgresql", "--probe"]);
     assert!(o.status.success() && out(&o).contains("probe now           ok — it answers"), "{}{}", out(&o), err(&o));
-    assert!(e.calls().lines().last().unwrap().starts_with("provider status postgresql --check"));
+    assert!(e.calls().lines().last().unwrap().starts_with("provider status --provider postgresql --check true --output json"));
 
     // provided once: a second provision and a connect are refused
     let o = e.run(&["provision", "--provider", "postgresql", "--form", "container", "--platform", "podman:///user"]);
@@ -223,7 +223,7 @@ fn provision_hands_the_recipe_to_sdlc_and_records_the_instance() {
     assert!(o.status.success() && out(&o).contains("would run: aoex vcft delete container") && e.instance("postgresql").exists(), "{}", out(&o));
     let o = e.run(&["deprovision", "--provider", "postgresql", "--purge", "true"]);
     assert!(o.status.success() && out(&o).contains("it is external again"), "{}{}", out(&o), err(&o));
-    assert_eq!(e.calls().lines().last().unwrap(), "provider uninstall postgresql --json --purge true");
+    assert_eq!(e.calls().lines().last().unwrap(), "provider uninstall --provider postgresql --output json --purge true");
     assert!(!e.instance("postgresql").exists());
     assert_eq!(e.run(&["deprovision", "--provider", "postgresql"]).status.code(), Some(3));
     let audit = std::fs::read_to_string(e.data.join("state/prvd/instances.jsonl")).unwrap();
@@ -371,7 +371,7 @@ fn start_stop_and_update_go_through_sdlc_and_the_instance_keeps_the_health() {
     assert_eq!(e.json(&["show", "instance", "--provider", "postgresql"])["health"]["status"], "ok");
     let o = e.run(&["stop", "--provider", "postgresql"]);
     assert!(o.status.success() && out(&o).contains("is stopped — its instance and its data stay") && out(&o).contains("starts again with the next boot"), "{}{}", out(&o), err(&o));
-    assert_eq!(e.calls().lines().last().unwrap(), "provider stop postgresql --json");
+    assert_eq!(e.calls().lines().last().unwrap(), "provider stop --provider postgresql --output json");
     assert_eq!(e.json(&["show", "instance", "--provider", "postgresql"])["health"]["status"], "stopped");
     let o = e.run(&["start", "--provider", "postgresql", "--dry-run", "true"]);
     assert!(o.status.success() && out(&o).contains("would run: systemctl --user start ao-postgresql.service"), "{}", out(&o));
@@ -390,7 +390,7 @@ fn start_stop_and_update_go_through_sdlc_and_the_instance_keeps_the_health() {
     assert!(o.status.code() == Some(2) && err(&o).contains("is not pinned"), "{}", err(&o));
     let o = e.run(&["update", "--provider", "postgresql", "--set", "tag=16.11-alpine", "--dry-run", "true"]);
     assert!(o.status.success() && out(&o).contains("would be updated: docker.io/library/postgres:16.10-alpine → docker.io/library/postgres:16.11-alpine"), "{}{}", out(&o), err(&o));
-    assert_eq!(e.calls().lines().last().unwrap(), "provider update postgresql --json --set tag=16.11-alpine --dry-run true");
+    assert_eq!(e.calls().lines().last().unwrap(), "provider update --provider postgresql --output json --set tag=16.11-alpine --dry-run true");
     // a new image that is not healthy: rolled back, exit 1 — what runs again is healthy
     let o = e.run(&["update", "--provider", "postgresql", "--set", "tag=99-broken"]);
     assert!(o.status.code() == Some(1) && err(&o).contains("not updated") && err(&o).contains("rolled back to docker.io/library/postgres:16.10-alpine"), "{}", err(&o));
@@ -398,7 +398,7 @@ fn start_stop_and_update_go_through_sdlc_and_the_instance_keeps_the_health() {
     // a healthy one
     let o = e.run(&["update", "--provider", "postgresql", "--image", "docker.io/library/postgres:16.11-alpine"]);
     assert!(o.status.success() && out(&o).contains("is updated: docker.io/library/postgres:16.10-alpine → docker.io/library/postgres:16.11-alpine"), "{}{}", out(&o), err(&o));
-    assert_eq!(e.calls().lines().last().unwrap(), "provider update postgresql --json --image docker.io/library/postgres:16.11-alpine");
+    assert_eq!(e.calls().lines().last().unwrap(), "provider update --provider postgresql --output json --image docker.io/library/postgres:16.11-alpine");
     let audit = std::fs::read_to_string(e.data.join("state/prvd/instances.jsonl")).unwrap();
     for (verb, n) in [("stop", 1), ("start", 2), ("update", 2)] {
         assert_eq!(audit.matches(&format!("\"verb\":\"{verb}\"")).count(), n, "{verb}: {audit}");

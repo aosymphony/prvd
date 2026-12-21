@@ -1,0 +1,129 @@
+# AO workflow — scenario: add-provider
+#
+# A PROVIDER NO FAMILY SHIPS, registered at a scratch installation (AO_HOME
+# and AO_DATA under the case's own directory): `add provider --dry-run true`
+# says the two files it would write and writes none; the real run writes
+# the shared drop-in ($AO_HOME/prvd/providers/<id>/provider.yaml — the
+# system named, no contribution yet) and its instance
+# ($AO_HOME/config/providers/<id>/instance.yaml — external, the endpoint,
+# the credentials only by reference); `show`, `check` and `show instance`
+# read them; the provider is inactive (no decision) until `activate` for
+# the family of a shared drop-in, prvd; a second add of the id is refused
+# (exit 4); credentials that are no reference are refused (exit 2) and the
+# value is never repeated.
+name: add-provider
+description: |-
+  Scenario: add provider — the dry run writes nothing, the real run writes the drop-in and its instance, show and check read it, it is inactive until activated, a second add is refused, a secret as credentials is refused and never repeated.
+runner: shell
+variables:
+  WORK: ''   # the scratch for captures. Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+tier: single
+tasks:
+- name: the-dry-run-writes-nothing
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    aoex util create directory --directory "${WORK}";
+    aoex util create directory --directory "${AO_DATA}";
+    aoex util create directory --directory "${AO_HOME}";
+    aoex prvd add provider --id acme-s3 --title 'Acme S3' --vendor 'Acme Corp' --class storage --subclass object
+    --what 'an object store' --endpoint https://s3.example.com --credentials env:ACME_S3_SECRET --dry-run true > "${WORK}/dry.txt";
+    aoex util check text --file "${WORK}/dry.txt" --contains 'DRY RUN: nothing written';
+    aoex util check text --file "${WORK}/dry.txt" --contains 'prvd/providers/acme-s3/provider.yaml';
+    aoex util check text --file "${WORK}/dry.txt" --contains 'provider: acme-s3';
+    aoex util check text --file "${WORK}/dry.txt" --contains 'credentials: env:ACME_S3_SECRET';
+    aoex util check file --file "${AO_HOME}/prvd/providers/acme-s3" --exists false;
+    aoex util check file --file "${AO_HOME}/config/providers/acme-s3" --exists false;
+    aoex prvd add provider --id acme-s3 --title 'Acme S3' --vendor 'Acme Corp' --class storage --subclass object
+    --what 'an object store' --endpoint https://s3.example.com --credentials env:ACME_S3_SECRET --dry-run true --output json > "${WORK}/dry.json";
+    aoex util assert --file "${WORK}/dry.json" --path written --eq false;
+    aoex util assert --file "${WORK}/dry.json" --path part.class --eq storage;
+    aoex util check file --file "${AO_HOME}/prvd/providers/acme-s3" --exists false
+- name: the-real-run-writes-the-drop-in
+  depends_on: [the-dry-run-writes-nothing]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    aoex prvd add provider --id acme-s3 --title 'Acme S3' --vendor 'Acme Corp' --class storage --subclass object
+    --what 'an object store' --endpoint https://s3.example.com --credentials env:ACME_S3_SECRET --output json > "${WORK}/add.json";
+    aoex util assert --file "${WORK}/add.json" --path written --eq true;
+    aoex util assert --file "${WORK}/add.json" --path active --eq false;
+    aoex util check file --file "${AO_HOME}/prvd/providers/acme-s3/provider.yaml" --exists true --min-bytes 1;
+    aoex util check text --file "${AO_HOME}/prvd/providers/acme-s3/provider.yaml" --matches '^provider: acme-s3$';
+    aoex util check text --file "${AO_HOME}/prvd/providers/acme-s3/provider.yaml" --matches '^subclass: object$';
+    aoex util check text --file "${AO_HOME}/prvd/providers/acme-s3/provider.yaml" --matches '^state: planned$';
+    aoex util check text --file "${AO_HOME}/prvd/providers/acme-s3/provider.yaml" --matches '^contributes: \[\]$';
+    aoex util check text --file "${AO_HOME}/config/providers/acme-s3/instance.yaml" --matches '^form: external$';
+    aoex util check text --file "${AO_HOME}/config/providers/acme-s3/instance.yaml" --matches '^endpoint: https://s3.example.com$';
+    aoex util check text --file "${AO_HOME}/config/providers/acme-s3/instance.yaml" --matches '^credentials: env:ACME_S3_SECRET$';
+    aoex util check text --file "${AO_DATA}/state/prvd/instances.jsonl" --contains '"verb":"add provider"' --count 1
+- name: show-and-check-read-it
+  depends_on: [the-real-run-writes-the-drop-in]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    aoex prvd show --provider acme-s3 --output json > "${WORK}/show.json";
+    aoex util assert --file "${WORK}/show.json" --path title --eq 'Acme S3';
+    aoex util assert --file "${WORK}/show.json" --path vendor --eq 'Acme Corp';
+    aoex util assert --file "${WORK}/show.json" --path class --eq storage;
+    aoex util assert --file "${WORK}/show.json" --path subclass --eq object;
+    aoex util assert --file "${WORK}/show.json" --path scope --eq shared;
+    aoex prvd check --provider acme-s3 --output json > "${WORK}/check.json";
+    aoex util assert --file "${WORK}/check.json" --path parts --eq 1;
+    aoex util assert --file "${WORK}/check.json" --path errors --eq 0;
+    aoex prvd check | aoex util check text --file - --contains '0 error(s)';
+    aoex prvd show instance --provider acme-s3 --output json > "${WORK}/instance.json";
+    aoex util assert --file "${WORK}/instance.json" --path form --eq external;
+    aoex util assert --file "${WORK}/instance.json" --path endpoint --eq https://s3.example.com;
+    aoex util assert --file "${WORK}/instance.json" --path credentials --eq env:ACME_S3_SECRET
+- name: inactive-until-activated
+  depends_on: [show-and-check-read-it]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    aoex prvd status --provider acme-s3 --output json > "${WORK}/status0.json";
+    aoex util assert --file "${WORK}/status0.json" --path providers --len 1;
+    aoex util assert --file "${WORK}/status0.json" --path providers.0.family --eq prvd;
+    aoex util assert --file "${WORK}/status0.json" --path providers.0.state --eq configured;
+    aoex util assert --file "${WORK}/status0.json" --path providers.0.load --eq external;
+    aoex util check file --file "${AO_DATA}/state/prvd/lifecycle.json" --exists false;
+    aoex prvd activate --provider acme-s3 --family prvd > "${WORK}/activate.txt";
+    aoex util check text --file "${WORK}/activate.txt" --contains 'acme-s3 in prvd: inactive → active';
+    aoex prvd status --provider acme-s3 --output json > "${WORK}/status1.json";
+    aoex util assert --file "${WORK}/status1.json" --path providers.0.state --eq active;
+    aoex util assert --file "${WORK}/status1.json" --path providers.0.decision --eq active;
+    aoex util check file --file "${AO_DATA}/state/prvd/lifecycle.json" --exists true
+- name: a-second-add-is-refused
+  depends_on: [inactive-until-activated]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    aoex util check command --exit 4 --contains 'acme-s3` exists' -- aoex prvd add provider --id acme-s3 --title Other --vendor Other
+    --class workflow --what other --endpoint https://other.example.com;
+    aoex util check command --exit 4 --contains 'acme-s3` exists' -- aoex prvd add provider --id acme-s3 --title Other --vendor Other
+    --class workflow --what other --endpoint https://other.example.com --dry-run true;
+    aoex util check text --file "${AO_HOME}/prvd/providers/acme-s3/provider.yaml" --matches '^title: Acme S3$';
+    aoex util check text --file "${AO_DATA}/state/prvd/instances.jsonl" --contains '"verb":"add provider"' --count 1
+- name: a-secret-is-refused-and-never-repeated
+  depends_on: [a-second-add-is-refused]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    aoex util check command --exit 2 --contains 'never the secret itself' -- aoex prvd add provider --id acme-two --title Two --vendor Acme
+    --class workflow --what two --endpoint https://two.example.com --credentials hunter2-secret;
+    aoex util check command --exit 2 --contains 'never the secret itself' -- aoex prvd add provider --id acme-two --title Two --vendor Acme
+    --class workflow --what two --endpoint https://two.example.com --credentials password=hunter2-secret;
+    aoex util check command --exit 2 --contains 'never the secret itself' -- aoex prvd add provider --id acme-two --title Two --vendor Acme
+    --class workflow --what two --endpoint https://two.example.com --credentials 'env:TOKEN hunter2-secret';
+    aoex prvd add provider --id acme-two --title Two --vendor Acme --class workflow --what two --endpoint https://two.example.com
+    --credentials hunter2-secret > "${WORK}/secret.out" 2> "${WORK}/secret.err" || true;
+    aoex util check text --file "${WORK}/secret.err" --contains 'never the secret itself';
+    aoex util check text --file "${WORK}/secret.err" --contains hunter2 --count 0;
+    aoex util check text --file "${WORK}/secret.out" --contains hunter2 --count 0;
+    aoex util check command --exit 2 --contains 'not a provider id' -- aoex prvd add provider --id Acme_Two --title Two --vendor Acme
+    --class workflow --what two --endpoint https://two.example.com;
+    aoex util check command --exit 2 --contains 'is not a provider class' -- aoex prvd add provider --id acme-two --title Two --vendor Acme
+    --class no-such-class --what two --endpoint https://two.example.com;
+    aoex util check command --exit 2 --contains 'is not a subclass of `storage`' -- aoex prvd add provider --id acme-two --title Two --vendor Acme
+    --class storage --subclass no-such --what two --endpoint https://two.example.com;
+    aoex util check file --file "${AO_HOME}/prvd/providers/acme-two" --exists false;
+    aoex util check file --file "${AO_HOME}/config/providers/acme-two" --exists false

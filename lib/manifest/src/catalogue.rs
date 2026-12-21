@@ -366,7 +366,8 @@ impl Catalogue {
                 return;
             }
         };
-        let (part, f) = Part::load(&text, &at, stem);
+        // a drop-in may be a registered provider (no contribution yet)
+        let (part, f) = Part::load_as(&text, &at, stem, source != Source::Family);
         self.findings.extend(f);
         if let Some(part) = part {
             self.parts.push(Located { family: family.to_string(), path: file.to_path_buf(), source, part });

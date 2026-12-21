@@ -230,7 +230,7 @@ family's legacy key), else `AO_CONNECTION_<TYPE>`, else `default`.
 | `password_file: /appl/ao/secrets/sap/PRD.password` | mode 0600 or stricter; a looser file is refused (`chmod 600`) |
 | `password_env: AO_SAP_PRD_PASSWORD` | the engine's or service's environment, never a card step's |
 | `password_ref: vault:<connection>/<path>#<field>` | one field of a KV v2 secret in HashiCorp Vault or OpenBao, read through the `vault` connection `<connection>` of the installation when the secret is needed (the one-word reference below; the reference ao-safe's `vault-kv` backend reads as `safe://<connection>/<path>#<field>`); the vault connection's own token is never a `vault:` reference |
-| `password_ref: safe://bao/kv/ao/connections/<type>/<name>#password` | the estate's secret store (OpenBao on ao01–ao03), read when the secret is needed through safe's resolver: `aoex-safe resolve ref <reference> --family prvd` (`AO_SAFE_BIN`, else `aoex-safe` in `AO_PLUGIN_DIR`, beside this program, on PATH) — the store from `$AO_HOME/config/safe/backends.yaml`, AO's policy (`get`) for the account this runs as, safe's audit line, the value over a pipe; `aoex safe move secrets` writes it in place of a `password_file:` line; inside safe's resolver no `safe://` reference is followed again |
+| `password_ref: safe://bao/kv/ao/connections/<type>/<name>#password` | the estate's secret store (OpenBao on ao01–ao03), read when the secret is needed through safe's resolver: `aoex-safe resolve ref --reference <reference> --family prvd` (`AO_SAFE_BIN`, else `aoex-safe` in `AO_PLUGIN_DIR`, beside this program, on PATH) — the store from `$AO_HOME/config/safe/backends.yaml`, AO's policy (`get`) for the account this runs as, safe's audit line, the value over a pipe; `aoex safe move secrets` writes it in place of a `password_file:` line; inside safe's resolver no `safe://` reference is followed again |
 | `password_ref: keyfile:/path` · `vault-kv:addr=…;path=…;field=…` | a secret store: `keyfile:` a 0600 file; `vault-kv:` one field of a KV v2 secret at `addr` (optional `mount=` — default `secret` —, `namespace=`, the token by `token_env=` — default `VAULT_TOKEN` — or `token_file=`), the same read as the `vault:` reference below; `vault-transit:` has no resolver |
 | `password: …` | **refused**, naming the field |
 
@@ -294,6 +294,10 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 - `shareable: false` forbids sharing (and a shared scope with it is an error).
 - A family looks in its own `providers/` first.
 - A part shipped with a family's specs needs no install at all.
+- A provider no family ships is registered as a shared drop-in by `aoex prvd add provider`.
+- A registered provider names the system only: `state: planned`, `delivery: {external: {}}`, `contributes: []` (a drop-in may contribute nothing; a part shipped with a family may not).
+- How a registered provider is reached is its instance (§9): external, the endpoint, the credentials by reference.
+- A drop-in is inactive until `aoex prvd activate --provider <id> --family <its family>`; the family of a shared drop-in is `prvd`.
 
 ## 7. The command
 
@@ -320,6 +324,7 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 | `aoex prvd set instance --provider <provider> --form container\|vm\|external …` | record the form by hand; a form no part offers is refused |
 | `aoex prvd provision --provider <provider> --form container\|vm --platform P` · `deprovision <provider>` | AO runs it from the family's recipe (sdlc executes it through vcft or vvft) and records the instance · stops and removes it |
 | `aoex prvd connect --provider <provider> --endpoint E --credentials <reference>` | an external system: its connection written, the secret by reference, the instance recorded |
+| `aoex prvd add provider --id ID --title T --vendor V --class C [--subclass S] --what TEXT --endpoint URL [--credentials <reference>] [--dry-run true]` | register an outside system no family ships: the shared drop-in `prvd/providers/<id>/provider.yaml` and its instance (external, the endpoint, the credentials by reference) are written; inactive until `activate --provider <id> --family prvd`; an id that is taken is refused (exit 4), `--dry-run true` prints both files and writes nothing |
 | `aoex prvd help [<topic>]` | forms, manifest, points, connections, secrets, protocol, scope, delivery, versions, classes |
 
 Every verb takes `--output text|json` (default json when `AO_MODE=agent`), `--fleet-root <dir>` (a checkout instead of the installation), `--home <dir>` (the installation, `$AO_HOME`) and `--family <family>`.
@@ -395,7 +400,7 @@ What AO runs, it also keeps running and current:
 | command | what happens | by |
 |---|---|---|
 | `provision --persist auto\|true\|false` | `true`: the container is installed as a Podman quadlet — a systemd unit that starts it again after a reboot; `auto` (default): the estate's instance gets a unit where one can be installed — a container, this host's Podman (`podman:///user` a user unit, `podman:///system` a system unit), a unit directory the account writes — and the reason is said where not; a family's own instance gets none | `aoex sdlc provider install --persist` |
-| `start` · `stop` | the container or VM started (health-checked) or stopped; a unit through systemd, another container through vcft, a VM through vvft | `aoex sdlc provider start \| stop` |
+| `start` · `stop` | the container or VM started (health-checked) or stopped; a unit through systemd, another container through vcft, a VM through vvft | `aoex sdlc provider start \| --provider stop` |
 | `update --image I` · `update --set tag=T` | the container made again from its recipe with a new pinned image, health-checked; not healthy: the image before is put back and checked, exit 1 | `aoex sdlc provider update` |
 | `deprovision` | the unit stopped and removed with the container | `aoex sdlc provider uninstall` |
 

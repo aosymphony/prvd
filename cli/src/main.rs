@@ -5,7 +5,8 @@
 //! Veeam, Slurm …), declared in manifest parts that live beside the code in
 //! the families that hold it. `aoex prvd` joins the parts: `list` the
 //! provider × extension-point matrix, `show` one provider, `check` the
-//! parts, `connections` (list · types · show · check — never a secret),
+//! parts, `add provider` a provider registered at this installation (a
+//! drop-in, inactive until activated), `connections` (list · types · show · check — never a secret),
 //! `points` the extension points the families host, `catalogue` the fleet
 //! catalogue a checkout generates.
 //!
@@ -23,6 +24,7 @@
 //! `AO_OUTPUT=json` or `AO_MODE=agent`. Exit codes: 0 done, 1 failed (a
 //! check with errors), 2 usage, 3 no such provider, family or connection.
 
+mod add;
 mod deliver;
 mod life;
 mod spec;
@@ -459,6 +461,67 @@ enum Top {
         #[arg(long, num_args = 0..=1, default_value = "false", default_missing_value = "true", action = clap::ArgAction::Set, value_name = "DRY_RUN")]
         dry_run: bool,
     },
+    /// Add: provider (an outside system registered at this installation).
+    Add {
+        #[command(subcommand)]
+        cmd: AddCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum AddCmd {
+    /// Register an outside system as a provider of this installation.
+    ///
+    /// A PROVIDER NO FAMILY SHIPS: the shared drop-in
+    /// $AO_HOME/prvd/providers/<id>/provider.yaml is written — a manifest
+    /// part that names the system (title, vendor, what, class, subclass;
+    /// state planned, no contribution yet) — and how it is reached is
+    /// recorded as its instance
+    /// ($AO_HOME/config/providers/<id>/instance.yaml: external, the
+    /// endpoint, the credentials ONLY by reference). `show`, `check` and
+    /// `status` read it as every drop-in. It is INACTIVE until `aoex prvd
+    /// activate --provider <id> --family prvd`. Exit 2 an id that is no
+    /// provider id, a class or subclass outside the class list, an
+    /// endpoint that names no host, credentials that are no reference; 4
+    /// refused — the id is taken (a shipped provider, a drop-in, an
+    /// instance). Nothing is written then.
+    Provider {
+        /// The new provider's id: lowercase kebab, the product's slug
+        /// (`acme-flow`, `netapp-ontap`) — one no provider has yet.
+        #[arg(long, value_name = "ID")]
+        id: String,
+        /// The name it is shown by (`Acme Flow`).
+        #[arg(long, value_name = "TITLE")]
+        title: String,
+        /// Who makes the system (`Acme Corp`).
+        #[arg(long, value_name = "PROVIDER_VENDOR")]
+        vendor: String,
+        /// What kind of outside system it is: a provider class — workflow |
+        /// workload | storage | database | identity … (`aoex prvd help
+        /// classes` lists them).
+        #[arg(long, value_name = "CLASS")]
+        class: String,
+        /// Its subclass of --class (storage › block | nas | object …);
+        /// required when the class has subclasses, empty = the class has
+        /// none (`aoex prvd help classes`).
+        #[arg(long, value_name = "SUBCLASS")]
+        subclass: Option<String>,
+        /// What the system is, in one line.
+        #[arg(long, value_name = "WHAT")]
+        what: String,
+        /// Where the system answers: a URL or host:port.
+        #[arg(long, value_name = "ENDPOINT")]
+        endpoint: String,
+        /// The credentials BY REFERENCE: env:NAME · file:/path (mode 0600)
+        /// · vault:<connection>/<path>#<field> — never the secret; empty =
+        /// the system asks for none.
+        #[arg(long, value_name = "CREDENTIALS")]
+        credentials: Option<String>,
+        /// true = change nothing: say the files it would write (their
+        /// paths and their YAML); false (default) = write them.
+        #[arg(long, num_args = 0..=1, default_value = "false", default_missing_value = "true", action = clap::ArgAction::Set, value_name = "DRY_RUN")]
+        dry_run: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -825,6 +888,11 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
                 scope: Some(*scope),
                 dry_run: *dry_run,
             },
+            json,
+        ),
+        Top::Add { cmd: AddCmd::Provider { id, title, vendor, class, subclass, what, endpoint, credentials, dry_run } } => add::provider(
+            cli,
+            &add::AddArgs { id, title, vendor, class, subclass: subclass.as_deref(), what, endpoint, credentials: credentials.as_deref(), dry_run: *dry_run },
             json,
         ),
         Top::List { cmd: None, point, state, class, subclass } => {
@@ -1663,6 +1731,11 @@ INSTALL SCOPE (D16)
   shared  $AO_HOME/prvd/providers/<provider>/       every family whose point it fills
 A family looks in its own providers/ first, then the shared tree.
 `shareable: false` in a manifest forbids sharing it.
+A PROVIDER NO FAMILY SHIPS is registered as a shared drop-in:
+  aoex prvd add provider --id ID --title T --vendor V --class C [--subclass S] --what TEXT --endpoint URL [--credentials env:NAME|file:/path|vault:<connection>/<path>#<field>] [--dry-run true]
+It names the system (state planned, no contribution yet); how it is reached
+is its instance (external: the endpoint, the credentials by reference). It
+is inactive until `aoex prvd activate --provider ID --family prvd`.
 "),
     ("delivery", "\
 THE DELIVERY FORMS — how an estate gets a provider (provider-concept §2.1f)

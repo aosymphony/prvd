@@ -14,7 +14,7 @@ topic: configs
 | `prvd.connections.dir` | `AO_CONNECTIONS_DIR` | empty = `$AO_HOME/config/connections` | the directory of the shared connections, `<dir>/<type>/<name>.yaml` |
 
 - Declared in `specs/configs/settings.yaml` (group `connections`, scope estate, store `ao-env`).
-- Changed with `aoex cfgs set kv prvd.connections.dir <dir>` or in the GUI's Configuration window.
+- Changed with `aoex cfgs set key --key prvd.connections.dir --value <dir>` or in the GUI's Configuration window.
 
 ## The environment variables
 
@@ -50,7 +50,7 @@ The form this estate uses for a provider; first match wins:
 - A container or VM names `platform` (the vcft or vvft platform), `target`, the recipe's `family` and `recipe`, and its `endpoint`.
 - An external system names its `endpoint` and its `connection` (`<type>/<name>`), or `credentials` as a reference where it has no connection type.
 - `health` (ok · failed · stopped · unknown, when, why) and `provisioned` (when, by whom) are written by `provision` and `connect`; `start`, `stop` and `update` write the health again.
-- It is written by `set instance`, `provision` and `connect`, removed by `deprovision`; an AO update never touches it.
+- It is written by `set instance`, `provision`, `connect` and `add provider`, removed by `deprovision`; an AO update never touches it.
 - The unit of a container that survives a reboot is not in it: sdlc's installation record names it (`aoex sdlc provider status --provider <provider> --output json`, `persist`).
 - A connection `connect` writes holds the credentials as a reference: `<field>_env`, `<field>_file`, or `<field>_ref` for `vault:<connection>/<path>#<field>` and the store references.
 - The same directory holds the provider's `settings.yaml` (the values of its recipe's settings) and `secrets/` (the secret files sdlc made, the directory mode 0700).
@@ -70,7 +70,7 @@ The form this estate uses for a provider; first match wins:
 |---|---|
 | `$AO_DATA/state/prvd/lifecycle.json` | the decisions per (provider, family): active · suspended · deactivated, and the last probe |
 | `$AO_DATA/state/prvd/audit.jsonl` | one line per transition |
-| `$AO_DATA/state/prvd/instances.jsonl` | one line per change of an instance: set instance, provision, deprovision, start, stop, update (updated · rolled back · failed), connect |
+| `$AO_DATA/state/prvd/instances.jsonl` | one line per change of an instance: set instance, provision, deprovision, start, stop, update (updated · rolled back · failed), connect, add provider |
 | `$AO_HOME/<family>/providers/<provider>/` | a provider installed for one family (local scope) |
 | `$AO_HOME/prvd/providers/<provider>/` | a provider shared by every family whose point it fills |
 

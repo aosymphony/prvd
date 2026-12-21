@@ -736,3 +736,45 @@ fn the_parts_of_a_provider_record_one_licence() {
     write(&r.join("wfen/specs/providers/k.yaml"), &format!("{}{}", part("k"), NEEDS.replace("days: 90", "days: 60")));
     assert!(errors(&fleet(r).check(None)).iter().any(|m| m.contains("different product licences")));
 }
+
+/// A REGISTERED PROVIDER (`aoex prvd add provider`): a drop-in that names
+/// an outside system and contributes nothing yet reads clean as a drop-in
+/// and is refused as a part shipped with a family.
+// tests: add provider, check, show
+#[test]
+fn a_registered_provider_is_a_drop_in_without_a_contribution() {
+    let part = Part::registered("acme-backup", "Acme Backup", "Acme Corp", "a workflow system: yes", "workflow", None);
+    let text = part.drop_in_text().unwrap();
+    assert!(text.starts_with("# The provider acme-backup"), "{text}");
+    for want in ["provider: acme-backup\n", "title: Acme Backup\n", "vendor: Acme Corp\n", "class: workflow\n", "version: 0.1.0\n", "state: planned\n", "licence: Proprietary\n", "contributes: []\n", "delivery:\n  external: {}\n"] {
+        assert!(text.contains(want), "{want}: {text}");
+    }
+    // it reads back as the same part, clean as a drop-in
+    let (back, f) = Part::load_as(&text, "provider.yaml", Some("acme-backup"), true);
+    assert_eq!(back.as_ref(), Some(&part));
+    assert!(f.is_empty(), "{f:?}");
+    assert_eq!(part.delivery.forms(), vec![Form::External]);
+    // a part shipped with a family contributes
+    let (_, f) = Part::load(&text, "acme-backup.yaml", Some("acme-backup"));
+    assert!(f.iter().any(|x| x.message.contains("contributes is empty")), "{f:?}");
+    // the other rules hold for a drop-in too: the class list, the subclass of a class that has them
+    let bad = Part::registered("acme", "A", "A", "a", "no-such-class", None);
+    assert!(bad.validate_as("x", None, true).iter().any(|x| x.message.contains("is not a provider class")));
+    let bad = Part::registered("acme", "A", "A", "a", "storage", None);
+    assert!(bad.validate_as("x", None, true).iter().any(|x| x.message.contains("`subclass` is required")));
+    let bad = Part::registered("acme", "A", "A", "a", "storage", Some("no-such"));
+    assert!(bad.validate_as("x", None, true).iter().any(|x| x.message.contains("is not a subclass of `storage`")));
+    assert!(Part::registered("acme", "A", "A", "a", "storage", Some("object")).validate_as("x", None, true).is_empty());
+
+    // in an installation: found as a shared drop-in, the check clean
+    let d = tempfile::tempdir().unwrap();
+    let h = d.path();
+    write(&h.join("prvd/providers/acme-backup/provider.yaml"), &text);
+    let cat = installed(h);
+    let p = cat.providers();
+    assert_eq!(p["acme-backup"].parts[0].source, Source::Shared);
+    assert_eq!(p["acme-backup"].parts[0].family, "prvd");
+    let none: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    let f = cat.check(Some(&none));
+    assert!(f.iter().all(|x| x.level != Level::Error), "{f:?}");
+}
