@@ -111,6 +111,7 @@ Sources:
 | `stop <provider>` | | govern | provider-operator | the same stopped; the instance stays and says `stopped`, the data stays; `--dry-run` |
 | `update <provider>` | | govern | provider-admin | the container made again from its recipe with a new pinned image: `--image` (a tag that is not `latest`, or a digest) or `--set tag=…`; health-checked, the image before put back when the new one is not healthy (exit 1); `--dry-run` |
 | `connect <provider>` | | govern | provider-admin | an external system: `--endpoint`, `--credentials` (a reference: `env:NAME`, `file:/path`, `vault:<connection>/<path>#<field>`, a store reference), `--type`, `--name`, `--field`, `--secret-field`, `--endpoint-field`, `--replace`, `--scope`, `--dry-run` |
+| `discover` | `provider` | survey | provider-operator | what a provider added by hand holds: `--id`; a product family disc has a discoverer for is discovered (`aoex disc discover` with the endpoint and the credentials reference), an unknown one is identified (`aoex disc identify address`) or only reached; `--product` discovers it as that product of the catalogue; `--dry-run` |
 | `policy` | `set` · `get` | govern | — | a parameter policy of one command, as its next version; the stored policies, or one ([`policies.md`](policies.md)) |
 
 ## Global flags
@@ -127,6 +128,7 @@ Sources:
 - A two-word command may be typed in the other order: `connections list` is `list connections`, `secret check` is `check secret`, `connections show` is `show connection` (the object in its other number) — the family-first form too (`aoex prvd wfen list connections`).
 - Two commands in the other order are refused: PRVD8130E, exit 2.
 - `provision`, `deprovision`, `start`, `stop`, `update` and `connect` have a dry run of their own (`--dry-run`, or `AO_DRY_RUN`): what would be run and recorded is said, nothing is started or written.
+- `discover provider` has a dry run of its own: the discoverer that would run and its call are said, nothing is reached or stored.
 - `set instance` has none: under `AO_DRY_RUN` it is reported and not run.
 - A card passes every flag; a flag given an empty value is not given.
 
@@ -135,7 +137,7 @@ Sources:
 | Code | Meaning |
 |---|---|
 | 0 | done |
-| 1 | failed: a check with errors, a probe that failed, a secret that cannot be read, a provider provisioned, started or connected that is not healthy, an update that was rolled back |
+| 1 | failed: a provider's endpoint that is not reachable, a discoverer that failed, a check with errors, a probe that failed, a secret that cannot be read, a provider provisioned, started or connected that is not healthy, an update that was rolled back |
 | 2 | usage: a credentials value that is no reference, an update that names no change or an image that is not pinned, a unit asked on a platform that holds none |
 | 3 | no such provider, family or connection |
 | 4 | refused: `admit` (suspended or deactivated), a delivery form no part offers, a provider already provided, `start` · `stop` · `update` of a provider AO does not run (an external system, an instance recorded by hand), `update` of a VM |

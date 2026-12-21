@@ -26,6 +26,7 @@
 
 mod add;
 mod deliver;
+mod discover;
 mod life;
 mod spec;
 #[cfg(test)]
@@ -259,6 +260,11 @@ enum Top {
         /// of the installation).
         #[arg(long, value_name = "PROVIDER")]
         provider: Option<String>,
+    },
+    /// Discover: provider — what a provider added by hand holds.
+    Discover {
+        #[command(subcommand)]
+        cmd: DiscoverCmd,
     },
     /// May the family use the provider this word selects now? Exit 0 yes, 4 refused.
     ///
@@ -525,6 +531,39 @@ enum AddCmd {
 }
 
 #[derive(Subcommand)]
+enum DiscoverCmd {
+    /// Discover what a provider added by hand holds, or say what answers at its endpoint.
+    ///
+    /// The provider `add provider` recorded
+    /// ($AO_HOME/prvd/providers/<id>/provider.yaml: its endpoint, its
+    /// credentials by reference). A PRODUCT AO KNOWS — family disc has a
+    /// discoverer for it — is discovered: `aoex disc discover` runs against
+    /// the endpoint with the credentials reference and writes the assets
+    /// where every discovery writes them. AN UNKNOWN PRODUCT is identified
+    /// (`aoex disc identify address`: what it is, its vendor and product)
+    /// or, where disc does not identify, only reached: "reachable, no
+    /// discovery for this product yet". A secret is never read into the
+    /// answer. Exit 0 discovered, identified or reachable; 1 not reachable
+    /// or the discoverer failed; 3 no such provider; 4 the discoverer needs
+    /// a config that is not written
+    /// ($AO_HOME/config/providers/<id>/discover.toml | discover.json).
+    Provider {
+        /// The provider id, as `add provider --id` named it.
+        #[arg(long, value_name = "ID")]
+        id: String,
+        /// The product to discover it as — a provider id of the catalogue
+        /// family disc has a discoverer for (`netapp-ontap`); empty = the
+        /// product the record says (its id, its `product`, its title).
+        #[arg(long, value_name = "PRODUCT")]
+        product: Option<String>,
+        /// true = reach nothing, store nothing: say which discoverer would
+        /// run and its call; false (default) = do it.
+        #[arg(long, num_args = 0..=1, default_value = "false", default_missing_value = "true", action = clap::ArgAction::Set, value_name = "DRY_RUN")]
+        dry_run: bool,
+    },
+}
+
+#[derive(Subcommand)]
 enum ListCmd {
     /// The provider instances: the form this estate uses per provider.
     ///
@@ -666,6 +705,7 @@ enum ReadCmd {
 pub(crate) const MICRO: &[&str] = &["read", "read secret"];
 
 /// A failure and its exit code.
+#[derive(Debug)]
 struct Fail {
     code: u8,
     error: &'static str,
@@ -906,6 +946,7 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
         Top::Suspend { provider, reason, until } => life::change(cli, prvd_lifecycle::Verb::Suspend, provider, reason.as_deref(), until.as_deref(), json),
         Top::Resume { provider } => life::change(cli, prvd_lifecycle::Verb::Resume, provider, None, None, json),
         Top::Probe { provider } => life::probe(cli, provider.as_deref(), json),
+        Top::Discover { cmd: DiscoverCmd::Provider { id, product, dry_run } } => discover::discover(cli, id, product.as_deref(), *dry_run, json),
         Top::Admit { name } => life::admit(cli, name, json),
         Top::Audit { provider } => life::audit(cli, provider.as_deref(), json),
         Top::Check { cmd: Some(CheckCmd::Connection { connection }), .. } => conn_show(cli, connection, true, json),
