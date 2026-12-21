@@ -50,6 +50,7 @@ file is named after the provider.
 | `certification` | | `[{by, scenario, catalogue, version, status, valid_until, certificate}]`, status `planned` · `in-test` · `certified` · `expired` |
 | `install` | | `scope: local | shared` and `shareable: false` (§6) |
 | `delivery` | | the forms it can be provided in: `container: {recipe: …}`, `vm: {recipe: …}`, `external: {}` (§9); not set = external only |
+| `added_in` | | a drop-in's key: the family a provider added by hand was added in (`add provider --family <family>`, §6); that family's providers table lists it too; refused in a part shipped with a family |
 | `contributes` | yes | one entry per contribution, below |
 | `docs`, `gui` | | repo-relative docs; form specs |
 
@@ -297,6 +298,10 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 - A provider no family ships is registered as a shared drop-in by `aoex prvd add provider`.
 - A registered provider names the system only: `state: planned`, `delivery: {external: {}}`, `contributes: []` (a drop-in may contribute nothing; a part shipped with a family may not).
 - How a registered provider is reached is its instance (§9): external, the endpoint, the credentials by reference.
+- A provider added in a family (`aoex prvd add provider --family <family>`, `aoex prvd <family> add provider`, a family's providers table) names that family in its drop-in: `added_in: <family>`.
+- The family named by `added_in` lists the provider in its providers table, besides family prvd's table, which lists every provider.
+- It stays the one shared drop-in and the one instance: no copy is written into the family.
+- Added without a family, or in family prvd, the drop-in has no `added_in` and the provider is listed in family prvd's table only.
 - A drop-in is inactive until `aoex prvd activate --provider <id> --family <its family>`; the family of a shared drop-in is `prvd`.
 
 ## 7. The command
@@ -324,7 +329,7 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 | `aoex prvd set instance --provider <provider> --form container\|vm\|external …` | record the form by hand; a form no part offers is refused |
 | `aoex prvd provision --provider <provider> --form container\|vm --platform P` · `deprovision <provider>` | AO runs it from the family's recipe (sdlc executes it through vcft or vvft) and records the instance · stops and removes it |
 | `aoex prvd connect --provider <provider> --endpoint E --credentials <reference>` | an external system: its connection written, the secret by reference, the instance recorded |
-| `aoex prvd add provider --id ID --title T --vendor V --class C [--subclass S] --what TEXT --endpoint URL [--credentials <reference>] [--dry-run true]` | register an outside system no family ships: the shared drop-in `prvd/providers/<id>/provider.yaml` and its instance (external, the endpoint, the credentials by reference) are written; inactive until `activate --provider <id> --family prvd`; an id that is taken is refused (exit 4), `--dry-run true` prints both files and writes nothing |
+| `aoex prvd add provider --id ID --title T --vendor V --class C [--subclass S] --what TEXT --endpoint URL [--credentials <reference>] [--dry-run true]` | register an outside system no family ships: the shared drop-in `prvd/providers/<id>/provider.yaml` and its instance (external, the endpoint, the credentials by reference) are written; inactive until `activate --provider <id> --family prvd`; an id that is taken is refused (exit 4), `--dry-run true` prints both files and writes nothing; with `--family <family>` the drop-in names the family it was added in (`added_in`) and that family's providers table lists it too |
 | `aoex prvd discover provider --id <provider> [--product P] [--dry-run true]` | a provider added by hand (§7a): a product family disc has a discoverer for is discovered with its endpoint and its credentials reference; an unknown one is identified by disc, or only reached |
 | `aoex prvd help [<topic>]` | forms, manifest, points, connections, secrets, protocol, scope, delivery, versions, classes |
 

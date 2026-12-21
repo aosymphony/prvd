@@ -89,6 +89,13 @@ pub struct Part {
     /// through its API — its connection types). Not set = external only.
     #[serde(skip_serializing_if = "Delivery::is_empty")]
     pub delivery: Delivery,
+    /// THE FAMILY A PROVIDER ADDED BY HAND WAS ADDED IN (`aoex prvd add
+    /// provider --family <family>`, a family's providers table): that
+    /// family's table lists the provider too, besides family prvd's. A
+    /// drop-in's key only; not set = it is listed where its part is and
+    /// where it fills points.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub added_in: Option<String>,
 }
 
 /// A delivery form: how a provider is provided to an estate.
@@ -483,7 +490,7 @@ impl Contribution {
 
 const PART_KEYS: &[&str] = &[
     "provider", "title", "vendor", "what", "class", "subclass", "also", "version", "supports", "state", "licence", "product_licence", "systems", "aliases", "connections",
-    "requires", "certification", "contributes", "docs", "gui", "install", "delivery",
+    "requires", "certification", "contributes", "docs", "gui", "install", "delivery", "added_in",
 ];
 const DELIVERY_FORM_KEYS: &[&str] = &["recipe", "note"];
 const CONTRIBUTION_KEYS: &[&str] = &[
@@ -679,6 +686,11 @@ impl Part {
             if !crate::CERT_STATUSES.contains(&c.status.as_str()) {
                 err(format!("certification by {}: status `{}` is not one of {}", c.by, c.status, crate::CERT_STATUSES.join(" · ")));
             }
+        }
+        match self.added_in.as_deref() {
+            Some(_) if !drop_in => err("added_in: only a drop-in names the family it was added in (`aoex prvd add provider --family <family>`) — a part shipped with a family is listed in that family".into()),
+            Some(f) if !is_kebab(f) => err(format!("added_in: `{f}` is not a family id")),
+            _ => {}
         }
         if self.install.scope == Some(Scope::Shared) && self.install.shareable == Some(false) {
             err("install: scope shared with shareable: false — a provider that may not be shared cannot install shared".into());

@@ -485,7 +485,10 @@ enum AddCmd {
     /// recorded as its instance
     /// ($AO_HOME/config/providers/<id>/instance.yaml: external, the
     /// endpoint, the credentials ONLY by reference). `show`, `check` and
-    /// `status` read it as every drop-in. It is INACTIVE until `aoex prvd
+    /// `status` read it as every drop-in. ADDED IN A FAMILY (`--family
+    /// <family>`, `aoex prvd <family> add provider`): the drop-in names it
+    /// (`added_in: <family>`) and that family's providers table lists the
+    /// provider too, besides family prvd's. It is INACTIVE until `aoex prvd
     /// activate --provider <id> --family prvd`. Exit 2 an id that is no
     /// provider id, a class or subclass outside the class list, an
     /// endpoint that names no host, credentials that are no reference; 4
@@ -932,7 +935,7 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
         ),
         Top::Add { cmd: AddCmd::Provider { id, title, vendor, class, subclass, what, endpoint, credentials, dry_run } } => add::provider(
             cli,
-            &add::AddArgs { id, title, vendor, class, subclass: subclass.as_deref(), what, endpoint, credentials: credentials.as_deref(), dry_run: *dry_run },
+            &add::AddArgs { id, title, vendor, class, subclass: subclass.as_deref(), what, endpoint, credentials: credentials.as_deref(), family: cli.family.as_deref(), dry_run: *dry_run },
             json,
         ),
         Top::List { cmd: None, point, state, class, subclass } => {
