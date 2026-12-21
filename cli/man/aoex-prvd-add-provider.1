@@ -1,0 +1,52 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-add-provider 1  "aoex-prvd-add-provider " 
+.SH NAME
+aoex\-prvd\-add\-provider \- Register an outside system as a provider of this installation
+.SH SYNOPSIS
+\fBaoex\-prvd\-add\-provider\fR <\fB\-\-id\fR> <\fB\-\-title\fR> <\fB\-\-vendor\fR> <\fB\-\-class\fR> [\fB\-\-subclass\fR] <\fB\-\-what\fR> <\fB\-\-endpoint\fR> [\fB\-\-credentials\fR] [\fB\-\-dry\-run\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Register an outside system as a provider of this installation.
+.PP
+A PROVIDER NO FAMILY SHIPS: the shared drop\-in $AO_HOME/prvd/providers/<id>/provider.yaml is written — a manifest part that names the system (title, vendor, what, class, subclass; state planned, no contribution yet) — and how it is reached is recorded as its instance ($AO_HOME/config/providers/<id>/instance.yaml: external, the endpoint, the credentials ONLY by reference). `show`, `check` and `status` read it as every drop\-in. It is INACTIVE until `aoex prvd activate \-\-provider <id> \-\-family prvd`. Exit 2 an id that is no provider id, a class or subclass outside the class list, an endpoint that names no host, credentials that are no reference; 4 refused — the id is taken (a shipped provider, a drop\-in, an instance). Nothing is written then.
+.SH OPTIONS
+.TP
+\fB\-\-id\fR \fI<ID>\fR
+The new provider\*(Aqs id: lowercase kebab, the product\*(Aqs slug (`acme\-flow`, `netapp\-ontap`) — one no provider has yet
+.TP
+\fB\-\-title\fR \fI<TITLE>\fR
+The name it is shown by (`Acme Flow`)
+.TP
+\fB\-\-vendor\fR \fI<PROVIDER_VENDOR>\fR
+Who makes the system (`Acme Corp`)
+.TP
+\fB\-\-class\fR \fI<CLASS>\fR
+What kind of outside system it is: a provider class — workflow | workload | storage | database | identity … (`aoex prvd help classes` lists them)
+.TP
+\fB\-\-subclass\fR \fI<SUBCLASS>\fR
+Its subclass of \-\-class (storage › block | nas | object …); required when the class has subclasses, empty = the class has none (`aoex prvd help classes`)
+.TP
+\fB\-\-what\fR \fI<WHAT>\fR
+What the system is, in one line
+.TP
+\fB\-\-endpoint\fR \fI<ENDPOINT>\fR
+Where the system answers: a URL or host:port
+.TP
+\fB\-\-credentials\fR \fI<CREDENTIALS>\fR
+The credentials BY REFERENCE: env:NAME · file:/path (mode 0600) · vault:<connection>/<path>#<field> — never the secret; empty = the system asks for none
+.TP
+\fB\-\-dry\-run\fR [\fI<DRY_RUN>\fR] [default: false]
+true = change nothing: say the files it would write (their paths and their YAML); false (default) = write them
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

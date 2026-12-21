@@ -33,7 +33,7 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 ## 2. The commands and their tests
 
-31 commands; 28 have every test kind their class requires.
+32 commands; 29 have every test kind their class requires.
 One row per command and test: the kind, the test, what it proves.
 A scenario with cases names them; `exit` in the check column means only the exit code is checked, `asserted` that the outcome is.
 `<family>:<scenario>` is a scenario of another family that calls the command.
@@ -45,6 +45,14 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `activate` | cli | `lifecycle-probe-catalogue` | asserted | prvd status, deactivate, activate, suspend, resume, admit and probe for one family's provider (with --family, as with the family word), the audit of it |
 | `activate` | unit | `aoex-prvd` `the_fleet_policy_is_a_prvd_command` | test | the fleet policy is a prvd command |
 | `activate` | integration | `aoex-prvd` `a_provider_is_added_read_and_inactive_until_activated` | test | a provider is added read and inactive until activated |
+| `add provider` | cli | `add-provider` | asserted | add provider — the dry run writes nothing, the real run writes the drop-in and its instance, show and check read it, it is inactive until activated, a second add is refused, a secret as credentials is refused and never… |
+| `add provider` | unit | `aoex-prvd` `the_writer_writes_a_drop_in_and_its_instance` | test | the writer writes a drop in and its instance |
+| `add provider` | unit | `aoex-prvd` `an_id_that_is_taken_or_no_id_is_refused` | test | an id that is taken or no id is refused |
+| `add provider` | unit | `aoex-prvd` `a_class_or_subclass_outside_the_class_list_is_refused` | test | a class or subclass outside the class list is refused |
+| `add provider` | unit | `aoex-prvd` `credentials_are_a_reference_name_and_a_secret_is_never_repeated` | test | credentials are a reference name and a secret is never repeated |
+| `add provider` | unit | `prvd-manifest` `a_registered_provider_is_a_drop_in_without_a_contribution` | test | a registered provider is a drop in without a contribution |
+| `add provider` | integration | `aoex-prvd` `a_provider_is_added_read_and_inactive_until_activated` | test | a provider is added read and inactive until activated |
+| `add provider` | integration | `aoex-prvd` `the_refusals_write_nothing_and_never_repeat_a_secret` | test | the refusals write nothing and never repeat a secret |
 | `admit` | cli | `lifecycle-probe-catalogue` | asserted | prvd status, deactivate, activate, suspend, resume, admit and probe for one family's provider (with --family, as with the family word), the audit of it |
 | `admit` | unit | `prvd-lifecycle` `no_file_admits_everything` | test | no file admits everything |
 | `audit` | cli | `lifecycle-probe-catalogue` | asserted | prvd status, deactivate, activate, suspend, resume, admit and probe for one family's provider (with --family, as with the family word), the audit of it |

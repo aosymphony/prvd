@@ -69,6 +69,97 @@ commands:
         type: string
         value: PROVIDER
         required: true
+  add:
+    about: |-
+      Add: provider (an outside system registered at this
+      installation)
+    compiled: true
+    commands:
+      provider:
+        about: Register an outside system as a provider of this installation
+        about_long: |-
+          Register an outside system as a provider of this installation.
+
+          A PROVIDER NO FAMILY SHIPS: the shared drop-in
+          $AO_HOME/prvd/providers/<id>/provider.yaml is written — a
+          manifest part that names the system (title, vendor, what, class,
+          subclass; state planned, no contribution yet) — and how it is
+          reached is recorded as its instance
+          ($AO_HOME/config/providers/<id>/instance.yaml: external, the
+          endpoint, the credentials ONLY by reference). `show`, `check`
+          and `status` read it as every drop-in. It is INACTIVE until
+          `aoex prvd activate --provider <id> --family prvd`. Exit 2 an id
+          that is no provider id, a class or subclass outside the class
+          list, an endpoint that names no host, credentials that are no
+          reference; 4 refused — the id is taken (a shipped provider, a
+          drop-in, an instance). Nothing is written then.
+        permission: provider-admin
+        parameters:
+          id:
+            help: |-
+              The new provider's id: lowercase kebab, the product's
+              slug (`acme-flow`, `netapp-ontap`) — one no provider
+              has yet
+            type: string
+            value: ID
+            required: true
+          title:
+            help: |-
+              The name it is shown by (`Acme Flow`)
+            type: string
+            value: TITLE
+            required: true
+          vendor:
+            help: |-
+              Who makes the system (`Acme Corp`)
+            type: string
+            value: PROVIDER_VENDOR
+            required: true
+          class:
+            help: |-
+              What kind of outside system it is: a provider class —
+              workflow | workload | storage | database | identity …
+              (`aoex prvd help classes` lists them)
+            type: string
+            value: CLASS
+            required: true
+          subclass:
+            help: |-
+              Its subclass of --class (storage › block | nas |
+              object …); required when the class has subclasses,
+              empty = the class has none (`aoex prvd help classes`)
+            type: string
+            value: SUBCLASS
+          what:
+            help: |-
+              What the system is, in one line
+            type: string
+            value: WHAT
+            required: true
+          endpoint:
+            help: |-
+              Where the system answers: a URL or host:port
+            type: string
+            value: ENDPOINT
+            required: true
+          credentials:
+            help: |-
+              The credentials BY REFERENCE: env:NAME · file:/path
+              (mode 0600) · vault:<connection>/<path>#<field> —
+              never the secret; empty = the system asks for none
+            type: string
+            value: CREDENTIALS
+          dry-run:
+            help: |-
+              true = change nothing: say the files it would write
+              (their paths and their YAML); false (default) = write
+              them
+            type: enum
+            value: DRY_RUN
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
   admit:
     about: |-
       May the family use the provider this word selects now? Exit 0
@@ -439,14 +530,6 @@ commands:
               the command
             type: string
             value: COMMAND
-          json:
-            help: |-
-              `--output json` in its former spelling (still taken)
-            value: JSON
-            hidden: true
-            possible_values:
-            - 'true'
-            - 'false'
   help:
     about: Explain providers, or one topic in full
     about_long: |-
@@ -832,6 +915,7 @@ commands:
             - update
             - deprovision
             - connect
+            - add provider
           name:
             help: |-
               The policy's name (the next version is written; a set
@@ -867,6 +951,17 @@ commands:
             about: Let a family use a provider (an external one starts inactive)
             parameters:
             - provider
+          add provider:
+            about: Register an outside system as a provider of this installation
+            parameters:
+            - id
+            - title
+            - vendor
+            - class
+            - subclass
+            - what
+            - endpoint
+            - credentials
           admit:
             about: |-
               May the family use the provider this word selects now? Exit 0

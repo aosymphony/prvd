@@ -3058,6 +3058,8 @@ families:
   prvd:
     activities:
     - activate
+    - add
+    - add provider
     - admit
     - audit
     - catalogue
