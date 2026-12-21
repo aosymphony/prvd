@@ -128,7 +128,6 @@ families:
     - move
     - move store
     - purge
-    - purge family
     - restart
     - restart estate
     - restart node
