@@ -587,6 +587,7 @@ mod tests {
 
     #[test]
     fn the_known_product_is_found_by_id_product_or_title() {
+        // tests: discover provider
         let d = home();
         let h = d.path();
         by_hand(h, "filer-lab", "title: NetApp ONTAP\nvendor: NetApp\nclass: storage\nendpoint: https://127.0.0.1:1\ncredentials: env:FILER\n");
@@ -649,6 +650,7 @@ mod tests {
 
     #[test]
     fn discs_answer_is_the_verdict() {
+        // tests: discover provider
         let v = verdict_of(&json!({"kind": "storage", "vendor": "NetApp", "product": "ONTAP", "version": "9.14", "confidence": 0.9, "evidence": ["443: ONTAP REST", "22: ssh"], "components": []}), true, "10.0.0.9").unwrap();
         assert!(v.reachable && v.named() && v.evidence.len() == 2);
         assert_eq!(v.line(), "storage · NetApp · ONTAP 9.14");
@@ -663,6 +665,7 @@ mod tests {
 
     #[test]
     fn the_unknown_product_is_reached_or_not_when_disc_does_not_identify() {
+        // tests: discover provider
         let d = tempfile::tempdir().unwrap();
         let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let port = l.local_addr().unwrap().port();
