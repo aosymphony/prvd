@@ -845,6 +845,9 @@ families:
     - export graph
     - export moni
     - files
+    - identify
+    - identify address
+    - identify components
     - list
     - list assets
     - list engines
@@ -2261,6 +2264,7 @@ families:
     - list checkpoints
     - list components
     - list counters
+    - list endpoints
     - list fabrics
     - list hbas
     - list images
@@ -3054,6 +3058,21 @@ families:
       modes:
       - sync
       veto: true
+  prtm:
+    activities:
+    - create
+    - create partner
+    - delete
+    - delete partner
+    - delete policy
+    - list
+    - list partners
+    - show
+    - show partner
+    - update
+    - update partner
+    files: []
+    points: []
   prvd:
     activities:
     - activate
@@ -3072,6 +3091,8 @@ families:
     - delete
     - delete policy
     - deprovision
+    - discover
+    - discover provider
     - list
     - list connections
     - list instances
@@ -3615,6 +3636,7 @@ families:
     - import
     - import accounts
     - import candidates
+    - import global-accounts
     - invite
     - invite candidate
     - list
@@ -3622,6 +3644,7 @@ families:
     - list access-requests
     - list access-reviews
     - list account-documents
+    - list account-profiles
     - list adoptable-accounts
     - list approvals
     - list candidates
@@ -3674,6 +3697,7 @@ families:
     - rotate service-account
     - send
     - send document-set
+    - send global-account-help
     - send global-account-invite
     - send invite-confirmation
     - service-account
@@ -4204,6 +4228,8 @@ families:
     - delete policy
     - delete results
     - delete service-account
+    - delete timeframe
+    - delete trigger
     - delete workflow
     - disarm
     - disarm trigger

@@ -87,12 +87,16 @@ commands:
           reached is recorded as its instance
           ($AO_HOME/config/providers/<id>/instance.yaml: external, the
           endpoint, the credentials ONLY by reference). `show`, `check`
-          and `status` read it as every drop-in. It is INACTIVE until
-          `aoex prvd activate --provider <id> --family prvd`. Exit 2 an id
-          that is no provider id, a class or subclass outside the class
-          list, an endpoint that names no host, credentials that are no
-          reference; 4 refused — the id is taken (a shipped provider, a
-          drop-in, an instance). Nothing is written then.
+          and `status` read it as every drop-in. ADDED IN A FAMILY
+          (`--family <family>`, `aoex prvd <family> add provider`): the
+          drop-in names it (`added_in: <family>`) and that family's
+          providers table lists the provider too, besides family prvd's.
+          It is INACTIVE until `aoex prvd activate --provider <id>
+          --family prvd`. Exit 2 an id that is no provider id, a class or
+          subclass outside the class list, an endpoint that names no host,
+          credentials that are no reference; 4 refused — the id is taken
+          (a shipped provider, a drop-in, an instance). Nothing is written
+          then.
         permission: provider-admin
         parameters:
           id:
@@ -502,6 +506,59 @@ commands:
         possible_values:
         - 'true'
         - 'false'
+  discover:
+    about: 'Discover: provider — what a provider added by hand holds'
+    compiled: true
+    commands:
+      provider:
+        about: |-
+          Discover what a provider added by hand holds, or say what
+          answers at its endpoint
+        about_long: |-
+          Discover what a provider added by hand holds, or say what
+          answers at its endpoint.
+
+          The provider `add provider` recorded
+          ($AO_HOME/prvd/providers/<id>/provider.yaml: its endpoint, its
+          credentials by reference). A PRODUCT AO KNOWS — family disc
+          has a discoverer for it — is discovered: `aoex disc discover`
+          runs against the endpoint with the credentials reference and
+          writes the assets where every discovery writes them. AN UNKNOWN
+          PRODUCT is identified (`aoex disc identify address`: what it is,
+          its vendor and product) or, where disc does not identify, only
+          reached: "reachable, no discovery for this product yet". A
+          secret is never read into the answer. Exit 0 discovered,
+          identified or reachable; 1 not reachable or the discoverer
+          failed; 3 no such provider; 4 the discoverer needs a config that
+          is not written ($AO_HOME/config/providers/<id>/discover.toml |
+          discover.json).
+        permission: provider-operator
+        parameters:
+          id:
+            help: |-
+              The provider id, as `add provider --id` named it
+            type: string
+            value: ID
+            required: true
+          product:
+            help: |-
+              The product to discover it as — a provider id of the
+              catalogue family disc has a discoverer for
+              (`netapp-ontap`); empty = the product the record says
+              (its id, its `product`, its title)
+            type: string
+            value: PRODUCT
+          dry-run:
+            help: |-
+              true = reach nothing, store nothing: say which
+              discoverer would run and its call; false (default) = do
+              it
+            type: enum
+            value: DRY_RUN
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
   get:
     about: Show the stored parameter policies (`get policy`)
     compiled: true
@@ -906,6 +963,7 @@ commands:
             - suspend
             - resume
             - probe
+            - discover provider
             - admit
             - audit
             - set instance
@@ -1024,6 +1082,13 @@ commands:
             parameters:
             - provider
             - purge
+          discover provider:
+            about: |-
+              Discover what a provider added by hand holds, or say what
+              answers at its endpoint
+            parameters:
+            - id
+            - product
           list:
             about: |-
               List the provider contributions to each extension point; `list

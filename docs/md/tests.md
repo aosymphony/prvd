@@ -13,18 +13,18 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 | suite | where | tests |
 |---|---|---|
-| CLI scenarios | `specs/test/cli/scenarios.tab` | 11 cases in 11 scenario files |
+| CLI scenarios | `specs/test/cli/scenarios.tab` | 12 cases in 12 scenario files |
 | CLI scenarios, tier journey | `specs/test/cli/scenarios.tab` | 3 |
 | CLI scenarios, tier journey-fake | `specs/test/cli/scenarios.tab` | 2 |
-| CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 6 |
-| unit tests | `#[test]` in the crates' `src/` | 103 |
-| integration tests | `#[test]` in the crates' `tests/` | 36 |
+| CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 7 |
+| unit tests | `#[test]` in the crates' `src/` | 111 |
+| integration tests | `#[test]` in the crates' `tests/` | 41 |
 
 ### Rust tests per crate
 
 | crate | unit | integration | ignored |
 |---|---|---|---|
-| `aoex-prvd` | 18 | 24 | 0 |
+| `aoex-prvd` | 26 | 29 | 0 |
 | `prvd-conn` | 18 | 0 | 0 |
 | `prvd-lib-bmc-redfish` | 1 | 11 | 0 |
 | `prvd-lifecycle` | 13 | 0 | 0 |
@@ -33,7 +33,7 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 ## 2. The commands and their tests
 
-32 commands; 29 have every test kind their class requires.
+33 commands; 30 have every test kind their class requires.
 One row per command and test: the kind, the test, what it proves.
 A scenario with cases names them; `exit` in the check column means only the exit code is checked, `asserted` that the outcome is.
 `<family>:<scenario>` is a scenario of another family that calls the command.
@@ -47,12 +47,14 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `activate` | integration | `aoex-prvd` `a_provider_is_added_read_and_inactive_until_activated` | test | a provider is added read and inactive until activated |
 | `add provider` | cli | `add-provider` | asserted | add provider — the dry run writes nothing, the real run writes the drop-in and its instance, show and check read it, it is inactive until activated, a second add is refused, a secret as credentials is refused and never… |
 | `add provider` | unit | `aoex-prvd` `the_writer_writes_a_drop_in_and_its_instance` | test | the writer writes a drop in and its instance |
+| `add provider` | unit | `aoex-prvd` `a_provider_added_in_a_family_names_that_family` | test | a provider added in a family names that family |
 | `add provider` | unit | `aoex-prvd` `an_id_that_is_taken_or_no_id_is_refused` | test | an id that is taken or no id is refused |
 | `add provider` | unit | `aoex-prvd` `a_class_or_subclass_outside_the_class_list_is_refused` | test | a class or subclass outside the class list is refused |
 | `add provider` | unit | `aoex-prvd` `credentials_are_a_reference_name_and_a_secret_is_never_repeated` | test | credentials are a reference name and a secret is never repeated |
 | `add provider` | unit | `prvd-manifest` `a_registered_provider_is_a_drop_in_without_a_contribution` | test | a registered provider is a drop in without a contribution |
 | `add provider` | integration | `aoex-prvd` `a_provider_is_added_read_and_inactive_until_activated` | test | a provider is added read and inactive until activated |
 | `add provider` | integration | `aoex-prvd` `the_refusals_write_nothing_and_never_repeat_a_secret` | test | the refusals write nothing and never repeat a secret |
+| `add provider` | integration | `aoex-prvd` `a_provider_added_in_a_family_names_it_in_its_one_record` | test | a provider added in a family names it in its one record |
 | `admit` | cli | `lifecycle-probe-catalogue` | asserted | prvd status, deactivate, activate, suspend, resume, admit and probe for one family's provider (with --family, as with the family word), the audit of it |
 | `admit` | unit | `prvd-lifecycle` `no_file_admits_everything` | test | no file admits everything |
 | `audit` | cli | `lifecycle-probe-catalogue` | asserted | prvd status, deactivate, activate, suspend, resume, admit and probe for one family's provider (with --family, as with the family word), the audit of it |
@@ -71,6 +73,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `check` | unit | `prvd-manifest` `check_wants_the_recipe_in_the_family` | test | check wants the recipe in the family |
 | `check` | unit | `prvd-manifest` `a_registered_provider_is_a_drop_in_without_a_contribution` | test | a registered provider is a drop in without a contribution |
 | `check` | integration | `aoex-prvd` `a_provider_is_added_read_and_inactive_until_activated` | test | a provider is added read and inactive until activated |
+| `check` | integration | `aoex-prvd` `a_provider_added_in_a_family_names_it_in_its_one_record` | test | a provider added in a family names it in its one record |
 | `check` | integration | `aoex-prvd` `check_refuses_a_part_whose_recipe_is_missing` | test | check refuses a part whose recipe is missing |
 | `check` | integration | `aoex-prvd` `the_former_forms_run_with_a_warning_until_their_release` | test | the former forms run with a warning until their release |
 | `check` | integration | `aoex-prvd` `check_fails_on_an_error_and_names_it` | test | check fails on an error and names it |
@@ -111,6 +114,14 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `deprovision` | integration | `aoex-prvd` `provision_hands_the_recipe_to_sdlc_and_records_the_instance` | test | provision hands the recipe to sdlc and records the instance |
 | `deprovision` | cli, integration | `delivery-provision-live` | live-unverified | Scenario (live): aoex prvd provision a Pebble container on the real rootless podman through sdlc and vcft — started, its port answering (health ok), the instance recorded and probed, deprovisioned |
 | `deprovision` | cli, integration, failure | `delivery-unit-live` | live-unverified | Scenario (live): aoex prvd provision a Pebble container as a rootless Podman quadlet (a real systemd user unit) — active, its port answering |
+| `discover provider` | cli | `discover-provider` | asserted | discover provider — a known product discovered by disc's discoverer with the endpoint and the credentials reference (dry run first, an unreadable reference refused, the secret's value in no answer), an unknown product r… |
+| `discover provider` | unit | `aoex-prvd` `the_known_product_is_found_by_id_product_or_title` | test | the known product is found by id product or title |
+| `discover provider` | unit | `aoex-prvd` `discs_answer_is_the_verdict` | test | discs answer is the verdict |
+| `discover provider` | unit | `aoex-prvd` `the_unknown_product_is_reached_or_not_when_disc_does_not_identify` | test | the unknown product is reached or not when disc does not identify |
+| `discover provider` | integration | `aoex-prvd` `a_known_product_is_discovered_with_its_endpoint_and_the_reference` | test | a known product is discovered with its endpoint and the reference |
+| `discover provider` | integration | `aoex-prvd` `an_unknown_product_is_reached_or_not` | test | an unknown product is reached or not |
+| `discover provider` | integration | `aoex-prvd` `disc_identifies_the_address_and_its_discoverer_is_the_next_step` | test | disc identifies the address and its discoverer is the next step |
+| `discover provider` | integration | `aoex-prvd` `a_discoverer_that_reads_its_own_config_asks_for_it` | test | a discoverer that reads its own config asks for it |
 | `get policy` | unit | `aoex-prvd` `the_fleet_policy_is_a_prvd_command` | test | the fleet policy is a prvd command |
 | `list` | cli | `check-installation` | asserted | a scratch installation with one point and one provider — check passes, list and points show them, a part filling an unknown point fails the check by name. |
 | `list` | unit | `aoex-prvd` `both_forms_are_one_command` | test | both forms are one command |
@@ -172,6 +183,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `show` | unit | `prvd-manifest` `the_fleet_is_joined_by_provider_id` | test | the fleet is joined by provider id |
 | `show` | unit | `prvd-manifest` `a_registered_provider_is_a_drop_in_without_a_contribution` | test | a registered provider is a drop in without a contribution |
 | `show` | integration | `aoex-prvd` `a_provider_is_added_read_and_inactive_until_activated` | test | a provider is added read and inactive until activated |
+| `show` | integration | `aoex-prvd` `a_provider_added_in_a_family_names_it_in_its_one_record` | test | a provider added in a family names it in its one record |
 | `show` | integration | `aoex-prvd` `the_former_forms_run_with_a_warning_until_their_release` | test | the former forms run with a warning until their release |
 | `show` | integration | `aoex-prvd` `list_show_points_over_a_checkout` | test | list show points over a checkout |
 | `show` | integration | `aoex-prvd` `the_products_licence_is_shown_and_not_recorded_is_said` | test | the products licence is shown and not recorded is said |

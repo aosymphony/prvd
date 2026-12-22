@@ -1,0 +1,34 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-discover-provider 1  "aoex-prvd-discover-provider " 
+.SH NAME
+aoex\-prvd\-discover\-provider \- Discover what a provider added by hand holds, or say what answers at its endpoint
+.SH SYNOPSIS
+\fBaoex\-prvd\-discover\-provider\fR <\fB\-\-id\fR> [\fB\-\-product\fR] [\fB\-\-dry\-run\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Discover what a provider added by hand holds, or say what answers at its endpoint.
+.PP
+The provider `add provider` recorded ($AO_HOME/prvd/providers/<id>/provider.yaml: its endpoint, its credentials by reference). A PRODUCT AO KNOWS — family disc has a discoverer for it — is discovered: `aoex disc discover` runs against the endpoint with the credentials reference and writes the assets where every discovery writes them. AN UNKNOWN PRODUCT is identified (`aoex disc identify address`: what it is, its vendor and product) or, where disc does not identify, only reached: "reachable, no discovery for this product yet". A secret is never read into the answer. Exit 0 discovered, identified or reachable; 1 not reachable or the discoverer failed; 3 no such provider; 4 the discoverer needs a config that is not written ($AO_HOME/config/providers/<id>/discover.toml | discover.json).
+.SH OPTIONS
+.TP
+\fB\-\-id\fR \fI<ID>\fR
+The provider id, as `add provider \-\-id` named it
+.TP
+\fB\-\-product\fR \fI<PRODUCT>\fR
+The product to discover it as — a provider id of the catalogue family disc has a discoverer for (`netapp\-ontap`); empty = the product the record says (its id, its `product`, its title)
+.TP
+\fB\-\-dry\-run\fR [\fI<DRY_RUN>\fR] [default: false]
+true = reach nothing, store nothing: say which discoverer would run and its call; false (default) = do it
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
