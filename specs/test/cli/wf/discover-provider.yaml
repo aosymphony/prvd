@@ -1,0 +1,84 @@
+# AO workflow — scenario: discover-provider
+#
+# DISCOVER A PROVIDER ADDED BY HAND in a scratch installation (AO_HOME and
+# AO_DATA under the case's own directory): family disc declares a
+# discoverer for one product (NetApp ONTAP, the fabric stor-ontap); three
+# providers are recorded as `add provider` records them
+# ($AO_HOME/prvd/providers/<id>/provider.yaml: endpoint, credentials by
+# reference). The KNOWN product is discovered — a stand-in for `aoex disc`
+# (AO_PRVD_DISC) records its call: the endpoint and the REFERENCE, never
+# the secret's value. The UNKNOWN product is only reached while the
+# stand-in does not identify — a listener of this case answers
+# ("reachable, no discovery for this product yet"), then it is stopped
+# ("not reachable: …", exit 1) — and identified once it does: what it is,
+# and the discoverer that is the next step. No real endpoint is touched.
+name: discover-provider
+description: |-
+  Scenario: discover provider — a known product discovered by disc's discoverer with the endpoint and the credentials reference (dry run first, an unreadable reference refused, the secret's value in no answer), an unknown product reachable against a listener of the case and not reachable on its closed port, identified by disc's identify with the discoverer named as the next step, the last answer kept.
+runner: shell
+variables:
+  WORK: ''   # the scratch for captures. Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+tier: single
+tasks:
+- name: an-estate-whose-disc-has-a-discoverer
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    mkdir -p "${WORK}" "${AO_DATA}" "${AO_HOME}/disc/specs/providers";
+    printf '%s\n' 'family: disc' 'points:' '  - {id: disc.fabric, contract: 1, what: a driver fabric, external: false}'
+    > "${AO_HOME}/disc/specs/extension-points.yaml";
+    printf '%s\n' 'provider: netapp-ontap' 'title: NetApp ONTAP' 'vendor: NetApp' 'what: a storage OS' 'class: storage' 'subclass: nas' 'version: 0.1.0' 'state: partial' 'licence: Proprietary'
+    'contributes:' '  - {point: disc.fabric@1, name: stor-ontap, load: builtin, crate: disc-stor-ontap}'
+    > "${AO_HOME}/disc/specs/providers/netapp-ontap.yaml";
+    printf '%s\n' '#!/bin/sh' "echo \"\$*\" >> \"${WORK}/disc.calls\"" 'case "$1" in'
+    "  identify) test -e \"${WORK}/identifies\" || exit 2; test \"\$2\" = --help && exit 0;"
+    '    echo "{\"kind\":\"storage\",\"vendor\":\"NetApp\",\"product\":\"ONTAP\",\"version\":\"9.14\",\"confidence\":0.9,\"evidence\":[\"443: the ONTAP REST API answers\"],\"components\":[]}" ;;'
+    '  discover) echo "{\"assets\": 3}" ;;' 'esac'
+    > "${WORK}/fake-disc"; chmod 755 "${WORK}/fake-disc"
+- name: providers-added-by-hand-are-discovered-reached-identified-or-not-reachable
+  depends_on: [an-estate-whose-disc-has-a-discoverer]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE FILER_CASE_SECRET; export AO_PRVD_DISC="${WORK}/fake-disc";
+    python3 -u -m http.server 0 --bind 127.0.0.1 > "${WORK}/http.log" 2>&1 & listener=$!;
+    trap 'kill "$listener" 2>/dev/null || true' EXIT;
+    port=; for i in $(seq 100); do port=$(sed -n 's/^Serving HTTP on [^ ]* port \([0-9][0-9]*\).*/\1/p;T;q' "${WORK}/http.log"); test -n "$port" && break; sleep 0.05; done; test -n "$port";
+    mkdir -p "${AO_HOME}/prvd/providers/filer-lab" "${AO_HOME}/prvd/providers/acme-box";
+    printf '%s\n' 'provider: filer-lab' 'title: NetApp ONTAP' 'vendor: NetApp' 'class: storage' 'subclass: nas' 'what: the lab filer' 'version: 0.1.0' 'state: planned' 'licence: Proprietary' 'contributes: []'
+    "endpoint: http://127.0.0.1:$port" 'credentials: env:FILER_CASE_SECRET'
+    > "${AO_HOME}/prvd/providers/filer-lab/provider.yaml";
+    printf '%s\n' 'provider: acme-box' 'title: Acme Box' 'vendor: Acme' 'class: storage' 'subclass: nas' 'what: a box nobody knows' 'version: 0.1.0' 'state: planned' 'licence: Proprietary' 'contributes: []'
+    "endpoint: 127.0.0.1:$port"
+    > "${AO_HOME}/prvd/providers/acme-box/provider.yaml";
+    aoex prvd discover provider --id filer-lab --dry-run true > "${WORK}/dry.txt";
+    grep -q 'DRY RUN' "${WORK}/dry.txt"; grep -q "would discover with disc's stor-ontap (netapp-ontap)" "${WORK}/dry.txt";
+    test ! -e "${WORK}/disc.calls"; test ! -e "${AO_DATA}/state/prvd/discover/filer-lab.json";
+    rc=0; aoex prvd discover provider --id filer-lab > "${WORK}/noref.txt" 2> "${WORK}/noref.err" || rc=$?;
+    test "$rc" = 1; grep -q 'env:FILER_CASE_SECRET' "${WORK}/noref.err"; test ! -e "${WORK}/disc.calls";
+    export FILER_CASE_SECRET=the-case-secret-value;
+    aoex prvd discover provider --id filer-lab > "${WORK}/known.txt";
+    grep -q "filer-lab: discovered with disc's stor-ontap (netapp-ontap)" "${WORK}/known.txt";
+    grep -qx "discover --kind storage --product ontap --source http://127.0.0.1:$port --credentials env:FILER_CASE_SECRET" "${WORK}/disc.calls";
+    aoex prvd discover provider --id filer-lab --output json > "${WORK}/known.json";
+    grep -q '"state": "discovered"' "${WORK}/known.json"; grep -q '"assets": 3' "${WORK}/known.json";
+    grep -q '"state": "discovered"' "${AO_DATA}/state/prvd/discover/filer-lab.json";
+    ! grep -rq the-case-secret-value "${WORK}" "${AO_DATA}" "${AO_HOME}" || exit 1;
+    aoex prvd discover provider --id acme-box > "${WORK}/reach.txt";
+    grep -qx 'acme-box: reachable, no discovery for this product yet' "${WORK}/reach.txt";
+    touch "${WORK}/identifies";
+    aoex prvd discover provider --id acme-box > "${WORK}/identified.txt";
+    grep -q 'acme-box: identified: storage · NetApp · ONTAP 9.14 (confidence 0.9)' "${WORK}/identified.txt";
+    grep -q 'discover provider --id acme-box --product netapp-ontap' "${WORK}/identified.txt";
+    grep -qx 'identify address --address 127.0.0.1 --output json' "${WORK}/disc.calls";
+    aoex prvd discover provider --id acme-box --product netapp-ontap > "${WORK}/as-product.txt";
+    grep -q "acme-box: discovered with disc's stor-ontap (netapp-ontap)" "${WORK}/as-product.txt";
+    rm "${WORK}/identifies";
+    kill "$listener"; wait "$listener" 2>/dev/null || true;
+    rc=0; aoex prvd discover provider --id acme-box > "${WORK}/down.txt" 2> "${WORK}/down.err" || rc=$?;
+    test "$rc" = 1; grep -q 'acme-box: not reachable: 127.0.0.1:' "${WORK}/down.txt";
+    grep -q '"state": "unreachable"' "${AO_DATA}/state/prvd/discover/acme-box.json";
+    rc=0; aoex prvd discover provider --id nope 2> "${WORK}/nope.err" || rc=$?;
+    test "$rc" = 3

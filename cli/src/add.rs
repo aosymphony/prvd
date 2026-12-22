@@ -7,6 +7,9 @@
 //!   manifest part (prvd-manifest `Part::registered`): id, title, vendor,
 //!   what, class and subclass, `state: planned`, `delivery: {external: {}}`,
 //!   `contributes: []`; `show`, `check`, `status` read it as every drop-in;
+//!   added in a family (`--family <family>`, a family's providers table) it
+//!   names that family (`added_in: <family>`): the family's table lists it
+//!   too — the one record, no copy; family prvd's table lists every one;
 //! * its instance `$AO_HOME/config/providers/<id>/instance.yaml` — how the
 //!   system is reached: the endpoint, the credentials ONLY by reference.
 //!
@@ -33,6 +36,8 @@ pub(crate) struct AddArgs<'a> {
     pub what: &'a str,
     pub endpoint: &'a str,
     pub credentials: Option<&'a str>,
+    /// the family it is added in (`--family`): none and prvd = prvd's table only
+    pub family: Option<&'a str>,
     pub dry_run: bool,
 }
 
@@ -86,7 +91,9 @@ pub(crate) fn plan(home: &Path, cat: &Catalogue, a: &AddArgs, stamp: prvd_manife
     let what = one_line("what", a.what)?;
     let class = a.class.trim();
     let subclass = a.subclass.map(str::trim).filter(|s| !s.is_empty());
-    let part = Part::registered(id, &title, &vendor, &what, class, subclass);
+    let mut part = Part::registered(id, &title, &vendor, &what, class, subclass);
+    // added in a family's table: that family lists it too (prvd lists every one)
+    part.added_in = a.family.map(str::trim).filter(|f| !f.is_empty() && *f != SHARED_FAMILY).map(str::to_string);
     let part_file = home.join(SHARED_FAMILY).join("providers").join(id).join("provider.yaml");
     // the class list and every other rule of a drop-in, as `check` reads it
     let part_text = part.drop_in_text().map_err(Fail::from)?;
@@ -158,7 +165,8 @@ pub(crate) fn write(p: &Plan) -> Result<(), String> {
 }
 
 /// `add provider --id … --title … --vendor … --class … [--subclass …] --what
-/// … --endpoint … [--credentials …] [--dry-run true]`
+/// … --endpoint … [--credentials …] [--dry-run true]`; under `--family
+/// <family>` the provider is listed in that family's table too
 pub(crate) fn provider(cli: &Cli, a: &AddArgs, json: bool) -> Result<(), Fail> {
     if cli.fleet.is_some() {
         return Err(usage("add provider writes into an installation (--home / AO_HOME), never into a checkout (--fleet-root)"));
@@ -179,6 +187,7 @@ pub(crate) fn provider(cli: &Cli, a: &AddArgs, json: bool) -> Result<(), Fail> {
             "written": !a.dry_run,
             "family": SHARED_FAMILY,
             "scope": "shared",
+            "added_in": p.part.added_in,
             "active": false,
             "activate": activate,
             "file": p.part_file.display().to_string(),
@@ -196,6 +205,9 @@ pub(crate) fn provider(cli: &Cli, a: &AddArgs, json: bool) -> Result<(), Fail> {
         println!("it would be inactive until `{activate}`");
     } else {
         println!("{id}: added — {}", p.part_file.display());
+        if let Some(f) = &p.part.added_in {
+            println!("  listed in family {f}'s providers too");
+        }
         println!("  reached at {}{} — {}", p.instance.endpoint.as_deref().unwrap_or(""), p.instance.credentials.as_deref().map(|c| format!(", credentials by reference {c}")).unwrap_or_else(|| ", no credentials".into()), p.instance_file.display());
         println!("  inactive until `{activate}`");
     }
@@ -207,7 +219,7 @@ mod tests {
     use super::*;
 
     fn args<'a>(id: &'a str, class: &'a str, subclass: Option<&'a str>, credentials: Option<&'a str>) -> AddArgs<'a> {
-        AddArgs { id, title: "Acme Flow", vendor: "Acme Corp", class, subclass, what: "a workflow manager", endpoint: "https://flow.example.com:8443", credentials, dry_run: false }
+        AddArgs { id, title: "Acme Flow", vendor: "Acme Corp", class, subclass, what: "a workflow manager", endpoint: "https://flow.example.com:8443", credentials, family: None, dry_run: false }
     }
 
     fn stamp() -> prvd_manifest::Stamp {
@@ -247,6 +259,34 @@ mod tests {
         assert_eq!(e.code, 4);
         assert!(e.message.contains("provider `acme-flow` exists — a shared drop-in"), "{}", e.message);
         assert_eq!(std::fs::read_to_string(&p.part_file).unwrap(), text);
+    }
+
+    // tests: add provider
+    #[test]
+    fn a_provider_added_in_a_family_names_that_family() {
+        let d = tempfile::tempdir().unwrap();
+        let h = d.path();
+        let in_family = |id, family| plan_in(h, &AddArgs { family, ..args(id, "workflow", None, None) }).map_err(|f| (f.code, f.message));
+        let p = in_family("acme-flow", Some("wfen")).unwrap();
+        // the shared drop-in, as every added provider — it names the family
+        assert_eq!(p.part_file, h.join("prvd/providers/acme-flow/provider.yaml"));
+        assert_eq!(p.part.added_in.as_deref(), Some("wfen"));
+        assert!(p.part_text.contains("added_in: wfen\n"), "{}", p.part_text);
+        write(&p).unwrap();
+        let cat = prvd_manifest::installed(h);
+        let l = cat.providers()["acme-flow"].parts[0];
+        assert_eq!((l.family.as_str(), l.source, l.part.added_in.as_deref()), ("prvd", prvd_manifest::Source::Shared, Some("wfen")));
+        assert!(cat.check(None).iter().all(|f| f.level != Level::Error), "{:?}", cat.check(None));
+        // no family, and prvd itself: prvd's table only — the key is not written
+        for family in [None, Some("prvd"), Some("")] {
+            let p = in_family("acme-two", family).unwrap();
+            assert_eq!(p.part.added_in, None);
+            assert!(!p.part_text.contains("added_in"), "{}", p.part_text);
+        }
+        // a word that is no family id is refused, nothing written
+        let (c, m) = in_family("acme-three", Some("No Family")).unwrap_err();
+        assert!(c == 2 && m.contains("added_in: `No Family` is not a family id"), "{m}");
+        assert!(!h.join("prvd/providers/acme-three").exists());
     }
 
     // tests: add provider

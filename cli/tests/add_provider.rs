@@ -160,3 +160,55 @@ fn the_refusals_write_nothing_and_never_repeat_a_secret() {
     assert_eq!(o.status.code(), Some(2), "{}", err(&o));
     assert!(!h.join("appl/prvd").exists() && !h.join("appl/config").exists() && !h.join("data/state").exists());
 }
+
+/// Added in a family (`--family`, every form of it): the one shared drop-in
+/// names the family; without a family, and in prvd itself, it names none.
+// tests: add provider, show, check
+#[test]
+fn a_provider_added_in_a_family_names_it_in_its_one_record() {
+    let d = tempfile::tempdir().unwrap();
+    let h = d.path();
+    std::fs::create_dir_all(h.join("appl")).unwrap();
+    let part = |id: &str| h.join("appl/prvd/providers").join(id).join("provider.yaml");
+
+    // --family, and the family-first form
+    for (id, family_first) in [("acme-flow", false), ("acme-two", true)] {
+        let mut a: Vec<&str> = if family_first { vec!["wfen"] } else { vec!["--family", "wfen"] };
+        a.extend(["add", "provider", "--id", id, "--title", "T", "--vendor", "V", "--class", "workflow", "--what", "w", "--endpoint", "https://x.example.com", "--output", "json"]);
+        let o = run(h, &a);
+        assert!(o.status.success(), "{id}: {}", err(&o));
+        let v = json(&o);
+        // the shared drop-in of family prvd, as every added provider: no copy in the family
+        assert_eq!((v["family"].as_str(), v["scope"].as_str(), v["added_in"].as_str(), v["file"].as_str()), (Some("prvd"), Some("shared"), Some("wfen"), part(id).to_str()), "{v}");
+        assert!(std::fs::read_to_string(part(id)).unwrap().contains("\nadded_in: wfen\n"));
+        assert!(!h.join("appl/wfen").exists());
+    }
+    // no family, and prvd: the key is not written
+    for (id, more) in [("acme-plain", &[][..]), ("acme-prvd", &["--family", "prvd"][..])] {
+        let o = add_call(h, id, "workflow", &[more, &["--output", "json"]].concat());
+        assert!(o.status.success(), "{id}: {}", err(&o));
+        assert!(json(&o)["added_in"].is_null());
+        assert!(!std::fs::read_to_string(part(id)).unwrap().contains("added_in"));
+    }
+    // the text says where it is listed; the dry run writes nothing
+    let o = add_call(h, "acme-said", "workflow", &["--family", "wfen"]);
+    assert!(o.status.success() && out(&o).contains("listed in family wfen's providers too"), "{} {}", out(&o), err(&o));
+    let o = add_call(h, "acme-dry", "workflow", &["--family", "wfen", "--dry-run", "true"]);
+    assert!(o.status.success() && out(&o).contains("  added_in: wfen\n") && !part("acme-dry").exists(), "{} {}", out(&o), err(&o));
+    // show and check read the record
+    let o = run(h, &["check", "--output", "json"]);
+    assert!(o.status.success(), "{}", out(&o));
+    assert_eq!(json(&o)["errors"].as_u64(), Some(0));
+    let v = json(&run(h, &["show", "--provider", "acme-flow", "--output", "json"]));
+    assert_eq!(v["scope"].as_str(), Some("shared"), "{v}");
+    // a part shipped with a family never names it
+    std::fs::create_dir_all(h.join("appl/wfen/specs/providers")).unwrap();
+    std::fs::write(
+        h.join("appl/wfen/specs/providers/slurm.yaml"),
+        "provider: slurm\ntitle: Slurm\nvendor: SchedMD\nwhat: HPC\nclass: workload\nsubclass: hpc-batch\nversion: 1.0.0\nstate: live\nlicence: Proprietary\nadded_in: wfen\ncontributes:\n  - {point: wfen.runner, name: slurm, load: builtin, crate: c}\n",
+    )
+    .unwrap();
+    let o = run(h, &["check", "--provider", "slurm"]);
+    assert_eq!(o.status.code(), Some(1));
+    assert!(out(&o).contains("added_in: only a drop-in") || err(&o).contains("added_in: only a drop-in"), "{} {}", out(&o), err(&o));
+}
