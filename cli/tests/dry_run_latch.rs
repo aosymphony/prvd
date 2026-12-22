@@ -57,7 +57,7 @@ fn under_the_latch_a_change_is_reported_and_a_read_runs() {
     // A CHANGE (no dry run of its own): reported, not run — with the flag
     // not given, given, and given false
     for flag in [&[][..], &["--dry-run", "true"], &["--dry-run", "false"], &["--dry-run=false"]] {
-        let call: Vec<&str> = ["--home", h, "suspend", "--family", "wfen", "--reason", "t", "slurm"].iter().chain(flag).copied().collect();
+        let call: Vec<&str> = ["--home", h, "suspend", "--family", "wfen", "--reason", "t", "--provider", "slurm"].iter().chain(flag).copied().collect();
         let o = run(&data, true, &call);
         assert!(o.status.success() && out(&o).contains("DRY RUN") && out(&o).contains("it was not run"), "{call:?}: {}{}", out(&o), err(&o));
         assert!(err(&o).contains("PRVD8120I"), "{call:?}: {}", err(&o));
@@ -65,11 +65,11 @@ fn under_the_latch_a_change_is_reported_and_a_read_runs() {
         // A READ: `read secret` hands the secret over (either order), `check
         // secret` and `audit` answer
         for words in [&["read", "secret"][..], &["secret", "read"]] {
-            let call: Vec<&str> = ["--home", h].iter().chain(words).chain(&[file_ref.as_str()]).chain(flag).copied().collect();
+            let call: Vec<&str> = ["--home", h].iter().chain(words).chain(&["--secret", file_ref.as_str()]).chain(flag).copied().collect();
             let o = run(&data, true, &call);
             assert!(o.status.success() && out(&o) == "latch-secret-1", "{call:?}: {}{}", out(&o), err(&o));
         }
-        let call: Vec<&str> = ["--home", h, "check", "secret", &file_ref].iter().chain(flag).copied().collect();
+        let call: Vec<&str> = ["--home", h, "check", "secret", "--secret", &file_ref].iter().chain(flag).copied().collect();
         let o = run(&data, true, &call);
         assert!(o.status.success() && out(&o).contains("ok") && !out(&o).contains("DRY RUN"), "{call:?}: {}{}", out(&o), err(&o));
         let call: Vec<&str> = ["--home", h, "audit"].iter().chain(flag).copied().collect();

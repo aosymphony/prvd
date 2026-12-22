@@ -126,7 +126,7 @@ mod tests {
         let sent = ntfr::send_by(fndn_prim::call::Call::program(&bin).args(n.args()), ntfr::DEFAULT_TIMEOUT);
         assert_eq!(said(&n, &sent), None);
         let argv = std::fs::read_to_string(&log).unwrap();
-        assert!(argv.contains("send --json --event prvd.provider.deactivated --severity warning"), "{argv}");
+        assert!(argv.contains("send --output json --event prvd.provider.deactivated --severity warning"), "{argv}");
     }
 
     /// THE DIFFERENTIAL CHECK of the migration onto `call::ntfr`: the old
@@ -138,7 +138,7 @@ mod tests {
         fn old_args(line: &AuditLine) -> Option<Vec<String>> {
             let (event, sev) = event_of(line)?;
             let title = format!("prvd: {} {} in {} ({} → {})", line.provider, event.rsplit('.').next().unwrap_or(""), line.family, line.from, line.to);
-            let mut a: Vec<String> = ["send", "--json", "--event", &event, "--severity", sev, "--title", &title].iter().map(|s| s.to_string()).collect();
+            let mut a: Vec<String> = ["send", "--output", "json", "--event", &event, "--severity", sev, "--title", &title].iter().map(|s| s.to_string()).collect();
             if !line.reason.is_empty() {
                 a.extend(["--text".into(), line.reason.clone()]);
             }

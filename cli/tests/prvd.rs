@@ -297,7 +297,7 @@ fn secret_references_check_and_read() {
     assert!(o.status.success() && out(&o).contains("ok") && !out(&o).contains("file-secret-1"), "{}", out(&o));
     let o = run(&["--home", home, "check", "secret", "--secret", &format!("file:{}", loose.display())]);
     assert!(!o.status.success() && err(&o).contains("chmod 600"), "{}", err(&o));
-    let o = Command::new(BIN).args(["read", "secret", "env:WP3_T_SECRET"]).env("AO_DATA", scratch_data()).env("WP3_T_SECRET", "env-secret-2").env_remove("AO_HOME").output().unwrap();
+    let o = Command::new(BIN).args(["read", "secret", "--secret", "env:WP3_T_SECRET"]).env("AO_DATA", scratch_data()).env("WP3_T_SECRET", "env-secret-2").env_remove("AO_HOME").output().unwrap();
     assert_eq!(out(&o), "env-secret-2");
     let o = run(&["check", "secret", "--secret", "env:WP3_T_UNSET_XYZ"]);
     assert!(!o.status.success() && err(&o).contains("WP3_T_UNSET_XYZ is not set"), "{}", err(&o));

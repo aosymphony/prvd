@@ -118,7 +118,7 @@ fn every_provider_is_external_until_an_instance_says_otherwise() {
     let e = estate();
     let o = e.run(&["list", "instances"]);
     assert!(o.status.success() && out(&o).contains("no provider instance is recorded"), "{}", out(&o));
-    let v = e.json(&["list", "instances", "--all"]);
+    let v = e.json(&["list", "instances", "--all", "true"]);
     let rows = v["instances"].as_array().unwrap();
     assert_eq!(rows.len(), 2);
     let pg = rows.iter().find(|r| r["provider"] == "postgresql").unwrap();
@@ -130,7 +130,7 @@ fn every_provider_is_external_until_an_instance_says_otherwise() {
     assert!(out(&o).contains("can be provided as  container · external") && out(&o).contains("external (the default"), "{}", out(&o));
     assert_eq!(e.run(&["show", "instance", "--provider", "nope"]).status.code(), Some(3));
     // the other order is the same command
-    let o = e.run(&["instances", "list", "--all"]);
+    let o = e.run(&["instances", "list", "--all", "true"]);
     assert!(o.status.success() && out(&o).contains("postgresql"), "{}{}", out(&o), err(&o));
 }
 
@@ -208,7 +208,7 @@ fn provision_hands_the_recipe_to_sdlc_and_records_the_instance() {
     assert_eq!(v["health"]["status"], "ok");
     assert_eq!(v["provisioned"]["by"], "op1");
     // probed through sdlc's record
-    let o = e.run(&["show", "instance", "--provider", "postgresql", "--probe"]);
+    let o = e.run(&["show", "instance", "--provider", "postgresql", "--probe", "true"]);
     assert!(o.status.success() && out(&o).contains("probe now           ok — it answers"), "{}{}", out(&o), err(&o));
     assert!(e.calls().lines().last().unwrap().starts_with("provider status --provider postgresql --check true --output json"));
 
@@ -278,7 +278,7 @@ fn connect_writes_the_connection_by_reference_and_records_external() {
     let o = e.cmd(&["connect", "--provider", "keycloak", "--endpoint", &ep, "--credentials", "env:KC_TEST_SECRET", "--replace", "true"]).env("KC_TEST_SECRET", "s3cr3t-value").output().unwrap();
     assert_eq!(o.status.code(), Some(1), "{}{}", out(&o), err(&o));
     assert_eq!(e.json(&["show", "instance", "--provider", "keycloak"])["health"]["status"], "failed");
-    let o = e.run(&["show", "instance", "--provider", "keycloak", "--probe"]);
+    let o = e.run(&["show", "instance", "--provider", "keycloak", "--probe", "true"]);
     assert!(o.status.code() == Some(1) && out(&o).contains("probe now           failed"), "{}{}", out(&o), err(&o));
     // a provider with no connection type: the endpoint and the reference alone
     let o = e.run(&["connect", "--provider", "postgresql", "--endpoint", "db1.invalid:5432", "--credentials", "file:/etc/ao/pg-password"]);
@@ -294,22 +294,22 @@ fn under_the_latch_nothing_is_provided_connected_or_recorded() {
     let latched = |args: &[&str]| e.cmd(args).env("AO_DRY_RUN", "1").output().unwrap();
     // provision, connect: their own dry run, even told `--dry-run false`
     for flag in [&[][..], &["--dry-run", "false"]] {
-        let call: Vec<&str> = ["provision", "postgresql", "--form", "container", "--platform", "podman:///user"].iter().chain(flag).copied().collect();
+        let call: Vec<&str> = ["provision", "--provider", "postgresql", "--form", "container", "--platform", "podman:///user"].iter().chain(flag).copied().collect();
         let o = latched(&call);
         assert!(o.status.success() && out(&o).contains("DRY RUN"), "{call:?}: {}{}", out(&o), err(&o));
         assert!(e.calls().lines().all(|l| l.contains("--dry-run true")), "{}", e.calls());
-        let call: Vec<&str> = ["connect", "keycloak", "--endpoint", "https://sso.example.com", "--credentials", "env:X"].iter().chain(flag).copied().collect();
+        let call: Vec<&str> = ["connect", "--provider", "keycloak", "--endpoint", "https://sso.example.com", "--credentials", "env:X"].iter().chain(flag).copied().collect();
         let o = latched(&call);
         assert!(o.status.success() && out(&o).contains("DRY RUN"), "{call:?}: {}{}", out(&o), err(&o));
         // set instance has no dry run of its own: reported, not run
-        let call: Vec<&str> = ["set", "instance", "postgresql", "--form", "external", "--endpoint", "db1:5432"].iter().chain(flag).copied().collect();
+        let call: Vec<&str> = ["set", "instance", "--provider", "postgresql", "--form", "external", "--endpoint", "db1:5432"].iter().chain(flag).copied().collect();
         let o = latched(&call);
         assert!(o.status.success() && out(&o).contains("DRY RUN") && out(&o).contains("it was not run"), "{call:?}: {}{}", out(&o), err(&o));
     }
     assert!(!e.home.join("config").exists(), "something was recorded under the latch");
     assert!(!e.data.join("state/prvd/instances.jsonl").exists());
     // the reads run
-    let o = latched(&["list", "instances", "--all"]);
+    let o = latched(&["list", "instances", "--all", "true"]);
     assert!(o.status.success() && out(&o).contains("postgresql") && !out(&o).contains("DRY RUN"), "{}{}", out(&o), err(&o));
     let o = latched(&["show", "instance", "--provider", "postgresql"]);
     assert!(o.status.success() && !out(&o).contains("DRY RUN"), "{}{}", out(&o), err(&o));
@@ -320,7 +320,7 @@ fn under_the_latch_nothing_is_provided_connected_or_recorded() {
 fn a_unit_is_asked_for_the_estates_instance_and_never_for_a_familys_own() {
     let e = estate();
     let last = |e: &Estate| e.calls().lines().last().unwrap().to_string();
-    let prov = ["provision", "postgresql", "--form", "container", "--dry-run"];
+    let prov = ["provision", "--provider", "postgresql", "--form", "container", "--dry-run", "true"];
     let run = |more: &[&str]| {
         let a: Vec<&str> = prov.iter().chain(more).copied().collect();
         let o = e.run(&a);
@@ -349,7 +349,7 @@ fn start_stop_and_update_go_through_sdlc_and_the_instance_keeps_the_health() {
     let e = estate();
     // nothing AO runs: no instance (3), an external system or a hand-recorded one (4)
     for verb in ["start", "stop"] {
-        assert_eq!(e.run(&[verb, "postgresql"]).status.code(), Some(3), "{verb}");
+        assert_eq!(e.run(&[verb, "--provider", "postgresql"]).status.code(), Some(3), "{verb}");
     }
     assert_eq!(e.run(&["update", "--provider", "postgresql", "--image", "postgres:17.1"]).status.code(), Some(3));
     let o = e.run(&["set", "instance", "--provider", "postgresql", "--form", "external", "--endpoint", "db1:5432"]);
@@ -452,7 +452,7 @@ fn connect_takes_a_vault_reference_and_the_secret_stays_in_the_vault() {
     // read where it is needed — the connection's check and the instance's probe go through the vault connection
     let o = e.cmd(&["check", "connection", "--connection", "keycloak/main"]).env("VAULT_TEST_TOKEN", "tok-789").output().unwrap();
     assert!(o.status.success() && !out(&o).contains("kept-in-the-vault"), "{}{}", out(&o), err(&o));
-    let o = e.cmd(&["show", "instance", "--provider", "keycloak", "--probe"]).env("VAULT_TEST_TOKEN", "tok-789").output().unwrap();
+    let o = e.cmd(&["show", "instance", "--provider", "keycloak", "--probe", "true"]).env("VAULT_TEST_TOKEN", "tok-789").output().unwrap();
     assert!(o.status.success() && out(&o).contains("probe now           ok"), "{}{}", out(&o), err(&o));
     // the vault refuses (no token): recorded, exit 1, the reason names the vault connection — never a token
     let o = e.cmd(&["connect", "--provider", "keycloak", "--endpoint", &ep, "--credentials", "vault:main/ao/sso#client_secret", "--replace", "true"]).env("VAULT_TEST_TOKEN", "wrong").output().unwrap();
