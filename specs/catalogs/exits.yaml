@@ -2526,12 +2526,12 @@ families:
       - sync
       veto: true
     - context:
-        greptime-db:
-          help: the database in that store
-        greptime-url:
-          help: the store the retention is applied to
         retention:
           help: the retention file applied (empty = the defaults)
+        store-database:
+          help: the database in that store
+        store-url:
+          help: the store the retention is applied to
       destructive: true
       fires: before the retention is applied (expired rows are removed from the store at once) — an attached activity that exits non-zero blocks it
       id: obsv.apply.retention.before
