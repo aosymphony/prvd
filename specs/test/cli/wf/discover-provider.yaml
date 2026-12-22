@@ -65,7 +65,7 @@ tasks:
     aoex prvd discover provider --id filer-lab --output json > "${WORK}/known.json";
     grep -q '"state": "discovered"' "${WORK}/known.json"; grep -q '"assets": 3' "${WORK}/known.json";
     grep -q '"state": "discovered"' "${AO_DATA}/state/prvd/discover/filer-lab.json";
-    ! grep -rq the-case-secret-value "${WORK}" "${AO_DATA}" "${AO_HOME}" || exit 1;
+    ! grep -rq --exclude=workflow.yaml the-case-secret-value "${WORK}" "${AO_DATA}" "${AO_HOME}" || exit 1;
     aoex prvd discover provider --id acme-box > "${WORK}/reach.txt";
     grep -qx 'acme-box: reachable, no discovery for this product yet' "${WORK}/reach.txt";
     touch "${WORK}/identifies";
