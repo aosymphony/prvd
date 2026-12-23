@@ -677,6 +677,14 @@ impl Part {
                 err(format!("requires.points `{p}`: a contract version starts at 1"));
             }
         }
+        for (fam, c) in &self.requires.families {
+            if !crate::is_kebab(fam) {
+                err(format!("requires.families: `{fam}` is no family id"));
+            }
+            if let Err(e) = crate::versions::Constraint::parse(c) {
+                err(format!("requires.families.{fam}: {e} — `>=1.1.70`, `>=1.1,<2`, `^1.1`, `~1.1.70`, `=1.1.72`"));
+            }
+        }
         if self.requires.protocol.contains(&0) {
             err("requires.protocol: a protocol version starts at 1".into());
         }

@@ -32,6 +32,7 @@ pub mod instance;
 mod part;
 mod points;
 pub mod recipe;
+pub mod versions;
 
 pub use classes::{
     class, class_keys, class_of_fabric, classes, parse_classes, place_of_fabric_in, protocols_of_fabric, protocols_of_fabric_in,
@@ -56,6 +57,8 @@ pub const PRVD_VERBS: &[&str] = &[
     "activate", "deactivate", "suspend", "resume", "probe", "admit", "audit",
     // the delivery (provider-concept §2.1f): the form an estate uses
     "provision", "deprovision", "connect", "set",
+    // the scaffold of an external provider
+    "create",
     // a provider registered at this installation (a drop-in written)
     "add",
     // what AO runs for a provider: started, stopped, its image updated

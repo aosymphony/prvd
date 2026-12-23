@@ -30,6 +30,7 @@ serde_json.workspace = true
 serde_yaml.workspace = true
 
 [dev-dependencies]
+prvd-protocol.workspace = true
 fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.72", features = ["fixtures"] }
 tempfile.workspace = true
 
