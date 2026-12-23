@@ -3325,9 +3325,13 @@ families:
     - delete order
     - delete policy
     - list
+    - list contracts
+    - list documents
     - list offerings
     - list orders
     - show
+    - show contract
+    - show document
     - show download
     - show offering
     - show order
