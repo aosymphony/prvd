@@ -28,6 +28,7 @@ mod add;
 mod deliver;
 mod discover;
 mod life;
+mod scaffold;
 mod spec;
 #[cfg(test)]
 mod prim_roots_diff;
@@ -471,6 +472,63 @@ enum Top {
     Add {
         #[command(subcommand)]
         cmd: AddCmd,
+    },
+    /// Create: part (the scaffold of an external provider — its part and its program).
+    Create {
+        #[command(subcommand)]
+        cmd: CreateCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum CreateCmd {
+    /// Scaffold an external provider: its manifest part and a program of the provider protocol.
+    ///
+    /// THE SCAFFOLD OF AN EXTERNAL PROVIDER in a family's tree or an
+    /// author's directory (`--dir`): `specs/providers/<provider>.yaml` (the
+    /// part: what it is, its class, state planned, requires.protocol [1],
+    /// one external contribution to `--point` whose program is below) and
+    /// `providers/<provider>/` — the program in `--language python`
+    /// (provider.py and the helper ao_provider.py, standard library only),
+    /// `go` (main.go, go.mod and the helper package aoprovider/) or `line`
+    /// (provider.sh: exit code and X_…= marker lines). The helpers are the
+    /// SDK's (prvd sdk/python, sdk/go). Exit 2 a provider id, point,
+    /// class or language that does not hold; 4 refused — a file exists
+    /// (nothing is overwritten). Nothing is written then.
+    Part {
+        /// The provider id: lowercase kebab (`acme-batch`).
+        #[arg(long, value_name = "PROVIDER")]
+        provider: String,
+        /// The extension point it fills: `<family>.<point>` (`wfen.runner`; `aoex prvd points` lists them).
+        #[arg(long, value_name = "POINT")]
+        point: String,
+        /// The name it is shown by (`Acme Batch`).
+        #[arg(long, value_name = "TITLE")]
+        title: String,
+        /// Who makes the system (`Acme Corp`).
+        #[arg(long, value_name = "PROVIDER_VENDOR")]
+        vendor: String,
+        /// What the system is, in one line.
+        #[arg(long, value_name = "WHAT")]
+        what: String,
+        /// Its provider class (`aoex prvd help classes`).
+        #[arg(long, value_name = "CLASS")]
+        class: String,
+        /// Its subclass of --class, when the class has subclasses.
+        #[arg(long, value_name = "SUBCLASS")]
+        subclass: Option<String>,
+        /// The operations it offers at the point, comma-separated (`submit,cancel`); empty = `run`.
+        #[arg(long, value_name = "OPERATIONS", value_delimiter = ',')]
+        operations: Vec<String>,
+        /// The program's language: python | go | line.
+        #[arg(long, value_name = "LANGUAGE", default_value = "python")]
+        language: String,
+        /// Where: a family checkout or an author's directory.
+        #[arg(long, value_name = "DIR")]
+        dir: PathBuf,
+        /// true = change nothing: name the files it would write; false (default) = write them.
+        #[arg(long, num_args = 0..=1, default_value = "false", default_missing_value = "true", action = clap::ArgAction::Set, value_name = "DRY_RUN")]
+        dry_run: bool,
     },
 }
 
@@ -931,6 +989,10 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
                 scope: Some(*scope),
                 dry_run: *dry_run,
             },
+            json,
+        ),
+        Top::Create { cmd: CreateCmd::Part { provider, point, title, vendor, what, class, subclass, operations, language, dir, dry_run } } => scaffold::part(
+            &scaffold::Args { provider, point, title, vendor, what, class, subclass: subclass.as_deref(), operations, language, dir, dry_run: *dry_run },
             json,
         ),
         Top::Add { cmd: AddCmd::Provider { id, title, vendor, class, subclass, what, endpoint, credentials, dry_run } } => add::provider(
