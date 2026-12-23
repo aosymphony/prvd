@@ -17,6 +17,9 @@ messages:
   0003:
     severity: E
     text: "the provider ended without a result"
+  0004:
+    severity: E
+    text: "the provider failed: {reason}"
 
   # ── admission (lib/lifecycle: `aoex prvd admit`, every family's
   # admission before a run) ─────────────────────────────────────────

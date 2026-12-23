@@ -46,7 +46,7 @@ file is named after the provider.
 | `systems` | | ao-onto ids the provider covers (`ontos-wl-slurm`) |
 | `aliases` | | the id it has in each family's selection key (`disc: prot/veeam`, `migr-registry: net_backup`) |
 | `connections` | | connection type ids (defined in ao-prvd, §4) |
-| `requires` | | `protocol: [1]` (required of an external contribution), `points: {wfen.runner: 1}`, `families: {wfen: ">=1.0.71"}` |
+| `requires` | | `protocol: [1]` (required of an external contribution), `points: {wfen.runner: 1}`, `families: {wfen: ">=1.0.71"}` — a constraint of clauses joined by `,`: `>=1.1.70`, `>1.1`, `<2`, `<=2.0`, `=1.1.72` (or bare), `^1.1` (same major), `~1.1.70` (same major and minor); checked by `check versions` |
 | `certification` | | `[{by, scenario, catalogue, version, status, valid_until, certificate}]`, status `planned` · `in-test` · `certified` · `expired` |
 | `install` | | `scope: local | shared` and `shareable: false` (§6) |
 | `delivery` | | the forms it can be provided in: `container: {recipe: …}`, `vm: {recipe: …}`, `external: {}` (§9); not set = external only |
@@ -66,6 +66,7 @@ One contribution:
 | `edition` | `tiny` · `enterprise` |
 | `state`, `note` | its own state (default: the part's), why |
 | `service` | `pkmg.provisioner` only: `{runs, provides, endpoint}` |
+| `limits` | external only: what one call may take — `{cpu_percent: 50, memory: 512M, tasks: 64, network: true}`; no network unless `network: true` (§5) |
 
 An unknown key is an error, naming it. A typo never passes as a new field.
 
@@ -282,6 +283,9 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 - A stdout line that is no event fails the call (strict framing).
 - **Line mode** (`protocol: line`): the exit code plus `X_JOB=` / `X_STATUS=` / `X_OUTCOME=` lines, so a plain script can be a provider.
 - `prvd-protocol` has both sides: `call` for the host, `serve` for the provider.
+- THE LIMITS OF A CALL (`call_limited`, the contribution's `limits`): the program runs in a transient systemd scope of the caller's manager (`systemd-run --scope`, `--user` for an account) with `CPUQuota`, `MemoryMax` (no swap) and `TasksMax`, in the slice wlen governs when the host names one (`aoload-<class>.slice`, so wlen's caps apply above the call's own), and in a network namespace of its own (`unshare --net --map-root-user`: only a loopback that is down) unless `network: true`. Both wrappers exec the program: the host's SIGTERM and SIGKILL reach it. Limits that cannot be enforced (no `systemd-run` or `unshare` on the PATH) refuse the call — it never runs unlimited. Unit test `the_kernel_enforces_them_where_systemd_runs` reads the scope's `memory.max` and the namespace's interfaces from inside the program.
+- The provider side in other languages: `sdk/python/ao_provider.py` (`serve(describe, handlers)`, the emitter `log` · `progress` · `output`, the answers `ok` · `warn` · `failed`; standard library only) and `sdk/go/aoprovider` (`Serve`, `Handlers`, `Emitter`, `OK` · `Warn` · `Failed`; standard library only); both answer a verb without a handler `refused` with exit 3, a request that is not the protocol's `refused` with exit 2 (PRVD0002E), a handler that raises or panics `failed` with exit 1 (PRVD0004E); unit tests `sdk/python/test_ao_provider.py`, `sdk/go/aoprovider/provider_test.go`.
+- `aoex prvd create part` scaffolds an external provider with either helper or as a line-mode script (§7).
 
 ## 6. Install scope (D16)
 
@@ -313,6 +317,8 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 | `aoex prvd check [--provider <provider>] [--strict true] [--describe true]` | `--describe true`: THE DESCRIBE HANDSHAKE too — every external contribution's program (not a line-mode script) is asked `describe` and held against its part: a protocol in common with `requires.protocol` and the host, the provider's id, every point the part contributes to among the program's `points`; a program that does not start or answer is an error of its part. Each part's rules (a class from the list among them) and the joined ones — one class, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed by one provider, connection types that exist, no family named like a prvd verb; exit 1 on an error (`--strict`: on a warning too) |
 | `aoex prvd list connections [--type T]` · `connections types` · `show connection T/N` · `check connection T/N` | the connections; `check connection` reads every secret reference now and drops the value unseen (a `vault` connection: it also logs on) |
 | `aoex prvd test provider --provider P [--program PATH] [--connection T/N] [--operation OP] [--point F.P] [--timeout S]` | THE CONFORMANCE KIT: the provider's program (its external contribution's `exec.program`, relative to its part's root, or `--program`) called with the protocol's verbs — describe (ok, a protocol the host speaks, the provider's id), a request of protocol 999 (refused, exit 2), a handle no call made (a result, never ok), check (with `--connection`), invoke (with `--operation`, against the stand-in the connection names), the framing of every answer; kept as `$AO_DATA/state/prvd/conformance/<P>.json`; every case passed: the part's certification entry (`status: in-test`) is printed; exit 1 when a case fails |
+| `aoex prvd create part --provider P --point <family.point> --title T --vendor V --what TEXT --class C [--subclass S] [--operations a,b] [--language python\|go\|line] --dir DIR [--dry-run true]` | THE SCAFFOLD of an external provider in a family checkout or an author's directory: `specs/providers/<P>.yaml` (state planned, `requires.protocol: [1]`, one external contribution whose `exec.program` is relative to DIR) and `providers/<P>/` — `provider.py` with `ao_provider.py`, `main.go` with `go.mod` and `aoprovider/`, or `provider.sh` (line mode); a file that exists refuses the whole scaffold (exit 4); `--dry-run true` names the files and writes none |
+| `aoex prvd check versions [--provider <provider>] [--release <release>] [--strict true]` | THE VERSION GATE: every part's `requires.families` judged against the family's release — in a checkout its cohort tag, in an installation the estate's release (`--release`, default this binary's); per requirement ok · outside · missing · unknown · bad-constraint; exit 1 when one is not ok (`unknown` only with `--strict`); `check` reports the same as findings; the fleet gate `check-provider-versions` (op/ao) runs it |
 | `aoex prvd check secret --secret <ref>` · `read secret <ref>` | a one-word secret reference (`env:` · `file:` · `vault:`): can it be read now (the value dropped unseen) · the value into a pipe, never a terminal (a step: no card) |
 | `aoex prvd points [--exits true]` | the points the families host: id, contract, external adapter, what it is; `--exits`: the exit points of the families' activities instead (before · after · failed of every activity, and the declared stage points) |
 | `aoex prvd catalogue --fleet-root <dir> [--out F] [--check true]` | the fleet catalogue, `specs/catalogs/providers.yaml` — generated, never edited; `--check` fails when it is stale |
@@ -388,6 +394,7 @@ Planned:
 - `share`, `unshare`, `install`;
 - `connections add`;
 - the gate `check-provider-versions`;
+- the external `describe` handshake in `check`;
 - wfen's `ExternalRunner` with `aoex-sapi prvd`;
 - the parts of the families that hold none yet.
 

@@ -14,6 +14,8 @@ fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.72" }
 serde.workspace = true
 serde_json.workspace = true
 serde_yaml.workspace = true
+# the limits of an external call (prvd_protocol::Limits)
+prvd-protocol.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

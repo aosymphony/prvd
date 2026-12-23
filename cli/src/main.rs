@@ -29,6 +29,7 @@ mod conform;
 mod deliver;
 mod discover;
 mod life;
+mod scaffold;
 mod spec;
 #[cfg(test)]
 mod prim_roots_diff;
@@ -39,7 +40,7 @@ use std::process::ExitCode;
 
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 use prvd_conn::{ConnError, ConnType, Resolver};
-use prvd_manifest::{Catalogue, Level, Located};
+use prvd_manifest::{Catalogue, Finding, Level, Located};
 use serde_json::{json, Value};
 
 mod embedded {
@@ -481,6 +482,11 @@ enum Top {
         #[command(subcommand)]
         cmd: TestCmd,
     },
+    /// Create: part (the scaffold of an external provider — its part and its program).
+    Create {
+        #[command(subcommand)]
+        cmd: CreateCmd,
+    },
 }
 
 #[derive(Subcommand)]
@@ -517,6 +523,58 @@ enum TestCmd {
         /// Seconds one call may take.
         #[arg(long, value_name = "TIMEOUT", default_value_t = 60)]
         timeout: u64,
+    },
+}
+
+#[derive(Subcommand)]
+enum CreateCmd {
+    /// Scaffold an external provider: its manifest part and a program of the provider protocol.
+    ///
+    /// THE SCAFFOLD OF AN EXTERNAL PROVIDER in a family's tree or an
+    /// author's directory (`--dir`): `specs/providers/<provider>.yaml` (the
+    /// part: what it is, its class, state planned, requires.protocol [1],
+    /// one external contribution to `--point` whose program is below) and
+    /// `providers/<provider>/` — the program in `--language python`
+    /// (provider.py and the helper ao_provider.py, standard library only),
+    /// `go` (main.go, go.mod and the helper package aoprovider/) or `line`
+    /// (provider.sh: exit code and X_…= marker lines). The helpers are the
+    /// SDK's (prvd sdk/python, sdk/go). Exit 2 a provider id, point,
+    /// class or language that does not hold; 4 refused — a file exists
+    /// (nothing is overwritten). Nothing is written then.
+    Part {
+        /// The provider id: lowercase kebab (`acme-batch`).
+        #[arg(long, value_name = "PROVIDER")]
+        provider: String,
+        /// The extension point it fills: `<family>.<point>` (`wfen.runner`; `aoex prvd points` lists them).
+        #[arg(long, value_name = "POINT")]
+        point: String,
+        /// The name it is shown by (`Acme Batch`).
+        #[arg(long, value_name = "TITLE")]
+        title: String,
+        /// Who makes the system (`Acme Corp`).
+        #[arg(long, value_name = "PROVIDER_VENDOR")]
+        vendor: String,
+        /// What the system is, in one line.
+        #[arg(long, value_name = "WHAT")]
+        what: String,
+        /// Its provider class (`aoex prvd help classes`).
+        #[arg(long, value_name = "CLASS")]
+        class: String,
+        /// Its subclass of --class, when the class has subclasses.
+        #[arg(long, value_name = "SUBCLASS")]
+        subclass: Option<String>,
+        /// The operations it offers at the point, comma-separated (`submit,cancel`); empty = `run`.
+        #[arg(long, value_name = "OPERATIONS", value_delimiter = ',')]
+        operations: Vec<String>,
+        /// The program's language: python | go | line.
+        #[arg(long, value_name = "LANGUAGE", default_value = "python")]
+        language: String,
+        /// Where: a family checkout or an author's directory.
+        #[arg(long, value_name = "DIR")]
+        dir: PathBuf,
+        /// true = change nothing: name the files it would write; false (default) = write them.
+        #[arg(long, num_args = 0..=1, default_value = "false", default_missing_value = "true", action = clap::ArgAction::Set, value_name = "DRY_RUN")]
+        dry_run: bool,
     },
 }
 
@@ -723,6 +781,28 @@ enum CheckCmd {
         /// env:NAME · file:/path · vault:<connection>/<path>#<field>
         #[arg(long = "secret", value_name = "SECRET_REF")]
         reference: String,
+    },
+    /// The version gate: every part's `requires.families` against the families' releases.
+    ///
+    /// Every part that needs a family at a release (`requires: {families:
+    /// {wfen: ">=1.1.70"}}`) is judged against the release the family is
+    /// at: in a checkout (`--fleet-root`) its cohort tag, in an
+    /// installation the estate's release (`--release`, default the release
+    /// this binary was built from — one estate runs one cohort). State per
+    /// requirement: ok, outside, missing (the family is not here), unknown
+    /// (its release cannot be read), bad-constraint. Exit 1 when one is not
+    /// ok; `unknown` only with `--strict true`. The fleet gate runs it
+    /// (ao gate/check-provider-versions.sh).
+    Versions {
+        /// Only this provider's requirements.
+        #[arg(long, value_name = "PROVIDER")]
+        provider: Option<String>,
+        /// The estate's release (an installation); default: this binary's.
+        #[arg(long, value_name = "RELEASE")]
+        release: Option<String>,
+        /// An unknown release fails the check too.
+        #[arg(long, value_name = "STRICT", action = clap::ArgAction::Set, default_value_t = false)]
+        strict: bool,
     },
 }
 
@@ -984,6 +1064,10 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
             &conform::Args { provider, program: program.as_deref(), connection: connection.as_deref(), operation: operation.as_deref(), point: point.as_deref(), timeout: *timeout },
             json,
         ),
+        Top::Create { cmd: CreateCmd::Part { provider, point, title, vendor, what, class, subclass, operations, language, dir, dry_run } } => scaffold::part(
+            &scaffold::Args { provider, point, title, vendor, what, class, subclass: subclass.as_deref(), operations, language, dir, dry_run: *dry_run },
+            json,
+        ),
         Top::Add { cmd: AddCmd::Provider { id, title, vendor, class, subclass, what, endpoint, credentials, dry_run } } => add::provider(
             cli,
             &add::AddArgs { id, title, vendor, class, subclass: subclass.as_deref(), what, endpoint, credentials: credentials.as_deref(), family: cli.family.as_deref(), dry_run: *dry_run },
@@ -1005,6 +1089,7 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
         Top::Audit { provider } => life::audit(cli, provider.as_deref(), json),
         Top::Check { cmd: Some(CheckCmd::Connection { connection }), .. } => conn_show(cli, connection, true, json),
         Top::Check { cmd: Some(CheckCmd::Secret { reference }), .. } => secret_check(cli, reference, json),
+        Top::Check { cmd: Some(CheckCmd::Versions { provider, release, strict }), .. } => check_versions(cli, provider.as_deref(), release.as_deref(), *strict, json),
         Top::Check { cmd: None, provider, strict, describe } => check(cli, provider.as_deref(), *strict, *describe, json),
         Top::Points { exits: false } => points(cli, json),
         Top::Points { exits: true } => exit_points(cli, json),
@@ -1311,6 +1396,15 @@ fn check(cli: &Cli, provider: Option<&str>, strict: bool, describe: bool, json: 
     if describe {
         findings.extend(conform::describe_findings(&cat, provider, 30));
     }
+    // the version gate: a requirement that is not met is an error, an unknown release a warning
+    let estate = env!("AO_RELEASE");
+    for r in cat.requirements(&|f| cat.release_of(f, estate)) {
+        match r.state.as_str() {
+            "ok" | "bad-constraint" => {} // a bad constraint is the part's own finding
+            "unknown" => findings.push(Finding::warning(&r.part, r.message)),
+            _ => findings.push(Finding::error(&r.part, r.message)),
+        }
+    }
     if let Some(p) = provider {
         let provs = cat.providers();
         let pv = provs.get(p).ok_or_else(|| not_found(format!("no provider `{p}`")))?;
@@ -1337,6 +1431,33 @@ fn check(cli: &Cli, provider: Option<&str>, strict: bool, describe: bool, json: 
     }
     if errors > 0 || (strict && warnings > 0) {
         return Err(Fail { code: 1, error: "check-failed", message: format!("{errors} error(s), {warnings} warning(s)") });
+    }
+    Ok(())
+}
+
+fn check_versions(cli: &Cli, provider: Option<&str>, release: Option<&str>, strict: bool, json: bool) -> Result<(), Fail> {
+    let (cat, base) = load(cli)?;
+    let estate = release.unwrap_or(env!("AO_RELEASE"));
+    if let Some(r) = release {
+        prvd_manifest::versions::Release::parse(r).map_err(|e| usage(format!("--release: {e}")))?;
+    }
+    let mut reqs = cat.requirements(&|f| cat.release_of(f, estate));
+    reqs.retain(|r| provider.is_none_or(|p| r.provider == p) && cli.family.as_ref().is_none_or(|f| cat.parts.iter().any(|l| &l.family == f && l.path.display().to_string() == r.part)));
+    let bad = reqs.iter().filter(|r| r.state != "ok" && (strict || r.state != "unknown")).count();
+    if json {
+        emit(&json!({ "requirements": reqs, "failed": bad, "from": if cat.installation { "installation" } else { "checkout" } }))?;
+    } else {
+        let rows: Vec<Value> = reqs.iter().map(|r| json!({"provider": r.provider, "family": r.family, "requires": r.requires, "has": r.has.clone().unwrap_or_else(|| "-".into()), "state": r.state, "part": rel(Path::new(&r.part), &base)})).collect();
+        if !rows.is_empty() {
+            print!("{}", table(&["provider", "family", "requires", "has", "state", "part"], &rows));
+        }
+        for r in reqs.iter().filter(|r| r.state != "ok") {
+            println!("{}: {}", rel(Path::new(&r.part), &base), r.message);
+        }
+        println!("{} requirement(s) of family releases: {} met, {bad} failed", reqs.len(), reqs.iter().filter(|r| r.state == "ok").count());
+    }
+    if bad > 0 {
+        return Err(Fail { code: 1, error: "check-failed", message: format!("{bad} requirement(s) of family releases not met") });
     }
     Ok(())
 }
