@@ -39,7 +39,7 @@ use std::process::ExitCode;
 
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 use prvd_conn::{ConnError, ConnType, Resolver};
-use prvd_manifest::{Catalogue, Level, Located};
+use prvd_manifest::{Catalogue, Finding, Level, Located};
 use serde_json::{json, Value};
 
 mod embedded {
@@ -736,6 +736,28 @@ enum CheckCmd {
         #[arg(long = "secret", value_name = "SECRET_REF")]
         reference: String,
     },
+    /// The version gate: every part's `requires.families` against the families' releases.
+    ///
+    /// Every part that needs a family at a release (`requires: {families:
+    /// {wfen: ">=1.1.70"}}`) is judged against the release the family is
+    /// at: in a checkout (`--fleet-root`) its cohort tag, in an
+    /// installation the estate's release (`--release`, default the release
+    /// this binary was built from — one estate runs one cohort). State per
+    /// requirement: ok, outside, missing (the family is not here), unknown
+    /// (its release cannot be read), bad-constraint. Exit 1 when one is not
+    /// ok; `unknown` only with `--strict true`. The fleet gate runs it
+    /// (ao gate/check-provider-versions.sh).
+    Versions {
+        /// Only this provider's requirements.
+        #[arg(long, value_name = "PROVIDER")]
+        provider: Option<String>,
+        /// The estate's release (an installation); default: this binary's.
+        #[arg(long, value_name = "RELEASE")]
+        release: Option<String>,
+        /// An unknown release fails the check too.
+        #[arg(long, value_name = "STRICT", action = clap::ArgAction::Set, default_value_t = false)]
+        strict: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -1016,6 +1038,7 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
         Top::Audit { provider } => life::audit(cli, provider.as_deref(), json),
         Top::Check { cmd: Some(CheckCmd::Connection { connection }), .. } => conn_show(cli, connection, true, json),
         Top::Check { cmd: Some(CheckCmd::Secret { reference }), .. } => secret_check(cli, reference, json),
+        Top::Check { cmd: Some(CheckCmd::Versions { provider, release, strict }), .. } => check_versions(cli, provider.as_deref(), release.as_deref(), *strict, json),
         Top::Check { cmd: None, provider, strict } => check(cli, provider.as_deref(), *strict, json),
         Top::Points { exits: false } => points(cli, json),
         Top::Points { exits: true } => exit_points(cli, json),
@@ -1319,6 +1342,15 @@ fn check(cli: &Cli, provider: Option<&str>, strict: bool, json: bool) -> Result<
     let types = types(cli)?;
     let known: BTreeSet<String> = types.keys().cloned().collect();
     let mut findings = cat.check(Some(&known));
+    // the version gate: a requirement that is not met is an error, an unknown release a warning
+    let estate = env!("AO_RELEASE");
+    for r in cat.requirements(&|f| cat.release_of(f, estate)) {
+        match r.state.as_str() {
+            "ok" | "bad-constraint" => {} // a bad constraint is the part's own finding
+            "unknown" => findings.push(Finding::warning(&r.part, r.message)),
+            _ => findings.push(Finding::error(&r.part, r.message)),
+        }
+    }
     if let Some(p) = provider {
         let provs = cat.providers();
         let pv = provs.get(p).ok_or_else(|| not_found(format!("no provider `{p}`")))?;
@@ -1345,6 +1377,33 @@ fn check(cli: &Cli, provider: Option<&str>, strict: bool, json: bool) -> Result<
     }
     if errors > 0 || (strict && warnings > 0) {
         return Err(Fail { code: 1, error: "check-failed", message: format!("{errors} error(s), {warnings} warning(s)") });
+    }
+    Ok(())
+}
+
+fn check_versions(cli: &Cli, provider: Option<&str>, release: Option<&str>, strict: bool, json: bool) -> Result<(), Fail> {
+    let (cat, base) = load(cli)?;
+    let estate = release.unwrap_or(env!("AO_RELEASE"));
+    if let Some(r) = release {
+        prvd_manifest::versions::Release::parse(r).map_err(|e| usage(format!("--release: {e}")))?;
+    }
+    let mut reqs = cat.requirements(&|f| cat.release_of(f, estate));
+    reqs.retain(|r| provider.is_none_or(|p| r.provider == p) && cli.family.as_ref().is_none_or(|f| cat.parts.iter().any(|l| &l.family == f && l.path.display().to_string() == r.part)));
+    let bad = reqs.iter().filter(|r| r.state != "ok" && (strict || r.state != "unknown")).count();
+    if json {
+        emit(&json!({ "requirements": reqs, "failed": bad, "from": if cat.installation { "installation" } else { "checkout" } }))?;
+    } else {
+        let rows: Vec<Value> = reqs.iter().map(|r| json!({"provider": r.provider, "family": r.family, "requires": r.requires, "has": r.has.clone().unwrap_or_else(|| "-".into()), "state": r.state, "part": rel(Path::new(&r.part), &base)})).collect();
+        if !rows.is_empty() {
+            print!("{}", table(&["provider", "family", "requires", "has", "state", "part"], &rows));
+        }
+        for r in reqs.iter().filter(|r| r.state != "ok") {
+            println!("{}: {}", rel(Path::new(&r.part), &base), r.message);
+        }
+        println!("{} requirement(s) of family releases: {} met, {bad} failed", reqs.len(), reqs.iter().filter(|r| r.state == "ok").count());
+    }
+    if bad > 0 {
+        return Err(Fail { code: 1, error: "check-failed", message: format!("{bad} requirement(s) of family releases not met") });
     }
     Ok(())
 }
