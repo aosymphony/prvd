@@ -250,10 +250,10 @@ pub(crate) fn checkout_family(dir: &Path) -> Option<String> {
 }
 
 /// The sides of the fleet's layout: open, closed, internal.
-const SIDES: [&str; 3] = ["op", "cl", "in"];
+const SIDES: [&str; 4] = ["op", "cl", "internal", "in"];
 
 /// The fleet root a directory stands for: a side directory of the layout
-/// (op/, cl/, in/ with an op/ beside it) or a checkout inside one stands for
+/// (op/, cl/, internal/ with an op/ beside it) or a checkout inside one stands for
 /// the directory above it; any other directory (a flat fleet) is the root
 /// itself, returned as given.
 pub(crate) fn fleet_root(dir: &Path) -> PathBuf {
@@ -269,7 +269,7 @@ pub(crate) fn fleet_root(dir: &Path) -> PathBuf {
 }
 
 /// The checkouts of a fleet root, by family: every real directory under
-/// op/, cl/, in/ and the root itself (a flat fleet), the first per family —
+/// op/, cl/, internal/ and the root itself (a flat fleet), the first per family —
 /// op before cl, so a split family is its open checkout, where its specs
 /// are.
 pub(crate) fn checkout_dirs(root: &Path) -> Vec<PathBuf> {
