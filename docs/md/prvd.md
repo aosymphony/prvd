@@ -66,6 +66,7 @@ One contribution:
 | `edition` | `tiny` · `enterprise` |
 | `state`, `note` | its own state (default: the part's), why |
 | `service` | `pkmg.provisioner` only: `{runs, provides, endpoint}` |
+| `limits` | external only: what one call may take — `{cpu_percent: 50, memory: 512M, tasks: 64, network: true}`; no network unless `network: true` (§5) |
 
 An unknown key is an error, naming it. A typo never passes as a new field.
 
@@ -282,6 +283,7 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 - A stdout line that is no event fails the call (strict framing).
 - **Line mode** (`protocol: line`): the exit code plus `X_JOB=` / `X_STATUS=` / `X_OUTCOME=` lines, so a plain script can be a provider.
 - `prvd-protocol` has both sides: `call` for the host, `serve` for the provider.
+- THE LIMITS OF A CALL (`call_limited`, the contribution's `limits`): the program runs in a transient systemd scope of the caller's manager (`systemd-run --scope`, `--user` for an account) with `CPUQuota`, `MemoryMax` (no swap) and `TasksMax`, in the slice wlen governs when the host names one (`aoload-<class>.slice`, so wlen's caps apply above the call's own), and in a network namespace of its own (`unshare --net --map-root-user`: only a loopback that is down) unless `network: true`. Both wrappers exec the program: the host's SIGTERM and SIGKILL reach it. Limits that cannot be enforced (no `systemd-run` or `unshare` on the PATH) refuse the call — it never runs unlimited. Unit test `the_kernel_enforces_them_where_systemd_runs` reads the scope's `memory.max` and the namespace's interfaces from inside the program.
 
 ## 6. Install scope (D16)
 

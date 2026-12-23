@@ -156,6 +156,30 @@ pub fn call(
     Ok(CallOutput { events, result, missing_result, outcome, exit, stderr })
 }
 
+/// [`call`] within `limits` ([`crate::limits`]): the program in a transient
+/// systemd scope with its CPU, memory and task caps, in `at`'s slice, without
+/// a network unless the limits allow it. Limits that cannot be enforced
+/// (no `systemd-run`, no `unshare`) refuse the call: it never runs unlimited.
+pub fn call_limited(
+    program: &str,
+    args: &[String],
+    req: &Request,
+    limits: &crate::Limits,
+    at: &crate::Placement,
+    deadline: Option<Duration>,
+    grace: Duration,
+    on_event: impl FnMut(&Event),
+) -> Result<CallOutput, CallError> {
+    let (prog, argv) = crate::limits::wrap(program, args, limits, at).map_err(CallError::Request)?;
+    if prog != program {
+        let found = std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d.join(&prog).is_file()));
+        if !found {
+            return Err(CallError::Spawn(format!("{program}: its limits need `{prog}`, which is not on the PATH — the call is refused, never run unlimited")));
+        }
+    }
+    call(&prog, &argv, req, deadline, grace, on_event)
+}
+
 /// SIGTERM, a grace period for the provider to abort its remote work,
 /// then SIGKILL.
 fn terminate(child: &mut std::process::Child, grace: Duration) {
