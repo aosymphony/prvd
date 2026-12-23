@@ -160,6 +160,7 @@ pub fn call(
 /// systemd scope with its CPU, memory and task caps, in `at`'s slice, without
 /// a network unless the limits allow it. Limits that cannot be enforced
 /// (no `systemd-run`, no `unshare`) refuse the call: it never runs unlimited.
+#[allow(clippy::too_many_arguments)]
 pub fn call_limited(
     program: &str,
     args: &[String],

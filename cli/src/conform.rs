@@ -112,7 +112,7 @@ pub(crate) fn run_kit(program: &str, a: &Args, point: &str) -> Result<Vec<Case>,
             });
         let (pass, said) = match out {
             Ok(o) => {
-                let last = String::from_utf8_lossy(&o.stdout).lines().filter(|l| !l.trim().is_empty()).last().map(String::from).unwrap_or_default();
+                let last = String::from_utf8_lossy(&o.stdout).lines().rfind(|l| !l.trim().is_empty()).map(String::from).unwrap_or_default();
                 let ev: Option<Event> = serde_json::from_str(&last).ok();
                 let code = o.status.code().unwrap_or(-1);
                 match ev.as_ref().map(result_of) {

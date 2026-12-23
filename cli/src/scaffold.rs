@@ -35,8 +35,11 @@ pub(crate) struct Args<'a> {
     pub dry_run: bool,
 }
 
+/// One file of the scaffold: its path, its text, whether it is a program (mode 0755).
+type File = (PathBuf, String, bool);
+
 /// The files of the scaffold, by path, and the part.
-pub(crate) fn plan(a: &Args) -> Result<(Part, Vec<(PathBuf, String, bool)>), Fail> {
+pub(crate) fn plan(a: &Args) -> Result<(Part, Vec<File>), Fail> {
     let id = a.provider.trim();
     if !prvd_manifest::is_kebab(id) {
         return Err(usage(format!("--provider `{id}`: not a provider id — lowercase kebab (acme-batch)")));
