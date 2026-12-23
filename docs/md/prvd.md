@@ -310,8 +310,9 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 |---|---|
 | `aoex prvd list [--point P] [--state S] [--class C]` | one row per contribution, in the classes' order: provider, class, point, name, load, state, version, family, scope; `--point snap.*` takes a family's points; `--class database` the providers of a class |
 | `aoex prvd show --provider <provider>` | the provider joined from its parts, its class (and `also`), its connections, its certification |
-| `aoex prvd check [--provider <provider>] [--strict true]` | each part's rules (a class from the list among them) and the joined ones — one class, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed by one provider, connection types that exist, no family named like a prvd verb; exit 1 on an error (`--strict`: on a warning too) |
+| `aoex prvd check [--provider <provider>] [--strict true] [--describe true]` | `--describe true`: THE DESCRIBE HANDSHAKE too — every external contribution's program (not a line-mode script) is asked `describe` and held against its part: a protocol in common with `requires.protocol` and the host, the provider's id, every point the part contributes to among the program's `points`; a program that does not start or answer is an error of its part. Each part's rules (a class from the list among them) and the joined ones — one class, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed by one provider, connection types that exist, no family named like a prvd verb; exit 1 on an error (`--strict`: on a warning too) |
 | `aoex prvd list connections [--type T]` · `connections types` · `show connection T/N` · `check connection T/N` | the connections; `check connection` reads every secret reference now and drops the value unseen (a `vault` connection: it also logs on) |
+| `aoex prvd test provider --provider P [--program PATH] [--connection T/N] [--operation OP] [--point F.P] [--timeout S]` | THE CONFORMANCE KIT: the provider's program (its external contribution's `exec.program`, relative to its part's root, or `--program`) called with the protocol's verbs — describe (ok, a protocol the host speaks, the provider's id), a request of protocol 999 (refused, exit 2), a handle no call made (a result, never ok), check (with `--connection`), invoke (with `--operation`, against the stand-in the connection names), the framing of every answer; kept as `$AO_DATA/state/prvd/conformance/<P>.json`; every case passed: the part's certification entry (`status: in-test`) is printed; exit 1 when a case fails |
 | `aoex prvd check secret --secret <ref>` · `read secret <ref>` | a one-word secret reference (`env:` · `file:` · `vault:`): can it be read now (the value dropped unseen) · the value into a pipe, never a terminal (a step: no card) |
 | `aoex prvd points [--exits true]` | the points the families host: id, contract, external adapter, what it is; `--exits`: the exit points of the families' activities instead (before · after · failed of every activity, and the declared stage points) |
 | `aoex prvd catalogue --fleet-root <dir> [--out F] [--check true]` | the fleet catalogue, `specs/catalogs/providers.yaml` — generated, never edited; `--check` fails when it is stale |
@@ -386,7 +387,6 @@ Planned:
 
 - `share`, `unshare`, `install`;
 - `connections add`;
-- the external `describe` handshake in `check`;
 - the gate `check-provider-versions`;
 - wfen's `ExternalRunner` with `aoex-sapi prvd`;
 - the parts of the families that hold none yet.

@@ -19,6 +19,8 @@ fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.72" }
 prvd-manifest.workspace = true
 prvd-conn.workspace = true
 prvd-lifecycle.workspace = true
+# the conformance kit calls a provider program (`test provider`)
+prvd-protocol.workspace = true
 clap.workspace = true
 # THE FLEET POLICY (`policy set | get | seed`, `--policy P`) through the
 # shared parse hook, the two syntax orders, and the cli spec + man pages

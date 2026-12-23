@@ -25,6 +25,7 @@
 //! check with errors), 2 usage, 3 no such provider, family or connection.
 
 mod add;
+mod conform;
 mod deliver;
 mod discover;
 mod life;
@@ -149,6 +150,9 @@ enum Top {
         /// A warning fails the check too.
         #[arg(long, value_name = "STRICT", action = clap::ArgAction::Set, default_value_t = false)]
         strict: bool,
+        /// The DESCRIBE HANDSHAKE too: every external contribution's program is asked `describe` and held against its part (a protocol in common, the provider's id, its points).
+        #[arg(long, value_name = "DESCRIBE", action = clap::ArgAction::Set, default_value_t = false)]
+        describe: bool,
     },
     /// The connection types (`connections types`); alone, the connections
     /// of the installation (`list connections`). Never prints a secret.
@@ -471,6 +475,48 @@ enum Top {
     Add {
         #[command(subcommand)]
         cmd: AddCmd,
+    },
+    /// Test: provider (the conformance kit — a provider program called with the protocol's verbs).
+    Test {
+        #[command(subcommand)]
+        cmd: TestCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum TestCmd {
+    /// Run the conformance kit against a provider program.
+    ///
+    /// THE CONFORMANCE KIT: the provider's program (its external
+    /// contribution's `exec.program`, or `--program`) is called with the
+    /// verbs of the provider protocol and judged by what it answers —
+    /// describe (ok, a protocol the host speaks, the provider's id), a
+    /// request that is not the protocol's (refused, exit 2), a handle no
+    /// call made (a result, never ok), check (with `--connection`), invoke
+    /// (with `--operation`, against the stand-in `--connection` names), and
+    /// the framing of every answer. The result is kept as
+    /// `$AO_DATA/state/prvd/conformance/<provider>.json`; when every case
+    /// passes it prints the part's certification entry (status in-test).
+    /// Exit 1 when a case fails. Reads only: invoke runs only when asked.
+    Provider {
+        /// The provider id.
+        #[arg(long, value_name = "PROVIDER")]
+        provider: String,
+        /// The program instead of the part's `exec.program`.
+        #[arg(long, value_name = "PROGRAM")]
+        program: Option<PathBuf>,
+        /// The connection `check` and `invoke` name: `<type>/<name>` — a stand-in of the system.
+        #[arg(long, value_name = "CONNECTION")]
+        connection: Option<String>,
+        /// The operation `invoke` runs; empty = invoke is not run.
+        #[arg(long, value_name = "OPERATION")]
+        operation: Option<String>,
+        /// The point of `invoke`; default the external contribution's.
+        #[arg(long, value_name = "POINT")]
+        point: Option<String>,
+        /// Seconds one call may take.
+        #[arg(long, value_name = "TIMEOUT", default_value_t = 60)]
+        timeout: u64,
     },
 }
 
@@ -933,6 +979,11 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
             },
             json,
         ),
+        Top::Test { cmd: TestCmd::Provider { provider, program, connection, operation, point, timeout } } => conform::provider(
+            cli,
+            &conform::Args { provider, program: program.as_deref(), connection: connection.as_deref(), operation: operation.as_deref(), point: point.as_deref(), timeout: *timeout },
+            json,
+        ),
         Top::Add { cmd: AddCmd::Provider { id, title, vendor, class, subclass, what, endpoint, credentials, dry_run } } => add::provider(
             cli,
             &add::AddArgs { id, title, vendor, class, subclass: subclass.as_deref(), what, endpoint, credentials: credentials.as_deref(), family: cli.family.as_deref(), dry_run: *dry_run },
@@ -954,7 +1005,7 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
         Top::Audit { provider } => life::audit(cli, provider.as_deref(), json),
         Top::Check { cmd: Some(CheckCmd::Connection { connection }), .. } => conn_show(cli, connection, true, json),
         Top::Check { cmd: Some(CheckCmd::Secret { reference }), .. } => secret_check(cli, reference, json),
-        Top::Check { cmd: None, provider, strict } => check(cli, provider.as_deref(), *strict, json),
+        Top::Check { cmd: None, provider, strict, describe } => check(cli, provider.as_deref(), *strict, *describe, json),
         Top::Points { exits: false } => points(cli, json),
         Top::Points { exits: true } => exit_points(cli, json),
         Top::Catalogue { out, check, events: true, .. } => events_catalogue(cli, out.as_deref(), *check),
@@ -1252,11 +1303,14 @@ fn show(cli: &Cli, id: &str, json: bool) -> Result<(), Fail> {
     Ok(())
 }
 
-fn check(cli: &Cli, provider: Option<&str>, strict: bool, json: bool) -> Result<(), Fail> {
+fn check(cli: &Cli, provider: Option<&str>, strict: bool, describe: bool, json: bool) -> Result<(), Fail> {
     let (cat, _) = load(cli)?;
     let types = types(cli)?;
     let known: BTreeSet<String> = types.keys().cloned().collect();
     let mut findings = cat.check(Some(&known));
+    if describe {
+        findings.extend(conform::describe_findings(&cat, provider, 30));
+    }
     if let Some(p) = provider {
         let provs = cat.providers();
         let pv = provs.get(p).ok_or_else(|| not_found(format!("no provider `{p}`")))?;
