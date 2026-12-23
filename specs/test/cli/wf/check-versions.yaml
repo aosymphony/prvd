@@ -1,0 +1,52 @@
+# AO workflow — scenario: check-versions
+#
+# THE VERSION GATE in a scratch installation (AO_HOME and AO_DATA under the
+# case's own directory): a part requires wfen ">=1.1.70"; at the estate's
+# release 1.1.72 `check versions` passes, at 1.1.60 it fails naming both
+# releases; a part requiring a family the installation does not hold fails
+# as missing; a constraint that does not parse is a finding of `check`.
+name: check-versions
+description: |-
+  Scenario: check versions judges requires.families against the estate's release — met at 1.1.72, outside at 1.1.60, a family not installed is missing, a constraint that does not parse fails check.
+runner: shell
+variables:
+  WORK: ''   # the scratch for captures. Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+tier: single
+tasks:
+- name: a-part-that-needs-a-release
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    mkdir -p "${WORK}" "${AO_DATA}" "${AO_HOME}/wfen/specs/providers";
+    printf '%s\n' 'family: wfen' 'points:' '  - {id: wfen.runner, contract: 1, what: runs one step, external: false}'
+    > "${AO_HOME}/wfen/specs/extension-points.yaml";
+    printf '%s\n' 'provider: slurm' 'title: Slurm' 'vendor: SchedMD' 'what: HPC' 'class: workload' 'subclass: hpc-batch' 'version: 1.0.0' 'state: live' 'licence: Proprietary' 'requires:' '  families: {wfen: ">=1.1.70"}' 'contributes:' '  - {point: wfen.runner, name: slurm, load: builtin, crate: wfen-lib-runner-slurm}'
+    > "${AO_HOME}/wfen/specs/providers/slurm.yaml"
+- name: met-and-outside
+  depends_on: [a-part-that-needs-a-release]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    aoex prvd check versions --release 1.1.72 > "${WORK}/ok.txt"; cat "${WORK}/ok.txt";
+    grep -Eq '^slurm +wfen +>=1\.1\.70 +1\.1\.72 +ok ' "${WORK}/ok.txt";
+    grep -q '1 requirement(s) of family releases: 1 met, 0 failed' "${WORK}/ok.txt";
+    rc=0; aoex prvd check versions --release 1.1.60 > "${WORK}/old.txt" 2>&1 || rc=$?; cat "${WORK}/old.txt";
+    test "$rc" -eq 1; grep -q 'requires family wfen >=1.1.70, but it is at 1.1.60' "${WORK}/old.txt";
+    rc=0; aoex prvd check versions --release latest > /dev/null 2> "${WORK}/bad-release.txt" || rc=$?; test "$rc" -ne 0; grep -q 'no release' "${WORK}/bad-release.txt"
+- name: a-family-not-installed
+  depends_on: [met-and-outside]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    sed -i 's/families: {wfen: ">=1.1.70"}/families: {wfen: ">=1.1.70", sapi: ">=1.1"}/' "${AO_HOME}/wfen/specs/providers/slurm.yaml";
+    rc=0; aoex prvd check versions --release 1.1.72 --output json > "${WORK}/missing.json" 2>/dev/null || rc=$?; test "$rc" -eq 1;
+    python3 -c 'import json,sys; r={x["family"]: x["state"] for x in json.load(open(sys.argv[1]))["requirements"]}; assert r == {"sapi": "missing", "wfen": "ok"}, r' "${WORK}/missing.json"
+- name: a-bad-constraint-fails-check
+  depends_on: [a-family-not-installed]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    sed -i 's/sapi: ">=1.1"/sapi: "newest"/' "${AO_HOME}/wfen/specs/providers/slurm.yaml";
+    rc=0; aoex prvd check > "${WORK}/check.txt" 2>&1 || rc=$?; cat "${WORK}/check.txt";
+    test "$rc" -eq 1; grep -q 'requires.families.sapi: `newest`' "${WORK}/check.txt"

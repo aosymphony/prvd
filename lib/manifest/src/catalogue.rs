@@ -115,6 +115,10 @@ pub struct Catalogue {
     pub families: BTreeSet<String>,
     /// findings of reading and validating each file on its own
     pub findings: Vec<Finding>,
+    /// each family's directory (its checkout, or its tree in the installation)
+    pub family_dirs: BTreeMap<String, PathBuf>,
+    /// true: read from an installation (one estate runs one release)
+    pub installation: bool,
 }
 
 /// One provider: the parts with its id.
@@ -303,6 +307,7 @@ pub fn fleet(root: &Path) -> Catalogue {
             continue;
         }
         cat.families.insert(family.to_string());
+        cat.family_dirs.insert(family.to_string(), dir.clone());
         cat.read_family(family, &dir);
     }
     cat
@@ -317,6 +322,8 @@ pub fn installed(home: &Path) -> Catalogue {
             continue;
         }
         cat.families.insert(family.clone());
+        cat.family_dirs.insert(family.clone(), dir.clone());
+        cat.installation = true;
         cat.read_family(&family, &dir);
         // drop-ins: the family's own (local), and prvd's (shared)
         let source = if family == "prvd" { Source::Shared } else { Source::Local };
@@ -407,6 +414,35 @@ impl Catalogue {
             }
         }
         m
+    }
+
+    /// THE VERSION GATE: every part's `requires.families`, judged
+    /// ([`crate::versions::judge`]) against `release_of(family)` — the
+    /// family's release, None when not known.
+    pub fn requirements(&self, release_of: &dyn Fn(&str) -> Option<String>) -> Vec<crate::versions::Requirement> {
+        let mut out = Vec::new();
+        for l in &self.parts {
+            for (fam, c) in &l.part.requires.families {
+                let present = self.families.contains(fam);
+                let has = if present { release_of(fam) } else { None };
+                let (state, message) = crate::versions::judge(fam, c, present, has.as_deref());
+                out.push(crate::versions::Requirement { provider: l.part.provider.clone(), part: l.path.display().to_string(), family: fam.clone(), requires: c.clone(), has, state, message });
+            }
+        }
+        out
+    }
+
+    /// The release of a family: in a checkout its cohort tag (`git
+    /// describe --tags --match v[0-9]*`, the `v` dropped), in an installation
+    /// `estate` (the release the estate runs).
+    pub fn release_of(&self, family: &str, estate: &str) -> Option<String> {
+        if self.installation {
+            return Some(estate.to_string()).filter(|s| !s.is_empty());
+        }
+        let dir = self.family_dirs.get(family)?;
+        let out = std::process::Command::new("git").arg("-C").arg(dir).args(["describe", "--tags", "--match", "v[0-9]*"]).stderr(std::process::Stdio::null()).output().ok()?;
+        let t = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        (out.status.success() && !t.is_empty()).then(|| t.strip_prefix('v').unwrap_or(&t).to_string())
     }
 
     /// Every finding: each file's own, and the joined rules. `types` = the

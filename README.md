@@ -34,6 +34,7 @@ the code that does it.**
 aoex prvd list [--point P] [--state S] [--class C]   the provider × extension-point matrix, by class
 aoex prvd show --provider <provider>                  one provider joined from its parts
 aoex prvd check [--provider <provider>] [--strict true]    the parts, each and joined; exit 1 on an error
+aoex prvd check versions [--provider P] [--release R]     the version gate: requires.families against the families' releases
 aoex prvd list connections · connections types · show|check connection T/N   never prints a secret
 aoex prvd check secret --secret <ref>               env:N · file:/p · vault:<conn>/<path>#<field>
 aoex prvd read secret --secret <ref>                the value, only into a pipe (a step: no card)
@@ -99,7 +100,6 @@ Planned:
 - `share` / `unshare` / `install`;
 - `connections add`;
 - the external `describe` handshake in `check`;
-- the version gate `check-provider-versions`;
 - wfen's `ExternalRunner` and `aoex-sapi prvd`.
 
 ## Docs

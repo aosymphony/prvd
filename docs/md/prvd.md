@@ -46,7 +46,7 @@ file is named after the provider.
 | `systems` | | ao-onto ids the provider covers (`ontos-wl-slurm`) |
 | `aliases` | | the id it has in each family's selection key (`disc: prot/veeam`, `migr-registry: net_backup`) |
 | `connections` | | connection type ids (defined in ao-prvd, §4) |
-| `requires` | | `protocol: [1]` (required of an external contribution), `points: {wfen.runner: 1}`, `families: {wfen: ">=1.0.71"}` |
+| `requires` | | `protocol: [1]` (required of an external contribution), `points: {wfen.runner: 1}`, `families: {wfen: ">=1.0.71"}` — a constraint of clauses joined by `,`: `>=1.1.70`, `>1.1`, `<2`, `<=2.0`, `=1.1.72` (or bare), `^1.1` (same major), `~1.1.70` (same major and minor); checked by `check versions` |
 | `certification` | | `[{by, scenario, catalogue, version, status, valid_until, certificate}]`, status `planned` · `in-test` · `certified` · `expired` |
 | `install` | | `scope: local | shared` and `shareable: false` (§6) |
 | `delivery` | | the forms it can be provided in: `container: {recipe: …}`, `vm: {recipe: …}`, `external: {}` (§9); not set = external only |
@@ -312,6 +312,7 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 | `aoex prvd show --provider <provider>` | the provider joined from its parts, its class (and `also`), its connections, its certification |
 | `aoex prvd check [--provider <provider>] [--strict true]` | each part's rules (a class from the list among them) and the joined ones — one class, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed by one provider, connection types that exist, no family named like a prvd verb; exit 1 on an error (`--strict`: on a warning too) |
 | `aoex prvd list connections [--type T]` · `connections types` · `show connection T/N` · `check connection T/N` | the connections; `check connection` reads every secret reference now and drops the value unseen (a `vault` connection: it also logs on) |
+| `aoex prvd check versions [--provider <provider>] [--release <release>] [--strict true]` | THE VERSION GATE: every part's `requires.families` judged against the family's release — in a checkout its cohort tag, in an installation the estate's release (`--release`, default this binary's); per requirement ok · outside · missing · unknown · bad-constraint; exit 1 when one is not ok (`unknown` only with `--strict`); `check` reports the same as findings; the fleet gate `check-provider-versions` (op/ao) runs it |
 | `aoex prvd check secret --secret <ref>` · `read secret <ref>` | a one-word secret reference (`env:` · `file:` · `vault:`): can it be read now (the value dropped unseen) · the value into a pipe, never a terminal (a step: no card) |
 | `aoex prvd points [--exits true]` | the points the families host: id, contract, external adapter, what it is; `--exits`: the exit points of the families' activities instead (before · after · failed of every activity, and the declared stage points) |
 | `aoex prvd catalogue --fleet-root <dir> [--out F] [--check true]` | the fleet catalogue, `specs/catalogs/providers.yaml` — generated, never edited; `--check` fails when it is stale |
@@ -387,7 +388,6 @@ Planned:
 - `share`, `unshare`, `install`;
 - `connections add`;
 - the external `describe` handshake in `check`;
-- the gate `check-provider-versions`;
 - wfen's `ExternalRunner` with `aoex-sapi prvd`;
 - the parts of the families that hold none yet.
 
