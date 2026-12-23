@@ -1,11 +1,11 @@
-# ao-prvd — providers
+# prvd — providers
 
 **One outside system, everything the fleet does with it, declared beside
 the code that does it.**
 
 - A family *hosts* extension points (`wfen.runner`, `snap.snapshot`, `emit.emitter` …).
 - A *provider* — SAP, Slurm, Veeam, NetApp ONTAP — fills them with *contributions*, declared in *manifest parts*: one `specs/providers/<provider>.yaml` in each family that holds code for it.
-- ao-prvd is the framework that joins them: the manifest schema, the shared connection types and secret references, the out-of-process provider protocol, the fleet catalogue and `aoex prvd`.
+- prvd is the framework that joins them: the manifest schema, the shared connection types and secret references, the out-of-process provider protocol, the fleet catalogue and `aoex prvd`.
 - The providers stay where they are, so the framework never becomes one big repo.
 - The design is [ao-ao/docs/md/provider-concept.md](../ao/docs/md/provider-concept.md).
 
@@ -22,9 +22,9 @@ the code that does it.**
 
 **Dependency direction.**
 
-- ao-prvd depends on no family: its leaf crates are crates.io only.
-- `aoex-prvd` links ao-clap's `command-spec` for the two syntax orders, without its `exits` feature (the one that links `prvd-manifest`).
-- Families depend on its leaf crates, as on ao-base.
+- prvd depends on no family: its leaf crates are crates.io only.
+- `aoex-prvd` links clap's `command-spec` for the two syntax orders, without its `exits` feature (the one that links `prvd-manifest`).
+- Families depend on its leaf crates, as on base.
 - The contracts stay with their hosts (`TaskRunner` in wfen, `SnapshotProvider` in fndn).
 - No tag-pin cycle can form.
 
@@ -90,11 +90,11 @@ Wave 1 of the provider concept is built:
 - the connection types of wave 1;
 - the catalogue generator;
 - wfen's parts for its built-in runners (`wfen/specs/providers/`);
-- the SAP provider's main part (ao-sapi).
+- the SAP provider's main part (sapi).
 
 It is built outside the fleet directory and moves in with its GitHub repository.
 
-Planned:
+Not built:
 
 - `share` / `unshare` / `install`;
 - `connections add`;

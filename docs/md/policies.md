@@ -5,7 +5,7 @@ topic: policies
 
 # PRVD policies
 
-*The stored, named parameters of `aoex prvd`, and what governs a provider. prvd's parameter policies are the fleet policy (ao-clap `policy-lib`), the same model, store and precedence as in [every family](../../../ao/docs/md/policies.md#parameter-policies-in-every-family). What governs a provider is its lifecycle decision per family, the rights that guard it, and the rules `aoex prvd check` holds the parts to.*
+*The stored, named parameters of `aoex prvd`, and what governs a provider. prvd's parameter policies are the fleet policy (clap `policy-lib`), the same model, store and precedence as in [every family](../../../ao/docs/md/policies.md#parameter-policies-in-every-family). What governs a provider is its lifecycle decision per family, the rights that guard it, and the rules `aoex prvd check` holds the parts to.*
 
 ## Parameter policies
 
@@ -33,7 +33,7 @@ aoex prvd get policy --command list --name storage-live
 | `aoex prvd suspend --provider <provider> --family F --reason R [--until T]` | provider-admin | suspended, until resumed or until `T` |
 | `aoex prvd resume --provider <provider> --family F` | provider-operator | active again |
 
-- The permissions are named in each command's card (`permission:`); the rights are ao-user's.
+- The permissions are named in each command's card (`permission:`); the rights are usrm's.
 - Every decision is kept in `$AO_DATA/state/prvd/lifecycle.json` and every transition is a line of `$AO_DATA/state/prvd/audit.jsonl` (`aoex prvd audit`).
 
 ## The rules a part is held to
