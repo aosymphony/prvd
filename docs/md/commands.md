@@ -104,6 +104,7 @@ Sources:
 | `probe [<provider>]` | | prove | provider-operator | the vendor tools on PATH, the connections and their secrets; exit 1 when one failed |
 | `admit <name>` | | survey | read | the host's question before it uses a provider: exit 0 yes, 4 refused |
 | `audit [<provider>]` | | survey | read | the lifecycle's transitions: when, who, family, provider, from → to, why |
+| `list certifications` | | survey | read | the certification records of the provider parts as they stand today: provider, family, certifier, scenario or catalogue, version, status (a certified record past its `valid_until` is expired), valid until with the days left, product line; `--provider`, `--status planned\|in-test\|certified\|expired`, `--expiring-within DAYS` |
 | `list instances` | | survey | read | the form this estate uses per provider: one row per instance recorded; `--all` every provider, those with none shown as external (the default) |
 | `show instance <provider>` | | survey | read | the forms offered with the families that hold a recipe, the form in use, where it runs or how it is reached, its health; `--probe` checks it now |
 | `set instance <provider>` | | govern | provider-admin | records the form by hand: `--form container\|vm\|external`, `--platform`, `--target`, `--endpoint`, `--connection`, `--credentials` (a reference), `--scope estate\|family` |

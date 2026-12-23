@@ -25,6 +25,7 @@
 //! (`TaskRunner` in wfen, `SnapshotProvider` in fndn …); a point is data.
 
 mod catalogue;
+pub mod certification;
 mod classes;
 pub mod events;
 pub mod exits;
