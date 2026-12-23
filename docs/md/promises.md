@@ -6,7 +6,7 @@ area: common
 
 # Providers — the promise ledger
 
-Every value pair, proposition and maxim of [manifesto.md](./manifesto.md), in its order, against what the code of ao-prvd and the families' parts do today; where the code lags, the gap is work.
+Every value pair, proposition and maxim of [manifesto.md](./manifesto.md), in its order, against what the code of prvd and the families' parts do today; where the code lags, the gap is work.
 
 | no | promise | state | evidence | the work that keeps it |
 |---|---|---|---|---|
