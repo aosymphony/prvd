@@ -25,11 +25,14 @@
 //! check with errors), 2 usage, 3 no such provider, family or connection.
 
 mod add;
+mod conform;
+mod certs;
 mod deliver;
 mod discover;
 mod external;
 mod life;
 mod scope;
+mod scaffold;
 mod spec;
 mod uninstall;
 #[cfg(test)]
@@ -41,7 +44,7 @@ use std::process::ExitCode;
 
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 use prvd_conn::{ConnError, ConnType, Resolver};
-use prvd_manifest::{Catalogue, Level, Located};
+use prvd_manifest::{Catalogue, Finding, Level, Located};
 use serde_json::{json, Value};
 
 mod embedded {
@@ -152,6 +155,14 @@ enum Top {
         /// A warning fails the check too.
         #[arg(long, value_name = "STRICT", action = clap::ArgAction::Set, default_value_t = false)]
         strict: bool,
+        /// The DESCRIBE HANDSHAKE too: every external contribution's program is asked `describe` and held against its part (a protocol in common, the provider's id, its points).
+        #[arg(long, value_name = "DESCRIBE", action = clap::ArgAction::Set, default_value_t = false)]
+        describe: bool,
+        /// A certificate that expires within these days is a warning (0:
+        /// only on its last day); an expired one is a warning too, an
+        /// error with --strict. Setting prvd.certification.expiring-days.
+        #[arg(long = "expiring-within", env = "AO_PRVD_CERTIFICATION_EXPIRING_DAYS", value_name = "DAYS", default_value_t = prvd_manifest::certification::EXPIRING_DAYS)]
+        expiring_within: i64,
     },
     /// The connection types (`connections types`); alone, the connections
     /// of the installation (`list connections`). Never prints a secret.
@@ -511,6 +522,16 @@ enum Top {
         #[command(subcommand)]
         cmd: ShareCmd,
     },
+    /// Test: provider (the conformance kit — a provider program called with the protocol's verbs).
+    Test {
+        #[command(subcommand)]
+        cmd: TestCmd,
+    },
+    /// Create: part (the scaffold of an external provider — its part and its program).
+    Create {
+        #[command(subcommand)]
+        cmd: CreateCmd,
+    },
 }
 
 #[derive(Subcommand)]
@@ -530,6 +551,95 @@ enum ShareCmd {
         #[arg(long, value_name = "CONNECTION")]
         connection: String,
         /// true = change nothing: say the move; false (default) = do it.
+        #[arg(long, num_args = 0..=1, default_value = "false", default_missing_value = "true", action = clap::ArgAction::Set, value_name = "DRY_RUN")]
+        dry_run: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum TestCmd {
+    /// Run the conformance kit against a provider program.
+    ///
+    /// THE CONFORMANCE KIT: the provider's program (its external
+    /// contribution's `exec.program`, or `--program`) is called with the
+    /// verbs of the provider protocol and judged by what it answers —
+    /// describe (ok, a protocol the host speaks, the provider's id), a
+    /// request that is not the protocol's (refused, exit 2), a handle no
+    /// call made (a result, never ok), check (with `--connection`), invoke
+    /// (with `--operation`, against the stand-in `--connection` names), and
+    /// the framing of every answer. The result is kept as
+    /// `$AO_DATA/state/prvd/conformance/<provider>.json`; when every case
+    /// passes it prints the part's certification entry (status in-test).
+    /// Exit 1 when a case fails. Reads only: invoke runs only when asked.
+    Provider {
+        /// The provider id.
+        #[arg(long, value_name = "PROVIDER")]
+        provider: String,
+        /// The program instead of the part's `exec.program`.
+        #[arg(long, value_name = "PROGRAM")]
+        program: Option<PathBuf>,
+        /// The connection `check` and `invoke` name: `<type>/<name>` — a stand-in of the system.
+        #[arg(long, value_name = "CONNECTION")]
+        connection: Option<String>,
+        /// The operation `invoke` runs; empty = invoke is not run.
+        #[arg(long, value_name = "OPERATION")]
+        operation: Option<String>,
+        /// The point of `invoke`; default the external contribution's.
+        #[arg(long, value_name = "POINT")]
+        point: Option<String>,
+        /// Seconds one call may take.
+        #[arg(long, value_name = "TIMEOUT", default_value_t = 60)]
+        timeout: u64,
+    },
+}
+
+#[derive(Subcommand)]
+enum CreateCmd {
+    /// Scaffold an external provider: its manifest part and a program of the provider protocol.
+    ///
+    /// THE SCAFFOLD OF AN EXTERNAL PROVIDER in a family's tree or an
+    /// author's directory (`--dir`): `specs/providers/<provider>.yaml` (the
+    /// part: what it is, its class, state planned, requires.protocol [1],
+    /// one external contribution to `--point` whose program is below) and
+    /// `providers/<provider>/` — the program in `--language python`
+    /// (provider.py and the helper ao_provider.py, standard library only),
+    /// `go` (main.go, go.mod and the helper package aoprovider/) or `line`
+    /// (provider.sh: exit code and X_…= marker lines). The helpers are the
+    /// SDK's (prvd sdk/python, sdk/go). Exit 2 a provider id, point,
+    /// class or language that does not hold; 4 refused — a file exists
+    /// (nothing is overwritten). Nothing is written then.
+    Part {
+        /// The provider id: lowercase kebab (`acme-batch`).
+        #[arg(long, value_name = "PROVIDER")]
+        provider: String,
+        /// The extension point it fills: `<family>.<point>` (`wfen.runner`; `aoex prvd points` lists them).
+        #[arg(long, value_name = "POINT")]
+        point: String,
+        /// The name it is shown by (`Acme Batch`).
+        #[arg(long, value_name = "TITLE")]
+        title: String,
+        /// Who makes the system (`Acme Corp`).
+        #[arg(long, value_name = "PROVIDER_VENDOR")]
+        vendor: String,
+        /// What the system is, in one line.
+        #[arg(long, value_name = "WHAT")]
+        what: String,
+        /// Its provider class (`aoex prvd help classes`).
+        #[arg(long, value_name = "CLASS")]
+        class: String,
+        /// Its subclass of --class, when the class has subclasses.
+        #[arg(long, value_name = "SUBCLASS")]
+        subclass: Option<String>,
+        /// The operations it offers at the point, comma-separated (`submit,cancel`); empty = `run`.
+        #[arg(long, value_name = "OPERATIONS", value_delimiter = ',')]
+        operations: Vec<String>,
+        /// The program's language: python | go | line.
+        #[arg(long, value_name = "LANGUAGE", default_value = "python")]
+        language: String,
+        /// Where: a family checkout or an author's directory.
+        #[arg(long, value_name = "DIR")]
+        dir: PathBuf,
+        /// true = change nothing: name the files it would write; false (default) = write them.
         #[arg(long, num_args = 0..=1, default_value = "false", default_missing_value = "true", action = clap::ArgAction::Set, value_name = "DRY_RUN")]
         dry_run: bool,
     },
@@ -679,6 +789,27 @@ enum ListCmd {
         #[arg(long, value_name = "TIMEOUT", default_value_t = 60)]
         timeout: u64,
     },
+    /// The certification records of the provider parts, as they stand today.
+    ///
+    /// One row per certification record of a manifest part: provider,
+    /// family, certifier, scenario or catalogue, the provider version the
+    /// certificate names, the status it has today (a certified record past
+    /// its valid_until is expired), valid until and the days left, the
+    /// product line. The records are the part authors'; nothing here
+    /// changes one.
+    Certifications {
+        /// Only this provider's records.
+        #[arg(long, value_name = "PROVIDER")]
+        provider: Option<String>,
+        /// Only records with this status today: planned | in-test |
+        /// certified | expired.
+        #[arg(long, value_name = "STATUS")]
+        status: Option<String>,
+        /// Only certified records whose valid_until lies within these days
+        /// from today.
+        #[arg(long = "expiring-within", value_name = "DAYS")]
+        expiring_within: Option<i64>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -770,6 +901,28 @@ enum CheckCmd {
         /// env:NAME · file:/path · vault:<connection>/<path>#<field>
         #[arg(long = "secret", value_name = "SECRET_REF")]
         reference: String,
+    },
+    /// The version gate: every part's `requires.families` against the families' releases.
+    ///
+    /// Every part that needs a family at a release (`requires: {families:
+    /// {wfen: ">=1.1.70"}}`) is judged against the release the family is
+    /// at: in a checkout (`--fleet-root`) its cohort tag, in an
+    /// installation the estate's release (`--release`, default the release
+    /// this binary was built from — one estate runs one cohort). State per
+    /// requirement: ok, outside, missing (the family is not here), unknown
+    /// (its release cannot be read), bad-constraint. Exit 1 when one is not
+    /// ok; `unknown` only with `--strict true`. The fleet gate runs it
+    /// (ao gate/check-provider-versions.sh).
+    Versions {
+        /// Only this provider's requirements.
+        #[arg(long, value_name = "PROVIDER")]
+        provider: Option<String>,
+        /// The estate's release (an installation); default: this binary's.
+        #[arg(long, value_name = "RELEASE")]
+        release: Option<String>,
+        /// An unknown release fails the check too.
+        #[arg(long, value_name = "STRICT", action = clap::ArgAction::Set, default_value_t = false)]
+        strict: bool,
     },
 }
 
@@ -999,6 +1152,7 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
         }
         Top::Uninstall { provider, purge, dry_run } => uninstall::uninstall(cli, &uninstall::Args { provider, purge: *purge, dry_run: *dry_run }, json),
         Top::Share { cmd: ShareCmd::Connection { connection, dry_run } } => scope::share_connection(cli, connection, *dry_run, json),
+        Top::List { cmd: Some(ListCmd::Certifications { provider, status, expiring_within }), .. } => certs::list(cli, provider.as_deref(), status.as_deref(), *expiring_within, json),
         Top::Show { cmd: Some(ShowCmd::Instance { provider, probe }), .. } => deliver::show(cli, provider, *probe, json),
         Top::Set { cmd: SetCmd::Instance { provider, form, platform, target, endpoint, connection, credentials, scope } } => deliver::set(
             cli,
@@ -1031,6 +1185,15 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
             },
             json,
         ),
+        Top::Test { cmd: TestCmd::Provider { provider, program, connection, operation, point, timeout } } => conform::provider(
+            cli,
+            &conform::Args { provider, program: program.as_deref(), connection: connection.as_deref(), operation: operation.as_deref(), point: point.as_deref(), timeout: *timeout },
+            json,
+        ),
+        Top::Create { cmd: CreateCmd::Part { provider, point, title, vendor, what, class, subclass, operations, language, dir, dry_run } } => scaffold::part(
+            &scaffold::Args { provider, point, title, vendor, what, class, subclass: subclass.as_deref(), operations, language, dir, dry_run: *dry_run },
+            json,
+        ),
         Top::Add { cmd: AddCmd::Provider { id, title, vendor, class, subclass, what, endpoint, credentials, dry_run } } => add::provider(
             cli,
             &add::AddArgs { id, title, vendor, class, subclass: subclass.as_deref(), what, endpoint, credentials: credentials.as_deref(), family: cli.family.as_deref(), dry_run: *dry_run },
@@ -1052,7 +1215,8 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
         Top::Audit { provider } => life::audit(cli, provider.as_deref(), json),
         Top::Check { cmd: Some(CheckCmd::Connection { connection }), .. } => conn_show(cli, connection, true, json),
         Top::Check { cmd: Some(CheckCmd::Secret { reference }), .. } => secret_check(cli, reference, json),
-        Top::Check { cmd: None, provider, strict } => check(cli, provider.as_deref(), *strict, json),
+        Top::Check { cmd: Some(CheckCmd::Versions { provider, release, strict }), .. } => check_versions(cli, provider.as_deref(), release.as_deref(), *strict, json),
+        Top::Check { cmd: None, provider, strict, describe, expiring_within } => check(cli, provider.as_deref(), *strict, *describe, *expiring_within, json),
         Top::Points { exits: false } => points(cli, json),
         Top::Points { exits: true } => exit_points(cli, json),
         Top::Catalogue { out, check, events: true, .. } => events_catalogue(cli, out.as_deref(), *check),
@@ -1255,7 +1419,8 @@ fn show(cli: &Cli, id: &str, json: bool) -> Result<(), Fail> {
         }
     }
     let mut contributions = Vec::new();
-    let mut certs = Vec::new();
+    // the certification records, each with the status it has today
+    let certs = certs::of_provider(&cat, &base, id, cli.family.as_deref());
     for l in &p.parts {
         for c in &l.part.contributes {
             if !in_family(cli, l, &c.point) {
@@ -1266,9 +1431,6 @@ fn show(cli: &Cli, id: &str, json: bool) -> Result<(), Fail> {
                 "version": l.part.version, "supports": l.part.supports, "family": l.family, "crate": c.krate, "exec": c.exec,
                 "operations": c.operations, "edition": c.edition, "note": c.note, "file": rel(&l.path, &base),
             }));
-        }
-        for c in &l.part.certification {
-            certs.push(json!({ "family": l.family, "by": c.by, "scenario": c.scenario, "catalogue": c.catalogue, "version": c.version, "status": c.status, "valid_until": c.valid_until }));
         }
     }
     // the tunables: the settings of each part's family the part names
@@ -1364,24 +1526,30 @@ fn show(cli: &Cli, id: &str, json: bool) -> Result<(), Fail> {
     }
     println!();
     print!("{}", table(&["point", "name", "load", "state", "version", "family"], &contributions));
-    for c in &certs {
-        println!(
-            "  certification: {} — {} {} ({})",
-            c["by"].as_str().unwrap_or(""),
-            c["catalogue"].as_str().or(c["scenario"].as_str()).unwrap_or(""),
-            c["version"].as_str().unwrap_or(""),
-            c["status"].as_str().unwrap_or("")
-        );
-    }
+    certs::print_block(&certs);
     Ok(())
 }
 
-fn check(cli: &Cli, provider: Option<&str>, strict: bool, json: bool) -> Result<(), Fail> {
+fn check(cli: &Cli, provider: Option<&str>, strict: bool, describe: bool, expiring_within: i64, json: bool) -> Result<(), Fail> {
     let (cat, _) = load(cli)?;
     let types = types(cli)?;
     let known: BTreeSet<String> = types.keys().cloned().collect();
     let mut findings = cat.check(Some(&known));
     findings.extend(prvd_manifest::tunables::check(&cat));
+    if describe {
+        findings.extend(conform::describe_findings(&cat, provider, 30));
+    }
+    // the version gate: a requirement that is not met is an error, an unknown release a warning
+    let estate = env!("AO_RELEASE");
+    for r in cat.requirements(&|f| cat.release_of(f, estate)) {
+        match r.state.as_str() {
+            "ok" | "bad-constraint" => {} // a bad constraint is the part's own finding
+            "unknown" => findings.push(Finding::warning(&r.part, r.message)),
+            _ => findings.push(Finding::error(&r.part, r.message)),
+        }
+    }
+    // the certification records on today's date: expiring, expired, another version
+    findings.extend(certs::findings(&cat, expiring_within, strict));
     if let Some(p) = provider {
         let provs = cat.providers();
         let pv = provs.get(p).ok_or_else(|| not_found(format!("no provider `{p}`")))?;
@@ -1408,6 +1576,33 @@ fn check(cli: &Cli, provider: Option<&str>, strict: bool, json: bool) -> Result<
     }
     if errors > 0 || (strict && warnings > 0) {
         return Err(Fail { code: 1, error: "check-failed", message: format!("{errors} error(s), {warnings} warning(s)") });
+    }
+    Ok(())
+}
+
+fn check_versions(cli: &Cli, provider: Option<&str>, release: Option<&str>, strict: bool, json: bool) -> Result<(), Fail> {
+    let (cat, base) = load(cli)?;
+    let estate = release.unwrap_or(env!("AO_RELEASE"));
+    if let Some(r) = release {
+        prvd_manifest::versions::Release::parse(r).map_err(|e| usage(format!("--release: {e}")))?;
+    }
+    let mut reqs = cat.requirements(&|f| cat.release_of(f, estate));
+    reqs.retain(|r| provider.is_none_or(|p| r.provider == p) && cli.family.as_ref().is_none_or(|f| cat.parts.iter().any(|l| &l.family == f && l.path.display().to_string() == r.part)));
+    let bad = reqs.iter().filter(|r| r.state != "ok" && (strict || r.state != "unknown")).count();
+    if json {
+        emit(&json!({ "requirements": reqs, "failed": bad, "from": if cat.installation { "installation" } else { "checkout" } }))?;
+    } else {
+        let rows: Vec<Value> = reqs.iter().map(|r| json!({"provider": r.provider, "family": r.family, "requires": r.requires, "has": r.has.clone().unwrap_or_else(|| "-".into()), "state": r.state, "part": rel(Path::new(&r.part), &base)})).collect();
+        if !rows.is_empty() {
+            print!("{}", table(&["provider", "family", "requires", "has", "state", "part"], &rows));
+        }
+        for r in reqs.iter().filter(|r| r.state != "ok") {
+            println!("{}: {}", rel(Path::new(&r.part), &base), r.message);
+        }
+        println!("{} requirement(s) of family releases: {} met, {bad} failed", reqs.len(), reqs.iter().filter(|r| r.state == "ok").count());
+    }
+    if bad > 0 {
+        return Err(Fail { code: 1, error: "check-failed", message: format!("{bad} requirement(s) of family releases not met") });
     }
     Ok(())
 }
@@ -1836,7 +2031,12 @@ THE MANIFEST PART — specs/providers/<provider>.yaml, in the family that holds 
   aliases       the id it has in each family's selection key (disc: prot/veeam)
   connections   connection type ids (ao-prvd/specs/connections/<type>.yaml)
   requires      protocol: [1] · points: {wfen.runner: 1} · families: {wfen: \">=1.0.71\"}
-  certification [{by, scenario, catalogue, version, status, valid_until, certificate}]
+  certification [{by, scenario, catalogue, version, status, valid_until, certificate,
+                product_line, extproduct}] — status planned · in-test · certified ·
+                expired; certified names certificate and valid_until (YYYY-MM-DD); a
+                certified record past valid_until is expired; product_line the
+                product the certificate names, never a release. Written by the
+                part's authors (`list certifications`, `check --expiring-within`)
   settings      the provider's tunables in this family: keys of the family's settings
                 catalogue (specs/configs/settings.yaml) — [snap.netapp.timeout-secs];
                 `show` lists them, `check` wants each one declared there

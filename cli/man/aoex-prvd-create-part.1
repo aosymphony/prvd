@@ -1,0 +1,58 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-create-part 1  "aoex-prvd-create-part " 
+.SH NAME
+aoex\-prvd\-create\-part \- Scaffold an external provider: its manifest part and a program of the provider protocol
+.SH SYNOPSIS
+\fBaoex\-prvd\-create\-part\fR <\fB\-\-provider\fR> <\fB\-\-point\fR> <\fB\-\-title\fR> <\fB\-\-vendor\fR> <\fB\-\-what\fR> <\fB\-\-class\fR> [\fB\-\-subclass\fR] [\fB\-\-operations\fR] [\fB\-\-language\fR] <\fB\-\-dir\fR> [\fB\-\-dry\-run\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Scaffold an external provider: its manifest part and a program of the provider protocol.
+.PP
+THE SCAFFOLD OF AN EXTERNAL PROVIDER in a family\*(Aqs tree or an author\*(Aqs directory (`\-\-dir`): `specs/providers/<provider>.yaml` (the part: what it is, its class, state planned, requires.protocol [1], one external contribution to `\-\-point` whose program is below) and `providers/<provider>/` — the program in `\-\-language python` (provider.py and the helper ao_provider.py, standard library only), `go` (main.go, go.mod and the helper package aoprovider/) or `line` (provider.sh: exit code and X_…= marker lines). The helpers are the SDK\*(Aqs (prvd sdk/python, sdk/go). Exit 2 a provider id, point, class or language that does not hold; 4 refused — a file exists (nothing is overwritten). Nothing is written then.
+.SH OPTIONS
+.TP
+\fB\-\-provider\fR \fI<PROVIDER>\fR
+The provider id: lowercase kebab (`acme\-batch`)
+.TP
+\fB\-\-point\fR \fI<POINT>\fR
+The extension point it fills: `<family>.<point>` (`wfen.runner`; `aoex prvd points` lists them)
+.TP
+\fB\-\-title\fR \fI<TITLE>\fR
+The name it is shown by (`Acme Batch`)
+.TP
+\fB\-\-vendor\fR \fI<PROVIDER_VENDOR>\fR
+Who makes the system (`Acme Corp`)
+.TP
+\fB\-\-what\fR \fI<WHAT>\fR
+What the system is, in one line
+.TP
+\fB\-\-class\fR \fI<CLASS>\fR
+Its provider class (`aoex prvd help classes`)
+.TP
+\fB\-\-subclass\fR \fI<SUBCLASS>\fR
+Its subclass of \-\-class, when the class has subclasses
+.TP
+\fB\-\-operations\fR \fI<OPERATIONS>\fR
+The operations it offers at the point, comma\-separated (`submit,cancel`); empty = `run`
+.TP
+\fB\-\-language\fR \fI<LANGUAGE>\fR [default: python]
+The program\*(Aqs language: python | go | line
+.TP
+\fB\-\-dir\fR \fI<DIR>\fR
+Where: a family checkout or an author\*(Aqs directory
+.TP
+\fB\-\-dry\-run\fR [\fI<DRY_RUN>\fR] [default: false]
+true = change nothing: name the files it would write; false (default) = write them
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

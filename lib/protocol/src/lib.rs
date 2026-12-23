@@ -22,9 +22,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 mod client;
+pub mod limits;
 mod server;
 
-pub use client::{call, CallError, CallOutput};
+pub use client::{call, call_limited, CallError, CallOutput};
+pub use limits::{Limits, Placement};
 pub use server::{serve, Emitter};
 
 /// The protocol versions this crate speaks.

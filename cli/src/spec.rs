@@ -34,6 +34,7 @@ fn permission_of_pair(verb: &str, object: &str) -> Option<&'static str> {
         ("list", "items") => Some("provider-operator"),
         // who makes a family's own connection the estate's
         ("share", "connection") => Some("provider-admin"),
+        ("list", "certifications") => Some("read"),
         // who looks at what a provider holds: it reaches the outside system
         // and records what it found, it changes nothing of the estate's
         ("discover", "provider") => Some("provider-operator"),

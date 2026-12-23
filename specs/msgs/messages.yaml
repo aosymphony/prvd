@@ -25,6 +25,9 @@ messages:
   0005:
     severity: E
     text: "the system is not reachable: {why}"
+  0006:
+    severity: E
+    text: "the provider failed: {reason}"
 
   # ── admission (lib/lifecycle: `aoex prvd admit`, every family's
   # admission before a run) ─────────────────────────────────────────

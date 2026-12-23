@@ -23,6 +23,28 @@ settings:
     examples:
       - { value: /appl/ao/config/connections, gives: "the default, spelled out" }
     applies: [next-command]
+  - key: prvd.certification.expiring-days
+    group: certification
+    scope: estate
+    store: ao-env
+    env: AO_PRVD_CERTIFICATION_EXPIRING_DAYS
+    label: days before a certificate's end from which it is reported
+    type: int
+    min: 0
+    max: 3650
+    default: 90
+    help: >-
+      `aoex prvd check` reports a certification record of a provider part as
+      EXPIRING — a warning — when its status is certified and its
+      valid_until lies within this many days from today. 0: only on the
+      certificate's last day. A certified record past its valid_until is
+      reported as expired whatever this says (a warning; an error with
+      --strict). `aoex prvd check --expiring-within DAYS` sets it for one
+      call.
+    examples:
+      - { value: "90", gives: "the default: three months to renew" }
+      - { value: "180", gives: "a certifier whose renewal takes a test session and a contract" }
+    applies: [next-command]
   - key: prvd.secrets.dir
     group: connections
     scope: estate
