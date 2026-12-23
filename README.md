@@ -7,7 +7,7 @@ the code that does it.**
 - A *provider* — SAP, Slurm, Veeam, NetApp ONTAP — fills them with *contributions*, declared in *manifest parts*: one `specs/providers/<provider>.yaml` in each family that holds code for it.
 - prvd is the framework that joins them: the manifest schema, the shared connection types and secret references, the out-of-process provider protocol, the fleet catalogue and `aoex prvd`.
 - The providers stay where they are, so the framework never becomes one big repo.
-- The design is [ao-ao/docs/md/provider-concept.md](../ao/docs/md/provider-concept.md).
+- The design is [ao/docs/md/provider-concept.md](../ao/docs/md/provider-concept.md).
 
 > **substrate · shared** · surfaces: **CLI** (`aoex-prvd`) + **libraries** (`prvd-manifest`, `prvd-conn`, `prvd-protocol`)
 
@@ -61,7 +61,7 @@ read) · 2 usage · 3 no such provider, family or connection.
 ## What lives here
 
 ```
-ao-prvd/
+prvd/
 ├── lib/manifest/       prvd-manifest
 ├── lib/conn/           prvd-conn
 ├── lib/protocol/       prvd-protocol
