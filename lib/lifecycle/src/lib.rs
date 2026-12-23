@@ -345,10 +345,12 @@ impl std::fmt::Display for Refusal {
 /// no record, a record of another family: admitted — the host goes on.
 /// A decision file that cannot be read refuses nothing either (it says so
 /// to the caller through the error branch of [`admit_checked`]).
+#[allow(clippy::result_large_err)]
 pub fn admit(family: &str, name: &str) -> Result<(), Refusal> {
     admit_in(&data_dir(), family, name, now())
 }
 
+#[allow(clippy::result_large_err)]
 pub fn admit_in(data: &Path, family: &str, name: &str, now: i64) -> Result<(), Refusal> {
     match admit_checked(data, family, name, now) {
         Ok(r) => r,
@@ -364,11 +366,8 @@ pub fn admit_checked(data: &Path, family: &str, name: &str, now: i64) -> Result<
     }
     let st = Store::load(data)?;
     for r in st.records.values().filter(|r| r.family == family && r.selects(name)) {
-        match r.decision_now(now) {
-            Some(d @ (Decision::Suspended | Decision::Deactivated)) => {
-                return Ok(Err(Refusal { family: family.into(), provider: r.provider.clone(), state: d.as_str().into(), reason: r.reason.clone(), until: if d == Decision::Suspended { r.until } else { None }, by: r.by.clone() }));
-            }
-            _ => {}
+        if let Some(d @ (Decision::Suspended | Decision::Deactivated)) = r.decision_now(now) {
+            return Ok(Err(Refusal { family: family.into(), provider: r.provider.clone(), state: d.as_str().into(), reason: r.reason.clone(), until: if d == Decision::Suspended { r.until } else { None }, by: r.by.clone() }));
         }
     }
     Ok(Ok(()))
