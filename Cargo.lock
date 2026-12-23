@@ -92,6 +92,7 @@ dependencies = [
  "prvd-conn",
  "prvd-lifecycle",
  "prvd-manifest 1.0.0",
+ "prvd-protocol",
  "serde",
  "serde_json",
  "serde_yaml",

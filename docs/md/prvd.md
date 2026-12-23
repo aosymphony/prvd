@@ -357,6 +357,7 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 - It stays the one shared drop-in and the one instance: no copy is written into the family.
 - Added without a family, or in family prvd, the drop-in has no `added_in` and the provider is listed in family prvd's table only.
 - A drop-in is inactive until `aoex prvd activate --provider <id> --family <its family>`; the family of a shared drop-in is `prvd`.
+- A family that hosts a point a shared drop-in fills decides on its own use of it too: `aoex prvd activate | deactivate | suspend | resume --provider <id> --family <family>` writes that family's record, `aoex prvd admit` obeys it and `aoex prvd audit` shows it; `aoex prvd status` lists the drop-in under `prvd` only.
 
 **The scope as it is here.** `aoex prvd list` says per part, beside the scope its manifest declares (`scope`):
 

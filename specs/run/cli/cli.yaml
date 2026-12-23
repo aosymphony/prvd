@@ -669,6 +669,60 @@ commands:
             possible_values:
             - 'true'
             - 'false'
+      items:
+        about: A provider's objects of a kind, asked of its external programs
+        about_long: |-
+          A provider's objects of a kind, asked of its external programs.
+
+          THE UNIFORM LIST PATH (provider-concept §2.6 `list`): every
+          external contribution of the provider — a program speaking the
+          provider protocol — is asked `list` with its point and the
+          kind, and answers its items (id, name, state and whatever else
+          the system says). A contribution that does not offer the kind
+          says so (not a failure); a built-in contribution is not asked:
+          its family's own command lists its objects (`aoex <family> list
+          <kind>`). `--kind instances` are the outside system's instances
+          — `list instances` is the form this estate uses per provider.
+          The request names a connection only by reference. Exit 1 when a
+          program did not answer, 3 no such provider or no external
+          contribution, 4 refused (prvd.external.allow).
+        permission: provider-operator
+        parameters:
+          provider:
+            help: |-
+              The provider id
+            type: string
+            value: PROVIDER
+            required: true
+          kind:
+            help: |-
+              The kind of object
+            type: enum
+            value: KIND
+            required: true
+            possible_values:
+            - jobs
+            - snapshots
+            - instances
+          point:
+            help: |-
+              Only the contributions to this point (`wfen.runner`), or
+              a family's points (`snap.*`); empty = every point
+            type: string
+            value: POINT
+          connection:
+            help: |-
+              The connection the request names, `<type>/<name>`; empty
+              = the one the fleet rule selects of the part's
+              connection type
+            type: string
+            value: CONNECTION
+          timeout:
+            help: |-
+              Seconds one program may take
+            type: uint
+            value: TIMEOUT
+            default: '60'
   points:
     about: |-
       The extension points the families host: id, contract, external
@@ -948,6 +1002,7 @@ commands:
             - list
             - list instances
             - list connections
+            - list items
             - show
             - show instance
             - show connection
@@ -974,6 +1029,8 @@ commands:
             - deprovision
             - connect
             - add provider
+            - uninstall
+            - share connection
           name:
             help: |-
               The policy's name (the next version is written; a set
@@ -1109,6 +1166,15 @@ commands:
               The provider instances: the form this estate uses per provider
             parameters:
             - all
+          list items:
+            about: |-
+              A provider's objects of a kind, asked of its external programs
+            parameters:
+            - provider
+            - kind
+            - point
+            - connection
+            - timeout
           points:
             about: |-
               The extension points the families host: id, contract, external
@@ -1147,6 +1213,10 @@ commands:
             - credentials
           set policy:
             about: Set a parameter policy as its next version
+          share connection:
+            about: Move a family's own connection to the shared connections
+            parameters:
+            - connection
           show:
             about: |-
               Show one provider with its connections, contributions and
@@ -1186,6 +1256,13 @@ commands:
             - provider
             - reason
             - until
+          uninstall:
+            about: |-
+              Remove a provider's drop-in from this installation; its
+              connections stay
+            parameters:
+            - provider
+            - purge
           update:
             about: |-
               Update the container AO runs for a provider to a new pinned
@@ -1194,6 +1271,42 @@ commands:
             - provider
             - image
             - set
+  share:
+    about: 'Share: connection (a family''s own connection made the estate''s)'
+    compiled: true
+    commands:
+      connection:
+        about: Move a family's own connection to the shared connections
+        about_long: |-
+          Move a family's own connection to the shared connections.
+
+          D16: the connection `<type>/<name>` of `--family`
+          ($AO_HOME/config/<family>/connections/<type>/<name>.yaml) is
+          MOVED — never copied — to the shared directory
+          ($AO_HOME/config/connections/<type>/, or prvd.connections.dir):
+          every family resolves it from then on, the family has none of
+          that name of its own. Refused (exit 4): a shared connection of
+          that name exists; the connection names a secret by a relative
+          file that lies beside it. Exit 3: the family has no such
+          connection of its own.
+        permission: provider-admin
+        parameters:
+          connection:
+            help: |-
+              `<type>/<name>` (`sap/PRD`)
+            type: string
+            value: CONNECTION
+            required: true
+          dry-run:
+            help: |-
+              true = change nothing: say the move; false (default) =
+              do it
+            type: enum
+            value: DRY_RUN
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
   show:
     about: |-
       Show one provider with its connections, contributions and
@@ -1346,6 +1459,60 @@ commands:
           or 2026-11-07T06:00:00Z
         type: string
         value: UNTIL
+  uninstall:
+    about: |-
+      Remove a provider's drop-in from this installation; its
+      connections stay
+    about_long: |-
+      Remove a provider's drop-in from this installation; its
+      connections stay.
+
+      THE STATE `uninstalled` (provider-concept §2.1c, D16): the
+      provider's INTERNAL components leave the installation — its
+      drop-in directory ($AO_HOME/<family>/providers/<provider>/,
+      local; or $AO_HOME/prvd/providers/<provider>/, shared) with its
+      manifest and programs. A LOCAL provider goes for its family
+      (`--family`). A SHARED provider goes only when no installed
+      family still uses it — a family that hosts a point it fills
+      and has not deactivated it, one that activated it, one with an
+      instance of its own — else it is refused and the users are
+      named; `--family F` is the family giving it up. A part BUILT
+      INTO a family's program is refused by name: `aoex uninstall
+      --family <family>` removes the family with its parts. What AO
+      runs for it is deprovisioned first. Its instance record and its
+      connections stay unless --purge true; a connection whose type
+      another installed provider names stays even then, and a secret
+      file is never touched. Each family's record turns `uninstalled`
+      and the transition is audited. Exit 3 no such provider here, 4
+      refused.
+    permission: provider-admin
+    parameters:
+      provider:
+        help: |-
+          The provider id
+        type: string
+        value: PROVIDER
+        required: true
+      purge:
+        help: |-
+          true = its instance record and the connections only it
+          names go too; false (default) = they stay
+        type: enum
+        value: PURGE
+        default: 'false'
+        possible_values:
+        - 'true'
+        - 'false'
+      dry-run:
+        help: |-
+          true = change nothing: say what would be removed and
+          what kept; false (default) = do it
+        type: enum
+        value: DRY_RUN
+        default: 'false'
+        possible_values:
+        - 'true'
+        - 'false'
   update:
     about: |-
       Update the container AO runs for a provider to a new pinned

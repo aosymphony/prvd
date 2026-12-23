@@ -249,7 +249,8 @@ pub(crate) fn status(cli: &Cli, provider: Option<&str>, json: bool) -> Result<()
 pub(crate) fn change(cli: &Cli, verb: lc::Verb, provider: &str, reason: Option<&str>, until: Option<&str>, json: bool) -> Result<(), Fail> {
     let family = family_of(cli)?;
     let (cat, _) = load(cli)?;
-    let l = part_of(&cat, family, provider)?;
+    // a family decides on its own part — or on a shared drop-in that fills one of its points
+    let l = part_of(&cat, family, provider).or_else(|e| crate::scope::shared_part_for(&cat, family, provider).ok_or(e))?;
     let now = lc::now();
     // a card passes an empty flag for "not given" (`--until ""`)
     let reason = reason.filter(|r| !r.trim().is_empty());

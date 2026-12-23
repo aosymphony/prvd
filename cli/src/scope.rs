@@ -45,6 +45,21 @@ pub(crate) fn columns(cat: &Catalogue, st: &lc::Store, home: Option<&Path>, l: &
 
 /// The decisions of the installation `list` reads the users from; a
 /// checkout, or a store that does not read: none.
+/// A SHARED DROP-IN A FAMILY MAY DECIDE ON: it lies in prvd's tree and one
+/// of its contributions fills a point the family hosts — so the family
+/// activates, suspends or deactivates its own use of it (the record is the
+/// family's; `admit` asks by family).
+pub(crate) fn shared_part_for<'a>(cat: &'a Catalogue, family: &str, provider: &str) -> Option<&'a Located> {
+    cat.parts.iter().find(|l| {
+        l.source == Source::Shared
+            && (l.part.provider == provider || crate::life::names_of(l).iter().any(|n| n == provider))
+            && l.part.contributes.iter().any(|c| c.point_ref().is_ok_and(|r| r.family == family))
+    })
+}
+
+/// What reads a connection file's secret fields (the file, its text).
+pub(crate) type SecretFields<'a> = &'a dyn Fn(&Path, &str) -> Result<BTreeSet<String>, String>;
+
 pub(crate) fn store_of(cli: &Cli) -> lc::Store {
     if cli.fleet.is_some() {
         return lc::Store::default();
@@ -89,7 +104,7 @@ pub(crate) struct Move {
 /// the shared directory, or why it is refused.
 /// `secret_fields(file, text)`: the connection's secret fields by its type
 /// (or why the file is no connection of it).
-pub(crate) fn plan_share(home: &Path, shared: &Path, secrets: Option<&Path>, family: &str, ty: &str, name: &str, secret_fields: &dyn Fn(&Path, &str) -> Result<BTreeSet<String>, String>) -> Result<Move, Fail> {
+pub(crate) fn plan_share(home: &Path, shared: &Path, secrets: Option<&Path>, family: &str, ty: &str, name: &str, secret_fields: SecretFields) -> Result<Move, Fail> {
     if !prvd_conn::valid_name(ty) || !prvd_conn::valid_name(name) {
         return Err(usage(format!("`{ty}/{name}` is not <type>/<name> (letters, digits, - _ .)")));
     }
