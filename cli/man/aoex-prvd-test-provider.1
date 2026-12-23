@@ -1,0 +1,33 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-test-provider 1  "aoex-prvd-test-provider " 
+.SH NAME
+aoex\-prvd\-test\-provider \- Run the conformance kit against a provider program
+.SH SYNOPSIS
+\fBaoex\-prvd\-test\-provider\fR <\fB\-\-provider\fR> [\fB\-\-program\fR] [\fB\-\-connection\fR] [\fB\-\-operation\fR] [\fB\-\-point\fR] [\fB\-\-timeout\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Run the conformance kit against a provider program.
+.PP
+THE CONFORMANCE KIT: the provider\*(Aqs program (its external contribution\*(Aqs `exec.program`, or `\-\-program`) is called with the verbs of the provider protocol and judged by what it answers — describe (ok, a protocol the host speaks, the provider\*(Aqs id), a request that is not the protocol\*(Aqs (refused, exit 2), a handle no call made (a result, never ok), check (with `\-\-connection`), invoke (with `\-\-operation`, against the stand\-in `\-\-connection` names), and the framing of every answer. The result is kept as `$AO_DATA/state/prvd/conformance/<provider>.json`; when every case passes it prints the part\*(Aqs certification entry (status in\-test). Exit 1 when a case fails. Reads only: invoke runs only when asked.
+.SH OPTIONS
+.TP
+\fB\-\-provider\fR \fI<PROVIDER>\fR
+The provider id
+.TP
+\fB\-\-program\fR \fI<PROGRAM>\fR
+The program instead of the part\*(Aqs `exec.program`
+.TP
+\fB\-\-connection\fR \fI<CONNECTION>\fR
+The connection `check` and `invoke` name: `<type>/<name>` — a stand\-in of the system
+.TP
+\fB\-\-operation\fR \fI<OPERATION>\fR
+The operation `invoke` runs; empty = invoke is not run
+.TP
+\fB\-\-point\fR \fI<POINT>\fR
+The point of `invoke`; default the external contribution\*(Aqs
+.TP
+\fB\-\-timeout\fR \fI<TIMEOUT>\fR [default: 60]
+Seconds one call may take
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

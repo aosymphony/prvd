@@ -1,0 +1,34 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-check-versions 1  "aoex-prvd-check-versions " 
+.SH NAME
+aoex\-prvd\-check\-versions \- The version gate: every part\*(Aqs `requires.families` against the families\*(Aq releases
+.SH SYNOPSIS
+\fBaoex\-prvd\-check\-versions\fR [\fB\-\-provider\fR] [\fB\-\-release\fR] [\fB\-\-strict\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+The version gate: every part\*(Aqs `requires.families` against the families\*(Aq releases.
+.PP
+Every part that needs a family at a release (`requires: {families: {wfen: ">=1.1.70"}}`) is judged against the release the family is at: in a checkout (`\-\-fleet\-root`) its cohort tag, in an installation the estate\*(Aqs release (`\-\-release`, default the release this binary was built from — one estate runs one cohort). State per requirement: ok, outside, missing (the family is not here), unknown (its release cannot be read), bad\-constraint. Exit 1 when one is not ok; `unknown` only with `\-\-strict true`. The fleet gate runs it (ao gate/check\-provider\-versions.sh).
+.SH OPTIONS
+.TP
+\fB\-\-provider\fR \fI<PROVIDER>\fR
+Only this provider\*(Aqs requirements
+.TP
+\fB\-\-release\fR \fI<RELEASE>\fR
+The estate\*(Aqs release (an installation); default: this binary\*(Aqs
+.TP
+\fB\-\-strict\fR \fI<STRICT>\fR [default: false]
+An unknown release fails the check too
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

@@ -276,6 +276,18 @@ commands:
         possible_values:
         - 'true'
         - 'false'
+      describe:
+        help: |-
+          The DESCRIBE HANDSHAKE too: every external
+          contribution's program is asked `describe` and held
+          against its part (a protocol in common, the provider's
+          id, its points)
+        type: enum
+        value: DESCRIBE
+        default: 'false'
+        possible_values:
+        - 'true'
+        - 'false'
     commands:
       connection:
         about: Check that one connection can be read and its secrets resolved
@@ -308,6 +320,45 @@ commands:
             type: string
             value: SECRET_REF
             required: true
+      versions:
+        about: |-
+          The version gate: every part's `requires.families` against the
+          families' releases
+        about_long: |-
+          The version gate: every part's `requires.families` against the
+          families' releases.
+
+          Every part that needs a family at a release (`requires:
+          {families: {wfen: ">=1.1.70"}}`) is judged against the release
+          the family is at: in a checkout (`--fleet-root`) its cohort tag,
+          in an installation the estate's release (`--release`, default
+          the release this binary was built from — one estate runs one
+          cohort). State per requirement: ok, outside, missing (the family
+          is not here), unknown (its release cannot be read),
+          bad-constraint. Exit 1 when one is not ok; `unknown` only with
+          `--strict true`. The fleet gate runs it (ao
+          gate/check-provider-versions.sh).
+        parameters:
+          provider:
+            help: |-
+              Only this provider's requirements
+            type: string
+            value: PROVIDER
+          release:
+            help: |-
+              The estate's release (an installation); default: this
+              binary's
+            type: string
+            value: RELEASE
+          strict:
+            help: |-
+              An unknown release fails the check too
+            type: enum
+            value: STRICT
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
   connect:
     about: |-
       Connect a provider that runs outside AO: its endpoint and
@@ -414,6 +465,104 @@ commands:
     commands:
       types:
         about: 'The connection types: id, title, secret fields, variants'
+  create:
+    about: |-
+      Create: part (the scaffold of an external provider — its part
+      and its program)
+    compiled: true
+    commands:
+      part:
+        about: |-
+          Scaffold an external provider: its manifest part and a program
+          of the provider protocol
+        about_long: |-
+          Scaffold an external provider: its manifest part and a program
+          of the provider protocol.
+
+          THE SCAFFOLD OF AN EXTERNAL PROVIDER in a family's tree or an
+          author's directory (`--dir`): `specs/providers/<provider>.yaml`
+          (the part: what it is, its class, state planned,
+          requires.protocol [1], one external contribution to `--point`
+          whose program is below) and `providers/<provider>/` — the
+          program in `--language python` (provider.py and the helper
+          ao_provider.py, standard library only), `go` (main.go, go.mod
+          and the helper package aoprovider/) or `line` (provider.sh: exit
+          code and X_…= marker lines). The helpers are the SDK's (prvd
+          sdk/python, sdk/go). Exit 2 a provider id, point, class or
+          language that does not hold; 4 refused — a file exists
+          (nothing is overwritten). Nothing is written then.
+        parameters:
+          provider:
+            help: |-
+              The provider id: lowercase kebab (`acme-batch`)
+            type: string
+            value: PROVIDER
+            required: true
+          point:
+            help: |-
+              The extension point it fills: `<family>.<point>`
+              (`wfen.runner`; `aoex prvd points` lists them)
+            type: string
+            value: POINT
+            required: true
+          title:
+            help: |-
+              The name it is shown by (`Acme Batch`)
+            type: string
+            value: TITLE
+            required: true
+          vendor:
+            help: |-
+              Who makes the system (`Acme Corp`)
+            type: string
+            value: PROVIDER_VENDOR
+            required: true
+          what:
+            help: |-
+              What the system is, in one line
+            type: string
+            value: WHAT
+            required: true
+          class:
+            help: |-
+              Its provider class (`aoex prvd help classes`)
+            type: string
+            value: CLASS
+            required: true
+          subclass:
+            help: |-
+              Its subclass of --class, when the class has subclasses
+            type: string
+            value: SUBCLASS
+          operations:
+            help: |-
+              The operations it offers at the point, comma-separated
+              (`submit,cancel`); empty = `run`
+            type: string
+            value: OPERATIONS
+            repeatable: true
+          language:
+            help: |-
+              The program's language: python | go | line
+            type: string
+            value: LANGUAGE
+            default: python
+          dir:
+            help: |-
+              Where: a family checkout or an author's directory
+            type: path
+            value: DIR
+            required: true
+          dry-run:
+            help: |-
+              true = change nothing: name the files it would write;
+              false (default) = write them
+            type: enum
+            value: DRY_RUN
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
   deactivate:
     about: Stop a family using a provider until it is activated again
     permission: provider-admin
@@ -954,6 +1103,7 @@ commands:
             - check
             - check connection
             - check secret
+            - check versions
             - connections types
             - points
             - catalogue
@@ -974,6 +1124,8 @@ commands:
             - deprovision
             - connect
             - add provider
+            - test provider
+            - create part
           name:
             help: |-
               The policy's name (the next version is written; a set
@@ -1048,6 +1200,7 @@ commands:
             parameters:
             - provider
             - strict
+            - describe
           check connection:
             about: |-
               Check that one connection can be read and its secrets resolved
@@ -1057,6 +1210,14 @@ commands:
             about: Check that a secret can be read now, without showing it
             parameters:
             - secret
+          check versions:
+            about: |-
+              The version gate: every part's `requires.families` against the
+              families' releases
+            parameters:
+            - provider
+            - release
+            - strict
           connect:
             about: |-
               Connect a provider that runs outside AO: its endpoint and
@@ -1072,6 +1233,21 @@ commands:
             - replace
           connections types:
             about: 'The connection types: id, title, secret fields, variants'
+          create part:
+            about: |-
+              Scaffold an external provider: its manifest part and a program
+              of the provider protocol
+            parameters:
+            - provider
+            - point
+            - title
+            - vendor
+            - what
+            - class
+            - subclass
+            - operations
+            - language
+            - dir
           deactivate:
             about: Stop a family using a provider until it is activated again
             parameters:
@@ -1186,6 +1362,15 @@ commands:
             - provider
             - reason
             - until
+          test provider:
+            about: Run the conformance kit against a provider program
+            parameters:
+            - provider
+            - program
+            - connection
+            - operation
+            - point
+            - timeout
           update:
             about: |-
               Update the container AO runs for a provider to a new pinned
@@ -1346,6 +1531,65 @@ commands:
           or 2026-11-07T06:00:00Z
         type: string
         value: UNTIL
+  test:
+    about: |-
+      Test: provider (the conformance kit — a provider program
+      called with the protocol's verbs)
+    compiled: true
+    commands:
+      provider:
+        about: Run the conformance kit against a provider program
+        about_long: |-
+          Run the conformance kit against a provider program.
+
+          THE CONFORMANCE KIT: the provider's program (its external
+          contribution's `exec.program`, or `--program`) is called with
+          the verbs of the provider protocol and judged by what it answers
+          — describe (ok, a protocol the host speaks, the provider's
+          id), a request that is not the protocol's (refused, exit 2), a
+          handle no call made (a result, never ok), check (with
+          `--connection`), invoke (with `--operation`, against the
+          stand-in `--connection` names), and the framing of every answer.
+          The result is kept as
+          `$AO_DATA/state/prvd/conformance/<provider>.json`; when every
+          case passes it prints the part's certification entry (status
+          in-test). Exit 1 when a case fails. Reads only: invoke runs only
+          when asked.
+        parameters:
+          provider:
+            help: |-
+              The provider id
+            type: string
+            value: PROVIDER
+            required: true
+          program:
+            help: |-
+              The program instead of the part's `exec.program`
+            type: path
+            value: PROGRAM
+          connection:
+            help: |-
+              The connection `check` and `invoke` name:
+              `<type>/<name>` — a stand-in of the system
+            type: string
+            value: CONNECTION
+          operation:
+            help: |-
+              The operation `invoke` runs; empty = invoke is not run
+            type: string
+            value: OPERATION
+          point:
+            help: |-
+              The point of `invoke`; default the external
+              contribution's
+            type: string
+            value: POINT
+          timeout:
+            help: |-
+              Seconds one call may take
+            type: uint
+            value: TIMEOUT
+            default: '60'
   update:
     about: |-
       Update the container AO runs for a provider to a new pinned
