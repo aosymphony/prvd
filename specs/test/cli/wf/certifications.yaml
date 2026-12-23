@@ -1,0 +1,109 @@
+# AO workflow — scenario: certifications
+#
+# THE CERTIFICATION RECORDS OF THE PROVIDER PARTS (provider-concept §2.3,
+# §2.9) in a scratch installation (AO_HOME under the case's own directory):
+# four providers of one family — one planned, one certified for a long
+# time, one certified and close to its end, one certified and past it —
+# with dates written relative to today. `list certifications` shows each
+# with the status it has today (the one past its valid_until is expired,
+# whatever its record says), filters by provider, by status and by the days
+# left; `show` carries the certification block with the product line;
+# `check` warns on the expiring one (the days are a flag and a setting) and
+# on the expired one, which is an error with --strict; a record that is
+# malformed — certified without its certificate, a date that is none, a
+# product line that names a release, an unknown key — is an error of the
+# part; a status outside the vocabulary and a filter that is none are
+# refused.
+name: certifications
+description: |-
+  Scenario: the certification records of provider parts listed with their status today and the days left (by provider, by status, expiring within days), the certification block of show with product line and extproduct, check warning on an expiring record (flag and setting) and failing on an expired one with --strict, malformed records refused as errors of the part.
+runner: shell
+variables:
+  WORK: ''   # the scratch for captures. Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+tier: single
+tasks:
+- name: four-parts-with-certification-records
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE AO_PRVD_CERTIFICATION_EXPIRING_DAYS;
+    mkdir -p "${WORK}" "${AO_DATA}" "${AO_HOME}/wfen/specs/providers";
+    far=$(date -u -d '+400 days' +%F); near=$(date -u -d '+30 days' +%F); past=$(date -u -d '-10 days' +%F);
+    printf '%s\n' 'family: wfen' 'points:' '  - {id: wfen.runner, contract: 1, what: runs a step, external: false}'
+    > "${AO_HOME}/wfen/specs/extension-points.yaml";
+    part() { printf '%s\n' "provider: $1" "title: $1" 'vendor: V' 'what: an identity server' 'class: identity' 'version: 1.0.0' 'state: partial' 'licence: Proprietary' 'certification:' "  - $2" 'contributes:' "  - {point: wfen.runner, name: $1, load: builtin, crate: wfen-x}" > "${AO_HOME}/wfen/specs/providers/$1.yaml"; };
+    part alpha '{by: Lab One, catalogue: "CAT 7.2", version: 1.0.0, status: planned, product_line: "AO Automation", extproduct: ao-x}';
+    part beta "{by: Lab One, scenario: jobs, version: 1.0.0, status: certified, certificate: C-100, valid_until: ${far}}";
+    part gamma "{by: Lab Two, scenario: jobs, version: 1.0.0, status: certified, certificate: C-200, valid_until: ${near}}";
+    part delta "{by: Lab Two, scenario: jobs, version: 1.0.0, status: certified, certificate: C-300, valid_until: ${past}}";
+    printf '%s\n' "$near" > "${WORK}/near"; printf '%s\n' "$past" > "${WORK}/past"
+- name: list-certifications-with-todays-status
+  depends_on: [four-parts-with-certification-records]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE AO_PRVD_CERTIFICATION_EXPIRING_DAYS;
+    aoex prvd list certifications > "${WORK}/list.txt";
+    grep -q '4 certification record(s)' "${WORK}/list.txt";
+    grep -q 'alpha .*Lab One .*CAT 7.2 .*1.0.0 .*planned .*AO Automation' "${WORK}/list.txt";
+    grep -q 'beta .*certified .*(in 400 day(s))' "${WORK}/list.txt";
+    grep -q "gamma .*certified .*$(cat "${WORK}/near") (in 30 day(s))" "${WORK}/list.txt";
+    grep -q "delta .*expired .*$(cat "${WORK}/past") (10 day(s) ago)" "${WORK}/list.txt";
+    aoex prvd list certifications --status expired > "${WORK}/expired.txt";
+    grep -q '^delta ' "${WORK}/expired.txt"; grep -q '1 certification record(s)' "${WORK}/expired.txt";
+    aoex prvd list certifications --status certified --output json > "${WORK}/certified.json";
+    python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); c=d["certifications"]; assert [x["provider"] for x in c]==["beta","gamma"] and c[1]["days_left"]==30 and c[1]["effective_status"]=="certified" and c[1]["certificate"]=="C-200" and c[1]["file"]=="wfen/specs/providers/gamma.yaml" and len(d["today"])==10, d' "${WORK}/certified.json";
+    aoex prvd list certifications --expiring-within 60 > "${WORK}/soon.txt";
+    grep -q '^gamma ' "${WORK}/soon.txt"; grep -q '1 certification record(s)' "${WORK}/soon.txt";
+    aoex prvd list certifications --expiring-within 7 > "${WORK}/none.txt";
+    grep -q 'no certification record matches' "${WORK}/none.txt";
+    aoex prvd list certifications --provider alpha --output json > "${WORK}/alpha.json";
+    python3 -c 'import json,sys; c=json.load(open(sys.argv[1]))["certifications"]; assert len(c)==1 and c[0]["status"]=="planned" and c[0]["product_line"]=="AO Automation" and c[0]["extproduct"]=="ao-x" and "days_left" not in c[0], c' "${WORK}/alpha.json";
+    rc=0; aoex prvd list certifications --status granted > "${WORK}/bad-status.txt" 2>&1 || rc=$?; test "$rc" = 2;
+    grep -q 'not a certification status' "${WORK}/bad-status.txt";
+    rc=0; aoex prvd list certifications --provider nobody > "${WORK}/nobody.txt" 2>&1 || rc=$?; test "$rc" = 3
+- name: show-carries-the-certification-block
+  depends_on: [list-certifications-with-todays-status]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE AO_PRVD_CERTIFICATION_EXPIRING_DAYS;
+    aoex prvd show --provider alpha > "${WORK}/show-alpha.txt";
+    grep -q 'certification: Lab One — CAT 7.2 1.0.0 (planned)' "${WORK}/show-alpha.txt";
+    grep -q 'product line AO Automation · extproduct ao-x' "${WORK}/show-alpha.txt";
+    aoex prvd show --provider delta > "${WORK}/show-delta.txt";
+    grep -q 'certification: Lab Two — jobs 1.0.0 (expired — the record says certified)' "${WORK}/show-delta.txt";
+    grep -q '(10 day(s) ago) · certificate C-300' "${WORK}/show-delta.txt";
+    aoex prvd show --provider gamma --output json > "${WORK}/show-gamma.json";
+    python3 -c 'import json,sys; c=json.load(open(sys.argv[1]))["certification"]; assert len(c)==1 and c[0]["by"]=="Lab Two" and c[0]["effective_status"]=="certified" and c[0]["days_left"]==30 and c[0]["family"]=="wfen", c' "${WORK}/show-gamma.json"
+- name: check-warns-on-expiring-and-fails-on-expired-when-strict
+  depends_on: [show-carries-the-certification-block]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE AO_PRVD_CERTIFICATION_EXPIRING_DAYS;
+    aoex prvd check > "${WORK}/check.txt";
+    grep -q "warning: .*gamma.yaml: certification by Lab Two (jobs): the certificate expires on $(cat "${WORK}/near") (in 30 day(s))" "${WORK}/check.txt";
+    grep -q "warning: .*delta.yaml: certification by Lab Two (jobs): the certificate expired on $(cat "${WORK}/past") (10 day(s) ago)" "${WORK}/check.txt";
+    grep -q '0 error(s), 2 warning(s)' "${WORK}/check.txt";
+    aoex prvd check --expiring-within 7 > "${WORK}/check7.txt";
+    grep -q '0 error(s), 1 warning(s)' "${WORK}/check7.txt"; ! grep -q 'gamma.yaml' "${WORK}/check7.txt";
+    AO_PRVD_CERTIFICATION_EXPIRING_DAYS=500 aoex prvd check > "${WORK}/check500.txt";
+    grep -q '0 error(s), 3 warning(s)' "${WORK}/check500.txt"; grep -q 'beta.yaml: certification by Lab One (jobs): the certificate expires on' "${WORK}/check500.txt";
+    rc=0; aoex prvd check --strict true --expiring-within 0 > "${WORK}/strict.txt" 2>&1 || rc=$?; test "$rc" = 1;
+    grep -q 'error: .*delta.yaml: certification by Lab Two (jobs): the certificate expired on' "${WORK}/strict.txt";
+    grep -q '1 error(s), 0 warning(s)' "${WORK}/strict.txt";
+    aoex prvd check --provider beta --strict true > "${WORK}/beta.txt";
+    grep -q '0 error(s), 0 warning(s)' "${WORK}/beta.txt"
+- name: a-malformed-record-is-an-error-of-the-part
+  depends_on: [check-warns-on-expiring-and-fails-on-expired-when-strict]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE AO_PRVD_CERTIFICATION_EXPIRING_DAYS;
+    part() { printf '%s\n' "provider: $1" "title: $1" 'vendor: V' 'what: an identity server' 'class: identity' 'version: 1.0.0' 'state: partial' 'licence: Proprietary' 'certification:' "  - $2" 'contributes:' "  - {point: wfen.runner, name: $1, load: builtin, crate: wfen-x}" > "${AO_HOME}/wfen/specs/providers/$1.yaml"; };
+    part epsilon '{by: Lab Three, version: 1.0.0, status: certified, valid_until: 31.12.2027}';
+    part zeta '{by: Lab Three, version: 1.1.0, status: in-test, product_line: "AO v1.1.72", valid_til: 2027-12-31}';
+    rc=0; aoex prvd check > "${WORK}/malformed.txt" 2>&1 || rc=$?; test "$rc" = 1;
+    grep -q 'error: .*epsilon.yaml: certification by Lab Three: status certified names its `certificate`' "${WORK}/malformed.txt";
+    grep -q 'error: .*epsilon.yaml: certification by Lab Three: valid_until `31.12.2027` is not a date (YYYY-MM-DD)' "${WORK}/malformed.txt";
+    grep -q 'error: .*zeta.yaml: certification\[0\]: unknown key `valid_til`' "${WORK}/malformed.txt";
+    grep -q 'error: .*zeta.yaml: certification by Lab Three: the certificate names version 1.1.0 — later than the part.s own 1.0.0' "${WORK}/malformed.txt";
+    grep -q 'error: .*zeta.yaml: certification by Lab Three: product_line `AO v1.1.72` names a release' "${WORK}/malformed.txt";
+    aoex prvd check --provider alpha > "${WORK}/alpha-check.txt";
+    grep -q '0 error(s), 0 warning(s)' "${WORK}/alpha-check.txt"

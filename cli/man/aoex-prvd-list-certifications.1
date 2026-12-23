@@ -1,0 +1,24 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-list-certifications 1  "aoex-prvd-list-certifications " 
+.SH NAME
+aoex\-prvd\-list\-certifications \- The certification records of the provider parts, as they stand today
+.SH SYNOPSIS
+\fBaoex\-prvd\-list\-certifications\fR [\fB\-\-provider\fR] [\fB\-\-status\fR] [\fB\-\-expiring\-within\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+The certification records of the provider parts, as they stand today.
+.PP
+One row per certification record of a manifest part: provider, family, certifier, scenario or catalogue, the provider version the certificate names, the status it has today (a certified record past its valid_until is expired), valid until and the days left, the product line. The records are the part authors\*(Aq; nothing here changes one.
+.SH OPTIONS
+.TP
+\fB\-\-provider\fR \fI<PROVIDER>\fR
+Only this provider\*(Aqs records
+.TP
+\fB\-\-status\fR \fI<STATUS>\fR
+Only records with this status today: planned | in\-test | certified | expired
+.TP
+\fB\-\-expiring\-within\fR \fI<DAYS>\fR
+Only certified records whose valid_until lies within these days from today
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

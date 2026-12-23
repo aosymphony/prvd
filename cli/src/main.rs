@@ -26,6 +26,7 @@
 
 mod add;
 mod conform;
+mod certs;
 mod deliver;
 mod discover;
 mod life;
@@ -154,6 +155,11 @@ enum Top {
         /// The DESCRIBE HANDSHAKE too: every external contribution's program is asked `describe` and held against its part (a protocol in common, the provider's id, its points).
         #[arg(long, value_name = "DESCRIBE", action = clap::ArgAction::Set, default_value_t = false)]
         describe: bool,
+        /// A certificate that expires within these days is a warning (0:
+        /// only on its last day); an expired one is a warning too, an
+        /// error with --strict. Setting prvd.certification.expiring-days.
+        #[arg(long = "expiring-within", env = "AO_PRVD_CERTIFICATION_EXPIRING_DAYS", value_name = "DAYS", default_value_t = prvd_manifest::certification::EXPIRING_DAYS)]
+        expiring_within: i64,
     },
     /// The connection types (`connections types`); alone, the connections
     /// of the installation (`list connections`). Never prints a secret.
@@ -690,6 +696,27 @@ enum ListCmd {
         #[arg(long = "type", value_name = "TYPE")]
         ty: Option<String>,
     },
+    /// The certification records of the provider parts, as they stand today.
+    ///
+    /// One row per certification record of a manifest part: provider,
+    /// family, certifier, scenario or catalogue, the provider version the
+    /// certificate names, the status it has today (a certified record past
+    /// its valid_until is expired), valid until and the days left, the
+    /// product line. The records are the part authors'; nothing here
+    /// changes one.
+    Certifications {
+        /// Only this provider's records.
+        #[arg(long, value_name = "PROVIDER")]
+        provider: Option<String>,
+        /// Only records with this status today: planned | in-test |
+        /// certified | expired.
+        #[arg(long, value_name = "STATUS")]
+        status: Option<String>,
+        /// Only certified records whose valid_until lies within these days
+        /// from today.
+        #[arg(long = "expiring-within", value_name = "DAYS")]
+        expiring_within: Option<i64>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -1027,6 +1054,7 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
         Top::Help { topic } => help(topic.as_deref()),
         Top::List { cmd: Some(ListCmd::Connections { ty }), .. } => conn_list(cli, ty.as_deref(), json),
         Top::List { cmd: Some(ListCmd::Instances { all }), .. } => deliver::list(cli, *all, json),
+        Top::List { cmd: Some(ListCmd::Certifications { provider, status, expiring_within }), .. } => certs::list(cli, provider.as_deref(), status.as_deref(), *expiring_within, json),
         Top::Show { cmd: Some(ShowCmd::Instance { provider, probe }), .. } => deliver::show(cli, provider, *probe, json),
         Top::Set { cmd: SetCmd::Instance { provider, form, platform, target, endpoint, connection, credentials, scope } } => deliver::set(
             cli,
@@ -1090,7 +1118,7 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
         Top::Check { cmd: Some(CheckCmd::Connection { connection }), .. } => conn_show(cli, connection, true, json),
         Top::Check { cmd: Some(CheckCmd::Secret { reference }), .. } => secret_check(cli, reference, json),
         Top::Check { cmd: Some(CheckCmd::Versions { provider, release, strict }), .. } => check_versions(cli, provider.as_deref(), release.as_deref(), *strict, json),
-        Top::Check { cmd: None, provider, strict, describe } => check(cli, provider.as_deref(), *strict, *describe, json),
+        Top::Check { cmd: None, provider, strict, describe, expiring_within } => check(cli, provider.as_deref(), *strict, *describe, *expiring_within, json),
         Top::Points { exits: false } => points(cli, json),
         Top::Points { exits: true } => exit_points(cli, json),
         Top::Catalogue { out, check, events: true, .. } => events_catalogue(cli, out.as_deref(), *check),
@@ -1286,7 +1314,8 @@ fn show(cli: &Cli, id: &str, json: bool) -> Result<(), Fail> {
         }
     }
     let mut contributions = Vec::new();
-    let mut certs = Vec::new();
+    // the certification records, each with the status it has today
+    let certs = certs::of_provider(&cat, &base, id, cli.family.as_deref());
     for l in &p.parts {
         for c in &l.part.contributes {
             if !in_family(cli, l, &c.point) {
@@ -1297,9 +1326,6 @@ fn show(cli: &Cli, id: &str, json: bool) -> Result<(), Fail> {
                 "version": l.part.version, "supports": l.part.supports, "family": l.family, "crate": c.krate, "exec": c.exec,
                 "operations": c.operations, "edition": c.edition, "note": c.note, "file": rel(&l.path, &base),
             }));
-        }
-        for c in &l.part.certification {
-            certs.push(json!({ "family": l.family, "by": c.by, "scenario": c.scenario, "catalogue": c.catalogue, "version": c.version, "status": c.status, "valid_until": c.valid_until }));
         }
     }
     let licences: BTreeSet<&str> = p.parts.iter().map(|l| l.part.licence.as_str()).collect();
@@ -1376,19 +1402,11 @@ fn show(cli: &Cli, id: &str, json: bool) -> Result<(), Fail> {
     }
     println!();
     print!("{}", table(&["point", "name", "load", "state", "version", "family"], &contributions));
-    for c in &certs {
-        println!(
-            "  certification: {} — {} {} ({})",
-            c["by"].as_str().unwrap_or(""),
-            c["catalogue"].as_str().or(c["scenario"].as_str()).unwrap_or(""),
-            c["version"].as_str().unwrap_or(""),
-            c["status"].as_str().unwrap_or("")
-        );
-    }
+    certs::print_block(&certs);
     Ok(())
 }
 
-fn check(cli: &Cli, provider: Option<&str>, strict: bool, describe: bool, json: bool) -> Result<(), Fail> {
+fn check(cli: &Cli, provider: Option<&str>, strict: bool, describe: bool, expiring_within: i64, json: bool) -> Result<(), Fail> {
     let (cat, _) = load(cli)?;
     let types = types(cli)?;
     let known: BTreeSet<String> = types.keys().cloned().collect();
@@ -1405,6 +1423,8 @@ fn check(cli: &Cli, provider: Option<&str>, strict: bool, describe: bool, json: 
             _ => findings.push(Finding::error(&r.part, r.message)),
         }
     }
+    // the certification records on today's date: expiring, expired, another version
+    findings.extend(certs::findings(&cat, expiring_within, strict));
     if let Some(p) = provider {
         let provs = cat.providers();
         let pv = provs.get(p).ok_or_else(|| not_found(format!("no provider `{p}`")))?;
@@ -1886,7 +1906,12 @@ THE MANIFEST PART — specs/providers/<provider>.yaml, in the family that holds 
   aliases       the id it has in each family's selection key (disc: prot/veeam)
   connections   connection type ids (ao-prvd/specs/connections/<type>.yaml)
   requires      protocol: [1] · points: {wfen.runner: 1} · families: {wfen: \">=1.0.71\"}
-  certification [{by, scenario, catalogue, version, status, valid_until, certificate}]
+  certification [{by, scenario, catalogue, version, status, valid_until, certificate,
+                product_line, extproduct}] — status planned · in-test · certified ·
+                expired; certified names certificate and valid_until (YYYY-MM-DD); a
+                certified record past valid_until is expired; product_line the
+                product the certificate names, never a release. Written by the
+                part's authors (`list certifications`, `check --expiring-within`)
   install       scope: local | shared (default: shared when parts sit in several
                 families, else local) · shareable: false forbids sharing
   contributes   [{point, name, load: builtin + crate | external + exec, protocol,
