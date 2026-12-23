@@ -9,7 +9,7 @@ topic: policies
 
 ## Parameter policies
 
-- The commands a policy may be set for: every verb of `aoex prvd` (`list`, `show`, `check`, `connections`, `secret`, `points`, `catalogue`, `status`, the lifecycle verbs, `probe`, `admit`, `audit`).
+- The commands a policy may be set for: every command of `aoex prvd` (`list`, `show`, `check`, `connections`, `secret`, `points`, `catalogue`, `status`, the lifecycle commands, `probe`, `admit`, `audit`).
 - Each command's default policy holds its parameters' defaults; the installer seeds it (`aoex-prvd policy seed`).
 
 ```sh
@@ -33,11 +33,11 @@ aoex prvd get policy --command list --name storage-live
 | `aoex prvd suspend --provider <provider> --family F --reason R [--until T]` | provider-admin | suspended, until resumed or until `T` |
 | `aoex prvd resume --provider <provider> --family F` | provider-operator | active again |
 
-- The permissions are named in each verb's card (`permission:`); the rights are ao-user's.
+- The permissions are named in each command's card (`permission:`); the rights are ao-user's.
 - Every decision is kept in `$AO_DATA/state/prvd/lifecycle.json` and every transition is a line of `$AO_DATA/state/prvd/audit.jsonl` (`aoex prvd audit`).
 
 ## The rules a part is held to
 
-- `aoex prvd check`: one class per provider, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed by one provider, connection types that exist, no family named like a prvd verb.
+- `aoex prvd check`: one class per provider, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed by one provider, connection types that exist, no family named like a prvd command.
 - A secret is never inline in a connection: a key that looks like a secret is refused by name ([`prvd.md`](prvd.md) §4).
 - `shareable: false` in a part forbids sharing it ([`prvd.md`](prvd.md) §6).

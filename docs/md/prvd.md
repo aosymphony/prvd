@@ -71,9 +71,9 @@ An unknown key is an error, naming it. A typo never passes as a new field.
 
 ### Provider classes
 
-The class says what kind of outside system a provider is (user 2026-10-31). The list is `specs/catalogs/provider-classes.yaml`, written by hand and embedded in `prvd-manifest`:
+The class says what kind of outside system a provider is. The list is `specs/catalogs/provider-classes.yaml`, written by hand and embedded in `prvd-manifest`:
 
-- The hierarchy is class › subclass › product (user 2026-11-18): storage › object › netapp-storagegrid.
+- The hierarchy is class › subclass › product: storage › object › netapp-storagegrid.
 - A part without a class, or with a key not in the list, is refused by `aoex prvd check`, by the fleet test and by `aoex prvd catalogue`.
 - A class with more than 4 products lists subclasses (key, title, what, fabrics). A class with 4 or fewer has none.
 - A part of a class with subclasses says `subclass: <key>`. A missing subclass, an unknown one, or one on a class without subclasses is refused.
@@ -275,7 +275,7 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 | `{"event":"output","key":"SAP_JOB","value":"…"}` | a named output |
 | `{"event":"result","outcome":"ok","exit":0,"handle":"…","outputs":{},"error":{"id":"…","message":"…"}}` | the last event |
 
-- Verbs: `describe`, `check`, `invoke`, `status`, `cancel`, `logs`, `list`.
+- Commands: `describe`, `check`, `invoke`, `status`, `cancel`, `logs`, `list`.
 - Exit codes: 0 ok or warn · 1 failed · 2 usage or refused · 3 no such object or unsupported · 124 timed out · 130 cancelled.
 - A request never carries a secret — a param named like one is refused before it is sent.
 - Past its deadline the host sends SIGTERM; the provider aborts the remote work and exits 130 within the grace; then SIGKILL.
@@ -310,7 +310,7 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 |---|---|
 | `aoex prvd list [--point P] [--state S] [--class C]` | one row per contribution, in the classes' order: provider, class, point, name, load, state, version, family, scope; `--point snap.*` takes a family's points; `--class database` the providers of a class |
 | `aoex prvd show --provider <provider>` | the provider joined from its parts, its class (and `also`), its connections, its certification |
-| `aoex prvd check [--provider <provider>] [--strict true]` | each part's rules (a class from the list among them) and the joined ones — one class, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed by one provider, connection types that exist, no family named like a prvd verb; exit 1 on an error (`--strict`: on a warning too) |
+| `aoex prvd check [--provider <provider>] [--strict true]` | each part's rules (a class from the list among them) and the joined ones — one class, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed by one provider, connection types that exist, no family named like a prvd command; exit 1 on an error (`--strict`: on a warning too) |
 | `aoex prvd list connections [--type T]` · `connections types` · `show connection T/N` · `check connection T/N` | the connections; `check connection` reads every secret reference now and drops the value unseen (a `vault` connection: it also logs on) |
 | `aoex prvd check secret --secret <ref>` · `read secret <ref>` | a one-word secret reference (`env:` · `file:` · `vault:`): can it be read now (the value dropped unseen) · the value into a pipe, never a terminal (a step: no card) |
 | `aoex prvd points [--exits true]` | the points the families host: id, contract, external adapter, what it is; `--exits`: the exit points of the families' activities instead (before · after · failed of every activity, and the declared stage points) |
@@ -333,7 +333,7 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 | `aoex prvd discover provider --id <provider> [--product P] [--dry-run true]` | a provider added by hand (§7a): a product family disc has a discoverer for is discovered with its endpoint and its credentials reference; an unknown one is identified by disc, or only reached |
 | `aoex prvd help [<topic>]` | forms, manifest, points, connections, secrets, protocol, scope, delivery, versions, classes |
 
-Every verb takes `--output text|json` (default json when `AO_MODE=agent`), `--fleet-root <dir>` (a checkout instead of the installation), `--home <dir>` (the installation, `$AO_HOME`) and `--family <family>`.
+Every command takes `--output text|json` (default json when `AO_MODE=agent`), `--fleet-root <dir>` (a checkout instead of the installation), `--home <dir>` (the installation, `$AO_HOME`) and `--family <family>`.
 
 Both command forms (D17):
 
@@ -374,7 +374,7 @@ Both command forms (D17):
 | | |
 |---|---|
 | ao-prvd | four crates (`manifest`, `conn`, `protocol`, `lifecycle`), `aoex-prvd`, twenty-one connection types (keycloak and the seven OpenID Connect presets among them), the catalogue |
-| ao-aoex | the D17 rewrite and the verb gate |
+| ao-aoex | the D17 rewrite and the command gate |
 | ao-wfen | `specs/extension-points.yaml` (`wfen.runner`, `wfen.foreign-product`, `wfen.event-source`, `wfen.trigger`, `wfen.secret-backend`, `wfen.obsv-exporter`); 22 parts for the built-in runners and the foreign products (stub where the shipped binary cannot reach the runner); D14 — an unknown runner refused (WFEN4004E) |
 | ao-wlen | `specs/extension-points.yaml` (`wlen.backend`); the slurm, htcondor, openssh and linux parts (live); the ibm-code-engine part (planned: built, tested against a local mock of the Code Engine API only) |
 | usrm | `specs/extension-points.yaml` (`usrm.identity`, `usrm.directory`, `usrm.token`, `usrm.certificate`); the keycloak part; the entra, okta, authentik, zitadel, auth0, google and gitlab parts; the vault-pki part (planned) |
@@ -439,7 +439,7 @@ What AO runs, it also keeps running and current:
 
 - A stopped unit starts again with the next boot; `deprovision` removes it.
 - A rootless unit starts at boot when the user lingers; the answer of `provision` says whether it does.
-- An external system is never started, stopped or updated by AO: the three verbs refuse it (exit 4).
+- An external system is never started, stopped or updated by AO: the three commands refuse it (exit 4).
 - The unit's file, the update's steps and the health check's rules are in sdlc's [`commands.md`](../../../sdlc/docs/md/commands.md).
 
 The credentials of an external system stay where they are kept:

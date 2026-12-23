@@ -52,7 +52,7 @@ What it reads:
 
 - `aoex prvd <family> list` and `aoex <family> prvd list` are one command; the `aoex` dispatcher rewrites the second into the first.
 - `--package <family>` is the third spelling.
-- The first word after `prvd` is a family id or a verb, so no family may be named like a verb: `check` and the dispatcher refuse one.
+- The first word after `prvd` is a family id or a command, so no family may be named like a command: `check` and the dispatcher refuse one.
 - A two-word command may be typed in the other order (`connections list` is `list connections`), in every form.
 
 Exit codes: 0 done · 1 failed (a check with errors, a secret that cannot be

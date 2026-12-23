@@ -84,7 +84,7 @@ Sources:
 - `specs/run/cli/cli.yaml` — the generated surface spec;
 - `specs/run/wf/atomic/` — the generated cards.
 
-## The verbs
+## The commands
 
 | Command | Sub-command | Card group | Permission | What it does |
 |---|---|---|---|---|
@@ -126,7 +126,7 @@ Sources:
 | `--family F` (alias `--package`) | one family: its parts and the providers of the points it hosts; its own connections first |
 
 - `aoex prvd <family> <verb>` and `aoex <family> prvd <verb>` are one command: the dispatcher rewrites the second form.
-- The lifecycle verbs act on one family's use of a provider: they need `--family` (or a family word).
+- The lifecycle commands act on one family's use of a provider: they need `--family` (or a family word).
 - A two-word command may be typed in the other order: `connections list` is `list connections`, `secret check` is `check secret`, `connections show` is `show connection` (the object in its other number) — the family-first form too (`aoex prvd wfen list connections`).
 - Two commands in the other order are refused: PRVD8130E, exit 2.
 - `provision`, `deprovision`, `start`, `stop`, `update` and `connect` have a dry run of their own (`--dry-run`, or `AO_DRY_RUN`): what would be run and recorded is said, nothing is started or written.
@@ -148,4 +148,4 @@ Sources:
 
 - `specs/run/wf/atomic/` — 28 generated atomic cards, one per compiled sub-command (`policy.set` and `policy.get` among them); PRVD has no `specs/run/wf/base/`.
 - They are written by `ao/scripts/build/gen-atomic-cards.py` from `specs/run/cli/cli.yaml`; never edited by hand.
-- `policy` is added by the fleet's parse hook: it is not a clap verb of `aoex-prvd`, `aoex prvd policy --help` shows it ([`policies.md`](policies.md)).
+- `policy` is added by the fleet's parse hook: it is not a clap command of `aoex-prvd`, `aoex prvd policy --help` shows it ([`policies.md`](policies.md)).
