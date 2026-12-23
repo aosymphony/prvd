@@ -28,7 +28,7 @@ The families that hold parts in the checkout:
 | dmsp | 7 |
 | emit | 97 |
 | extr | 67 |
-| fgui | 11 |
+| guip | 11 |
 | frze | 5 |
 | hlth | 12 |
 | asim | 1 |
