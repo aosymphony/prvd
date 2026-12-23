@@ -5,15 +5,16 @@ topic: configs
 
 # PRVD configs
 
-*What configures AO Providers: its one setting, the environment variables it reads, the connection files and where its state is kept. Connections are not settings: they are named objects with secrets referenced, never inline ([`prvd.md`](prvd.md) §4).*
+*What configures AO Providers: its settings, the environment variables it reads, the connection files and where its state is kept. Connections are not settings: they are named objects with secrets referenced, never inline ([`prvd.md`](prvd.md) §4).*
 
-## The setting
+## The settings
 
 | Setting | Variable | Default | Meaning |
 |---|---|---|---|
 | `prvd.connections.dir` | `AO_CONNECTIONS_DIR` | empty = `$AO_HOME/config/connections` | the directory of the shared connections, `<dir>/<type>/<name>.yaml` |
+| `prvd.certification.expiring-days` | `AO_PRVD_CERTIFICATION_EXPIRING_DAYS` | 90 | the days before a certificate's `valid_until` from which `aoex prvd check` reports it as expiring; `--expiring-within DAYS` sets it for one call |
 
-- Declared in `specs/configs/settings.yaml` (group `connections`, scope estate, store `ao-env`).
+- Declared in `specs/configs/settings.yaml` (groups `connections` and `certification`, scope estate, store `ao-env`).
 - Changed with `aoex cfgs set key --key prvd.connections.dir --value <dir>` or in the GUI's Configuration window.
 
 ## The environment variables
@@ -23,6 +24,7 @@ topic: configs
 | `AO_HOME` | the installation `aoex prvd` reads (`--home`) |
 | `AO_DATA` | where the lifecycle is kept: the variable, else `$AO_HOME/config/ao.env`, else `/dat/ao` |
 | `AO_CONNECTIONS_DIR` | the shared connections directory |
+| `AO_PRVD_CERTIFICATION_EXPIRING_DAYS` | the days before a certificate's end from which `check` reports it |
 | `AO_CONNECTION_<TYPE>` | the connection name of a type when no flag or step names one, else `default` |
 | `AO_OUTPUT`, `AO_MODE` | `--output text\|json`; json when `AO_MODE=agent` |
 | `AO_ACCOUNT`, `AO_USER` | who a lifecycle transition is recorded for (else `USER`, `LOGNAME`) |

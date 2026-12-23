@@ -13,27 +13,27 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 | suite | where | tests |
 |---|---|---|
-| CLI scenarios | `specs/test/cli/scenarios.tab` | 12 cases in 12 scenario files |
+| CLI scenarios | `specs/test/cli/scenarios.tab` | 13 cases in 13 scenario files |
 | CLI scenarios, tier journey | `specs/test/cli/scenarios.tab` | 3 |
 | CLI scenarios, tier journey-fake | `specs/test/cli/scenarios.tab` | 2 |
-| CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 7 |
-| unit tests | `#[test]` in the crates' `src/` | 111 |
+| CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 8 |
+| unit tests | `#[test]` in the crates' `src/` | 118 |
 | integration tests | `#[test]` in the crates' `tests/` | 41 |
 
 ### Rust tests per crate
 
 | crate | unit | integration | ignored |
 |---|---|---|---|
-| `aoex-prvd` | 26 | 29 | 0 |
+| `aoex-prvd` | 27 | 29 | 0 |
 | `prvd-conn` | 18 | 0 | 0 |
 | `prvd-lib-bmc-redfish` | 1 | 11 | 0 |
 | `prvd-lifecycle` | 13 | 0 | 0 |
-| `prvd-manifest` | 42 | 1 | 0 |
+| `prvd-manifest` | 48 | 1 | 0 |
 | `prvd-protocol` | 11 | 0 | 0 |
 
 ## 2. The commands and their tests
 
-33 commands; 30 have every test kind their class requires.
+34 commands; 30 have every test kind their class requires.
 One row per command and test: the kind, the test, what it proves.
 A scenario with cases names them; `exit` in the check column means only the exit code is checked, `asserted` that the outcome is.
 `<family>:<scenario>` is a scenario of another family that calls the command.
@@ -61,10 +61,12 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `audit` | cli | `lifecycle-suspend-resume` | asserted | active, a suspension without a reason refused, suspended (admit refuses, exit 4), another family unaffected, resumed (admitted), the audit of both transitions. |
 | `audit` | unit | `prvd-lifecycle` `the_transitions_and_their_refusals` | test | the transitions and their refusals |
 | `catalogue` | cli | `lifecycle-probe-catalogue` | asserted | prvd status, deactivate, activate, suspend, resume, admit and probe for one family's provider (with --family, as with the family word), the audit of it |
+| `catalogue` | unit | `prvd-manifest` `the_views_and_the_findings_of_a_catalogue` | test | the views and the findings of a catalogue |
 | `catalogue` | unit | `prvd-manifest` `the_committed_catalogue_is_current` | test | the committed catalogue is current |
 | `catalogue` | unit | `prvd-manifest` `the_catalogue_carries_the_class` | test | the catalogue carries the class |
 | `catalogue` | integration | `aoex-prvd` `the_catalogue_is_generated_and_checked` | test | the catalogue is generated and checked |
 | `check` | cli | `add-provider` | asserted | add provider — the dry run writes nothing, the real run writes the drop-in and its instance, show and check read it, it is inactive until activated, a second add is refused, a secret as credentials is refused and never… |
+| `check` | cli | `certifications` | asserted | the certification records of provider parts listed with their status today and the days left (by provider, by status, expiring within days), the certification block of show with product line and extproduct, check warnin… |
 | `check` | cli | `check-installation` | asserted | a scratch installation with one point and one provider — check passes, list and points show them, a part filling an unknown point fails the check by name. |
 | `check` | cli | `delivery-instances` | asserted | a part's delivery forms checked (the recipe must be in the family), every provider external by default, set instance (a form not offered refused, a secret refused), connect an external system (its connection by referenc… |
 | `check` | cli | `delivery-provision` | asserted | aoex prvd provision a container (the recipe run by aoex sdlc provider install through aoex vcft run container, a stand-in podman |
@@ -130,6 +132,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list` | integration | `aoex-prvd` `list_show_points_over_a_checkout` | test | list show points over a checkout |
 | `list` | integration | `aoex-prvd` `help_is_a_subcommand` | test | help is a subcommand |
 | `list` | integration | `prvd-lib-bmc-redfish` `a_reset_the_service_does_not_list_is_refused_and_a_listed_one_is_sent` | test | a reset the service does not list is refused and a listed one is sent |
+| `list certifications` | cli | `certifications` | asserted | the certification records of provider parts listed with their status today and the days left (by provider, by status, expiring within days), the certification block of show with product line and extproduct, check warnin… |
 | `list connections` | cli | `lifecycle-probe-catalogue` | asserted | prvd status, deactivate, activate, suspend, resume, admit and probe for one family's provider (with --family, as with the family word), the audit of it |
 | `list connections` | unit | `aoex-prvd` `the_other_order_is_the_command_in_both_forms` | test | the other order is the command in both forms |
 | `list connections` | integration | `aoex-prvd` `connections_never_print_a_secret` | test | connections never print a secret |
@@ -178,6 +181,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `set instance` | integration | `aoex-prvd` `under_the_latch_nothing_is_provided_connected_or_recorded` | test | under the latch nothing is provided connected or recorded |
 | `set policy` | unit | `aoex-prvd` `the_fleet_policy_is_a_prvd_command` | test | the fleet policy is a prvd command |
 | `show` | cli | `add-provider` | asserted | add provider — the dry run writes nothing, the real run writes the drop-in and its instance, show and check read it, it is inactive until activated, a second add is refused, a secret as credentials is refused and never… |
+| `show` | cli | `certifications` | asserted | the certification records of provider parts listed with their status today and the days left (by provider, by status, expiring within days), the certification block of show with product line and extproduct, check warnin… |
 | `show` | cli | `lifecycle-probe-catalogue` | asserted | prvd status, deactivate, activate, suspend, resume, admit and probe for one family's provider (with --family, as with the family word), the audit of it |
 | `show` | unit | `aoex-prvd` `the_other_order_is_the_command_in_both_forms` | test | the other order is the command in both forms |
 | `show` | unit | `prvd-manifest` `the_fleet_is_joined_by_provider_id` | test | the fleet is joined by provider id |
@@ -216,6 +220,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `status` | cli | `add-provider` | asserted | add provider — the dry run writes nothing, the real run writes the drop-in and its instance, show and check read it, it is inactive until activated, a second add is refused, a secret as credentials is refused and never… |
 | `status` | cli | `lifecycle-probe-catalogue` | asserted | prvd status, deactivate, activate, suspend, resume, admit and probe for one family's provider (with --family, as with the family word), the audit of it |
 | `status` | unit | `aoex-prvd` `the_fleet_policy_is_a_prvd_command` | test | the fleet policy is a prvd command |
+| `status` | unit | `prvd-manifest` `the_views_and_the_findings_of_a_catalogue` | test | the views and the findings of a catalogue |
 | `status` | integration | `aoex-prvd` `a_provider_is_added_read_and_inactive_until_activated` | test | a provider is added read and inactive until activated |
 | `stop` | cli | `delivery-provision` | asserted | aoex prvd provision a container (the recipe run by aoex sdlc provider install through aoex vcft run container, a stand-in podman |
 | `stop` | cli | `delivery-unit` | asserted | aoex prvd provision --provider installs the estate's container as a Podman quadlet (sdlc's unit |
@@ -232,7 +237,11 @@ A scenario with cases names them; `exit` in the check column means only the exit
 
 ## 3. Not tested yet
 
-Every command has every required kind.
+A required kind without a test, and the rule that requires it.
+
+| command | missing | required because |
+|---|---|---|
+| `list certifications` | unit | a spec command of a family with Rust crates |
 
 ## 4. Called, the result not checked
 

@@ -47,7 +47,7 @@ file is named after the provider.
 | `aliases` | | the id it has in each family's selection key (`disc: prot/veeam`, `migr-registry: net_backup`) |
 | `connections` | | connection type ids (defined in ao-prvd, §4) |
 | `requires` | | `protocol: [1]` (required of an external contribution), `points: {wfen.runner: 1}`, `families: {wfen: ">=1.0.71"}` — a constraint of clauses joined by `,`: `>=1.1.70`, `>1.1`, `<2`, `<=2.0`, `=1.1.72` (or bare), `^1.1` (same major), `~1.1.70` (same major and minor); checked by `check versions` |
-| `certification` | | `[{by, scenario, catalogue, version, status, valid_until, certificate}]`, status `planned` · `in-test` · `certified` · `expired` |
+| `certification` | | `[{by, scenario, catalogue, version, status, valid_until, certificate, product_line, extproduct}]`, status `planned` · `in-test` · `certified` · `expired` — the certification records (§2a) |
 | `install` | | `scope: local | shared` and `shareable: false` (§6) |
 | `delivery` | | the forms it can be provided in: `container: {recipe: …}`, `vm: {recipe: …}`, `external: {}` (§9); not set = external only |
 | `added_in` | | a drop-in's key: the family a provider added by hand was added in (`add provider --family <family>`, §6); that family's providers table lists it too; refused in a part shipped with a family |
@@ -181,6 +181,31 @@ One record per subclass, in display order.
 
 A class with no provider yet stays in the list, so the next provider has its place. A new class is added to the file, with a reason.
 
+
+## 2a The certification records
+
+A certification record says who certifies a provider, for what, which provider version the certificate names, how far it is and until when it holds.
+
+| Field | Must | Meaning |
+|---|---|---|
+| `by` | yes | who certifies (`SAP ICC`) |
+| `scenario` | | the certifier's scenario (`S/4 HANA BC-XBP`) |
+| `catalogue` | | the test catalogue (`BC-XBP 7.2`) |
+| `version` | yes | the provider version the certificate names, a semantic version; a record in test, certified or expired names a version that exists — not later than the part's own; a planned record may name a coming one |
+| `status` | yes | `planned` · `in-test` · `certified` · `expired` |
+| `valid_until` | with `certified` and `expired` | the last day the certificate holds, `YYYY-MM-DD` |
+| `certificate` | with `certified` | the certificate: its number, or where it is published |
+| `product_line` | | the product the certificate names, as a product line (`AO Workflow and Workload Automation`) — never a release: a name that carries a release number is refused |
+| `extproduct` | | the name the interface software identifies itself with to the certified system, where the certifier records one (SAP: the EXTPRODUCT of the XMI logon) |
+
+- One record per certifier, scenario and catalogue; a key outside the table is refused.
+- A record that breaks these rules is an error of its part (`aoex prvd check`).
+- The status a record HAS on a day: its own, but a `certified` record past its `valid_until` is `expired`. `list certifications` and `show` say both when they differ.
+- `aoex prvd check` on today's date: `certified` with `valid_until` within the days asked is a warning (expiring); past it, or recorded as `expired`, is a warning and an error with `--strict`; `certified` for another version than the part's own is a warning.
+- The parts of a provider with a record share one version.
+- The records are the part authors': they are written in the manifest part beside the certified code and released with it. No command changes a record at an installation — a certificate is a statement about a released artefact, not a setting of an estate.
+- `aoex prvd test provider` prints the entry a passed conformance run gives (`status: in-test`); `certified` is the certifier's word.
+
 ## 3. Extension points
 
 `specs/extension-points.yaml` in the hosting family:
@@ -309,8 +334,9 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 | | |
 |---|---|
 | `aoex prvd list [--point P] [--state S] [--class C]` | one row per contribution, in the classes' order: provider, class, point, name, load, state, version, family, scope; `--point snap.*` takes a family's points; `--class database` the providers of a class |
-| `aoex prvd show --provider <provider>` | the provider joined from its parts, its class (and `also`), its connections, its certification |
-| `aoex prvd check [--provider <provider>] [--strict true]` | each part's rules (a class from the list among them) and the joined ones — one class, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed by one provider, connection types that exist, no family named like a prvd verb; exit 1 on an error (`--strict`: on a warning too) |
+| `aoex prvd show --provider <provider>` | the provider joined from its parts, its class (and `also`), its connections, its certification records with the status each has today, the product line, the EXTPRODUCT, valid until and the days left |
+| `aoex prvd list certifications [--provider <provider>] [--status S] [--expiring-within DAYS]` | one row per certification record of the parts: provider, family, certifier, scenario or catalogue, version, the status it has today, valid until with the days left, product line; `--status` filters by today's status, `--expiring-within` keeps the certified records whose `valid_until` lies within the days |
+| `aoex prvd check [--provider <provider>] [--strict true]` | each part's rules (a class from the list among them) and the joined ones — one class, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed by one provider, connection types that exist, no family named like a prvd verb; exit 1 on an error (`--strict`: on a warning too); the certification records on today's date: a certificate that expires within `--expiring-within DAYS` (default 90, setting `prvd.certification.expiring-days`) and a certificate for another version than the part's are warnings, an expired one is a warning and an error with `--strict` |
 | `aoex prvd list connections [--type T]` · `connections types` · `show connection T/N` · `check connection T/N` | the connections; `check connection` reads every secret reference now and drops the value unseen (a `vault` connection: it also logs on) |
 | `aoex prvd check versions [--provider <provider>] [--release <release>] [--strict true]` | THE VERSION GATE: every part's `requires.families` judged against the family's release — in a checkout its cohort tag, in an installation the estate's release (`--release`, default this binary's); per requirement ok · outside · missing · unknown · bad-constraint; exit 1 when one is not ok (`unknown` only with `--strict`); `check` reports the same as findings; the fleet gate `check-provider-versions` (op/ao) runs it |
 | `aoex prvd check secret --secret <ref>` · `read secret <ref>` | a one-word secret reference (`env:` · `file:` · `vault:`): can it be read now (the value dropped unseen) · the value into a pipe, never a terminal (a step: no card) |
