@@ -25,8 +25,13 @@
 //! whole through a temporary file) and `$AO_DATA/state/prvd/audit.jsonl`
 //! (one line per transition: when, who, family, provider, from, to, why).
 //! No file: every built-in provider is active — nothing to read.
+//!
+//! UNINSTALLED ([`removal`]): `aoex prvd uninstall` removed the provider's
+//! internal components; the record keeps when and by whom, its decision and
+//! probe are dropped, and the transition is one audit line.
 
 pub mod notify;
+pub mod removal;
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -83,11 +88,15 @@ pub struct Record {
     pub names: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub probe: Option<Probe>,
+    /// when its internal components were removed here (`aoex prvd
+    /// uninstall`, epoch seconds); a later decision or probe clears it
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub uninstalled: Option<i64>,
 }
 
 impl Record {
     pub fn new(family: &str, provider: &str) -> Record {
-        Record { family: family.into(), provider: provider.into(), decision: None, reason: String::new(), until: None, by: String::new(), at: 0, names: Vec::new(), probe: None }
+        Record { family: family.into(), provider: provider.into(), decision: None, reason: String::new(), until: None, by: String::new(), at: 0, names: Vec::new(), probe: None, uninstalled: None }
     }
     /// the decision as it holds now: a suspension past its `until` is over
     pub fn decision_now(&self, now: i64) -> Option<Decision> {
@@ -238,6 +247,7 @@ pub fn apply(data: &Path, verb: Verb, c: &Change) -> Result<AuditLine, String> {
     r.until = if to == Decision::Suspended { c.until } else { None };
     r.by = c.by.to_string();
     r.at = c.now;
+    r.uninstalled = None;
     if !c.names.is_empty() {
         r.names = c.names.clone();
     }
@@ -261,6 +271,7 @@ pub fn record_probe(data: &Path, family: &str, provider: &str, names: Vec<String
     let ok = probe.ok;
     let at = probe.at;
     r.probe = Some(probe);
+    r.uninstalled = None;
     st.save(data)?;
     // a probe that turns the state (ready ↔ degraded) is a transition too
     if was != Some(ok) {
@@ -413,7 +424,7 @@ impl Effective {
 /// none); `default`: the decision without a record.
 pub fn effective(rec: Option<&Record>, installed: bool, configured: bool, default: Option<Decision>, now: i64) -> Effective {
     if !installed {
-        return if rec.is_some_and(|r| r.decision.is_some()) { Effective::Uninstalled } else { Effective::Available };
+        return if rec.is_some_and(|r| r.decision.is_some() || r.uninstalled.is_some()) { Effective::Uninstalled } else { Effective::Available };
     }
     let decision = rec.and_then(|r| r.decision_now(now)).or(default);
     let probe_ok = rec.and_then(|r| r.probe.as_ref()).map(|p| p.ok);

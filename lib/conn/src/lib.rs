@@ -31,7 +31,7 @@ mod types;
 pub mod vault;
 
 pub use reference::{KvRef, Reference};
-pub use secret::{secret_file, Secret, SecretDir, SecretRef, VaultKvSpec};
+pub use secret::{relative_secret_file, secret_file, secrets_dir, secrets_dir_of, Secret, SecretDir, SecretRef, VaultKvSpec, SECRETS_DIR_ENV};
 pub use types::{ConnType, FieldDef, Variant};
 
 use std::collections::BTreeMap;

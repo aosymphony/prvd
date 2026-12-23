@@ -55,7 +55,9 @@ pub enum SecretRef {
 
 impl SecretRef {
     /// From a reference form (`_file` · `_env` · `_ref`) and its value; a
-    /// relative file is relative to the connection's directory.
+    /// relative file is relative to the connection's directory, else — when
+    /// it is not there — to the estate's secrets directory
+    /// ([`secrets_dir`], the setting `prvd.secrets.dir`).
     pub fn from_form(suffix: &str, value: &str, dir: &Path) -> Result<SecretRef, ConnError> {
         let v = value.trim();
         if v.is_empty() {
@@ -64,7 +66,7 @@ impl SecretRef {
         match suffix {
             "_file" => {
                 let p = PathBuf::from(v);
-                Ok(SecretRef::File(if p.is_absolute() { p } else { dir.join(p) }))
+                Ok(SecretRef::File(if p.is_absolute() { p } else { relative_secret_file(&p, dir, secrets_dir().as_deref()) }))
             }
             "_env" => {
                 if !v.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') || v.starts_with(|c: char| c.is_ascii_digit()) {
@@ -158,6 +160,39 @@ impl SecretRef {
     /// The same, a `vault:` reference's connection found by `resolver`.
     pub fn probe_in(&self, resolver: &crate::Resolver) -> Result<(), ConnError> {
         self.read_in(Some(resolver)).map(drop)
+    }
+}
+
+/// The variable of the setting `prvd.secrets.dir`.
+pub const SECRETS_DIR_ENV: &str = "AO_PRVD_SECRETS_DIR";
+
+/// THE ESTATE'S SECRETS DIRECTORY (the setting `prvd.secrets.dir`,
+/// `AO_PRVD_SECRETS_DIR`): where a connection's relative `<field>_file` is
+/// looked for when it is not beside the connection. Empty or unset:
+/// `$AO_HOME/secrets`; no AO_HOME either: none.
+pub fn secrets_dir() -> Option<PathBuf> {
+    secrets_dir_of(std::env::var(SECRETS_DIR_ENV).ok().as_deref(), fndn_prim::place::home_given(&|k| std::env::var(k).ok()).as_deref())
+}
+
+/// [`secrets_dir`] from the setting's text and the installation.
+pub fn secrets_dir_of(setting: Option<&str>, home: Option<&Path>) -> Option<PathBuf> {
+    match setting.map(str::trim).filter(|v| !v.is_empty()) {
+        Some(d) => Some(PathBuf::from(d)),
+        None => home.map(|h| h.join("secrets")),
+    }
+}
+
+/// Where a relative `<field>_file` is: beside the connection (`dir`) when
+/// a file is there, else in the secrets directory when a file is there,
+/// else beside the connection (the place the error names).
+pub fn relative_secret_file(rel: &Path, dir: &Path, secrets: Option<&Path>) -> PathBuf {
+    let beside = dir.join(rel);
+    if beside.exists() {
+        return beside;
+    }
+    match secrets.map(|s| s.join(rel)) {
+        Some(p) if p.exists() => p,
+        _ => beside,
     }
 }
 

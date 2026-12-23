@@ -2,10 +2,9 @@
 # family's settings (ao-cfgs; see ao-fgui/specs/configs/settings.yaml for
 # the format in full). Connections are NOT settings — they are named
 # objects with secrets, under $AO_HOME/config/connections — only where they
-# are found is one.
-#
-# Planned beside it (provider-concept §2.4), not read yet and so not listed:
-# prvd.secrets.dir, prvd.external.cancel-grace-secs, prvd.external.allow.
+# are found is one, and where a connection's relative secret file is looked
+# for, and what an external provider's program may do (the grace of a
+# cancelled call, which external providers may run at all).
 family: prvd
 settings:
   - key: prvd.connections.dir
@@ -23,4 +22,62 @@ settings:
       type's legacy directories ($AO_HOME/config/sap …) after.
     examples:
       - { value: /appl/ao/config/connections, gives: "the default, spelled out" }
+    applies: [next-command]
+  - key: prvd.secrets.dir
+    group: connections
+    scope: estate
+    store: ao-env
+    env: AO_PRVD_SECRETS_DIR
+    label: secrets directory
+    type: path
+    default: ""
+    help: >-
+      The estate's directory of secret files. A connection that names a
+      secret by a RELATIVE file (password_file: sap/PRD.password) is read
+      from the connection's own directory when the file is there, else from
+      this directory. Empty: $AO_HOME/secrets. An absolute path is read as
+      written. Every secret file is of mode 0600 or stricter wherever it
+      lies; a looser one is refused.
+    examples:
+      - { value: /appl/ao/secrets, gives: "the default, spelled out" }
+    applies: [next-command]
+  - key: prvd.external.cancel-grace-secs
+    group: runs
+    scope: estate
+    store: ao-env
+    env: AO_PRVD_EXTERNAL_CANCEL_GRACE_SECS
+    label: grace of a cancelled external call (seconds)
+    type: int
+    min: 1
+    max: 3600
+    default: 30
+    help: >-
+      An external provider's program that is cancelled or runs past its
+      deadline gets SIGTERM; it then has this many seconds to abort its
+      remote work and exit 130 before the host sends SIGKILL. Read by every
+      call `aoex prvd` makes to an external contribution (probe, list
+      items) and by every host that calls one through prvd-protocol.
+    examples:
+      - { value: "30", gives: "the default" }
+      - { value: "120", gives: "a provider whose remote abort is slow (a batch system's job cancel)" }
+    applies: [next-command]
+  - key: prvd.external.allow
+    group: security
+    scope: estate
+    store: ao-env
+    env: AO_PRVD_EXTERNAL_ALLOW
+    label: external providers that may run
+    type: enum
+    values:
+      - { value: all, meaning: "every external provider's program may run" }
+      - { value: enterprise, meaning: "only when the installation's edition (ao.install.edition, AO_EDITION) is enterprise" }
+      - { value: certified-only, meaning: "only a provider whose part carries a certification with the status certified" }
+    default: all
+    help: >-
+      Which EXTERNAL providers — programs speaking the provider protocol —
+      may run at this installation. A program the value does not admit is
+      refused by name before it is started (PRVD3130E); built-in
+      contributions are never affected.
+    examples:
+      - { value: certified-only, gives: "a drop-in without a certified part is listed and checked, its program is never run" }
     applies: [next-command]

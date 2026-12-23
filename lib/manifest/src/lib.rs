@@ -32,6 +32,7 @@ pub mod instance;
 mod part;
 mod points;
 pub mod recipe;
+pub mod tunables;
 
 pub use classes::{
     class, class_keys, class_of_fabric, classes, parse_classes, place_of_fabric_in, protocols_of_fabric, protocols_of_fabric_in,

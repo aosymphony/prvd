@@ -16,5 +16,8 @@ delivery-provision         journey-fake  wf/delivery-provision.yaml
 delivery-unit-live         journey       wf/delivery-unit-live.yaml
 delivery-unit              journey-fake  wf/delivery-unit.yaml
 discover-provider          single        wf/discover-provider.yaml
+external-probe-list        single-fake   wf/external-probe-list.yaml
 lifecycle-probe-catalogue  single        wf/lifecycle-probe-catalogue.yaml
 lifecycle-suspend-resume   single        wf/lifecycle-suspend-resume.yaml
+share-connection           single        wf/share-connection.yaml
+uninstall-provider         single        wf/uninstall-provider.yaml

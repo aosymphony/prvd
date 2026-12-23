@@ -316,3 +316,25 @@ fn make_executable(path: impl AsRef<std::path::Path>) {
     assert!(st.success(), "install {} failed", path.display());
     std::fs::rename(&fresh, path).unwrap();
 }
+
+// tests: check connection, show connection
+#[test]
+fn a_relative_secret_file_is_found_beside_the_connection_then_in_the_secrets_directory() {
+    let d = tempfile::tempdir().unwrap();
+    let (conn, secrets) = (d.path().join("config/connections/sap"), d.path().join("secrets"));
+    // the setting's text wins, else $AO_HOME/secrets, else none
+    assert_eq!(secrets_dir_of(Some(" /appl/ao/secrets "), Some(d.path())), Some(PathBuf::from("/appl/ao/secrets")));
+    assert_eq!(secrets_dir_of(Some(""), Some(d.path())), Some(secrets.clone()));
+    assert_eq!(secrets_dir_of(None, None), None);
+    // nowhere: beside the connection is the place the error names
+    assert_eq!(relative_secret_file(Path::new("sap/PRD.password"), &conn, Some(&secrets)), conn.join("sap/PRD.password"));
+    // only in the secrets directory
+    write(&secrets.join("sap/PRD.password"), "s3cret\n", 0o600);
+    let found = relative_secret_file(Path::new("sap/PRD.password"), &conn, Some(&secrets));
+    assert_eq!(found, secrets.join("sap/PRD.password"));
+    assert_eq!(secret_file(&found).unwrap().expose(), "s3cret");
+    // beside the connection wins
+    write(&conn.join("sap/PRD.password"), "beside\n", 0o600);
+    assert_eq!(relative_secret_file(Path::new("sap/PRD.password"), &conn, Some(&secrets)), conn.join("sap/PRD.password"));
+    assert_eq!(relative_secret_file(Path::new("sap/PRD.password"), &conn, None), conn.join("sap/PRD.password"));
+}

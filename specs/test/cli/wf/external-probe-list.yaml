@@ -1,0 +1,105 @@
+# AO workflow — scenario: external-probe-list
+#
+# AN EXTERNAL CONTRIBUTION ASKED THROUGH THE PROVIDER PROTOCOL, against a
+# stand-in program (specs/test/cli/fixtures/standin-provider.sh — never a
+# real system). Family wfen holds a built-in provider (shell) and a local
+# drop-in (acme) whose program is the stand-in:
+#
+# * `probe` calls the operation `probe` of the external contribution: ok
+#   with what answered, the connection named by reference; a built-in
+#   contribution reports "probe operation: not offered"; with the stand-in
+#   system down the probe fails (exit 1) and the finding names PRVD0005E;
+# * `list items --kind jobs|snapshots` gives the program's items; a kind it
+#   does not offer is said and is no failure; a provider with no external
+#   contribution is refused (exit 3); `list instances` stays the estate's
+#   delivery forms;
+# * the settings of external providers are read: prvd.external.allow
+#   certified-only refuses the program by name (PRVD3130E), enterprise goes
+#   by the installation's edition, a wrong value is said;
+# * a part's `settings:` are shown by `show` and held against the family's
+#   settings catalogue by `check`.
+name: external-probe-list
+description: |-
+  Scenario: probe calls the operation probe of an external contribution (a stand-in program) and reports a built-in one as not offered; list items gives its jobs and snapshots through the uniform list path; prvd.external.allow refuses a program by name; a part's settings are shown and checked against its family's settings catalogue.
+runner: shell
+variables:
+  WORK: ''   # the scratch for captures. Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+tier: single-fake
+tasks:
+- name: an-external-provider
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE AO_PRVD_EXTERNAL_ALLOW AO_PRVD_EXTERNAL_CANCEL_GRACE_SECS AO_EDITION;
+    mkdir -p "${WORK}" "${AO_DATA}" "${AO_HOME}/wfen/specs/providers" "${AO_HOME}/wfen/specs/configs" "${AO_HOME}/wfen/providers/acme/bin" "${AO_HOME}/config/wfen/connections/ssh";
+    printf '%s\n' 'family: wfen' 'points:' '  - {id: wfen.runner, contract: 1, what: runs one step, external: true}'
+    > "${AO_HOME}/wfen/specs/extension-points.yaml";
+    printf '%s\n' 'provider: shell' 'title: Shell' 'vendor: AO' 'what: a local step' 'class: workload' 'subclass: hpc-batch' 'version: 1.0.0' 'state: live' 'licence: Proprietary' 'contributes:' '  - {point: wfen.runner, name: shell, load: builtin, crate: wfen-lib-runner-shell}'
+    > "${AO_HOME}/wfen/specs/providers/shell.yaml";
+    printf '%s\n' 'provider: acme' 'title: Acme' 'vendor: Acme Corp' 'what: a scheduler' 'class: workload' 'subclass: hpc-batch' 'version: 0.1.0' 'state: partial' 'licence: Proprietary' 'connections: [ssh]' 'settings: [wfen.acme.timeout-secs]' 'requires: {protocol: [1]}' 'contributes:' '  - {point: wfen.runner, name: acme, load: external, exec: {program: bin/acme}, protocol: 1}'
+    > "${AO_HOME}/wfen/providers/acme/provider.yaml";
+    printf '%s\n' 'family: wfen' 'settings:' '  - {key: wfen.acme.timeout-secs, group: runs, scope: estate, store: ao-env, label: Acme call timeout, type: int, default: 60, help: the seconds one Acme call may take}'
+    > "${AO_HOME}/wfen/specs/configs/settings.yaml";
+    cp "${REPO}/specs/test/cli/fixtures/standin-provider.sh" "${AO_HOME}/wfen/providers/acme/bin/acme"; chmod +x "${AO_HOME}/wfen/providers/acme/bin/acme";
+    printf '%s\n' 'host: batch.example.com' > "${AO_HOME}/config/wfen/connections/ssh/batch.yaml";
+    aoex prvd check > "${WORK}/check.txt"; grep -q ' 0 error(s)' "${WORK}/check.txt"
+- name: probe-calls-the-operation
+  depends_on: [an-external-provider]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE AO_PRVD_EXTERNAL_ALLOW AO_PRVD_EXTERNAL_CANCEL_GRACE_SECS AO_EDITION;
+    aoex prvd probe --provider acme --family wfen > "${WORK}/probe.txt";
+    grep -Eq '^wfen +acme +ok$' "${WORK}/probe.txt";
+    grep -q 'wfen.runner acme: probe operation: ok — the stand-in scheduler answers (connection ssh/batch)' "${WORK}/probe.txt";
+    aoex prvd probe --provider shell --family wfen > "${WORK}/probe-builtin.txt";
+    grep -q '1 built-in contribution(s): probe operation: not offered' "${WORK}/probe-builtin.txt";
+    touch "${AO_HOME}/wfen/providers/acme/system-down";
+    rc=0; aoex prvd probe --provider acme --family wfen > "${WORK}/probe-down.txt" 2>&1 || rc=$?;
+    test "$rc" -eq 1; grep -q 'FAILED — wfen.runner acme: probe operation: PRVD0005E the system is not reachable' "${WORK}/probe-down.txt";
+    aoex prvd status --provider acme --family wfen > "${WORK}/status.txt"; grep -Eq ' failed ' "${WORK}/status.txt";
+    rm "${AO_HOME}/wfen/providers/acme/system-down";
+    aoex prvd probe --provider acme --family wfen > /dev/null;
+    aoex prvd audit --provider acme > "${WORK}/audit.txt";
+    grep -q 'ready → probe failed' "${WORK}/audit.txt"; grep -q 'probe failed → ready' "${WORK}/audit.txt"
+- name: list-items-through-the-uniform-path
+  depends_on: [probe-calls-the-operation]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE AO_PRVD_EXTERNAL_ALLOW AO_PRVD_EXTERNAL_CANCEL_GRACE_SECS AO_EDITION;
+    aoex prvd list items --provider acme --family wfen --kind jobs > "${WORK}/jobs.txt";
+    grep -Eq '^wfen +wfen.runner +acme +J-1 +nightly-load +running$' "${WORK}/jobs.txt"; grep -q '^2 jobs$' "${WORK}/jobs.txt";
+    aoex prvd list items --provider acme --kind jobs --connection ssh/batch --output json > "${WORK}/jobs.json";
+    grep -q '"connection": "ssh/batch"' "${WORK}/jobs.json"; grep -q '"id": "J-2"' "${WORK}/jobs.json";
+    aoex prvd items list --provider acme --kind snapshots > "${WORK}/snaps.txt"; grep -q 'before-upgrade' "${WORK}/snaps.txt"; grep -q '^1 snapshots$' "${WORK}/snaps.txt";
+    aoex prvd list items --provider acme --kind instances > "${WORK}/inst.txt";
+    grep -q '^0 instances$' "${WORK}/inst.txt"; grep -q 'wfen.runner acme: a list of instances is not offered' "${WORK}/inst.txt";
+    rc=0; aoex prvd list items --provider shell --kind jobs > "${WORK}/builtin.txt" 2>&1 || rc=$?;
+    test "$rc" -eq 3; grep -q 'no external contribution' "${WORK}/builtin.txt";
+    rc=0; aoex prvd list items --provider acme --kind volumes > "${WORK}/kind.txt" 2>&1 || rc=$?; test "$rc" -eq 2;
+    aoex prvd list instances > "${WORK}/forms.txt"; grep -q 'no provider instance is recorded' "${WORK}/forms.txt"
+- name: the-settings-of-external-providers
+  depends_on: [list-items-through-the-uniform-path]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE AO_PRVD_EXTERNAL_ALLOW AO_PRVD_EXTERNAL_CANCEL_GRACE_SECS AO_EDITION;
+    rc=0; AO_PRVD_EXTERNAL_ALLOW=certified-only aoex prvd list items --provider acme --kind jobs > "${WORK}/allow.txt" 2>&1 || rc=$?;
+    test "$rc" -eq 4; grep -q 'PRVD3130E' "${WORK}/allow.txt"; grep -q 'certified-only' "${WORK}/allow.txt";
+    rc=0; AO_PRVD_EXTERNAL_ALLOW=certified-only aoex prvd probe --provider acme --family wfen > "${WORK}/allow-probe.txt" 2>&1 || rc=$?;
+    test "$rc" -eq 1; grep -q 'PRVD3130E' "${WORK}/allow-probe.txt";
+    rc=0; AO_PRVD_EXTERNAL_ALLOW=enterprise AO_EDITION=community aoex prvd list items --provider acme --kind jobs > "${WORK}/edition.txt" 2>&1 || rc=$?;
+    test "$rc" -eq 4; grep -q 'edition is community' "${WORK}/edition.txt";
+    AO_PRVD_EXTERNAL_ALLOW=enterprise AO_EDITION=enterprise aoex prvd list items --provider acme --kind jobs > /dev/null;
+    rc=0; AO_PRVD_EXTERNAL_ALLOW=nobody aoex prvd list items --provider acme --kind jobs > "${WORK}/bad.txt" 2>&1 || rc=$?;
+    test "$rc" -ne 0; grep -q 'all · enterprise · certified-only' "${WORK}/bad.txt";
+    rc=0; AO_PRVD_EXTERNAL_CANCEL_GRACE_SECS=soon aoex prvd list items --provider acme --kind jobs > "${WORK}/grace.txt" 2>&1 || rc=$?;
+    test "$rc" -eq 2; grep -q 'prvd.external.cancel-grace-secs' "${WORK}/grace.txt";
+    aoex prvd probe --provider acme --family wfen > /dev/null
+- name: a-parts-settings-are-shown-and-checked
+  depends_on: [the-settings-of-external-providers]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE AO_PRVD_EXTERNAL_ALLOW AO_PRVD_EXTERNAL_CANCEL_GRACE_SECS AO_EDITION;
+    aoex prvd show --provider acme > "${WORK}/show.txt";
+    grep -q 'setting wfen.acme.timeout-secs (wfen) — Acme call timeout, default 60 · AO_WFEN_ACME_TIMEOUT_SECS' "${WORK}/show.txt";
+    sed -i 's/^settings: .*/settings: [wfen.acme.timeout-secs, wfen.acme.no-such]/' "${AO_HOME}/wfen/providers/acme/provider.yaml";
+    rc=0; aoex prvd check --provider acme > "${WORK}/check2.txt" 2>&1 || rc=$?;
+    test "$rc" -eq 1; grep -q '`wfen.acme.no-such` is not a key of family wfen'"'"'s settings catalogue' "${WORK}/check2.txt"

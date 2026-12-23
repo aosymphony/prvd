@@ -1,0 +1,114 @@
+# AO workflow — scenario: uninstall-provider
+#
+# THE STATE `uninstalled` in a scratch installation (AO_HOME and AO_DATA
+# under the case's own directory). Family wfen holds a built-in provider
+# (shell) and a LOCAL drop-in (acme, with its program and a connection);
+# prvd's tree holds a SHARED drop-in (omni) that fills points of wfen and
+# snap:
+#
+# * `uninstall --dry-run true` says what would be removed, what is kept and
+#   the transition, and removes nothing;
+# * the real run removes the drop-in's directory and nothing else — the
+#   connection stays — `status` reads `uninstalled`, `audit` has the
+#   transition with who did it; a second uninstall finds nothing (exit 3);
+# * a part built into a family's program is refused by name with the
+#   command that removes the family (exit 4, PRVD3110E);
+# * a shared provider still used is refused and its users are named (exit
+#   4, PRVD3111E); once the other family deactivated it, the family giving
+#   it up removes it — with `--purge true` its instance record goes too.
+name: uninstall-provider
+description: |-
+  Scenario: uninstall — the dry run removes nothing, the real run removes a local drop-in and keeps its connection, status reads uninstalled and the audit names the transition; a built-in part and a shared provider still in use are refused by name; a shared provider no family uses any more goes, with --purge its instance record too.
+runner: shell
+variables:
+  WORK: ''   # the scratch for captures. Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+tier: single
+tasks:
+- name: an-estate-with-drop-ins
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    mkdir -p "${WORK}" "${AO_DATA}" "${AO_HOME}/wfen/specs/providers" "${AO_HOME}/snap/specs" "${AO_HOME}/wfen/providers/acme/bin"
+    "${AO_HOME}/prvd/providers/omni/bin" "${AO_HOME}/config/wfen/connections/ssh" "${AO_HOME}/config/providers/omni";
+    printf '%s\n' 'family: wfen' 'points:' '  - {id: wfen.runner, contract: 1, what: runs one step, external: true}'
+    > "${AO_HOME}/wfen/specs/extension-points.yaml";
+    printf '%s\n' 'family: snap' 'points:' '  - {id: snap.snapshot, contract: 1, what: snapshots a volume, external: true}'
+    > "${AO_HOME}/snap/specs/extension-points.yaml";
+    printf '%s\n' 'provider: shell' 'title: Shell' 'vendor: AO' 'what: a local step' 'class: workload' 'subclass: hpc-batch' 'version: 1.0.0' 'state: live' 'licence: Proprietary' 'contributes:' '  - {point: wfen.runner, name: shell, load: builtin, crate: wfen-lib-runner-shell}'
+    > "${AO_HOME}/wfen/specs/providers/shell.yaml";
+    printf '%s\n' 'provider: acme' 'title: Acme' 'vendor: Acme Corp' 'what: a scheduler' 'class: workload' 'subclass: hpc-batch' 'version: 0.1.0' 'state: partial' 'licence: Proprietary' 'connections: [ssh]' 'requires: {protocol: [1]}' 'contributes:' '  - {point: wfen.runner, name: acme, load: external, exec: {program: bin/acme}, protocol: 1}'
+    > "${AO_HOME}/wfen/providers/acme/provider.yaml";
+    printf '%s\n' 'provider: omni' 'title: Omni' 'vendor: Omni Corp' 'what: a scheduler with snapshots' 'class: workload' 'subclass: hpc-batch' 'version: 0.1.0' 'state: partial' 'licence: Proprietary' 'requires: {protocol: [1]}' 'contributes:' '  - {point: wfen.runner, name: omni, load: external, exec: {program: bin/omni}, protocol: 1}' '  - {point: snap.snapshot, name: omni, load: external, exec: {program: bin/omni}, protocol: 1}'
+    > "${AO_HOME}/prvd/providers/omni/provider.yaml";
+    cp "${REPO}/specs/test/cli/fixtures/standin-provider.sh" "${AO_HOME}/wfen/providers/acme/bin/acme";
+    cp "${REPO}/specs/test/cli/fixtures/standin-provider.sh" "${AO_HOME}/prvd/providers/omni/bin/omni";
+    chmod +x "${AO_HOME}/wfen/providers/acme/bin/acme" "${AO_HOME}/prvd/providers/omni/bin/omni";
+    printf '%s\n' 'host: batch.example.com' > "${AO_HOME}/config/wfen/connections/ssh/batch.yaml";
+    printf '%s\n' 'provider: omni' 'form: external' 'endpoint: https://omni.example.com' > "${AO_HOME}/config/providers/omni/instance.yaml";
+    aoex prvd check > "${WORK}/check.txt"; grep -q ' 0 error(s)' "${WORK}/check.txt"
+- name: the-dry-run-removes-nothing
+  depends_on: [an-estate-with-drop-ins]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    aoex prvd uninstall --provider acme --family wfen --dry-run true > "${WORK}/dry.txt";
+    grep -q 'DRY RUN: nothing removed' "${WORK}/dry.txt";
+    grep -q 'would remove .*wfen/providers/acme (2 file(s))' "${WORK}/dry.txt";
+    grep -q 'kept: 1 connection(s) of type ssh' "${WORK}/dry.txt";
+    grep -q 'acme in wfen: configured → uninstalled' "${WORK}/dry.txt";
+    test -f "${AO_HOME}/wfen/providers/acme/provider.yaml";
+    test ! -e "${AO_DATA}/state/prvd/audit.jsonl";
+    aoex prvd uninstall --provider acme --family wfen --dry-run true --output json > "${WORK}/dry.json";
+    grep -q '"uninstalled": false' "${WORK}/dry.json"; grep -q '"scope": "local"' "${WORK}/dry.json"
+- name: the-real-run-removes-the-drop-in-only
+  depends_on: [the-dry-run-removes-nothing]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    aoex prvd wfen uninstall --provider acme > "${WORK}/gone.txt";
+    grep -q 'provider acme is uninstalled from wfen (local)' "${WORK}/gone.txt";
+    test ! -e "${AO_HOME}/wfen/providers/acme";
+    test -f "${AO_HOME}/config/wfen/connections/ssh/batch.yaml";
+    test -f "${AO_HOME}/wfen/specs/providers/shell.yaml";
+    aoex prvd status --provider acme > "${WORK}/status.txt";
+    grep -Eq '^wfen +acme +uninstalled ' "${WORK}/status.txt";
+    aoex prvd audit --provider acme > "${WORK}/audit.txt";
+    grep -q 'uninstall .*configured → uninstalled' "${WORK}/audit.txt";
+    grep -q 'connections and instance kept' "${WORK}/audit.txt";
+    rc=0; aoex prvd uninstall --provider acme --family wfen > "${WORK}/again.txt" 2>&1 || rc=$?;
+    test "$rc" -eq 3; grep -q 'already uninstalled' "${WORK}/again.txt"
+- name: a-built-in-part-is-refused-by-name
+  depends_on: [the-real-run-removes-the-drop-in-only]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    rc=0; aoex prvd uninstall --provider shell > "${WORK}/builtin.txt" 2>&1 || rc=$?;
+    test "$rc" -eq 4; grep -q 'PRVD3110E' "${WORK}/builtin.txt"; grep -q 'aoex uninstall --family wfen' "${WORK}/builtin.txt";
+    rc=0; aoex prvd uninstall --provider shell --dry-run true > "${WORK}/builtin-dry.txt" 2>&1 || rc=$?;
+    test "$rc" -eq 4;
+    test -f "${AO_HOME}/wfen/specs/providers/shell.yaml"
+- name: a-shared-provider-in-use-is-refused
+  depends_on: [a-built-in-part-is-refused-by-name]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    rc=0; aoex prvd uninstall --provider omni > "${WORK}/shared.txt" 2>&1 || rc=$?;
+    test "$rc" -eq 4; grep -q 'PRVD3111E' "${WORK}/shared.txt"; grep -q 'still used by snap, wfen' "${WORK}/shared.txt";
+    rc=0; aoex prvd uninstall --provider omni --family wfen > "${WORK}/shared2.txt" 2>&1 || rc=$?;
+    test "$rc" -eq 4; grep -q 'still used by snap ' "${WORK}/shared2.txt";
+    test -x "${AO_HOME}/prvd/providers/omni/bin/omni"
+- name: a-shared-provider-nobody-uses-goes
+  depends_on: [a-shared-provider-in-use-is-refused]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    aoex prvd activate --provider omni --family snap > /dev/null;
+    aoex prvd deactivate --provider omni --family snap --reason 'snap does not use it' > /dev/null;
+    aoex prvd uninstall --provider omni --family wfen --dry-run true > "${WORK}/omni-dry.txt";
+    grep -q 'kept: the instance record .*config/providers/omni' "${WORK}/omni-dry.txt";
+    aoex prvd uninstall --provider omni --family wfen --purge true > "${WORK}/omni.txt";
+    grep -q 'provider omni is uninstalled from prvd (shared)' "${WORK}/omni.txt";
+    grep -q 'omni in snap: deactivated → uninstalled' "${WORK}/omni.txt";
+    test ! -e "${AO_HOME}/prvd/providers/omni"; test ! -e "${AO_HOME}/config/providers/omni";
+    aoex prvd audit --provider omni > "${WORK}/omni-audit.txt";
+    test "$(grep -c ' uninstall ' "${WORK}/omni-audit.txt")" -eq 3;
+    aoex prvd list > "${WORK}/list.txt"; ! grep -q omni "${WORK}/list.txt"

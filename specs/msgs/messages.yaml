@@ -4,7 +4,9 @@
 #   0000-0099  the out-of-process provider protocol (prvd-protocol: what a
 #              provider answers its host)
 #   3100-3199  the provider lifecycle's admission (prvd-lifecycle: a family
-#              may not use a provider now)
+#              may not use a provider now), uninstall (3110-3119), a
+#              connection's scope (3120-3129), the external providers'
+#              settings (3130-3139)
 # A family that uses a provider wraps an admission refusal in a message of
 # its own (prot's PROT3100E, wfen's run record) and keeps the PRVD sentence.
 family: prvd
@@ -17,6 +19,12 @@ messages:
   0003:
     severity: E
     text: "the provider ended without a result"
+  0004:
+    severity: E
+    text: "the provider does not offer {what}"
+  0005:
+    severity: E
+    text: "the system is not reachable: {why}"
 
   # ── admission (lib/lifecycle: `aoex prvd admit`, every family's
   # admission before a run) ─────────────────────────────────────────
@@ -26,6 +34,30 @@ messages:
   3101:
     severity: E
     text: "provider {provider} is deactivated in {family}: {reason} — by {by}; `aoex prvd {family} activate {provider}` allows it again"
+  # ── uninstall (cli: `aoex prvd uninstall`) and the connections'
+  # scope (`aoex prvd share connection`) ────────────────────────────
+  3110:
+    severity: E
+    text: "provider {provider}: its part in family {family} is built into the family's program — it is not removed alone; `aoex uninstall --family {family}` removes the family with its parts"
+  3111:
+    severity: E
+    text: "provider {provider} is shared and still used by {users} — it is not removed; `aoex prvd deactivate --provider {provider} --family <family>` ends one family's use"
+  3112:
+    severity: E
+    text: "provider {provider}: AO runs it as a {form} ({target}) — `aoex prvd deprovision --provider {provider}` first"
+  3113:
+    severity: I
+    text: "provider {provider} is uninstalled from {family}: {removed} removed, {kept} kept"
+  3120:
+    severity: E
+    text: "connection {connection}: a shared connection of that name exists ({file}) — nothing moved"
+  3121:
+    severity: I
+    text: "connection {connection} of family {family} is shared: moved to {file}"
+  # ── the external providers' settings (prvd-protocol policy) ────────
+  3130:
+    severity: E
+    text: "the external provider {provider} may not run: prvd.external.allow is `{allow}` ({why})"
   # ── the dry run (ao-clap command-spec dry_run; block 8120-8129 in
   # every family) ──────────────────────────────────────────────────
   8120:

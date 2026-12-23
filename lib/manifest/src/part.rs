@@ -96,6 +96,13 @@ pub struct Part {
     /// where it fills points.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub added_in: Option<String>,
+    /// THE PROVIDER'S TUNABLES IN ITS FAMILY (provider-concept §2.1a): keys
+    /// of the settings catalogue of the family that holds the part
+    /// (`<family>/specs/configs/settings.yaml`: timeouts, defaults, the
+    /// engine `auto` picks) — `aoex prvd show` lists them, `aoex prvd check`
+    /// wants each one in that catalogue ([`crate::tunables`]).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub settings: Vec<String>,
 }
 
 /// A delivery form: how a provider is provided to an estate.
@@ -490,7 +497,7 @@ impl Contribution {
 
 const PART_KEYS: &[&str] = &[
     "provider", "title", "vendor", "what", "class", "subclass", "also", "version", "supports", "state", "licence", "product_licence", "systems", "aliases", "connections",
-    "requires", "certification", "contributes", "docs", "gui", "install", "delivery", "added_in",
+    "requires", "certification", "contributes", "docs", "gui", "install", "delivery", "added_in", "settings",
 ];
 const DELIVERY_FORM_KEYS: &[&str] = &["recipe", "note"];
 const CONTRIBUTION_KEYS: &[&str] = &[
@@ -675,6 +682,14 @@ impl Part {
         }
         if self.requires.protocol.contains(&0) {
             err("requires.protocol: a protocol version starts at 1".into());
+        }
+        for (i, k) in self.settings.iter().enumerate() {
+            if !crate::tunables::is_setting_key(k) {
+                err(format!("settings: `{k}` is not a settings key (<family>.<group>.<name>, lowercase, digits, `-`)"));
+            }
+            if self.settings[..i].contains(k) {
+                err(format!("settings: `{k}` is named twice"));
+            }
         }
         for c in &self.certification {
             if c.by.trim().is_empty() {
