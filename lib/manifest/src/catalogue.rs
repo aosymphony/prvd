@@ -260,6 +260,7 @@ const SIDES: [&str; 4] = ["op", "cl", "internal", "in"];
 /// (op/, cl/, internal/ with an op/ beside it) or a checkout inside one stands for
 /// the directory above it; any other directory (a flat fleet) is the root
 /// itself, returned as given.
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn fleet_root(dir: &Path) -> PathBuf {
     let real = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
     let side = |d: &Path| d.file_name().and_then(|n| n.to_str()).is_some_and(|n| SIDES.contains(&n)) && d.parent().is_some_and(|r| r.join("op").is_dir());
