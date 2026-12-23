@@ -4,7 +4,7 @@ kind: reference
 
 # Providers
 
-## Manifest parts, extension points, connections and the provider protocol — what ao-prvd defines and checks
+## Manifest parts, extension points, connections and the provider protocol — what prvd defines and checks
 
 *Consumers: family maintainers declaring a provider part, operators keeping connections, authors of an external provider*
 
@@ -12,7 +12,7 @@ kind: reference
 
 *Reference*
 
-*Companion documents: [README](../../README.md) · ao-ao [provider-concept](../../../ao/docs/md/provider-concept.md) (the design and its rulings D1–D17)*
+*Companion documents: [README](../../README.md) · family ao [provider-concept](../../../ao/docs/md/provider-concept.md) (the design and its rulings D1–D17)*
 
 ## 1. The idea in one paragraph
 
@@ -21,7 +21,7 @@ A **family** hosts **extension points** — slots with a versioned contract:
 `snap.snapshot@1` takes a snapshot. A **provider** is everything the fleet
 does with one outside system (SAP, Slurm, Veeam, NetApp ONTAP). It is
 declared in **manifest parts**: one `specs/providers/<provider>.yaml` in
-each family that holds code for it, beside that code. ao-prvd joins the
+each family that holds code for it, beside that code. prvd joins the
 parts by provider id; nothing moves out of the families — the providers
 stay where they are. A **connection** is a
 named instance of a **connection type**; its secrets are only referenced.
@@ -43,9 +43,9 @@ file is named after the provider.
 | `state` | yes | `live` · `partial` · `planned` · `stub` |
 | `licence` | yes | the licence of the part's code, the family's own: an SPDX identifier — `MIT` · `MPL-2.0` · `Apache-2.0` · `AGPL-3.0-only` — or `Proprietary` |
 | `product_licence` | | the licence the VENDOR'S PRODUCT needs, whoever runs it — never the licence of the part's code: `product` (the product's key, lowercase kebab: an identifier, never a licence key), `kinds` (the ways the source names: `perpetual` · `subscription` · `evaluation` · `open-source` · `free`), `evaluation` `{possible, days, extensions, extension_days}`, `source` (the vendor's https address). What the source does not say is left out; one part of a provider records it. Without it the provider reads "not recorded", never "none needed". `aoex prvd show` prints it, `aoex prvd status --output json` carries it beside `connected`, and `aoex lics check providers` holds it against the licence register |
-| `systems` | | ao-onto ids the provider covers (`ontos-wl-slurm`) |
+| `systems` | | onto ids the provider covers (`ontos-wl-slurm`) |
 | `aliases` | | the id it has in each family's selection key (`disc: prot/veeam`, `migr-registry: net_backup`) |
-| `connections` | | connection type ids (defined in ao-prvd, §4) |
+| `connections` | | connection type ids (defined in prvd, §4) |
 | `requires` | | `protocol: [1]` (required of an external contribution), `points: {wfen.runner: 1}`, `families: {wfen: ">=1.0.71"}` |
 | `certification` | | `[{by, scenario, catalogue, version, status, valid_until, certificate, product_line, extproduct}]`, status `planned` · `in-test` · `certified` · `expired` — the certification records (§2a) |
 | `install` | | `scope: local | shared` and `shareable: false` (§6) |
@@ -71,9 +71,9 @@ An unknown key is an error, naming it. A typo never passes as a new field.
 
 ### Provider classes
 
-The class says what kind of outside system a provider is (user 2026-10-31). The list is `specs/catalogs/provider-classes.yaml`, written by hand and embedded in `prvd-manifest`:
+The class says what kind of outside system a provider is. The list is `specs/catalogs/provider-classes.yaml`, written by hand and embedded in `prvd-manifest`:
 
-- The hierarchy is class › subclass › product (user 2026-11-18): storage › object › netapp-storagegrid.
+- The hierarchy is class › subclass › product: storage › object › netapp-storagegrid.
 - A part without a class, or with a key not in the list, is refused by `aoex prvd check`, by the fleet test and by `aoex prvd catalogue`.
 - A class with more than 4 products lists subclasses (key, title, what, fabrics). A class with 4 or fewer has none.
 - A part of a class with subclasses says `subclass: <key>`. A missing subclass, an unknown one, or one on a class without subclasses is refused.
@@ -235,10 +235,10 @@ refused inline beyond the secrets, and legacy directories. The 22 types:
 - `sap`, `veeam`, `ssh`, `kubernetes`, `servicenow`, `informatica`;
 - `stonebranch-uac`, `hcl-workload-automation`, `anow`, `automic`, `redwood`;
 - `katello` — Foreman with Katello, Red Hat Satellite, orcharhino (`flavour`): the server's URL, the API user and password (or personal access token), the organizations, the server's CA; read by hlth's provider health;
-- `keycloak` — a realm: the login client, the Admin REST API's service-account client, the claims; read by ao-user;
-- the OpenID Connect presets `entra`, `okta`, `authentik`, `zitadel`, `auth0`, `google`, `gitlab`, the alternatives to keycloak — the login client, the product's address (tenant, domain, base URL, application) and its claims; read by ao-user, lib/src/presets.rs;
+- `keycloak` — a realm: the login client, the Admin REST API's service-account client, the claims; read by usrm;
+- the OpenID Connect presets `entra`, `okta`, `authentik`, `zitadel`, `auth0`, `google`, `gitlab`, the alternatives to keycloak — the login client, the product's address (tenant, domain, base URL, application) and its claims; read by usrm, lib/src/presets.rs;
 - `ibm-cloud` — an IBM Cloud account: the IAM API key (`api_key_file` · `api_key_env`), the region, IAM's token service; read by wlen's code-engine backend (`api_key = "connection:<name>"`);
-- `vault` — HashiCorp Vault (KV v2 and PKI secrets engines, HTTP API): the address, the KV and PKI mounts, the login (`auth: token` or `approle`); a secret reference `vault:<name>/<path>#<field>` is read through it (wfen's credential objects, ao-disc's probe credentials); the PKI side is planned with ao-user's vault-pki part.
+- `vault` — HashiCorp Vault (KV v2 and PKI secrets engines, HTTP API): the address, the KV and PKI mounts, the login (`auth: token` or `approle`); a secret reference `vault:<name>/<path>#<field>` is read through it (wfen's credential objects, disc's probe credentials); the PKI side is planned with usrm's vault-pki part.
 
 Where a connection `<type>/<name>` is found, first match wins:
 
@@ -255,7 +255,7 @@ family's legacy key), else `AO_CONNECTION_<TYPE>`, else `default`.
 |---|---|
 | `password_file: /appl/ao/secrets/sap/PRD.password` | mode 0600 or stricter; a looser file is refused (`chmod 600`) |
 | `password_env: AO_SAP_PRD_PASSWORD` | the engine's or service's environment, never a card step's |
-| `password_ref: vault:<connection>/<path>#<field>` | one field of a KV v2 secret in HashiCorp Vault or OpenBao, read through the `vault` connection `<connection>` of the installation when the secret is needed (the one-word reference below; the reference ao-safe's `vault-kv` backend reads as `safe://<connection>/<path>#<field>`); the vault connection's own token is never a `vault:` reference |
+| `password_ref: vault:<connection>/<path>#<field>` | one field of a KV v2 secret in HashiCorp Vault or OpenBao, read through the `vault` connection `<connection>` of the installation when the secret is needed (the one-word reference below; the reference safe's `vault-kv` backend reads as `safe://<connection>/<path>#<field>`); the vault connection's own token is never a `vault:` reference |
 | `password_ref: safe://bao/kv/ao/connections/<type>/<name>#password` | the estate's secret store (OpenBao on ao01–ao03), read when the secret is needed through safe's resolver: `aoex-safe resolve ref --reference <reference> --family prvd` (`AO_SAFE_BIN`, else `aoex-safe` in `AO_PLUGIN_DIR`, beside this program, on PATH) — the store from `$AO_HOME/config/safe/backends.yaml`, AO's policy (`get`) for the account this runs as, safe's audit line, the value over a pipe; `aoex safe move secrets` writes it in place of a `password_file:` line; inside safe's resolver no `safe://` reference is followed again |
 | `password_ref: keyfile:/path` · `vault-kv:addr=…;path=…;field=…` | a secret store: `keyfile:` a 0600 file; `vault-kv:` one field of a KV v2 secret at `addr` (optional `mount=` — default `secret` —, `namespace=`, the token by `token_env=` — default `VAULT_TOKEN` — or `token_file=`), the same read as the `vault:` reference below; `vault-transit:` has no resolver |
 | `password: …` | **refused**, naming the field |
@@ -267,7 +267,7 @@ family's legacy key), else `AO_CONNECTION_<TYPE>`, else `default`.
 - `aoex prvd show connection` and `check connection` print a secret's form and target, never its value.
 
 **One word, outside a connection file** (gap D5): an object that
-is no connection — wfen's credential objects, ao-disc's probe credentials —
+is no connection — wfen's credential objects, disc's probe credentials —
 references its secret as one word:
 
 | reference | read from |
@@ -300,7 +300,7 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 | `{"event":"output","key":"SAP_JOB","value":"…"}` | a named output |
 | `{"event":"result","outcome":"ok","exit":0,"handle":"…","outputs":{},"error":{"id":"…","message":"…"}}` | the last event |
 
-- Verbs: `describe`, `check`, `invoke`, `status`, `cancel`, `logs`, `list`.
+- Commands: `describe`, `check`, `invoke`, `status`, `cancel`, `logs`, `list`.
 - Exit codes: 0 ok or warn · 1 failed · 2 usage or refused · 3 no such object or unsupported · 124 timed out · 130 cancelled.
 - A request never carries a secret — a param named like one is refused before it is sent.
 - Past its deadline the host sends SIGTERM; the provider aborts the remote work and exits 130 within the grace; then SIGKILL.
@@ -336,7 +336,7 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 | `aoex prvd list [--point P] [--state S] [--class C]` | one row per contribution, in the classes' order: provider, class, point, name, load, state, version, family, scope; `--point snap.*` takes a family's points; `--class database` the providers of a class |
 | `aoex prvd show --provider <provider>` | the provider joined from its parts, its class (and `also`), its connections, its certification records with the status each has today, the product line, the EXTPRODUCT, valid until and the days left |
 | `aoex prvd list certifications [--provider <provider>] [--status S] [--expiring-within DAYS]` | one row per certification record of the parts: provider, family, certifier, scenario or catalogue, version, the status it has today, valid until with the days left, product line; `--status` filters by today's status, `--expiring-within` keeps the certified records whose `valid_until` lies within the days |
-| `aoex prvd check [--provider <provider>] [--strict true]` | each part's rules (a class from the list among them) and the joined ones — one class, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed by one provider, connection types that exist, no family named like a prvd verb; exit 1 on an error (`--strict`: on a warning too); the certification records on today's date: a certificate that expires within `--expiring-within DAYS` (default 90, setting `prvd.certification.expiring-days`) and a certificate for another version than the part's are warnings, an expired one is a warning and an error with `--strict` |
+| `aoex prvd check [--provider <provider>] [--strict true]` | each part's rules (a class from the list among them) and the joined ones — one class, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed by one provider, connection types that exist, no family named like a prvd command; exit 1 on an error (`--strict`: on a warning too); the certification records on today's date: a certificate that expires within `--expiring-within DAYS` (default 90, setting `prvd.certification.expiring-days`) and a certificate for another version than the part's are warnings, an expired one is a warning and an error with `--strict` |
 | `aoex prvd list connections [--type T]` · `connections types` · `show connection T/N` · `check connection T/N` | the connections; `check connection` reads every secret reference now and drops the value unseen (a `vault` connection: it also logs on) |
 | `aoex prvd check secret --secret <ref>` · `read secret <ref>` | a one-word secret reference (`env:` · `file:` · `vault:`): can it be read now (the value dropped unseen) · the value into a pipe, never a terminal (a step: no card) |
 | `aoex prvd points [--exits true]` | the points the families host: id, contract, external adapter, what it is; `--exits`: the exit points of the families' activities instead (before · after · failed of every activity, and the declared stage points) |
@@ -359,13 +359,13 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 | `aoex prvd discover provider --id <provider> [--product P] [--dry-run true]` | a provider added by hand (§7a): a product family disc has a discoverer for is discovered with its endpoint and its credentials reference; an unknown one is identified by disc, or only reached |
 | `aoex prvd help [<topic>]` | forms, manifest, points, connections, secrets, protocol, scope, delivery, versions, classes |
 
-Every verb takes `--output text|json` (default json when `AO_MODE=agent`), `--fleet-root <dir>` (a checkout instead of the installation), `--home <dir>` (the installation, `$AO_HOME`) and `--family <family>`.
+Every command takes `--output text|json` (default json when `AO_MODE=agent`), `--fleet-root <dir>` (a checkout instead of the installation), `--home <dir>` (the installation, `$AO_HOME`) and `--family <family>`.
 
 Both command forms (D17):
 
 - `aoex prvd <family> <verb>` and `aoex <family> prvd <verb>` are one command; the dispatcher rewrites the second form.
 - `--package <family>` is the third form.
-- Each two-word command may be typed in the other order (`connections list` is `list connections`), in every form (ao-clap `command_spec::syntax_order`).
+- Each two-word command may be typed in the other order (`connections list` is `list connections`), in every form (clap `command_spec::syntax_order`).
 - With a family, `list` shows the parts it holds and the providers of the points it hosts, and connections are found in its local directory first.
 
 ## 7a. Discover a provider added by hand
@@ -399,16 +399,16 @@ Both command forms (D17):
 
 | | |
 |---|---|
-| ao-prvd | four crates (`manifest`, `conn`, `protocol`, `lifecycle`), `aoex-prvd`, twenty-one connection types (keycloak and the seven OpenID Connect presets among them), the catalogue |
-| ao-aoex | the D17 rewrite and the verb gate |
-| ao-wfen | `specs/extension-points.yaml` (`wfen.runner`, `wfen.foreign-product`, `wfen.event-source`, `wfen.trigger`, `wfen.secret-backend`, `wfen.obsv-exporter`); 22 parts for the built-in runners and the foreign products (stub where the shipped binary cannot reach the runner); D14 — an unknown runner refused (WFEN4004E) |
-| ao-wlen | `specs/extension-points.yaml` (`wlen.backend`); the slurm, htcondor, openssh and linux parts (live); the ibm-code-engine part (planned: built, tested against a local mock of the Code Engine API only) |
+| prvd | four crates (`manifest`, `conn`, `protocol`, `lifecycle`), `aoex-prvd`, twenty-one connection types (keycloak and the seven OpenID Connect presets among them), the catalogue |
+| aoex | the D17 rewrite and the command gate |
+| wfen | `specs/extension-points.yaml` (`wfen.runner`, `wfen.foreign-product`, `wfen.event-source`, `wfen.trigger`, `wfen.secret-backend`, `wfen.obsv-exporter`); 22 parts for the built-in runners and the foreign products (stub where the shipped binary cannot reach the runner); D14 — an unknown runner refused (WFEN4004E) |
+| wlen | `specs/extension-points.yaml` (`wlen.backend`); the slurm, htcondor, openssh and linux parts (live); the ibm-code-engine part (planned: built, tested against a local mock of the Code Engine API only) |
 | usrm | `specs/extension-points.yaml` (`usrm.identity`, `usrm.directory`, `usrm.token`, `usrm.certificate`); the keycloak part; the entra, okta, authentik, zitadel, auth0, google and gitlab parts; the vault-pki part (planned) |
-| ao-snap | `specs/extension-points.yaml` (`snap.snapshot`, `snap.catalogue`); 28 parts — the storage arrays, the file systems and volume managers, the hypervisors and the backup products |
-| ao-prot | `specs/extension-points.yaml` (`prot.scanner`, `prot.drill-sandbox`, `prot.restore-target`, `prot.tier`, `prot.fs-check`); 17 parts — the scanner clamav, the databases, the hypervisors and container platforms, S3, NetApp ONTAP, the file-system utilities |
-| ao-sapi | `specs/extension-points.yaml` (`sapi.cli`); the sap provider's main part (version 1.0.0, state partial, certification planned) |
+| snap | `specs/extension-points.yaml` (`snap.snapshot`, `snap.catalogue`); 28 parts — the storage arrays, the file systems and volume managers, the hypervisors and the backup products |
+| prot | `specs/extension-points.yaml` (`prot.scanner`, `prot.drill-sandbox`, `prot.restore-target`, `prot.tier`, `prot.fs-check`); 17 parts — the scanner clamav, the databases, the hypervisors and container platforms, S3, NetApp ONTAP, the file-system utilities |
+| sapi | `specs/extension-points.yaml` (`sapi.cli`); the sap provider's main part (version 1.0.0, state partial, certification planned) |
 
-Planned:
+Not built:
 
 - `share`, `unshare`, `install`;
 - `connections add`;
@@ -465,7 +465,7 @@ What AO runs, it also keeps running and current:
 
 - A stopped unit starts again with the next boot; `deprovision` removes it.
 - A rootless unit starts at boot when the user lingers; the answer of `provision` says whether it does.
-- An external system is never started, stopped or updated by AO: the three verbs refuse it (exit 4).
+- An external system is never started, stopped or updated by AO: the three commands refuse it (exit 4).
 - The unit's file, the update's steps and the health check's rules are in sdlc's [`commands.md`](../../../sdlc/docs/md/commands.md).
 
 The credentials of an external system stay where they are kept:
