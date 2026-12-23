@@ -366,6 +366,7 @@ families:
     - list service-maps
     - list software
     - list unrecognised-packages
+    - list warranties
     - refresh
     - refresh service-map
     - reject
@@ -385,6 +386,7 @@ families:
     - show
     - show contract
     - show service-map
+    - show warranty
     - software
     - software inventory
     - software products
@@ -1058,13 +1060,19 @@ families:
     points: []
   eamp:
     activities:
+    - add
+    - add subscription
     - delete
     - delete policy
     - list
     - list areas
+    - list events
+    - list subscriptions
     - mapping
     - products
     - profiles
+    - remove
+    - remove subscription
     - scope
     - setup
     - show
@@ -2037,6 +2045,7 @@ families:
     - compile card
     - create
     - create card
+    - create sensor
     - define
     - define code
     - define code-mapping
@@ -2050,6 +2059,7 @@ families:
     - delete meter
     - delete plan
     - delete policy
+    - delete sensor
     - generate
     - inspection
     - list
@@ -2059,6 +2069,10 @@ families:
     - list failure-analyses
     - list meters
     - list plans
+    - list readings
+    - list sensors
+    - push
+    - push reading
     - record
     - record reading
     - show
@@ -2066,8 +2080,12 @@ families:
     - show failure-analysis
     - show meter
     - show plan
+    - show sensor
     - update
     - update card
+    - update sensor
+    - watch
+    - watch sensors
     files: []
     points: []
   moni:
@@ -4619,6 +4637,7 @@ families:
     - count part
     - create
     - create change-request
+    - create erp-profile
     - create handover
     - create incident
     - create order
@@ -4633,14 +4652,18 @@ families:
     - define rate
     - define storeroom
     - delete
+    - delete erp-profile
     - delete part
     - delete policy
     - delete report-link
     - dispatch
     - dispatch order
+    - export
+    - export datev
     - list
     - list change-requests
     - list documents
+    - list erp-profiles
     - list failures
     - list handovers
     - list incidents
@@ -4685,6 +4708,7 @@ families:
     - show
     - show certificate
     - show document
+    - show erp-profile
     - show instrument
     - show key-figures
     - show order
@@ -4696,11 +4720,13 @@ families:
     - stop
     - stop order
     - sync
+    - sync erp
     - sync order
     - transfer
     - transfer part
     - update
     - update change-request
+    - update erp-profile
     - update incident
     - update order
     - update performer
