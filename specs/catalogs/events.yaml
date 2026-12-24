@@ -2285,7 +2285,7 @@ types:
       aonode: rh9-20
       aoseq: 42
       data:
-        fires: pkmg home-nightly
+        fires: pkgm home-nightly
         odate: ''
         requests:
         - r19a2b3c4d5e6f-1f-0
@@ -2678,8 +2678,8 @@ types:
       aoseq: 42
       data:
         command: pack
-        family: pkmg
-        id: PKMG1042E
+        family: pkgm
+        id: PKGM1042E
         node: rh9-20
         run_id: r19a2b3c4d5e6f-1f-0
         severity: E
@@ -2688,11 +2688,11 @@ types:
         user: bs29
       datacontenttype: application/json
       id: rh9-20-estate-42
-      source: /ao/prod/rh9-20/pkmg
+      source: /ao/prod/rh9-20/pkgm
       specversion: '1.0'
-      subject: PKMG1042E
+      subject: PKGM1042E
       time: 2026-11-02T08:00:00+01:00
-      type: ao.pkmg.message
+      type: ao.pkgm.message
     extensions:
     - aoestate
     - aofamily
@@ -2705,4 +2705,4 @@ types:
     file: op/wfen/specs/events/wfen.yaml
     shared: true
     source: /ao/{estate}/{host}/{family}
-    subject: the message id (PKMG1042E)
+    subject: the message id (PKGM1042E)

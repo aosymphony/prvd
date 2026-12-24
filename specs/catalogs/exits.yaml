@@ -127,6 +127,8 @@ families:
     - list switchover-tests
     - move
     - move store
+    - prune
+    - prune installation-backups
     - purge
     - restart
     - restart estate
@@ -160,6 +162,10 @@ families:
     - keygen
     - list
     - list plugins
+    - mcp
+    - mcp list
+    - mcp list tools
+    - mcp serve
     - plugin
     - plugin path
     - rebuild
@@ -277,12 +283,19 @@ families:
     - adopt asset
     - approve
     - approve disposal
+    - approve order
     - audit
     - audit assets
     - cancel
     - cancel contract
+    - cancel order
+    - checkin
+    - checkin asset
+    - checkout
+    - checkout asset
     - create
     - create contract
+    - create order
     - create service-map
     - dc
     - dc cable
@@ -341,6 +354,7 @@ families:
     - dc site remove
     - dc trail
     - define
+    - define consumable
     - define license
     - delete
     - delete contract
@@ -354,23 +368,37 @@ families:
     - import license-users
     - import rules
     - ingest
+    - issue
+    - issue consumable
     - license
     - license position
     - list
+    - list consumables
     - list contracts
     - list costs
     - list disposals
     - list licenses
+    - list orders
     - list rules
     - list service-candidates
     - list service-maps
+    - list sightings
     - list software
+    - list stock
     - list unrecognised-packages
     - list warranties
+    - print
+    - print labels
+    - receive
+    - receive order
+    - record
+    - record sighting
     - refresh
+    - refresh eol
     - refresh service-map
     - reject
     - reject disposal
+    - reject order
     - remove
     - remove contract-asset
     - renew
@@ -385,6 +413,7 @@ families:
     - set depreciation
     - show
     - show contract
+    - show order
     - show service-map
     - show warranty
     - software
@@ -528,13 +557,19 @@ families:
   asum:
     activities:
     - classes
+    - define
+    - define identification-rule
     - delete
+    - delete identification-rule
     - delete policy
     - ingest
     - list
+    - list identification-rule
     - merge
     - migrate
+    - reconcile
     - set
+    - set authority
     - set facet
     - show
     - stats
@@ -817,6 +852,7 @@ families:
     - discover fs walk run
     - discover inventory
     - discover inventory ssh
+    - discover inventory winrm
     - discover network
     - discover network arp
     - discover network arp dump
@@ -850,7 +886,10 @@ families:
     - identify
     - identify address
     - identify components
+    - import
+    - import agent-report
     - list
+    - list agents
     - list assets
     - list engines
     - list history
@@ -865,6 +904,8 @@ families:
     - show asset
     - show history
     - start
+    - watch
+    - watch agent-reports
     - worker
     files:
     - op/disc/specs/exits/exits.yaml
@@ -1324,306 +1365,6 @@ families:
       modes:
       - sync
       veto: true
-  icsf:
-    activities:
-    - act
-    - act adoption
-    - act audit
-    - act certification
-    - act decision
-    - act deployment
-    - act improvement
-    - act nonconformity
-    - act objective
-    - act party
-    - act release
-    - act requirement
-    - act review
-    - act risk
-    - act supplier
-    - add
-    - add adoption
-    - add audit
-    - add certification
-    - add ci
-    - add decision
-    - add deployment
-    - add improvement
-    - add nonconformity
-    - add objective
-    - add party
-    - add release
-    - add requirement
-    - add review
-    - add risk
-    - add supplier
-    - adoption
-    - adoption model
-    - approve
-    - approve change
-    - approve request
-    - archive
-    - archive item
-    - archive knowledge
-    - assign
-    - assign incident
-    - audit
-    - audit model
-    - cancel
-    - cancel request
-    - categorise
-    - categorise incident
-    - certification
-    - certification model
-    - change
-    - change blast
-    - change board
-    - change calendar
-    - change conflicts
-    - change plan
-    - change risk
-    - check
-    - check sla
-    - ci
-    - ci impact
-    - close
-    - close incident
-    - close problem
-    - complete
-    - complete change
-    - decision
-    - decision model
-    - define
-    - define item
-    - define sla
-    - delete
-    - delete policy
-    - deployment
-    - deployment model
-    - desk
-    - desk ask
-    - desk category-define
-    - desk category-list
-    - desk group-define
-    - desk group-list
-    - desk intake
-    - desk mine
-    - desk order
-    - desk queue
-    - desk step
-    - desk step-run
-    - desk talk
-    - desk tell
-    - desk waiting
-    - draft
-    - draft change
-    - draft knowledge
-    - edit
-    - edit adoption
-    - edit audit
-    - edit certification
-    - edit decision
-    - edit deployment
-    - edit improvement
-    - edit knowledge
-    - edit nonconformity
-    - edit objective
-    - edit party
-    - edit release
-    - edit requirement
-    - edit review
-    - edit risk
-    - edit supplier
-    - escalate
-    - escalate incident
-    - fail
-    - fail change
-    - feed
-    - feed adoption
-    - feed audit
-    - feed certification
-    - feed decision
-    - feed deployment
-    - feed improvement
-    - feed nonconformity
-    - feed objective
-    - feed party
-    - feed release
-    - feed requirement
-    - feed review
-    - feed risk
-    - feed supplier
-    - fulfil
-    - fulfil request
-    - improvement
-    - improvement model
-    - incident
-    - incident breach
-    - incident dora-classify
-    - incident dora-report
-    - incident group
-    - incident known-errors
-    - incident major
-    - incident major-review
-    - incident major-update
-    - incident matrix
-    - incident stand-down
-    - incident threat
-    - investigate
-    - investigate problem
-    - link
-    - link adoption
-    - link audit
-    - link certification
-    - link change
-    - link decision
-    - link deployment
-    - link improvement
-    - link incident
-    - link knowledge
-    - link nonconformity
-    - link objective
-    - link party
-    - link problem
-    - link release
-    - link requirement
-    - link review
-    - link risk
-    - link supplier
-    - list
-    - list adoptions
-    - list audits
-    - list certifications
-    - list changes
-    - list cis
-    - list decisions
-    - list deployments
-    - list improvements
-    - list incidents
-    - list items
-    - list knowledge
-    - list messages
-    - list nonconformities
-    - list objectives
-    - list parties
-    - list problems
-    - list releases
-    - list requests
-    - list requirements
-    - list reviews
-    - list risks
-    - list slas
-    - list suppliers
-    - nonconformity
-    - nonconformity model
-    - note
-    - note incident
-    - objective
-    - objective model
-    - open
-    - open incident
-    - party
-    - party model
-    - portal
-    - portal approvals
-    - portal article
-    - portal cancel
-    - portal close
-    - portal decide
-    - portal items
-    - portal order
-    - portal reopen
-    - portal reply
-    - portal report
-    - portal search
-    - portal ticket
-    - portal tickets
-    - practices
-    - problem
-    - problem known-error
-    - problem known-errors
-    - problem trend
-    - publish
-    - publish item
-    - publish knowledge
-    - raise
-    - raise problem
-    - reject
-    - reject change
-    - reject request
-    - relate
-    - relate ci
-    - relationships
-    - release
-    - release model
-    - reopen
-    - reopen incident
-    - request
-    - request portal
-    - requirement
-    - requirement model
-    - resolve
-    - resolve incident
-    - resolve problem
-    - return
-    - return knowledge
-    - review
-    - review model
-    - revise
-    - revise knowledge
-    - risk
-    - risk model
-    - rollback
-    - rollback change
-    - run
-    - run change
-    - schedule
-    - schedule change
-    - search
-    - search desk
-    - search knowledge
-    - send
-    - send messages
-    - show
-    - show adoption
-    - show audit
-    - show certification
-    - show change
-    - show ci
-    - show decision
-    - show deployment
-    - show improvement
-    - show incident
-    - show item
-    - show knowledge
-    - show nonconformity
-    - show objective
-    - show party
-    - show problem
-    - show release
-    - show request
-    - show requirement
-    - show review
-    - show risk
-    - show supplier
-    - sla
-    - sla attainment
-    - sla availability
-    - sla measures
-    - sla target
-    - start
-    - start change
-    - start incident
-    - status
-    - status sla
-    - submit
-    - submit change
-    - submit knowledge
-    - submit request
-    - supplier
-    - supplier model
-    files: []
-    points: []
   icsm:
     activities:
     - activate
@@ -1645,6 +1386,7 @@ families:
     - list
     - list ai-systems
     - list changes
+    - list device-experiences
     - list experiences
     - list portfolios
     - list products
@@ -1709,13 +1451,18 @@ families:
     - add
     - add kerberos-service
     - add service-provider
+    - backup
+    - backup identity-provider
     - check
     - check kerberos-service
     - check ldap
     - check replication
+    - check sign-in-provider
     - config
     - create
     - create link
+    - define
+    - define passkey-policy
     - delete
     - delete policy
     - docs
@@ -1732,6 +1479,10 @@ families:
     - remove service-provider
     - render
     - render filter
+    - replace
+    - replace node
+    - restore
+    - restore identity-provider
     - revoke
     - revoke passkeys
     - rotate
@@ -1741,16 +1492,54 @@ families:
     - show baseline
     - show identity-provider
     - show metadata
+    - show passkey-policy
+    - show raft
     - show service-provider
+    - show tls-front
     - show user
     - start
     - start identity-provider
     - start kerberos-service
+    - start tls-front
     - stop
     - stop identity-provider
     - stop kerberos-service
+    - stop tls-front
     - sync
     - sync users
+    - transfer
+    - transfer leadership
+    files: []
+    points: []
+  idsm:
+    activities:
+    - add
+    - add service-provider
+    - change
+    - change service-provider
+    - create
+    - create signing-key
+    - delete
+    - delete policy
+    - import
+    - import service-provider
+    - list
+    - list audit-records
+    - list service-providers
+    - remove
+    - remove service-provider
+    - set
+    - set gateway
+    - show
+    - show gateway
+    - show metadata
+    - show service-provider
+    - start
+    - start gateway
+    - status
+    - status gateway
+    - stop
+    - stop gateway
     files: []
     points: []
   labm:
@@ -2417,11 +2206,16 @@ families:
     - deploy collector
     - detect
     - detect anomalies
+    - disable
+    - disable ebpf
+    - enable
+    - enable ebpf
     - evaluate
     - evaluate alerts
     - explain
     - explain entity
     - explain run
+    - explain statement
     - export
     - export dashboard
     - export telemetry
@@ -2436,6 +2230,7 @@ families:
     - list changes
     - list dashboards
     - list errors
+    - list issues
     - list labels
     - list manifests
     - list metrics
@@ -2445,6 +2240,7 @@ families:
     - list series
     - list sessions
     - list slos
+    - list statements
     - list systems
     - list tenants
     - list traces
@@ -2471,9 +2267,13 @@ families:
     - record anomalies
     - record change
     - record correlations
+    - record genai
+    - record issues
     - record red
     - record rules
     - record slos
+    - rehydrate
+    - rehydrate archive
     - relay
     - relay serve
     - remove
@@ -2487,6 +2287,8 @@ families:
     - report slos
     - rollup
     - rollup metrics
+    - set
+    - set issue
     - ship
     - ship logs
     - show
@@ -2495,7 +2297,11 @@ families:
     - show archive
     - show cardinality
     - show dashboard
+    - show ebpf
+    - show forwarding
+    - show genai
     - show instrumentation
+    - show issue
     - show profile
     - show relay
     - show retention
@@ -2507,6 +2313,7 @@ families:
     - show store
     - show tiers
     - show trace
+    - show usage
     - show view
     - sync
     - sync dashboards
@@ -2517,6 +2324,7 @@ families:
     - verify
     - verify archive
     - verify instrumentation
+    - verify intake
     - write
     - write ingest
     files:
@@ -2631,7 +2439,7 @@ families:
       modes:
       - sync
       veto: false
-  pkmg:
+  pkgm:
     activities:
     - add
     - add chain-store
@@ -2677,7 +2485,7 @@ families:
     - verify
     - worker
     files:
-    - op/pkmg/specs/exits/exits.yaml
+    - op/pkgm/specs/exits/exits.yaml
     points:
     - context:
         code:
@@ -2690,8 +2498,8 @@ families:
           help: the tree or endpoint packed
         target:
           help: the chain the package was written to
-      fires: when a pack has ended, ok or not — e.g. attach `aoex pkmg verify` or `aoex pkcm verify` of the chain it wrote
-      id: pkmg.pack.after
+      fires: when a pack has ended, ok or not — e.g. attach `aoex pkgm verify` or `aoex pkcm verify` of the chain it wrote
+      id: pkgm.pack.after
       modes:
       - sync
       veto: false
@@ -2703,7 +2511,7 @@ families:
         target:
           help: the chain the package will be written to
       fires: before a pack reads its source — an attached activity that exits non-zero blocks it (nothing is written to the chain)
-      id: pkmg.pack.before
+      id: pkgm.pack.before
       modes:
       - sync
       veto: true
@@ -2717,7 +2525,7 @@ families:
         target:
           help: the chain the package was to be written to
       fires: when a pack has failed — e.g. attach a ticket or a cleanup of the target
-      id: pkmg.pack.failed
+      id: pkgm.pack.failed
       modes:
       - sync
       veto: false
@@ -2732,8 +2540,8 @@ families:
           help: the chain unpacked from
         target:
           help: the directory or endpoint written
-      fires: when an unpack has ended, ok or not — e.g. attach `aoex pkmg verify --target` of what it wrote
-      id: pkmg.unpack.after
+      fires: when an unpack has ended, ok or not — e.g. attach `aoex pkgm verify --target` of what it wrote
+      id: pkgm.unpack.after
       modes:
       - sync
       veto: false
@@ -2746,7 +2554,7 @@ families:
           help: the directory or endpoint written — existing content is overwritten
       destructive: true
       fires: before an unpack writes anything — an attached activity that exits non-zero blocks it
-      id: pkmg.unpack.before
+      id: pkgm.unpack.before
       modes:
       - sync
       veto: true
@@ -2760,7 +2568,7 @@ families:
         target:
           help: the directory or endpoint written
       fires: when an unpack has failed — the target may hold part of the package
-      id: pkmg.unpack.failed
+      id: pkgm.unpack.failed
       modes:
       - sync
       veto: false
@@ -3130,6 +2938,32 @@ families:
     - stop
     - suspend
     - update
+    files: []
+    points: []
+  rftm:
+    activities:
+    - add
+    - add cluster
+    - backup
+    - backup cluster
+    - check
+    - check clusters
+    - check majority
+    - delete
+    - delete policy
+    - list
+    - list clusters
+    - list members
+    - remove
+    - remove cluster
+    - replace
+    - replace member
+    - restore
+    - restore cluster
+    - show
+    - show cluster
+    - transfer
+    - transfer leadership
     files: []
     points: []
   safe:
@@ -3607,6 +3441,7 @@ families:
     - check access
     - check accounts
     - check break-glass
+    - check global-accounts
     - check identity
     - check keys
     - check service-account
@@ -3667,6 +3502,7 @@ families:
     - list access-reviews
     - list account-documents
     - list account-profiles
+    - list account-records
     - list adoptable-accounts
     - list approvals
     - list candidates
@@ -3727,12 +3563,14 @@ families:
     - set
     - set account-document-status
     - set account-level
+    - set account-record
     - set candidate-qualification
     - set realm-mail
     - show
     - show access-review
     - show account-document
     - show account-level-request
+    - show account-record
     - show approval
     - show break-glass
     - show candidate

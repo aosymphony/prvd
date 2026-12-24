@@ -1404,7 +1404,7 @@ points:
       protocol:
         operations:
         - read
-      rust: ctnr_lib_core (source_spec_with_profile → pkmg_pack::source_spec::SourceSpec::S3)
+      rust: ctnr_lib_core (source_spec_with_profile → pkgm_pack::source_spec::SourceSpec::S3)
       selection: '`aoex ctnr build --source s3://… --source-s3-profile rgw | minio | aws | storagegrid | flashblade | pacific | wasabi | b2 | gcs | generic` (or `?profile=` on the URI)'
       what: the object store a build reads its source from, through the S3 profile of its implementation
     - contract: 1
@@ -1414,7 +1414,7 @@ points:
         operations:
         - submit
       rust: ctnr_lib_core (slurm_sbatch_args, the `--workload` dispatch)
-      selection: '`--workload slurm` (unset = this node, `wlen` = the AO workload engine); the submit tool by `PKMG_SBATCH_BIN`'
+      selection: '`--workload slurm` (unset = this node, `wlen` = the AO workload engine); the submit tool by `PKGM_SBATCH_BIN`'
       what: the site's own workload manager the work-units of a build or an extract are submitted to as a job array with a dependent gather
   ctpl:
     file: cl/ctpl/specs/extension-points.yaml
@@ -1538,7 +1538,7 @@ points:
         operations:
         - emit
         - plan
-      rust: emit_lib_core::PkmgEmitter
+      rust: emit_lib_core::PkgmEmitter
       selection: '`aoex emit write --destination live-target --cat <cat> --product <product>`: the pair `<cat>/<product>` of `aoex emit list`, dispatched by emit_lib_registry'
       what: writes a body — a workflow, a process, a dashboard, a transfer definition — into a running product through the product's own API (the live target)
     - contract: 1
@@ -1658,7 +1658,7 @@ points:
         operations:
         - check
       rust: hlth_lib::adapters
-      selection: the adapter switched on in the estate's hlth.yaml (node, ceph, formations, keycloak, pomerium, haproxy, wikijs)
+      selection: the adapter switched on in the estate's hlth.yaml (node, ceph, formations, keycloak, idra, pomerium, haproxy, wikijs)
       what: reads the native health signal of a platform service AO runs on and turns it into checks with warn and fail thresholds
     - contract: 1
       external: false
@@ -1999,12 +1999,12 @@ points:
       rust: aoex_pkcm::stages (the `--workload` parser)
       selection: '`aoex pkcm verify --workload slurm` (else wlen), `AO_WL`'
       what: the site's own workload manager a verify's work is placed on
-  pkmg:
-    file: op/pkmg/specs/extension-points.yaml
+  pkgm:
+    file: op/pkgm/specs/extension-points.yaml
     points:
     - contract: 1
       external: false
-      id: pkmg.object-store
+      id: pkgm.object-store
       protocol:
         operations:
         - list
@@ -2013,7 +2013,7 @@ points:
         - put
         - delete
       rust: base_stor_read::S3Storage
-      selection: an endpoint's `?profile=<name>` (an alias answers too), else $AWS_S3_PROFILE, else generic — `aoex pkmg s3 profiles` lists them
+      selection: an endpoint's `?profile=<name>` (an alias answers too), else $AWS_S3_PROFILE, else generic — `aoex pkgm s3 profiles` lists them
       what: the S3 gateway a chain lives in or a source is read from — one client, its profile chosen by what the endpoint is
   proj:
     file: cl/proj/specs/extension-points.yaml
@@ -3864,7 +3864,7 @@ providers:
           edition: enterprise
           load: builtin
           name: cassandra
-          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): sstableloader -d <host> -p <port> per <keyspace>/<table> directory (the DSN''s host is a node''s own address: sstableloader streams to the storage port of the nodes the ring reports); the schema must exist on the target; no commit-log replay; a password-protected ring is not supported (sstableloader takes the password on its command line only); `aoex prot restore --target-type db/cassandra` takes this way. Live: Cassandra 4.1.12 in podman — a nodetool snapshot''s SSTables packed with pkmg pack, streamed into a fresh node holding the schema, rows compared (specs/test/cli/wf/restore-db-live-cassandra.yaml) — run on ao01 on 2026-12-17, passed'
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): sstableloader -d <host> -p <port> per <keyspace>/<table> directory (the DSN''s host is a node''s own address: sstableloader streams to the storage port of the nodes the ring reports); the schema must exist on the target; no commit-log replay; a password-protected ring is not supported (sstableloader takes the password on its command line only); `aoex prot restore --target-type db/cassandra` takes this way. Live: Cassandra 4.1.12 in podman — a nodetool snapshot''s SSTables packed with pkgm pack, streamed into a fresh node holding the schema, rows compared (specs/test/cli/wf/restore-db-live-cassandra.yaml) — run on ao01 on 2026-12-17, passed'
           operations:
           - restore
           point: prot.restore-target@1
@@ -9301,29 +9301,29 @@ providers:
       file: op/prot/specs/providers/ceph.yaml
       part:
         contributes:
-        - crate: pkmg-unpack
+        - crate: pkgm-unpack
           edition: enterprise
           load: builtin
           name: ceph-fs
-          note: the card `restore storage file ceph-fs` → `aoex pkmg unpack` onto the CephFS mount (pkmg's writer for store/ceph-fs reaches it); prot calls no array API; not run against an array here
+          note: the card `restore storage file ceph-fs` → `aoex pkgm unpack` onto the CephFS mount (pkgm's writer for store/ceph-fs reaches it); prot calls no array API; not run against an array here
           operations:
           - restore
           point: prot.restore-target@1
           state: partial
-        - crate: pkmg-unpack
+        - crate: pkgm-unpack
           edition: enterprise
           load: builtin
           name: ceph-rbd
-          note: the card `restore storage block ceph-rbd` → `aoex pkmg unpack` onto the RBD image (pkmg's writer for store/ceph-rbd reaches it); prot calls no array API; not run against an array here
+          note: the card `restore storage block ceph-rbd` → `aoex pkgm unpack` onto the RBD image (pkgm's writer for store/ceph-rbd reaches it); prot calls no array API; not run against an array here
           operations:
           - restore
           point: prot.restore-target@1
           state: partial
-        - crate: pkmg-unpack
+        - crate: pkgm-unpack
           edition: enterprise
           load: builtin
           name: ceph-rgw
-          note: the card `restore storage object ceph-rgw` → `aoex pkmg unpack` into an RGW bucket (pkmg's writer for store/ceph-rgw reaches it); prot calls no array API; not run against an array here
+          note: the card `restore storage object ceph-rgw` → `aoex pkgm unpack` into an RGW bucket (pkgm's writer for store/ceph-rgw reaches it); prot calls no array API; not run against an array here
           operations:
           - restore
           point: prot.restore-target@1
@@ -10306,7 +10306,7 @@ providers:
           edition: enterprise
           load: builtin
           name: clickhouse
-          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): clickhouse-client --query "RESTORE DATABASE <db> FROM File(''<view>'')" (the view under the server''s backups.allowed_path; CLICKHOUSE_PASSWORD); `aoex prot restore --target-type db/clickhouse` takes this way. Live: ClickHouse 24.8.14 in podman — a BACKUP DATABASE … TO File() packed with pkmg pack, restored into a fresh server, rows compared (specs/test/cli/wf/restore-db-live-clickhouse.yaml) — run on ao01 on 2026-12-17, passed'
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): clickhouse-client --query "RESTORE DATABASE <db> FROM File(''<view>'')" (the view under the server''s backups.allowed_path; CLICKHOUSE_PASSWORD); `aoex prot restore --target-type db/clickhouse` takes this way. Live: ClickHouse 24.8.14 in podman — a BACKUP DATABASE … TO File() packed with pkgm pack, restored into a fresh server, rows compared (specs/test/cli/wf/restore-db-live-clickhouse.yaml) — run on ao01 on 2026-12-17, passed'
           operations:
           - restore
           point: prot.restore-target@1
@@ -11150,7 +11150,7 @@ providers:
           edition: enterprise
           load: builtin
           name: couchbase
-          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): cbbackupmgr restore --archive <view> --repo <repo> --cluster couchbase://<host> --force-updates [--include-data <bucket>] (CB_PASSWORD); the bucket exists on the target; `aoex prot restore --target-type db/couchbase` takes this way. Live: Couchbase Server Community 7.6.2 in podman — a cbbackupmgr backup archive packed with pkmg pack, restored into a fresh cluster''s bucket, documents compared (specs/test/cli/wf/restore-db-live-couchbase.yaml) LIVE (ao01, 2026-12-17): Couchbase Server Community 7.6.2 (docker.io/couchbase/server, the publisher''s image, id 6427c27fc510) without network, statistics sending off — scenario restore-db-live-couchbase passed: 5000 documents backed up by cbbackupmgr, packed, restored into a second cluster, compared'
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): cbbackupmgr restore --archive <view> --repo <repo> --cluster couchbase://<host> --force-updates [--include-data <bucket>] (CB_PASSWORD); the bucket exists on the target; `aoex prot restore --target-type db/couchbase` takes this way. Live: Couchbase Server Community 7.6.2 in podman — a cbbackupmgr backup archive packed with pkgm pack, restored into a fresh cluster''s bucket, documents compared (specs/test/cli/wf/restore-db-live-couchbase.yaml) LIVE (ao01, 2026-12-17): Couchbase Server Community 7.6.2 (docker.io/couchbase/server, the publisher''s image, id 6427c27fc510) without network, statistics sending off — scenario restore-db-live-couchbase passed: 5000 documents backed up by cbbackupmgr, packed, restored into a second cluster, compared'
           operations:
           - restore
           point: prot.restore-target@1
@@ -12450,11 +12450,11 @@ providers:
       file: op/prot/specs/providers/dell-ecs.yaml
       part:
         contributes:
-        - crate: pkmg-unpack
+        - crate: pkgm-unpack
           edition: enterprise
           load: builtin
           name: dell-ecs
-          note: the card `restore storage object dell-ecs` → `aoex pkmg unpack` onto the array's target (pkmg's writer for store/dell-ecs reaches it); prot calls no array API; not run against an array here
+          note: the card `restore storage object dell-ecs` → `aoex pkgm unpack` onto the array's target (pkgm's writer for store/dell-ecs reaches it); prot calls no array API; not run against an array here
           operations:
           - restore
           point: prot.restore-target@1
@@ -12751,11 +12751,11 @@ providers:
       file: op/prot/specs/providers/dell-powerscale.yaml
       part:
         contributes:
-        - crate: pkmg-unpack
+        - crate: pkgm-unpack
           edition: enterprise
           load: builtin
           name: dell-powerscale
-          note: the card `restore storage file dell-powerscale` → `aoex pkmg unpack` onto the array's target (pkmg's writer for store/dell-powerscale reaches it); prot calls no array API; not run against an array here
+          note: the card `restore storage file dell-powerscale` → `aoex pkgm unpack` onto the array's target (pkgm's writer for store/dell-powerscale reaches it); prot calls no array API; not run against an array here
           operations:
           - restore
           point: prot.restore-target@1
@@ -12859,11 +12859,11 @@ providers:
       file: op/prot/specs/providers/dell-powerstore.yaml
       part:
         contributes:
-        - crate: pkmg-unpack
+        - crate: pkgm-unpack
           edition: enterprise
           load: builtin
           name: dell-powerstore-nas
-          note: the card `restore storage file dell-powerstore-nas` → `aoex pkmg unpack` onto the array's target (pkmg's writer for store/dell-powerstore-nas reaches it); prot calls no array API; not run against an array here
+          note: the card `restore storage file dell-powerstore-nas` → `aoex pkgm unpack` onto the array's target (pkgm's writer for store/dell-powerstore-nas reaches it); prot calls no array API; not run against an array here
           operations:
           - restore
           point: prot.restore-target@1
@@ -12920,11 +12920,11 @@ providers:
       file: op/prot/specs/providers/dell-unity.yaml
       part:
         contributes:
-        - crate: pkmg-unpack
+        - crate: pkgm-unpack
           edition: enterprise
           load: builtin
           name: dell-unity-nas
-          note: the card `restore storage file dell-unity-nas` → `aoex pkmg unpack` onto the array's target (pkmg's writer for store/dell-unity-nas reaches it); prot calls no array API; not run against an array here
+          note: the card `restore storage file dell-unity-nas` → `aoex pkgm unpack` onto the array's target (pkgm's writer for store/dell-unity-nas reaches it); prot calls no array API; not run against an array here
           operations:
           - restore
           point: prot.restore-target@1
@@ -13824,7 +13824,7 @@ providers:
           edition: enterprise
           load: builtin
           name: elasticsearch
-          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): the view registered as an fs repository (readonly; it must lie under the nodes'' path.repo), the newest snapshot restored with wait_for_completion, the repository removed; curl reads URL, body and account from stdin (ELASTIC_PASSWORD); `aoex prot restore --target-type db/elasticsearch` takes this way. Live: Elasticsearch 8.15.3 in podman — an fs-repository snapshot packed with pkmg pack, restored into a fresh single node, documents compared (specs/test/cli/wf/restore-db-live-search.yaml, ENGINE=elasticsearch) LIVE (ao01, 2026-12-17): Elasticsearch 8.15.3 (docker.io/library/elasticsearch, id e72d9686af70), port on 127.0.0.1 only — scenario restore-db-live-search ENGINE=elasticsearch passed: the snapshot restored into a fresh node, documents compared'
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): the view registered as an fs repository (readonly; it must lie under the nodes'' path.repo), the newest snapshot restored with wait_for_completion, the repository removed; curl reads URL, body and account from stdin (ELASTIC_PASSWORD); `aoex prot restore --target-type db/elasticsearch` takes this way. Live: Elasticsearch 8.15.3 in podman — an fs-repository snapshot packed with pkgm pack, restored into a fresh single node, documents compared (specs/test/cli/wf/restore-db-live-search.yaml, ENGINE=elasticsearch) LIVE (ao01, 2026-12-17): Elasticsearch 8.15.3 (docker.io/library/elasticsearch, id e72d9686af70), port on 127.0.0.1 only — scenario restore-db-live-search ENGINE=elasticsearch passed: the snapshot restored into a fresh node, documents compared'
           operations:
           - restore
           point: prot.restore-target@1
@@ -15118,11 +15118,11 @@ providers:
       file: op/prot/specs/providers/fujitsu-eternus.yaml
       part:
         contributes:
-        - crate: pkmg-unpack
+        - crate: pkgm-unpack
           edition: enterprise
           load: builtin
           name: fujitsu
-          note: the card `restore storage block fujitsu` → `aoex pkmg unpack` onto the array's target (pkmg's writer for store/fujitsu reaches it); prot calls no array API; not run against an array here
+          note: the card `restore storage block fujitsu` → `aoex pkgm unpack` onto the array's target (pkgm's writer for store/fujitsu reaches it); prot calls no array API; not run against an array here
           operations:
           - restore
           point: prot.restore-target@1
@@ -18153,11 +18153,11 @@ providers:
       file: op/prot/specs/providers/hitachi-hnas.yaml
       part:
         contributes:
-        - crate: pkmg-unpack
+        - crate: pkgm-unpack
           edition: enterprise
           load: builtin
           name: hnas
-          note: the card `restore storage file hnas` → `aoex pkmg unpack` onto the array's target (pkmg's writer for store/hnas reaches it); prot calls no array API; not run against an array here
+          note: the card `restore storage file hnas` → `aoex pkgm unpack` onto the array's target (pkgm's writer for store/hnas reaches it); prot calls no array API; not run against an array here
           operations:
           - restore
           point: prot.restore-target@1
@@ -19313,11 +19313,11 @@ providers:
       file: op/prot/specs/providers/huawei-oceanstor-dorado.yaml
       part:
         contributes:
-        - crate: pkmg-unpack
+        - crate: pkgm-unpack
           edition: enterprise
           load: builtin
           name: huawei-dorado
-          note: the card `restore storage file huawei-dorado` → `aoex pkmg unpack` onto the array's target (pkmg's writer for store/huawei-dorado reaches it); prot calls no array API; not run against an array here
+          note: the card `restore storage file huawei-dorado` → `aoex pkgm unpack` onto the array's target (pkgm's writer for store/huawei-dorado reaches it); prot calls no array API; not run against an array here
           operations:
           - restore
           point: prot.restore-target@1
@@ -19492,11 +19492,11 @@ providers:
       file: op/prot/specs/providers/huawei-oceanstor-pacific.yaml
       part:
         contributes:
-        - crate: pkmg-unpack
+        - crate: pkgm-unpack
           edition: enterprise
           load: builtin
           name: huawei-pacific
-          note: the card `restore storage object huawei-pacific` → `aoex pkmg unpack` onto the array's target (pkmg's writer for store/huawei-pacific reaches it); prot calls no array API; not run against an array here
+          note: the card `restore storage object huawei-pacific` → `aoex pkgm unpack` onto the array's target (pkgm's writer for store/huawei-pacific reaches it); prot calls no array API; not run against an array here
           operations:
           - restore
           point: prot.restore-target@1
@@ -19875,7 +19875,7 @@ providers:
           edition: enterprise
           load: builtin
           name: db-db2
-          note: 'db2 backup, db2move or db2look — live (ao01, 2026-12-17): IBM Db2 Community Edition 12.1.6.0 (icr.io/db2_community/db2:12.1.6.0, the licence accepted by its variable, 4 GB) in podman — op/prot scenario restore-db-live-db2: an offline BACKUP DATABASE through `aoex extr db db2 | aoex pkmg pack`, verified, the database dropped and restored twice, the content compared; db2move and db2look are not run. `aoex extr hook` runs the kind''s declared pre and post statements.'
+          note: 'db2 backup, db2move or db2look — live (ao01, 2026-12-17): IBM Db2 Community Edition 12.1.6.0 (icr.io/db2_community/db2:12.1.6.0, the licence accepted by its variable, 4 GB) in podman — op/prot scenario restore-db-live-db2: an offline BACKUP DATABASE through `aoex extr db db2 | aoex pkgm pack`, verified, the database dropped and restored twice, the content compared; db2move and db2look are not run. `aoex extr hook` runs the kind''s declared pre and post statements.'
           operations:
           - extract
           - view
@@ -19978,7 +19978,7 @@ providers:
           edition: enterprise
           load: builtin
           name: db2
-          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): db2 RESTORE DATABASE … TAKEN AT … REPLACE EXISTING WITHOUT ROLLING FORWARD; no rollforward; `aoex prot restore --target-type db/db2` takes this way. Live: Db2 Community (icr.io/db2_community/db2) in podman — an offline BACKUP DATABASE through extr | pkmg pack, the database dropped, restored, content compared (specs/test/cli/wf/restore-db-live-db2.yaml). LIVE (ao01, 2026-12-17): Db2 Community Edition 12.1.6.0 (icr.io/db2_community/db2:12.1.6.0 pinned, the licence accepted by its variable, 4 GB) — restore-db-live-db2: restored into the dropped database, again signed in by name (--connect), and the backup listed and verified through the connection'
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): db2 RESTORE DATABASE … TAKEN AT … REPLACE EXISTING WITHOUT ROLLING FORWARD; no rollforward; `aoex prot restore --target-type db/db2` takes this way. Live: Db2 Community (icr.io/db2_community/db2) in podman — an offline BACKUP DATABASE through extr | pkgm pack, the database dropped, restored, content compared (specs/test/cli/wf/restore-db-live-db2.yaml). LIVE (ao01, 2026-12-17): Db2 Community Edition 12.1.6.0 (icr.io/db2_community/db2:12.1.6.0 pinned, the licence accepted by its variable, 4 GB) — restore-db-live-db2: restored into the dropped database, again signed in by name (--connect), and the backup listed and verified through the connection'
           operations:
           - restore
           point: prot.restore-target@1
@@ -23763,7 +23763,7 @@ providers:
           edition: tiny
           load: builtin
           name: fs-local
-          note: 'a local directory tree walked and delivered as the stream; the LVM, ZFS and Btrfs snapshot methods of its config are not wired (the live tree is read) — wired in `aoex extr`; LIVE (ao01, 2026-12-17): a tree of the host''s own XFS (RHEL 10, kernel 6.12) read, the stream packed by pkmg and unpacked — contents, modes, mtimes, a symbolic link and an empty directory come back the same; a hard link comes back as a file of its own (scenario extract-live-fs-local)'
+          note: 'a local directory tree walked and delivered as the stream; the LVM, ZFS and Btrfs snapshot methods of its config are not wired (the live tree is read) — wired in `aoex extr`; LIVE (ao01, 2026-12-17): a tree of the host''s own XFS (RHEL 10, kernel 6.12) read, the stream packed by pkgm and unpacked — contents, modes, mtimes, a symbolic link and an empty directory come back the same; a hard link comes back as a file of its own (scenario extract-live-fs-local)'
           operations:
           - extract
           point: extr.extractor@1
@@ -24685,7 +24685,7 @@ providers:
           edition: enterprise
           load: builtin
           name: db-mariadb
-          note: 'Mariabackup or mariadb-dump (mysqldump), its output delivered as the stream — live: the gate''s `extract-live-mariadb` scenario — a scratch MariaDB 11 in podman, extract → pkmg pack → pkcm verify → unpack → the dump loaded into a fresh database, row count and checksum compared. `aoex extr hook` runs the kind''s declared pre and post statements.'
+          note: 'Mariabackup or mariadb-dump (mysqldump), its output delivered as the stream — live: the gate''s `extract-live-mariadb` scenario — a scratch MariaDB 11 in podman, extract → pkgm pack → pkcm verify → unpack → the dump loaded into a fresh database, row count and checksum compared. `aoex extr hook` runs the kind''s declared pre and post statements.'
           operations:
           - extract
           - view
@@ -25633,7 +25633,7 @@ providers:
           edition: enterprise
           load: builtin
           name: db-mssql
-          note: 'BACKUP DATABASE through sqlcmd — live (ao01, 2026-12-17): SQL Server 2025 CU11 (17.0.5075.4, Enterprise Developer edition, mcr.microsoft.com/mssql/server:2025-CU11-GDR1-ubuntu-24.04, customer feedback off by its mssql.conf) in podman — op/prot scenarios restore-db-live-full (ENGINE=mssql: a full backup) and restore-db-live-mssql-log (FULL recovery model: full, log, differential, log through `--mode delta`), each through `aoex extr db mssql | aoex pkmg pack`, verified and restored into a fresh instance with the content compared. `aoex extr hook` runs the kind''s declared pre and post statements.'
+          note: 'BACKUP DATABASE through sqlcmd — live (ao01, 2026-12-17): SQL Server 2025 CU11 (17.0.5075.4, Enterprise Developer edition, mcr.microsoft.com/mssql/server:2025-CU11-GDR1-ubuntu-24.04, customer feedback off by its mssql.conf) in podman — op/prot scenarios restore-db-live-full (ENGINE=mssql: a full backup) and restore-db-live-mssql-log (FULL recovery model: full, log, differential, log through `--mode delta`), each through `aoex extr db mssql | aoex pkgm pack`, verified and restored into a fresh instance with the content compared. `aoex extr hook` runs the kind''s declared pre and post statements.'
           operations:
           - extract
           - view
@@ -25747,7 +25747,7 @@ providers:
           edition: enterprise
           load: builtin
           name: mssql
-          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): sqlcmd RESTORE DATABASE … FROM DISK … WITH REPLACE (the server reads the .bak at the view''s path); `aoex prot restore --target-type db/mssql` takes this way. Live: SQL Server 2022 Developer in podman — a BACKUP DATABASE full through extr | pkmg pack, restored into a fresh server, content compared (specs/test/cli/wf/restore-db-live-full.yaml, ENGINE=mssql). LIVE (ao01, 2026-12-17): SQL Server 2025 CU11 (17.0.5075.4, Enterprise Developer edition, the publisher''s image 2025-CU11-GDR1-ubuntu-24.04 pinned, customer feedback off by its mssql.conf, 3 GB per instance) — restore-db-live-full (ENGINE=mssql) and restore-db-live-mssql-log: a chain of full, log, differential and log restored into a fresh instance at its head, at two times inside the logs (STOPAT) and as the first package alone, the content equal each time; a time past the first package''s logs refused'
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): sqlcmd RESTORE DATABASE … FROM DISK … WITH REPLACE (the server reads the .bak at the view''s path); `aoex prot restore --target-type db/mssql` takes this way. Live: SQL Server 2022 Developer in podman — a BACKUP DATABASE full through extr | pkgm pack, restored into a fresh server, content compared (specs/test/cli/wf/restore-db-live-full.yaml, ENGINE=mssql). LIVE (ao01, 2026-12-17): SQL Server 2025 CU11 (17.0.5075.4, Enterprise Developer edition, the publisher''s image 2025-CU11-GDR1-ubuntu-24.04 pinned, customer feedback off by its mssql.conf, 3 GB per instance) — restore-db-live-full (ENGINE=mssql) and restore-db-live-mssql-log: a chain of full, log, differential and log restored into a fresh instance at its head, at two times inside the logs (STOPAT) and as the first package alone, the content equal each time; a time past the first package''s logs refused'
           operations:
           - restore
           point: prot.restore-target@1
@@ -25828,6 +25828,15 @@ providers:
       file: op/disc/specs/providers/microsoft-windows-server.yaml
       part:
         contributes:
+        - crate: disc-lib-systems-win
+          edition: tiny
+          load: builtin
+          name: inventory winrm
+          note: '`aoex disc discover inventory winrm --target … --credentials …` — the crate''s own words: WINDOWS HOST INVENTORY WITHOUT AN AGENT (`aoex disc discover inventory winrm …`, a step of the discover card); tested against recordings/stand-in: unit tests over a mocked transport, no run against a real Microsoft Windows Server is recorded'
+          operations:
+          - discover
+          point: disc.step@1
+          state: partial
         - crate: disc-lib-systems-host-windows
           edition: enterprise
           load: builtin
@@ -25856,8 +25865,8 @@ providers:
           point: disc.discoverer@1
           state: stub
         licence: Proprietary
-        state: live
-        version: 1.0.0
+        state: partial
+        version: 0.1.0
       source: family
     scope: local
     shareable: true
@@ -26304,7 +26313,7 @@ providers:
           edition: enterprise
           load: builtin
           name: mongodb
-          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): mongorestore --drop [--gzip] [--oplogReplay --oplogLimit], an archive with --archive=<file> [--gzip]; the account from the DSN with MONGODB_PASSWORD in a 0600 --config file; `aoex prot restore --target-type db/mongodb` takes this way. Live: MongoDB 7.0 in podman — a gzipped mongodump restored into a fresh server, count and sum compared (lib/restore/db/tests/live_engines.rs (AO_PROT_LIVE_DB=…)); end to end through extr | pkmg pack and prot restore (specs/test/cli/wf/restore-db-live-full.yaml, ENGINE=mongodb)'
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): mongorestore --drop [--gzip] [--oplogReplay --oplogLimit], an archive with --archive=<file> [--gzip]; the account from the DSN with MONGODB_PASSWORD in a 0600 --config file; `aoex prot restore --target-type db/mongodb` takes this way. Live: MongoDB 7.0 in podman — a gzipped mongodump restored into a fresh server, count and sum compared (lib/restore/db/tests/live_engines.rs (AO_PROT_LIVE_DB=…)); end to end through extr | pkgm pack and prot restore (specs/test/cli/wf/restore-db-live-full.yaml, ENGINE=mongodb)'
           operations:
           - restore
           point: prot.restore-target@1
@@ -27013,7 +27022,7 @@ providers:
           edition: enterprise
           load: builtin
           name: neo4j
-          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): neo4j-admin database load --from-path=<view> --overwrite-destination=true <db> on the database host (the DBMS stopped); Neo4j 4.4''s `neo4j-admin load` is not spoken; `aoex prot restore --target-type db/neo4j` takes this way. Live: Neo4j 5.26 Community in podman — a neo4j-admin database dump packed with pkmg pack, loaded into a fresh stopped instance, started, nodes compared (specs/test/cli/wf/restore-db-live-neo4j.yaml) LIVE (ao01, 2026-12-17): Neo4j 5.26.33 Community (docker.io/library/neo4j:5, id 571b90f0ab91) without network, usage report off — scenario restore-db-live-neo4j passed: the dump loaded into a fresh stopped instance, started, nodes compared'
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): neo4j-admin database load --from-path=<view> --overwrite-destination=true <db> on the database host (the DBMS stopped); Neo4j 4.4''s `neo4j-admin load` is not spoken; `aoex prot restore --target-type db/neo4j` takes this way. Live: Neo4j 5.26 Community in podman — a neo4j-admin database dump packed with pkgm pack, loaded into a fresh stopped instance, started, nodes compared (specs/test/cli/wf/restore-db-live-neo4j.yaml) LIVE (ao01, 2026-12-17): Neo4j 5.26.33 Community (docker.io/library/neo4j:5, id 571b90f0ab91) without network, usage report off — scenario restore-db-live-neo4j passed: the dump loaded into a fresh stopped instance, started, nodes compared'
           operations:
           - restore
           point: prot.restore-target@1
@@ -27317,11 +27326,11 @@ providers:
       file: op/prot/specs/providers/netapp-storagegrid.yaml
       part:
         contributes:
-        - crate: pkmg-unpack
+        - crate: pkgm-unpack
           edition: enterprise
           load: builtin
           name: netapp-storagegrid
-          note: the card `restore storage object netapp-storagegrid` → `aoex pkmg unpack` onto the array's target (pkmg's writer for store/netapp-storagegrid reaches it); prot calls no array API; not run against an array here
+          note: the card `restore storage object netapp-storagegrid` → `aoex pkgm unpack` onto the array's target (pkgm's writer for store/netapp-storagegrid reaches it); prot calls no array API; not run against an array here
           operations:
           - restore
           point: prot.restore-target@1
@@ -27500,7 +27509,7 @@ providers:
           edition: enterprise
           load: builtin
           name: fs/nfs
-          note: '`aoex migr run --kind fs --source nfs://…`: an fs migration is pkmg pack → unpack → verify over endpoint URIs; a nfs:// endpoint is reached through this host''s kernel mount (refused by name when it is not mounted). The gate''s case of the scenario fs-migration is two local directories; the same scenario runs against live endpoints by overriding the URIs — no such run is recorded here'
+          note: '`aoex migr run --kind fs --source nfs://…`: an fs migration is pkgm pack → unpack → verify over endpoint URIs; a nfs:// endpoint is reached through this host''s kernel mount (refused by name when it is not mounted). The gate''s case of the scenario fs-migration is two local directories; the same scenario runs against live endpoints by overriding the URIs — no such run is recorded here'
           operations:
           - initial
           - delta
@@ -27979,11 +27988,11 @@ providers:
       file: op/prot/specs/providers/nutanix-files.yaml
       part:
         contributes:
-        - crate: pkmg-unpack
+        - crate: pkgm-unpack
           edition: enterprise
           load: builtin
           name: nutanix-files
-          note: the card `restore storage file nutanix-files` → `aoex pkmg unpack` onto the array's target (pkmg's writer for store/nutanix-files reaches it); prot calls no array API; not run against an array here
+          note: the card `restore storage file nutanix-files` → `aoex pkgm unpack` onto the array's target (pkgm's writer for store/nutanix-files reaches it); prot calls no array API; not run against an array here
           operations:
           - restore
           point: prot.restore-target@1
@@ -28918,7 +28927,7 @@ providers:
           edition: enterprise
           load: builtin
           name: opensearch
-          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): as Elasticsearch''s (the same snapshot API), OPENSEARCH_PASSWORD; `aoex prot restore --target-type db/opensearch` takes this way. Live: OpenSearch 2.18.0 in podman — an fs-repository snapshot packed with pkmg pack, restored into a fresh single node, documents compared (specs/test/cli/wf/restore-db-live-search.yaml, ENGINE=opensearch) — run on ao01 on 2026-12-17, passed'
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): as Elasticsearch''s (the same snapshot API), OPENSEARCH_PASSWORD; `aoex prot restore --target-type db/opensearch` takes this way. Live: OpenSearch 2.18.0 in podman — an fs-repository snapshot packed with pkgm pack, restored into a fresh single node, documents compared (specs/test/cli/wf/restore-db-live-search.yaml, ENGINE=opensearch) — run on ao01 on 2026-12-17, passed'
           operations:
           - restore
           point: prot.restore-target@1
@@ -32080,7 +32089,7 @@ providers:
           edition: tiny
           load: builtin
           name: db-pg
-          note: 'pg_basebackup, pg_dump or pg_dumpall, its output delivered as the stream — live: the gate''s `extract-live-pg` scenario — a scratch PostgreSQL 16 in podman, extract → pkmg pack → pkcm verify → unpack → the dump loaded into a fresh database, row count and checksum compared. `aoex extr hook` runs the kind''s declared pre and post statements.'
+          note: 'pg_basebackup, pg_dump or pg_dumpall, its output delivered as the stream — live: the gate''s `extract-live-pg` scenario — a scratch PostgreSQL 16 in podman, extract → pkgm pack → pkcm verify → unpack → the dump loaded into a fresh database, row count and checksum compared. `aoex extr hook` runs the kind''s declared pre and post statements.'
           operations:
           - extract
           - view
@@ -33579,11 +33588,11 @@ providers:
       file: op/prot/specs/providers/pure-flasharray.yaml
       part:
         contributes:
-        - crate: pkmg-unpack
+        - crate: pkgm-unpack
           edition: enterprise
           load: builtin
           name: pure-fa
-          note: the card `restore storage block pure-fa` → `aoex pkmg unpack` onto the array's target (pkmg's writer for store/pure-fa reaches it); prot calls no array API; not run against an array here; the file variant is `restore storage file pure-fa-nas`
+          note: the card `restore storage block pure-fa` → `aoex pkgm unpack` onto the array's target (pkgm's writer for store/pure-fa reaches it); prot calls no array API; not run against an array here; the file variant is `restore storage file pure-fa-nas`
           operations:
           - restore
           point: prot.restore-target@1
@@ -33751,11 +33760,11 @@ providers:
       file: op/prot/specs/providers/pure-flashblade.yaml
       part:
         contributes:
-        - crate: pkmg-unpack
+        - crate: pkgm-unpack
           edition: enterprise
           load: builtin
           name: pure-fb
-          note: the card `restore storage file pure-fb` → `aoex pkmg unpack` onto the array's target (pkmg's writer for store/pure-fb reaches it); prot calls no array API; not run against an array here
+          note: the card `restore storage file pure-fb` → `aoex pkgm unpack` onto the array's target (pkgm's writer for store/pure-fb reaches it); prot calls no array API; not run against an array here
           operations:
           - restore
           point: prot.restore-target@1
@@ -33812,11 +33821,11 @@ providers:
       file: op/prot/specs/providers/qnap.yaml
       part:
         contributes:
-        - crate: pkmg-unpack
+        - crate: pkgm-unpack
           edition: enterprise
           load: builtin
           name: qnap
-          note: the card `restore storage file qnap` → `aoex pkmg unpack` onto the array's target (pkmg's writer for store/qnap reaches it); prot calls no array API; not run against an array here
+          note: the card `restore storage file qnap` → `aoex pkgm unpack` onto the array's target (pkgm's writer for store/qnap reaches it); prot calls no array API; not run against an array here
           operations:
           - restore
           point: prot.restore-target@1
@@ -34332,7 +34341,7 @@ providers:
           edition: enterprise
           load: builtin
           name: redis
-          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): dump.rdb copied into --data-dir (the stopped target''s dir, appendonly off), or a plain RESP *.aof through redis-cli --pipe (REDISCLI_AUTH); `aoex prot restore --target-type db/redis` takes this way. Live: Redis 7.4.12 in podman — a redis-cli --rdb snapshot and a BGREWRITEAOF file (no RDB preamble) packed with pkmg pack, the snapshot laid into a stopped target started on it, the append-only file piped into a running one, keys compared (specs/test/cli/wf/restore-db-live-redis.yaml, ENGINE=redis; lib/restore/db/tests/live_engines.rs (AO_PROT_LIVE_DB=…))'
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): dump.rdb copied into --data-dir (the stopped target''s dir, appendonly off), or a plain RESP *.aof through redis-cli --pipe (REDISCLI_AUTH); `aoex prot restore --target-type db/redis` takes this way. Live: Redis 7.4.12 in podman — a redis-cli --rdb snapshot and a BGREWRITEAOF file (no RDB preamble) packed with pkgm pack, the snapshot laid into a stopped target started on it, the append-only file piped into a running one, keys compared (specs/test/cli/wf/restore-db-live-redis.yaml, ENGINE=redis; lib/restore/db/tests/live_engines.rs (AO_PROT_LIVE_DB=…))'
           operations:
           - restore
           point: prot.restore-target@1
@@ -35031,7 +35040,7 @@ providers:
         - crate: crwl-crawl
           load: builtin
           name: s3
-          note: '`aoex crwl files --via local --files-meta …` on an `s3://bucket[/prefix]?endpoint=…` source; which S3 it is comes from `?profile=`, else `--source-s3-profile` (rgw, minio, aws …). Wired (lib/crawl); no scenario of this repo crawls an object store — pkmg''s pack scenarios are where an S3 source is proven'
+          note: '`aoex crwl files --via local --files-meta …` on an `s3://bucket[/prefix]?endpoint=…` source; which S3 it is comes from `?profile=`, else `--source-s3-profile` (rgw, minio, aws …). Wired (lib/crawl); no scenario of this repo crawls an object store — pkgm''s pack scenarios are where an S3 source is proven'
           operations:
           - crawl
           point: crwl.source@1
@@ -35049,7 +35058,7 @@ providers:
         - crate: ctnr-lib-core
           load: builtin
           name: s3
-          note: '`--source s3://…` with `--source-s3-profile` (the AWS_* environment gives the credentials); an object-store TARGET is no direct write — it is built into a local staging chain and published by `pkmg finalize`. Wired; no scenario of this repo reads an object store — the S3 proofs are pkmg''s'
+          note: '`--source s3://…` with `--source-s3-profile` (the AWS_* environment gives the credentials); an object-store TARGET is no direct write — it is built into a local staging chain and published by `pkgm finalize`. Wired; no scenario of this repo reads an object store — the S3 proofs are pkgm''s'
           operations:
           - read
           point: ctnr.object-source@1
@@ -35143,7 +35152,7 @@ providers:
           edition: enterprise
           load: builtin
           name: fs/s3
-          note: '`aoex migr run --kind fs --source s3://…`: an fs migration is pkmg pack → unpack → verify over endpoint URIs; a s3:// endpoint is read by pack and written by unpack natively, one object per file (the S3 profile by ?profile=). The gate''s case of the scenario fs-migration is two local directories; the same scenario runs against live endpoints by overriding the URIs — no such run is recorded here'
+          note: '`aoex migr run --kind fs --source s3://…`: an fs migration is pkgm pack → unpack → verify over endpoint URIs; a s3:// endpoint is read by pack and written by unpack natively, one object per file (the S3 profile by ?profile=). The gate''s case of the scenario fs-migration is two local directories; the same scenario runs against live endpoints by overriding the URIs — no such run is recorded here'
           operations:
           - initial
           - delta
@@ -35217,7 +35226,7 @@ providers:
         - crate: pkcm-chain-access
           load: builtin
           name: s3
-          note: a chain flag `s3://<bucket>[/<prefix>]?endpoint=<url>[&region=…]`; `verify-s3`, `verify-pacific`, `verify-obs` are `verify` with `--source` in that form; credentials from the URI, else AWS_*, else $AO_DATA/pkmg/s3-credentials. This repo proves the form and its refusals (no keys, an endpoint that does not answer — scenario specs/test/cli/wf/copy-sets-adopt-scrub.yaml); a chain verified in a real bucket is pkmg's proof
+          note: a chain flag `s3://<bucket>[/<prefix>]?endpoint=<url>[&region=…]`; `verify-s3`, `verify-pacific`, `verify-obs` are `verify` with `--source` in that form; credentials from the URI, else AWS_*, else $AO_DATA/pkgm/s3-credentials. This repo proves the form and its refusals (no keys, an endpoint that does not answer — scenario specs/test/cli/wf/copy-sets-adopt-scrub.yaml); a chain verified in a real bucket is pkgm's proof
           operations:
           - read
           - stage
@@ -35312,25 +35321,25 @@ providers:
     delivery:
     - external
     families:
-    - pkmg
+    - pkgm
     hosts:
-    - pkmg
+    - pkgm
     parts:
-    - family: pkmg
-      file: op/pkmg/specs/providers/s3-gateway.yaml
+    - family: pkgm
+      file: op/pkgm/specs/providers/s3-gateway.yaml
       part:
         contributes:
         - crate: base-stor-read
           load: builtin
           name: s3
-          note: 'ao-base lib/stor-read/src/s3.rs (hand-rolled SigV4, path-style); its profiles ao-base lib/stor/src/s3_profile.rs — `aoex pkmg s3 profiles` lists them, with the endpoints here (chain stores, providers.yaml S3 systems: ceph-rgw, minio, versitygw, aistore) and their state'
+          note: 'ao-base lib/stor-read/src/s3.rs (hand-rolled SigV4, path-style); its profiles ao-base lib/stor/src/s3_profile.rs — `aoex pkgm s3 profiles` lists them, with the endpoints here (chain stores, providers.yaml S3 systems: ceph-rgw, minio, versitygw, aistore) and their state'
           operations:
           - list
           - head
           - get
           - put
           - delete
-          point: pkmg.object-store@1
+          point: pkgm.object-store@1
           state: live
         licence: Proprietary
         state: live
@@ -35342,7 +35351,7 @@ providers:
     supports: []
     title: S3 gateway
     vendor: any S3 implementation
-    what: the S3 protocol as pkmg speaks it — one client, a profile per implementation (generic, aws, rgw, minio, storagegrid, flashblade, pacific, wasabi, b2, gcs)
+    what: the S3 protocol as pkgm speaks it — one client, a profile per implementation (generic, aws, rgw, minio, storagegrid, flashblade, pacific, wasabi, b2, gcs)
   salt:
     also: []
     class: config-as-code
@@ -35933,7 +35942,7 @@ providers:
           edition: enterprise
           load: builtin
           name: sap-hana
-          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): hdbsql -U <hdbuserstore key> -d SYSTEMDB: ALTER SYSTEM STOP DATABASE <tenant>, RECOVER DATA FOR <tenant> USING FILE (''<prefix>'') CLEAR LOG (the server reads the view: readable by <sid>adm); no log recovery to a time; `aoex prot restore --target-type db/sap-hana` takes this way. Live: SAP HANA, express edition 2.00.088 (SPS08) in podman — a BACKUP DATA FOR HXE USING FILE packed with pkmg pack, the table dropped, the tenant recovered, rows compared (specs/test/cli/wf/restore-db-live-hana.yaml)'
+          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): hdbsql -U <hdbuserstore key> -d SYSTEMDB: ALTER SYSTEM STOP DATABASE <tenant>, RECOVER DATA FOR <tenant> USING FILE (''<prefix>'') CLEAR LOG (the server reads the view: readable by <sid>adm); no log recovery to a time; `aoex prot restore --target-type db/sap-hana` takes this way. Live: SAP HANA, express edition 2.00.088 (SPS08) in podman — a BACKUP DATA FOR HXE USING FILE packed with pkgm pack, the table dropped, the tenant recovered, rows compared (specs/test/cli/wf/restore-db-live-hana.yaml)'
           operations:
           - restore
           point: prot.restore-target@1
@@ -36448,7 +36457,7 @@ providers:
         - crate: ctnr-lib-core
           load: builtin
           name: slurm
-          note: '`aoex ctnr build | extract --workload slurm` writes the array''s worker script and submits it with `sbatch --parsable` (PKMG_SBATCH_BIN names the submit tool as a command line). LIVE (ao01, 2026-12-17): an extract submitted to a real single-node Slurm 26.05.6 cluster in podman (scenario specs/test/cli/wf/extract-workload-slurm-live.yaml) — every task of the array COMPLETED and the target holds exactly the package; the worker command finds the AO commands on the PATH the submission hands the job. A build''s dependent gather (--dependency=afterok) was not run on a cluster; the stand-in run stays (extract-workload-slurm, journey-fake)'
+          note: '`aoex ctnr build | extract --workload slurm` writes the array''s worker script and submits it with `sbatch --parsable` (PKGM_SBATCH_BIN names the submit tool as a command line). LIVE (ao01, 2026-12-17): an extract submitted to a real single-node Slurm 26.05.6 cluster in podman (scenario specs/test/cli/wf/extract-workload-slurm-live.yaml) — every task of the array COMPLETED and the target holds exactly the package; the worker command finds the AO commands on the PATH the submission hands the job. A build''s dependent gather (--dependency=afterok) was not run on a cluster; the stand-in run stays (extract-workload-slurm, journey-fake)'
           operations:
           - submit
           point: ctnr.workload@1
@@ -36559,7 +36568,7 @@ providers:
         - crate: aoex-pkcm
           load: builtin
           name: slurm
-          note: '`aoex pkcm verify --workload slurm` is accepted (cli/src/stages.rs; `none` is refused) and handed to the workload plane pkmg''s dispatch drives. Wired; nothing in this repo runs a verify on Slurm or its stand-in'
+          note: '`aoex pkcm verify --workload slurm` is accepted (cli/src/stages.rs; `none` is refused) and handed to the workload plane pkgm''s dispatch drives. Wired; nothing in this repo runs a verify on Slurm or its stand-in'
           operations:
           - submit
           point: pkcm.workload@1
@@ -36840,7 +36849,7 @@ providers:
           edition: enterprise
           load: builtin
           name: fs/smb
-          note: '`aoex migr run --kind fs --source smb://…`: an fs migration is pkmg pack → unpack → verify over endpoint URIs; a smb:// endpoint is reached through this host''s kernel mount (refused by name when it is not mounted). The gate''s case of the scenario fs-migration is two local directories; the same scenario runs against live endpoints by overriding the URIs — no such run is recorded here'
+          note: '`aoex migr run --kind fs --source smb://…`: an fs migration is pkgm pack → unpack → verify over endpoint URIs; a smb:// endpoint is reached through this host''s kernel mount (refused by name when it is not mounted). The gate''s case of the scenario fs-migration is two local directories; the same scenario runs against live endpoints by overriding the URIs — no such run is recorded here'
           operations:
           - initial
           - delta
