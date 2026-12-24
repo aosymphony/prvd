@@ -162,6 +162,104 @@ types:
     shared: true
     source: the Alertmanager's external URL
     subject: the alert name
+  ao.aspm.warranty.expiring:
+    data:
+      properties:
+        asset:
+          type: string
+        days_left:
+          type: integer
+        subscribers:
+          type: string
+        vendor:
+          type: string
+        warranty_end:
+          type: string
+      required:
+      - asset
+      - warranty_end
+      - days_left
+      type: object
+    description: the warranty of a physical asset ends soon (the notifier's aspm.warranty.expiring; declared, not raised yet)
+    example:
+      aoestate: prod
+      aofamily: aspm
+      aonode: ao01
+      data:
+        asset: PUMP-0007
+        days_left: 40
+        subscribers: maintenance-manager
+        vendor: Example Pumps
+        warranty_end: 2027-01-31
+      datacontenttype: application/json
+      id: ao01-aspm-1
+      source: /ao/prod/ao01/aspm/register
+      specversion: '1.0'
+      subject: PUMP-0007
+      time: 2026-12-22T07:00:00+01:00
+      type: ao.aspm.warranty.expiring
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: aspm
+    file: cl/aspm/specs/events/aspm.yaml
+    source: /ao/{estate}/{host}/aspm/register
+    subject: the asset's code
+  ao.asrm.part.below-reorder-point:
+    data:
+      properties:
+        on_hand:
+          type: string
+        on_order:
+          type: string
+        part:
+          type: string
+        part_name:
+          type: string
+        reorder_point:
+          type: string
+        storerooms:
+          type: string
+        subscribers:
+          type: string
+        unit:
+          type: string
+      required:
+      - part
+      - unit
+      - on_hand
+      - reorder_point
+      type: object
+    description: a spare part's stock fell to or under its reorder point (the notifier's asrm.part.below-reorder-point; error when out of stock or under its minimum stock)
+    example:
+      aoestate: prod
+      aofamily: asrm
+      aonode: ao01
+      data:
+        on_hand: '4'
+        on_order: '0'
+        part: BRG-6205
+        part_name: deep groove ball bearing 6205
+        reorder_point: '4'
+        storerooms: MAIN
+        subscribers: storekeeper1
+        unit: piece
+      datacontenttype: application/json
+      id: ao01-asrm-1
+      source: /ao/prod/ao01/asrm/register
+      specversion: '1.0'
+      subject: BRG-6205
+      time: 2026-12-22T10:00:00+01:00
+      type: ao.asrm.part.below-reorder-point
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: asrm
+    file: cl/asrm/specs/events/asrm.yaml
+    source: /ao/{estate}/{host}/asrm/register
+    subject: the spare part's code
   ao.db.rows:
     data:
       properties:
@@ -651,6 +749,105 @@ types:
     shared: true
     source: /ao/{estate}/{host}/mftr
     subject: <partner>/<file>
+  ao.mntc.inspection.due:
+    data:
+      properties:
+        due:
+          type: string
+        inspection:
+          type: string
+        plan:
+          type: string
+        position:
+          type: string
+        subscribers:
+          type: string
+        work_card:
+          type: string
+        work_order:
+          type: string
+      required:
+      - plan
+      - inspection
+      - position
+      - work_order
+      type: object
+    description: a statutory inspection (DGUV V3, BetrSichV, UVV) fell due and its inspection order was raised (the notifier's mntc.inspection.due)
+    example:
+      aoestate: prod
+      aofamily: mntc
+      aonode: ao01
+      data:
+        due: 2026-12-22
+        inspection: DGUV-V3
+        plan: PL-000002
+        position: PH1-P02
+        subscribers: planner-on-duty
+        work_card: WC-000002
+        work_order: WO-000008
+      datacontenttype: application/json
+      id: ao01-mntc-2
+      source: /ao/prod/ao01/mntc/generate
+      specversion: '1.0'
+      subject: PL-000002
+      time: 2026-12-22T06:00:00+01:00
+      type: ao.mntc.inspection.due
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: mntc
+    file: cl/mntc/specs/events/mntc.yaml
+    source: /ao/{estate}/{host}/mntc/generate
+    subject: the plan's code
+  ao.mntc.plan.due:
+    data:
+      properties:
+        due:
+          type: string
+        plan:
+          type: string
+        position:
+          type: string
+        subscribers:
+          type: string
+        work_card:
+          type: string
+        work_order:
+          type: string
+      required:
+      - plan
+      - work_card
+      - position
+      - work_order
+      type: object
+    description: a maintenance plan fell due and its preventive work order was raised (the notifier's mntc.plan.due; warning once its day has passed)
+    example:
+      aoestate: prod
+      aofamily: mntc
+      aonode: ao01
+      data:
+        due: 2026-12-22
+        plan: PL-000001
+        position: PH1-P01
+        subscribers: alice,bob
+        work_card: WC-000001
+        work_order: WO-000007
+      datacontenttype: application/json
+      id: ao01-mntc-1
+      source: /ao/prod/ao01/mntc/generate
+      specversion: '1.0'
+      subject: PL-000001
+      time: 2026-12-22T06:00:00+01:00
+      type: ao.mntc.plan.due
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: mntc
+    file: cl/mntc/specs/events/mntc.yaml
+    source: /ao/{estate}/{host}/mntc/generate
+    subject: the plan's code
   ao.objectstore.object.created:
     data:
       description: the S3 event record
@@ -2272,6 +2469,179 @@ types:
     file: op/wfen/specs/events/wfen.yaml
     source: /ao/{estate}/{host}/wfen/daemon
     subject: the trigger
+  ao.work.order.approval-requested:
+    data:
+      properties:
+        approval:
+          type: string
+        approvers:
+          type: string
+        asset:
+          type: string
+        completed_by:
+          type: string
+        order_kind:
+          type: string
+        order_title:
+          type: string
+        position:
+          type: string
+        priority:
+          type: string
+        rules:
+          type: string
+        status:
+          type: string
+        subscribers:
+          type: string
+        work_order:
+          type: string
+      required:
+      - work_order
+      - position
+      - status
+      - approval
+      type: object
+    description: 'a work order waits for an approval: the second account after its completion (approval close), or the consents a release rule asks for (approval release) — the notifier''s work.order.approval-requested'
+    example:
+      aoestate: prod
+      aofamily: work
+      aonode: ao01
+      data:
+        approval: close
+        completed_by: ann
+        order_kind: fault
+        order_title: pump seal
+        position: PH1-P01
+        status: completed
+        subscribers: alice,bob
+        work_order: WO-000007
+      datacontenttype: application/json
+      id: ao01-work-1
+      source: /ao/prod/ao01/work/store
+      specversion: '1.0'
+      subject: WO-000007
+      time: 2026-12-22T09:00:00+01:00
+      type: ao.work.order.approval-requested
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: work
+    file: cl/work/specs/events/work.yaml
+    source: /ao/{estate}/{host}/work/store
+    subject: the work order's id
+  ao.work.order.closed:
+    data:
+      properties:
+        approved_by:
+          type: string
+        asset:
+          type: string
+        closed_by:
+          type: string
+        order_kind:
+          type: string
+        order_title:
+          type: string
+        position:
+          type: string
+        priority:
+          type: string
+        status:
+          type: string
+        subscribers:
+          type: string
+        work_order:
+          type: string
+      required:
+      - work_order
+      - position
+      - status
+      type: object
+    description: a work order was closed, approved by a second account (the notifier's work.order.closed)
+    example:
+      aoestate: prod
+      aofamily: work
+      aonode: ao01
+      data:
+        approved_by: bob
+        closed_by: ann
+        order_kind: fault
+        order_title: pump seal
+        position: PH1-P01
+        status: closed
+        subscribers: alice,bob
+        work_order: WO-000007
+      datacontenttype: application/json
+      id: ao01-work-3
+      source: /ao/prod/ao01/work/store
+      specversion: '1.0'
+      subject: WO-000007
+      time: 2026-12-22T09:00:00+01:00
+      type: ao.work.order.closed
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: work
+    file: cl/work/specs/events/work.yaml
+    source: /ao/{estate}/{host}/work/store
+    subject: the work order's id
+  ao.work.order.released:
+    data:
+      properties:
+        asset:
+          type: string
+        order_kind:
+          type: string
+        order_title:
+          type: string
+        position:
+          type: string
+        priority:
+          type: string
+        released_by:
+          type: string
+        status:
+          type: string
+        subscribers:
+          type: string
+        work_order:
+          type: string
+      required:
+      - work_order
+      - position
+      - status
+      type: object
+    description: 'a work order was released for execution: the work may start (the notifier''s work.order.released)'
+    example:
+      aoestate: prod
+      aofamily: work
+      aonode: ao01
+      data:
+        order_kind: fault
+        order_title: pump seal
+        position: PH1-P01
+        released_by: ann
+        status: released
+        subscribers: alice,bob
+        work_order: WO-000007
+      datacontenttype: application/json
+      id: ao01-work-2
+      source: /ao/prod/ao01/work/store
+      specversion: '1.0'
+      subject: WO-000007
+      time: 2026-12-22T09:00:00+01:00
+      type: ao.work.order.released
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: work
+    file: cl/work/specs/events/work.yaml
+    source: /ao/{estate}/{host}/work/store
+    subject: the work order's id
   ao.{family}.message:
     data:
       properties:
