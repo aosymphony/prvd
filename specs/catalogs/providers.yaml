@@ -1594,47 +1594,6 @@ points:
       rust: extr_lib_products_mftr_registry::migrate
       selection: the vendor string of `aoex migr run --kind mftr --source <vendor>` (extr_lib_products_mftr_registry::vendors)
       what: reads a managed-file-transfer product's configuration (flows, partners, keys) through its own API or tool and maps it to AO file-transfer definitions
-  fgui:
-    file: op/fgui/specs/extension-points.yaml
-    points:
-    - contract: 1
-      external: false
-      id: fgui.ai
-      protocol:
-        operations:
-        - complete
-      selection: 'an entry of specs/ai/providers.yaml: the request (the pane''s model picker), else the `cases:` binding, else default_l1 / default_l2; an entry is offered only when its key is present'
-      what: 'a language-model API the AI pane asks: analyse a failed run from its facts, draft a command from a description, explain a message, a card or the estate — the answer comes back with its sources, the AI never executes anything'
-    - contract: 1
-      external: false
-      id: fgui.document-engine
-      protocol:
-        operations:
-        - probe
-        - edit
-      selection: '`--doc-engine` or the setting fgui.docs.engine (pdf · dmsp · collabora · onlyoffice); the editor''s address by `--collabora-url` / `--onlyoffice-url` or the settings fgui.docs.collabora-url / fgui.docs.onlyoffice-url'
-      what: 'a browser office editor embedded in the documents window, its WOPI host family dmsp: the editor''s discovery is read, a document is opened in it for editing'
-    - contract: 1
-      external: false
-      id: fgui.login
-      protocol:
-        operations:
-        - providers
-        - start
-        - callback
-        - claim
-        - backchannel-logout
-      selection: the `login:` part of the identity file $AO_HOME/config/identity.yaml (area > family > estate); the provider's button in the login window
-      what: 'the redirect login of an identity provider of the estate through the GUI daemon, by usrl-lib''s seam: the providers a login window offers, the start (state, PKCE, nonce), the callback, the one-time hand-over the page claims, the provider''s back-channel logout'
-    - contract: 1
-      external: false
-      id: fgui.front
-      protocol:
-        operations:
-        - config
-        - probe
-      selection: '`scripts/estate.sh caddyfile [hostname]` writes the configuration; the engine gui-proxy of specs/engines/engines.yaml probes the process'
-      what: 'the https front of the family GUIs: one site per family before the daemons'' loopback ports; not needed with a tunnel or AO_FGUI_TLS'
   frze:
     file: op/frze/specs/extension-points.yaml
     points:
@@ -1648,6 +1607,47 @@ points:
       rust: 'aoex_frze (cli/src/main.rs: the freeze kinds, AUTO_ORDER, the consistency group) — the view itself is snap''s `aoex snap create`'
       selection: '`aoex frze hold --source-freeze-kind lvm-snap | zfs-snap | btrfs-snap | cephfs-snap | ceph-rbd-snap | auto` (`--provider lvm | zfs | …`)'
       what: the snapshot kind a hold takes its stable view with — named, or picked by `auto` after the source is classified (zfs → btrfs → cephfs → ceph-rbd → lvm, else the live source)
+  guip:
+    file: op/guip/specs/extension-points.yaml
+    points:
+    - contract: 1
+      external: false
+      id: guip.ai
+      protocol:
+        operations:
+        - complete
+      selection: 'an entry of specs/ai/providers.yaml: the request (the pane''s model picker), else the `cases:` binding, else default_l1 / default_l2; an entry is offered only when its key is present'
+      what: 'a language-model API the AI pane asks: analyse a failed run from its facts, draft a command from a description, explain a message, a card or the estate — the answer comes back with its sources, the AI never executes anything'
+    - contract: 1
+      external: false
+      id: guip.document-engine
+      protocol:
+        operations:
+        - probe
+        - edit
+      selection: '`--doc-engine` or the setting guip.docs.engine (pdf · dmsp · collabora · onlyoffice); the editor''s address by `--collabora-url` / `--onlyoffice-url` or the settings guip.docs.collabora-url / guip.docs.onlyoffice-url'
+      what: 'a browser office editor embedded in the documents window, its WOPI host family dmsp: the editor''s discovery is read, a document is opened in it for editing'
+    - contract: 1
+      external: false
+      id: guip.login
+      protocol:
+        operations:
+        - providers
+        - start
+        - callback
+        - claim
+        - backchannel-logout
+      selection: the `login:` part of the identity file $AO_HOME/config/identity.yaml (area > family > estate); the provider's button in the login window
+      what: 'the redirect login of an identity provider of the estate through the GUI daemon, by usrl-lib''s seam: the providers a login window offers, the start (state, PKCE, nonce), the callback, the one-time hand-over the page claims, the provider''s back-channel logout'
+    - contract: 1
+      external: false
+      id: guip.front
+      protocol:
+        operations:
+        - config
+        - probe
+      selection: '`scripts/estate.sh caddyfile [hostname]` writes the configuration; the engine gui-proxy of specs/engines/engines.yaml probes the process'
+      what: 'the https front of the family GUIs: one site per family before the daemons'' loopback ports; not needed with a tunnel or AO_GUIP_TLS'
   hlth:
     file: op/hlth/specs/extension-points.yaml
     points:
@@ -3483,12 +3483,12 @@ providers:
     - external
     families:
     - cimp
-    - fgui
+    - guip
     - moni
     - wfen
     hosts:
     - cimp
-    - fgui
+    - guip
     - moni
     - wfen
     parts:
@@ -3513,19 +3513,19 @@ providers:
         state: partial
         version: 0.1.0
       source: family
-    - family: fgui
-      file: op/fgui/specs/providers/anthropic.yaml
+    - family: guip
+      file: op/guip/specs/providers/anthropic.yaml
       part:
         aliases:
-          fgui: claude-sonnet
+          guip: claude-sonnet
         contributes:
-        - crate: ao-fgui
+        - crate: ao-guip
           load: builtin
           name: claude-sonnet
           note: 'specs/ai/providers.yaml claude-sonnet, claude-opus, claude-haiku, claude-fable (api anthropic-messages); daemon/src/aipane.rs complete(): one POST to the entry''s endpoint, the key as x-api-key with anthropic-version 2023-06-01 (ANTHROPIC_API_KEY, else AO_AI_KEY) — asked by `POST /api/v1/ai/analyse` and `/api/v1/ai/draft` with facts scrubbed of e-mail addresses, home directories and account names; the AI proposes, it never runs anything. Offered only when its key is present (the daemon''s environment, $AO_HOME/config/ai/keys.env, the caller''s account). The picking, the key rules and the scrubbing are unit-tested; no test asks the vendor''s API'
           operations:
           - complete
-          point: fgui.ai@1
+          point: guip.ai@1
           state: partial
         docs:
         - docs/md/providers.md
@@ -8858,22 +8858,22 @@ providers:
     delivery:
     - external
     families:
-    - fgui
+    - guip
     hosts:
-    - fgui
+    - guip
     parts:
-    - family: fgui
-      file: op/fgui/specs/providers/caddy.yaml
+    - family: guip
+      file: op/guip/specs/providers/caddy.yaml
       part:
         contributes:
-        - crate: ao-fgui
+        - crate: ao-guip
           load: builtin
           name: caddy
-          note: 'the configuration is written by a script, the probe is the daemon''s (ao-fgui) — `scripts/estate.sh caddyfile [hostname]` writes a Caddyfile from the estate''s ports map: one site per serving family (bound to the host''s address, tls internal, reverse_proxy to the daemon''s loopback port, flush_interval -1) and the Collabora site behind the same front; the engine gui-proxy of specs/engines/engines.yaml probes the process caddy. fgui neither installs nor starts Caddy. LIVE (ao01, 2026-12-17): scenario caddy-front-live — the generated Caddyfile adapted and served by Caddy 2.11.9 (the caddyserver release, its checksum checked): https through the site to a daemon on the same port of 127.0.0.1, verified against Caddy''s local root; it repaired the site''s missing bind (Caddy took the port on every interface and did not start: address already in use). The gui-proxy process probe is not part of the run'
+          note: 'the configuration is written by a script, the probe is the daemon''s (ao-guip) — `scripts/estate.sh caddyfile [hostname]` writes a Caddyfile from the estate''s ports map: one site per serving family (bound to the host''s address, tls internal, reverse_proxy to the daemon''s loopback port, flush_interval -1) and the Collabora site behind the same front; the engine gui-proxy of specs/engines/engines.yaml probes the process caddy. guip neither installs nor starts Caddy. LIVE (ao01, 2026-12-17): scenario caddy-front-live — the generated Caddyfile adapted and served by Caddy 2.11.9 (the caddyserver release, its checksum checked): https through the site to a daemon on the same port of 127.0.0.1, verified against Caddy''s local root; it repaired the site''s missing bind (Caddy took the port on every interface and did not start: address already in use). The gui-proxy process probe is not part of the run'
           operations:
           - config
           - probe
-          point: fgui.front@1
+          point: guip.front@1
           state: live
         docs:
         - docs/md/providers.md
@@ -10627,10 +10627,10 @@ providers:
     - external
     families:
     - dmsp
-    - fgui
+    - guip
     hosts:
     - dmsp
-    - fgui
+    - guip
     parts:
     - family: dmsp
       file: cl/dmsp/specs/providers/collabora-online.yaml
@@ -10653,18 +10653,18 @@ providers:
         state: live
         version: 1.0.0
       source: family
-    - family: fgui
-      file: op/fgui/specs/providers/collabora-online.yaml
+    - family: guip
+      file: op/guip/specs/providers/collabora-online.yaml
       part:
         contributes:
-        - crate: ao-fgui
+        - crate: ao-guip
           load: builtin
           name: collabora
           note: 'daemon/src/lib.rs: the document engine `collabora` — the editor''s /hosting/discovery read, the editor URL per document kind, the document served by family dmsp as WOPI host; available only while the server answers. The server is the estate''s container ao-collabora (`scripts/estate.sh collabora start`, default image docker.io/collabora/code:latest), probed as the engine collabora of specs/engines/engines.yaml. No test here runs against a Collabora server'
           operations:
           - probe
           - edit
-          point: fgui.document-engine@1
+          point: guip.document-engine@1
           state: partial
         docs:
         - docs/md/providers.md
@@ -12156,21 +12156,21 @@ providers:
     delivery:
     - external
     families:
-    - fgui
+    - guip
     hosts:
-    - fgui
+    - guip
     parts:
-    - family: fgui
-      file: op/fgui/specs/providers/deepl.yaml
+    - family: guip
+      file: op/guip/specs/providers/deepl.yaml
       part:
         aliases:
-          fgui: deepl
+          guip: deepl
         contributes:
-        - crate: ao-fgui
+        - crate: ao-guip
           load: builtin
           name: deepl
           note: 'specs/ai/providers.yaml deepl (api deepl, purposes translate, default_translate): listed in the AI providers table and its key (DEEPL_AUTH_KEY, else DEEPL_API_KEY) kept by Configuration ▸ AI; daemon/src/aipane.rs complete() has no deepl path, so the AI pane never asks it — translating is done by family lang''s own code'
-          point: fgui.ai@1
+          point: guip.ai@1
           state: stub
         docs:
         - docs/md/providers.md
@@ -12192,23 +12192,23 @@ providers:
     delivery:
     - external
     families:
-    - fgui
+    - guip
     hosts:
-    - fgui
+    - guip
     parts:
-    - family: fgui
-      file: op/fgui/specs/providers/deepseek.yaml
+    - family: guip
+      file: op/guip/specs/providers/deepseek.yaml
       part:
         aliases:
-          fgui: deepseek-reasoner
+          guip: deepseek-reasoner
         contributes:
-        - crate: ao-fgui
+        - crate: ao-guip
           load: builtin
           name: deepseek-reasoner
           note: 'specs/ai/providers.yaml deepseek-reasoner (support) and deepseek (declared for translation, which is family lang''s) (api openai-chat); daemon/src/aipane.rs complete(): one POST to the entry''s endpoint, the key as a bearer token (DEEPSEEK_API_KEY) — asked by `POST /api/v1/ai/analyse` and `/api/v1/ai/draft` with facts scrubbed of e-mail addresses, home directories and account names; the AI proposes, it never runs anything. Offered only when its key is present (the daemon''s environment, $AO_HOME/config/ai/keys.env, the caller''s account). The picking, the key rules and the scrubbing are unit-tested; no test asks the vendor''s API'
           operations:
           - complete
-          point: fgui.ai@1
+          point: guip.ai@1
           state: partial
         docs:
         - docs/md/providers.md
@@ -16576,23 +16576,23 @@ providers:
     delivery:
     - external
     families:
-    - fgui
+    - guip
     hosts:
-    - fgui
+    - guip
     parts:
-    - family: fgui
-      file: op/fgui/specs/providers/google-gemini.yaml
+    - family: guip
+      file: op/guip/specs/providers/google-gemini.yaml
       part:
         aliases:
-          fgui: gemini-pro
+          guip: gemini-pro
         contributes:
-        - crate: ao-fgui
+        - crate: ao-guip
           load: builtin
           name: gemini-pro
           note: 'specs/ai/providers.yaml gemini-pro (support) and gemini (declared for translation, which is family lang''s) (api openai-chat); daemon/src/aipane.rs complete(): one POST to the entry''s endpoint, the key as a bearer token (GEMINI_API_KEY, else GOOGLE_API_KEY) — asked by `POST /api/v1/ai/analyse` and `/api/v1/ai/draft` with facts scrubbed of e-mail addresses, home directories and account names; the AI proposes, it never runs anything. Offered only when its key is present (the daemon''s environment, $AO_HOME/config/ai/keys.env, the caller''s account). The picking, the key rules and the scrubbing are unit-tested; no test asks the vendor''s API'
           operations:
           - complete
-          point: fgui.ai@1
+          point: guip.ai@1
           state: partial
         docs:
         - docs/md/providers.md
@@ -22348,23 +22348,23 @@ providers:
     - container
     - external
     families:
-    - fgui
+    - guip
     - hlth
     - idpr
     - obsv
     - usrm
     hosts:
-    - fgui
+    - guip
     - hlth
     - idpr
     - obsv
     - usrm
     parts:
-    - family: fgui
-      file: op/fgui/specs/providers/keycloak.yaml
+    - family: guip
+      file: op/guip/specs/providers/keycloak.yaml
       part:
         contributes:
-        - crate: ao-fgui
+        - crate: ao-guip
           load: builtin
           name: keycloak
           note: 'daemon/src/sso.rs: GET /api/v1/auth/sso/providers · start (303 to the realm with state, PKCE, nonce) · callback (a one-time hand-over code, no token in a URL) · POST claim · POST backchannel (the realm''s logout_token), and the login options of the identity file bound, not only shown. End-to-end script: scripts/sso-e2e.sh (sso-e2e.mjs) — a Keycloak container on the loopback (default image quay.io/keycloak/keycloak:26.0.7), two throwaway daemons, a real browser: the button, the realm''s form, the login handed to the other family, logout through the realm, back-channel logout LIVE (ao01, 2026-12-17): scripts/sso-e2e.sh against Keycloak 26.8.2 (quay.io/keycloak/keycloak:26.8.2, start-dev on the loopback, 1 GiB) with two throwaway daemons and playwright firefox — the realm''s redirect entries, the button, the realm form, the hand-over to the other family, logout through the realm, the back-channel logout and the automatic login all passed'
@@ -22374,7 +22374,7 @@ providers:
           - callback
           - claim
           - backchannel-logout
-          point: fgui.login@1
+          point: guip.login@1
           state: live
         delivery:
           container:
@@ -25964,23 +25964,23 @@ providers:
     delivery:
     - external
     families:
-    - fgui
+    - guip
     hosts:
-    - fgui
+    - guip
     parts:
-    - family: fgui
-      file: op/fgui/specs/providers/mistral.yaml
+    - family: guip
+      file: op/guip/specs/providers/mistral.yaml
       part:
         aliases:
-          fgui: mistral-large
+          guip: mistral-large
         contributes:
-        - crate: ao-fgui
+        - crate: ao-guip
           load: builtin
           name: mistral-large
           note: 'specs/ai/providers.yaml mistral-large, mistral-nemo (api openai-chat); daemon/src/aipane.rs complete(): one POST to the entry''s endpoint, the key as a bearer token (MISTRAL_API_KEY) — asked by `POST /api/v1/ai/analyse` and `/api/v1/ai/draft` with facts scrubbed of e-mail addresses, home directories and account names; the AI proposes, it never runs anything. Offered only when its key is present (the daemon''s environment, $AO_HOME/config/ai/keys.env, the caller''s account). The picking, the key rules and the scrubbing are unit-tested; no test asks the vendor''s API'
           operations:
           - complete
-          point: fgui.ai@1
+          point: guip.ai@1
           state: partial
         docs:
         - docs/md/providers.md
@@ -28250,25 +28250,25 @@ providers:
     delivery:
     - external
     families:
-    - fgui
+    - guip
     - moni
     hosts:
-    - fgui
+    - guip
     - moni
     parts:
-    - family: fgui
-      file: op/fgui/specs/providers/ollama.yaml
+    - family: guip
+      file: op/guip/specs/providers/ollama.yaml
       part:
         aliases:
-          fgui: local-ollama
+          guip: local-ollama
         contributes:
-        - crate: ao-fgui
+        - crate: ao-guip
           load: builtin
           name: local-ollama
-          note: 'specs/ai/providers.yaml local-ollama, ollama-qwen, ollama-gemma, ollama-mistral-nemo, ollama-deepseek-r1 (api openai-chat); daemon/src/aipane.rs complete(): one POST to the entry''s endpoint, no key (key_env is empty — a local runtime needs none), the endpoint http://127.0.0.1:11434 — asked by `POST /api/v1/ai/analyse` and `/api/v1/ai/draft` with facts scrubbed of e-mail addresses, home directories and account names; the AI proposes, it never runs anything. Offered only when its key is present (the daemon''s environment, $AO_HOME/config/ai/keys.env, the caller''s account). The picking, the key rules and the scrubbing are unit-tested; LIVE (ao01, 2026-12-17): the declared local-ollama entry (its api, path and no key; host and model from AO_FGUI_LIVE_OLLAMA) asked through complete() of a real Ollama 0.40.23 (release tarball, sha256 checked, CPU only) holding qwen2.5:0.5b, which answered, counted as not remote (daemon test the_local_ollama_entry_answers_through_complete); the models are pulled by the operator (ollama pull <model>) — llama3.1, Qwen 2.5, Gemma 2, Mistral NeMo and DeepSeek R1 themselves are not run here'
+          note: 'specs/ai/providers.yaml local-ollama, ollama-qwen, ollama-gemma, ollama-mistral-nemo, ollama-deepseek-r1 (api openai-chat); daemon/src/aipane.rs complete(): one POST to the entry''s endpoint, no key (key_env is empty — a local runtime needs none), the endpoint http://127.0.0.1:11434 — asked by `POST /api/v1/ai/analyse` and `/api/v1/ai/draft` with facts scrubbed of e-mail addresses, home directories and account names; the AI proposes, it never runs anything. Offered only when its key is present (the daemon''s environment, $AO_HOME/config/ai/keys.env, the caller''s account). The picking, the key rules and the scrubbing are unit-tested; LIVE (ao01, 2026-12-17): the declared local-ollama entry (its api, path and no key; host and model from AO_GUIP_LIVE_OLLAMA) asked through complete() of a real Ollama 0.40.23 (release tarball, sha256 checked, CPU only) holding qwen2.5:0.5b, which answered, counted as not remote (daemon test the_local_ollama_entry_answers_through_complete); the models are pulled by the operator (ollama pull <model>) — llama3.1, Qwen 2.5, Gemma 2, Mistral NeMo and DeepSeek R1 themselves are not run here'
           operations:
           - complete
-          point: fgui.ai@1
+          point: guip.ai@1
           state: live
         docs:
         - docs/md/providers.md
@@ -28309,10 +28309,10 @@ providers:
     - external
     families:
     - dmsp
-    - fgui
+    - guip
     hosts:
     - dmsp
-    - fgui
+    - guip
     parts:
     - family: dmsp
       file: cl/dmsp/specs/providers/onlyoffice-docs.yaml
@@ -28335,18 +28335,18 @@ providers:
         state: live
         version: 1.0.0
       source: family
-    - family: fgui
-      file: op/fgui/specs/providers/onlyoffice-docs.yaml
+    - family: guip
+      file: op/guip/specs/providers/onlyoffice-docs.yaml
       part:
         contributes:
-        - crate: ao-fgui
+        - crate: ao-guip
           load: builtin
           name: onlyoffice
           note: 'daemon/src/lib.rs: the document engine `onlyoffice` — the same WOPI path as Collabora (its /hosting/discovery, editor URLs /hosting/wopi/<word|cell|slide>/…), the server started with WOPI_ENABLED=true; available only while it answers. The server is the estate''s container ao-onlyoffice (installed by family ao''s node installation), probed as the engine onlyoffice of specs/engines/engines.yaml. No test here runs against an ONLYOFFICE server'
           operations:
           - probe
           - edit
-          point: fgui.document-engine@1
+          point: guip.document-engine@1
           state: partial
         docs:
         - docs/md/providers.md
@@ -28368,25 +28368,25 @@ providers:
     delivery:
     - external
     families:
-    - fgui
+    - guip
     - wfen
     hosts:
-    - fgui
+    - guip
     - wfen
     parts:
-    - family: fgui
-      file: op/fgui/specs/providers/openai.yaml
+    - family: guip
+      file: op/guip/specs/providers/openai.yaml
       part:
         aliases:
-          fgui: openai-gpt-4o
+          guip: openai-gpt-4o
         contributes:
-        - crate: ao-fgui
+        - crate: ao-guip
           load: builtin
           name: openai-gpt-4o
           note: 'specs/ai/providers.yaml openai-gpt-4o, openai-gpt-4-1 (api openai-chat); daemon/src/aipane.rs complete(): one POST to the entry''s endpoint, the key as a bearer token (OPENAI_API_KEY, else AO_AI_KEY_OPENAI) — asked by `POST /api/v1/ai/analyse` and `/api/v1/ai/draft` with facts scrubbed of e-mail addresses, home directories and account names; the AI proposes, it never runs anything. Offered only when its key is present (the daemon''s environment, $AO_HOME/config/ai/keys.env, the caller''s account). The picking, the key rules and the scrubbing are unit-tested; no test asks the vendor''s API'
           operations:
           - complete
-          point: fgui.ai@1
+          point: guip.ai@1
           state: partial
         docs:
         - docs/md/providers.md

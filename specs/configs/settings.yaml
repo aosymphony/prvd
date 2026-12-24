@@ -1,5 +1,5 @@
 # THE SETTINGS CATALOGUE of the family prvd — the fleet's one format for a
-# family's settings (ao-cfgs; see ao-fgui/specs/configs/settings.yaml for
+# family's settings (ao-cfgs; see ao-guip/specs/configs/settings.yaml for
 # the format in full). Connections are NOT settings — they are named
 # objects with secrets, under $AO_HOME/config/connections — only where they
 # are found is one.

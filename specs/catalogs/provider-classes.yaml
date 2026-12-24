@@ -230,7 +230,7 @@ classes:
   # dashboards show their service health beside the estate; `app` is disc's
   # SaaS discovery family (`app-m365`)
   - {key: saas, title: SaaS applications, icon: "✉", fabrics: [saas, app], what: "a business application its vendor runs as a service — Microsoft 365 and Entra ID, Jira, Confluence, Salesforce, Slack"}
-  # OFFICE AND DOCUMENTS (user 2026-12-07): the tools dmsp, fgui and hlth
+  # OFFICE AND DOCUMENTS (user 2026-12-07): the tools dmsp, guip and hlth
   # hand a document to — office suites, OCR and PDF tools, wikis — and the
   # project plans proj reads (Jira's issues, Microsoft Project's XML): a plan
   # read from its saved file is a document, not a service whose health a
