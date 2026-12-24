@@ -10,7 +10,7 @@
 //!   activities are the command paths of the family's surface spec
 //!   (`specs/run/cli/cli.yaml`), the router's own words left out.
 //! - STAGE POINTS are declared moments inside a compound activity
-//!   (`pkmg.pack.after-seal`).
+//!   (`pkgm.pack.after-seal`).
 //!
 //! A family declares (or documents) its points in `specs/exits/*.yaml`:
 //! a declared activity point adds documentation, its context fields and
@@ -493,7 +493,7 @@ mod tests {
         assert!(ids.contains(&"prot.restore.fs.failed".to_string()));
         assert!(prot().point("prot.backup.after").is_some_and(|p| !p.veto && !p.declared));
         assert!(prot().point("prot.nothing.after").is_none());
-        assert!(prot().point("pkmg.backup.after").is_none());
+        assert!(prot().point("pkgm.backup.after").is_none());
     }
 
     #[test]
@@ -521,7 +521,7 @@ mod tests {
         let good = ExitFile::parse("family: prot\npoints:\n- id: prot.restore.before\n  fires: before a restore\n  veto: true\n  context: {source: {help: the chain}, outcome: {}}\n", "f").unwrap();
         assert!(fx.validate(&good, "f", Some(&vocab)).is_empty(), "{:?}", fx.validate(&good, "f", Some(&vocab)));
         let bad = ExitFile::parse(
-            "family: prot\npoints:\n- id: prot.backup.after\n  fires: x\n  veto: true\n- id: prot.nope.before\n  fires: x\n- id: pkmg.pack.after\n  fires: x\n- id: prot.backup.before\n  context: {frobnicate: {}}\n  modes: [async]\n",
+            "family: prot\npoints:\n- id: prot.backup.after\n  fires: x\n  veto: true\n- id: prot.nope.before\n  fires: x\n- id: pkgm.pack.after\n  fires: x\n- id: prot.backup.before\n  context: {frobnicate: {}}\n  modes: [async]\n",
             "f",
         )
         .unwrap();

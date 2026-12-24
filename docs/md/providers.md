@@ -42,7 +42,7 @@ The families that hold parts in the checkout:
 | ntfr | 15 |
 | obsv | 187 |
 | pkcm | 4 |
-| pkmg | 1 |
+| pkgm | 1 |
 | proj | 2 |
 | prot | 82 |
 | safe | 8 |
