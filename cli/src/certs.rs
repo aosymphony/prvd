@@ -118,6 +118,7 @@ pub(crate) fn findings(cat: &Catalogue, days: i64, strict: bool) -> Vec<prvd_man
 mod tests {
     use super::*;
 
+    // tests: list certifications
     #[test]
     fn the_valid_until_column_says_how_far_the_date_is() {
         let r = |until: Option<&str>, left: Option<i64>| Record {

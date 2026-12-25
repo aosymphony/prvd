@@ -42,7 +42,7 @@ tasks:
     [ "${AO_PRVD_LIVE:-}" = 1 ] || { echo "SKIP: live — set AO_PRVD_LIVE=1 on a host with podman"; exit 77; };
     command -v podman > /dev/null || { echo "SKIP: podman is not installed"; exit 77; };
     name="ao-prvd-bao-$$"; trap 'podman rm --force "$name" > /dev/null 2>&1 || true' EXIT;
-    umask 077; s="${CASE_TMP}/private"; mkdir -p "$s" "${WORK}" "${AO_DATA}" "${AO_HOME}/fgui/specs/providers" "${AO_HOME}/config/connections/vault";
+    umask 077; s="${CASE_TMP}/private"; mkdir -p "$s" "${WORK}" "${AO_DATA}" "${AO_HOME}/guip/specs/providers" "${AO_HOME}/config/connections/vault";
     rnd() { head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 32; };
     rnd > "$s/token"; rnd > "$s/value1"; rnd > "$s/value2"; echo not-the-token > "$s/wrong";
     printf 'BAO_DEV_ROOT_TOKEN_ID=%s\n' "$(cat "$s/token")" > "$s/bao.env"; printf 'X-Vault-Token: %s\n' "$(cat "$s/token")" > "$s/header";
@@ -52,10 +52,10 @@ tasks:
     bao="http://127.0.0.1:${PORT}";
     aoex util wait --url "$bao/v1/sys/health" --timeout 60s > /dev/null;
     aoex util fetch url --url "$bao/v1/secret/data/ao/sso" --method POST --header-file "$s/header" --data-file "$s/put1.json" --print none;
-    printf '%s\n' 'family: fgui' 'points:' '  - {id: fgui.login, contract: 1, what: a login, external: false}' > "${AO_HOME}/fgui/specs/extension-points.yaml";
+    printf '%s\n' 'family: guip' 'points:' '  - {id: guip.login, contract: 1, what: a login, external: false}' > "${AO_HOME}/guip/specs/extension-points.yaml";
     printf '%s\n' 'provider: keycloak' 'title: Keycloak' 'vendor: CNCF' 'what: an identity server' 'class: identity' 'version: 0.1.0' 'state: partial' 'licence: Proprietary'
-    'connections: [keycloak]' 'contributes:' '  - {point: fgui.login, name: keycloak, load: builtin, crate: fgui-daemon}'
-    > "${AO_HOME}/fgui/specs/providers/keycloak.yaml";
+    'connections: [keycloak]' 'contributes:' '  - {point: guip.login, name: keycloak, load: builtin, crate: guip-daemon}'
+    > "${AO_HOME}/guip/specs/providers/keycloak.yaml";
     printf '%s\n' "address: $bao" "token_file: $s/token" > "${AO_HOME}/config/connections/vault/main.yaml";
     ref='vault:main/ao/sso#client_secret'; conn="${AO_HOME}/config/connections/keycloak/main.yaml";
     aoex prvd check secret --secret "$ref" > "${WORK}/check-secret.txt"; grep -q 'ok, it can be read' "${WORK}/check-secret.txt";

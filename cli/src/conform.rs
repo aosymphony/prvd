@@ -303,6 +303,7 @@ res("refused", 3, error={"id": "PRVD0002E", "message": v + " unsupported"})
         Args { provider: "acme", program: None, connection: Some("acme/standin"), operation: Some("run"), point: Some("wfen.runner"), timeout: 20 }
     }
 
+    // tests: test provider
     #[test]
     fn a_conforming_program_passes_every_case() {
         let d = tempfile::tempdir().unwrap();
@@ -312,6 +313,7 @@ res("refused", 3, error={"id": "PRVD0002E", "message": v + " unsupported"})
         assert_eq!(cases.iter().map(|c| c.case.as_str()).collect::<Vec<_>>(), ["describe", "bad-request", "unknown-handle", "check", "invoke", "framing"]);
     }
 
+    // tests: test provider
     #[test]
     fn what_fails_the_kit() {
         let d = tempfile::tempdir().unwrap();

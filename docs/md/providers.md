@@ -22,13 +22,13 @@ The families that hold parts in the checkout:
 | arti | 7 |
 | cert | 10 |
 | crwl | 3 |
-| ctnr | 2 |
+| pkct | 2 |
 | ctpl | 1 |
 | disc | 195 |
 | dmsp | 7 |
 | emit | 97 |
 | extr | 67 |
-| fgui | 11 |
+| guip | 11 |
 | frze | 5 |
 | hlth | 12 |
 | asim | 1 |
@@ -42,7 +42,7 @@ The families that hold parts in the checkout:
 | ntfr | 15 |
 | obsv | 187 |
 | pkcm | 4 |
-| pkmg | 1 |
+| pkgm | 1 |
 | proj | 2 |
 | prot | 82 |
 | safe | 8 |

@@ -306,7 +306,7 @@ mod tests {
         assert!(check_type_decl("wfen", &decl(OK), "f").is_empty());
         for (y, why) in [
             (OK.replace("type: ao.wfen.run.failed\n", "type: wfen.run.failed\n"), "ao.<family>"),
-            (OK.replace("type: ao.wfen.run.failed\ndesc", "type: ao.pkmg.run.failed\ndesc"), "its own types"),
+            (OK.replace("type: ao.wfen.run.failed\ndesc", "type: ao.pkgm.run.failed\ndesc"), "its own types"),
             (OK.replace("aorun: r1", "aorun: r1, aobogus: x"), "not declared"),
             (OK.replace("{outcome: failed}", "{}"), "lacks `outcome`"),
             (OK.replace("type: ao.wfen.run.failed, aorun", "type: ao.wfen.run.ended, aorun"), "not this type"),
@@ -316,8 +316,8 @@ mod tests {
             let f = check_type_decl("wfen", &decl(&y), "f");
             assert!(f.iter().any(|x| x.message.contains(why)), "{why}: {f:?}");
         }
-        assert!(type_matches("ao.{family}.message", "ao.pkmg.message"));
-        assert!(!type_matches("ao.{family}.message", "ao.pkmg.x.message"));
+        assert!(type_matches("ao.{family}.message", "ao.pkgm.message"));
+        assert!(!type_matches("ao.{family}.message", "ao.pkgm.x.message"));
     }
 
     /// THE GATE (with `aoex prvd catalogue --events true --check true`): the committed

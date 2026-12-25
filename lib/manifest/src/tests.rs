@@ -102,7 +102,7 @@ fn the_limits_of_an_external_contribution() {
     let ext = p.contributes.iter().position(|c| c.load == Load::External).expect("SAP has an external contribution");
     let builtin = p.contributes.iter().position(|c| c.load == Load::Builtin).expect("SAP has a builtin contribution");
     let mut ok = p.clone();
-    ok.contributes[ext].limits = Some(prvd_protocol::Limits { cpu_percent: Some(50), memory: Some("512M".into()), tasks: Some(64), network: true });
+    ok.contributes[ext].limits = Some(prvd_protocol::Limits { cpu_percent: Some(50), memory: Some("512MiB".into()), tasks: Some(64), network: true });
     assert!(errors(&ok.validate("t", None)).is_empty(), "{:?}", errors(&ok.validate("t", None)));
     let mut bad = p.clone();
     bad.contributes[ext].limits = Some(prvd_protocol::Limits { memory: Some("lots".into()), ..Default::default() });

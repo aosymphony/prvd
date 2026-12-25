@@ -16,7 +16,7 @@ variables:
   PROVIDER: ''  # The provider id
   PROGRAM: ''  # The program instead of the part's `exec.program`
   CONNECTION: ''  # The connection `check` and `invoke` name: `<type>/<name>` — a stand-in of the system
-  OPERATION: ''  # The operation `invoke` runs; empty = invoke is not run
+  INVOKE_OPERATION: ''  # The operation `invoke` runs; empty = invoke is not run
   POINT: ''  # The point of `invoke`; default the external contribution's
   TIMEOUT: '60'  # Seconds one call may take
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
@@ -24,5 +24,5 @@ variables:
 tasks:
 - name: provider
   command: >-
-    aoex prvd test provider --provider "${PROVIDER}" --program "${PROGRAM}" --connection "${CONNECTION}" --operation "${OPERATION}" --point "${POINT}" --timeout "${TIMEOUT}"
+    aoex prvd test provider --provider "${PROVIDER}" --program "${PROGRAM}" --connection "${CONNECTION}" --operation "${INVOKE_OPERATION}" --point "${POINT}" --timeout "${TIMEOUT}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

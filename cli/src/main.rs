@@ -582,7 +582,7 @@ enum TestCmd {
         #[arg(long, value_name = "CONNECTION")]
         connection: Option<String>,
         /// The operation `invoke` runs; empty = invoke is not run.
-        #[arg(long, value_name = "OPERATION")]
+        #[arg(long, value_name = "INVOKE_OPERATION")]
         operation: Option<String>,
         /// The point of `invoke`; default the external contribution's.
         #[arg(long, value_name = "POINT")]
@@ -630,11 +630,11 @@ enum CreateCmd {
         /// Its subclass of --class, when the class has subclasses.
         #[arg(long, value_name = "SUBCLASS")]
         subclass: Option<String>,
-        /// The operations it offers at the point, comma-separated (`submit,cancel`); empty = `run`.
+        /// The operations it offers at the point, comma-separated (`submit,cancel`); empty = the one operation `run`.
         #[arg(long, value_name = "OPERATIONS", value_delimiter = ',')]
         operations: Vec<String>,
         /// The program's language: python | go | line.
-        #[arg(long, value_name = "LANGUAGE", default_value = "python")]
+        #[arg(long, value_name = "LANGUAGE", default_value = "python", value_parser = ["python", "go", "line"])]
         language: String,
         /// Where: a family checkout or an author's directory.
         #[arg(long, value_name = "DIR")]

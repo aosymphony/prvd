@@ -3,7 +3,8 @@
 # Check the provider parts and the rules that join them
 # 1 step(s).
 # Optional (--flag, or environment variable): --workflow, --workload,
-# --provider, --strict, --days, --time-limit, --memory-limit
+# --provider, --strict, --describe, --days, --time-limit, --memory-
+# limit
 # Generated from the wfen workflow by ao/gen-wf-scripts.py — edit the yaml.
 
 set -euo pipefail
@@ -12,6 +13,7 @@ WORKFLOW="${WORKFLOW:-wfen}"
 WORKLOAD="${WORKLOAD:-wlen}"
 PROVIDER="${PROVIDER:-}"
 STRICT="${STRICT:-false}"
+DESCRIBE="${DESCRIBE:-false}"
 DAYS="${DAYS:-90}"
 TIME_LIMIT="${TIME_LIMIT:-}"
 MEMORY_LIMIT="${MEMORY_LIMIT:-}"
@@ -22,6 +24,7 @@ while [ $# -gt 0 ]; do
     --workload) WORKLOAD="$2"; shift 2 ;;
     --provider) PROVIDER="$2"; shift 2 ;;
     --strict) STRICT="$2"; shift 2 ;;
+    --describe) DESCRIBE="$2"; shift 2 ;;
     --days) DAYS="$2"; shift 2 ;;
     --time-limit) TIME_LIMIT="$2"; shift 2 ;;
     --memory-limit) MEMORY_LIMIT="$2"; shift 2 ;;
@@ -33,6 +36,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: check"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd check --provider "${PROVIDER}" --strict "${STRICT}" --expiring-within "${DAYS}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd check --provider "${PROVIDER}" --strict "${STRICT}" --describe "${DESCRIBE}" --expiring-within "${DAYS}"
 
 log "check complete."
