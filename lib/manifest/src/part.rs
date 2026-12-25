@@ -778,8 +778,8 @@ impl Part {
                     err(format!("{at_c}: {e}"));
                 }
             }
-            if c.service.is_some() && !c.point.starts_with("pkmg.provisioner") {
-                err(format!("{at_c}: `service:` is only for pkmg.provisioner"));
+            if c.service.is_some() && !c.point.starts_with("pkgm.provisioner") {
+                err(format!("{at_c}: `service:` is only for pkgm.provisioner"));
             }
         }
         if external && self.requires.protocol.is_empty() {
