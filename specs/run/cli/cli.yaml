@@ -547,16 +547,20 @@ commands:
           operations:
             help: |-
               The operations it offers at the point, comma-separated
-              (`submit,cancel`); empty = `run`
+              (`submit,cancel`); empty = the one operation `run`
             type: string
             value: OPERATIONS
             repeatable: true
           language:
             help: |-
               The program's language: python | go | line
-            type: string
+            type: enum
             value: LANGUAGE
             default: python
+            possible_values:
+            - python
+            - go
+            - line
           dir:
             help: |-
               Where: a family checkout or an author's directory
@@ -1630,7 +1634,7 @@ commands:
             help: |-
               The operation `invoke` runs; empty = invoke is not run
             type: string
-            value: OPERATION
+            value: INVOKE_OPERATION
           point:
             help: |-
               The point of `invoke`; default the external

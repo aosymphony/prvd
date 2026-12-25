@@ -26,8 +26,8 @@ variables:
   WHAT: ''  # What the system is, in one line
   CLASS: ''  # Its provider class (`aoex prvd help classes`)
   SUBCLASS: ''  # Its subclass of --class, when the class has subclasses
-  OPERATIONS: ''  # The operations it offers at the point, comma-separated (`submit,cancel`); empty = `run`
-  LANGUAGE: 'python'  # The program's language: python | go | line
+  OPERATIONS: ''  # The operations it offers at the point, comma-separated (`submit,cancel`); empty = the one operation `run`
+  LANGUAGE: 'python'  # The program's language: python | go | line — python | go | line
   DIR: ''  # Where: a family checkout or an author's directory
   DRY_RUN: 'false'  # true = change nothing: name the files it would write; false (default) = write them — true | false
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
