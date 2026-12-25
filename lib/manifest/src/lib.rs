@@ -25,6 +25,7 @@
 //! (`TaskRunner` in wfen, `SnapshotProvider` in fndn …); a point is data.
 
 mod catalogue;
+pub mod certification;
 mod classes;
 pub mod events;
 pub mod exits;
@@ -32,6 +33,7 @@ pub mod instance;
 mod part;
 mod points;
 pub mod recipe;
+pub mod versions;
 
 pub use classes::{
     class, class_keys, class_of_fabric, classes, parse_classes, place_of_fabric_in, protocols_of_fabric, protocols_of_fabric_in,

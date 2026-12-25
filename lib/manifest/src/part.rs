@@ -393,25 +393,8 @@ pub fn supports_entry(entry: &str) -> (&str, bool) {
     }
 }
 
-/// The certificate statuses.
-pub const CERT_STATUSES: &[&str] = &["planned", "in-test", "certified", "expired"];
-
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Certification {
-    pub by: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub scenario: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub catalogue: Option<String>,
-    /// the provider version the certificate names
-    pub version: String,
-    pub status: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub valid_until: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub certificate: Option<String>,
-}
+// the certification record: its model, its rules and its views
+pub use crate::certification::{Certification, CERT_STATUSES};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -673,6 +656,14 @@ impl Part {
                 err(format!("requires.points `{p}`: a contract version starts at 1"));
             }
         }
+        for (fam, c) in &self.requires.families {
+            if !crate::is_kebab(fam) {
+                err(format!("requires.families: `{fam}` is no family id"));
+            }
+            if let Err(e) = crate::versions::Constraint::parse(c) {
+                err(format!("requires.families.{fam}: {e} — `>=1.1.70`, `>=1.1,<2`, `^1.1`, `~1.1.70`, `=1.1.72`"));
+            }
+        }
         if self.requires.protocol.contains(&0) {
             err("requires.protocol: a protocol version starts at 1".into());
         }
@@ -686,6 +677,9 @@ impl Part {
             if !crate::CERT_STATUSES.contains(&c.status.as_str()) {
                 err(format!("certification by {}: status `{}` is not one of {}", c.by, c.status, crate::CERT_STATUSES.join(" · ")));
             }
+        }
+        for m in crate::certification::malformed(&self.certification, &self.version) {
+            err(m);
         }
         match self.added_in.as_deref() {
             Some(_) if !drop_in => err("added_in: only a drop-in names the family it was added in (`aoex prvd add provider --family <family>`) — a part shipped with a family is listed in that family".into()),
@@ -837,6 +831,7 @@ fn unknown_keys(raw: &serde_yaml::Value, at: &str) -> Vec<Finding> {
             f.push(Finding::error(at, format!("`{k}` is required")));
         }
     }
+    f.extend(crate::certification::unknown_keys(m.get("certification"), at));
     match m.get("delivery") {
         None => {}
         Some(serde_yaml::Value::Mapping(dm)) => {

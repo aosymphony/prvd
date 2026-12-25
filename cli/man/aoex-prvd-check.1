@@ -4,7 +4,7 @@
 .SH NAME
 aoex\-prvd\-check \- Check the provider parts and the rules that join them
 .SH SYNOPSIS
-\fBaoex\-prvd\-check\fR [\fB\-\-provider\fR] [\fB\-\-strict\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fIsubcommands\fR]
+\fBaoex\-prvd\-check\fR [\fB\-\-provider\fR] [\fB\-\-strict\fR] [\fB\-\-expiring\-within\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fIsubcommands\fR]
 .SH DESCRIPTION
 Check the provider parts and the rules that join them.
 .PP
@@ -25,6 +25,12 @@ A warning fails the check too
 true
 .IP \(bu 2
 false
+.RE
+.TP
+\fB\-\-expiring\-within\fR \fI<DAYS>\fR [default: 90]
+A certificate that expires within these days is a warning (0: only on its last day); an expired one is a warning too, an error with \-\-strict. Setting prvd.certification.expiring\-days
+.RS
+May also be specified with the \fBAO_PRVD_CERTIFICATION_EXPIRING_DAYS\fR environment variable. 
 .RE
 .TP
 \fB\-h\fR, \fB\-\-help\fR
