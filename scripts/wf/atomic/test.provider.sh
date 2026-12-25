@@ -4,8 +4,8 @@
 # 1 step(s).
 # Required (export as environment variables): PROVIDER
 # Optional (--flag, or environment variable): --workflow, --workload,
-# --program, --connection, --operation, --point, --timeout, --time-
-# limit, --memory-limit
+# --program, --connection, --invoke-operation, --point, --timeout,
+# --time-limit, --memory-limit
 # Generated from the wfen workflow by ao/gen-wf-scripts.py — edit the yaml.
 
 set -euo pipefail
@@ -16,7 +16,7 @@ WORKFLOW="${WORKFLOW:-wfen}"
 WORKLOAD="${WORKLOAD:-wlen}"
 PROGRAM="${PROGRAM:-}"
 CONNECTION="${CONNECTION:-}"
-OPERATION="${OPERATION:-}"
+INVOKE_OPERATION="${INVOKE_OPERATION:-}"
 POINT="${POINT:-}"
 TIMEOUT="${TIMEOUT:-60}"
 TIME_LIMIT="${TIME_LIMIT:-}"
@@ -28,7 +28,7 @@ while [ $# -gt 0 ]; do
     --workload) WORKLOAD="$2"; shift 2 ;;
     --program) PROGRAM="$2"; shift 2 ;;
     --connection) CONNECTION="$2"; shift 2 ;;
-    --operation) OPERATION="$2"; shift 2 ;;
+    --invoke-operation) INVOKE_OPERATION="$2"; shift 2 ;;
     --point) POINT="$2"; shift 2 ;;
     --timeout) TIMEOUT="$2"; shift 2 ;;
     --time-limit) TIME_LIMIT="$2"; shift 2 ;;
@@ -41,6 +41,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: provider"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd test provider --provider "${PROVIDER}" --program "${PROGRAM}" --connection "${CONNECTION}" --operation "${OPERATION}" --point "${POINT}" --timeout "${TIMEOUT}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex prvd test provider --provider "${PROVIDER}" --program "${PROGRAM}" --connection "${CONNECTION}" --operation "${INVOKE_OPERATION}" --point "${POINT}" --timeout "${TIMEOUT}"
 
 log "test provider complete."
