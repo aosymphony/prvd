@@ -15,7 +15,7 @@ path = "src/main.rs"
 
 [dependencies]
 # the fleet primitives (fndn_prim)
-fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.74" }
+fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.76" }
 prvd-manifest.workspace = true
 prvd-conn.workspace = true
 prvd-lifecycle.workspace = true
