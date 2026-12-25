@@ -22,7 +22,7 @@ The families that hold parts in the checkout:
 | arti | 7 |
 | cert | 10 |
 | crwl | 3 |
-| ctnr | 2 |
+| pkct | 2 |
 | ctpl | 1 |
 | disc | 195 |
 | dmsp | 7 |
