@@ -24,7 +24,7 @@ settings:
       - { value: /appl/ao/config/connections, gives: "the default, spelled out" }
     applies: [next-command]
   - key: prvd.certification.expiring-days
-    group: certification
+    group: integration
     scope: estate
     store: ao-env
     env: AO_PRVD_CERTIFICATION_EXPIRING_DAYS
