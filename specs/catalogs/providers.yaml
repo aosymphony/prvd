@@ -1395,27 +1395,6 @@ points:
       rust: crwl_core::DirClient (lib/core) — the crawlers crwl-nfs3-lib, crwl-nfs4-lib, crwl-smb-lib, crwl-nfs3-mnt, crwl-nfs4-mnt, crwl-smb-mnt; crwl_crawl for an object-store source
       selection: '`aoex crwl files --via local | nfs3-mnt | nfs4-mnt | nfs3-lib | nfs4-lib | smb-mnt | smb-lib`; an `s3://` source with `--source-s3-profile`'
       what: the outside file server or store a crawl reads its entries from — over the kernel mount, or by crwl's own protocol client without a mount
-  ctnr:
-    file: op/ctnr/specs/extension-points.yaml
-    points:
-    - contract: 1
-      external: false
-      id: ctnr.object-source
-      protocol:
-        operations:
-        - read
-      rust: ctnr_lib_core (source_spec_with_profile → pkgm_pack::source_spec::SourceSpec::S3)
-      selection: '`aoex ctnr build --source s3://… --source-s3-profile rgw | minio | aws | storagegrid | flashblade | pacific | wasabi | b2 | gcs | generic` (or `?profile=` on the URI)'
-      what: the object store a build reads its source from, through the S3 profile of its implementation
-    - contract: 1
-      external: false
-      id: ctnr.workload
-      protocol:
-        operations:
-        - submit
-      rust: ctnr_lib_core (slurm_sbatch_args, the `--workload` dispatch)
-      selection: '`--workload slurm` (unset = this node, `wlen` = the AO workload engine); the submit tool by `PKGM_SBATCH_BIN`'
-      what: the site's own workload manager the work-units of a build or an extract are submitted to as a job array with a dependent gather
   ctpl:
     file: cl/ctpl/specs/extension-points.yaml
     points:
@@ -1582,7 +1561,7 @@ points:
         operations:
         - walk
       rust: extr_types::walk::SourceWalker
-      selection: the fabric `objstor-walker-s3` of `aoex extr`; the other walkers are libraries no command selects yet
+      selection: the fabrics `objstor-walker-s3` (open), `objstor-walker-gcs`, `objstor-walker-azure-blob` and `objstor-walker-dell-objectscale` (enterprise) of `aoex extr`; the other walkers are libraries no command selects
       what: lists the objects or files of a bucket, container or array volume over its own API, without a mount, and hands them to the pack as append sources
     - contract: 1
       external: false
@@ -1750,7 +1729,7 @@ points:
         operations:
         - check
         - negotiate
-      selection: '`aoex idra check kerberos-service` (phase P3)'
+      selection: '`aoex idra check | start | stop | add | remove kerberos-service`'
       what: 'Kerberos/SPNEGO logins: the keytab and the service principal HTTP/<idra name>, the ticket''s authentication indicators as the strength of the login'
     - contract: 1
       external: false
@@ -1999,6 +1978,27 @@ points:
       rust: aoex_pkcm::stages (the `--workload` parser)
       selection: '`aoex pkcm verify --workload slurm` (else wlen), `AO_WL`'
       what: the site's own workload manager a verify's work is placed on
+  pkct:
+    file: op/pkct/specs/extension-points.yaml
+    points:
+    - contract: 1
+      external: false
+      id: pkct.object-source
+      protocol:
+        operations:
+        - read
+      rust: pkct_lib_core (source_spec_with_profile → pkgm_pack::source_spec::SourceSpec::S3)
+      selection: '`aoex pkct build --source s3://… --source-s3-profile rgw | minio | aws | storagegrid | flashblade | pacific | wasabi | b2 | gcs | generic` (or `?profile=` on the URI)'
+      what: the object store a build reads its source from, through the S3 profile of its implementation
+    - contract: 1
+      external: false
+      id: pkct.workload
+      protocol:
+        operations:
+        - submit
+      rust: pkct_lib_core (slurm_sbatch_args, the `--workload` dispatch)
+      selection: '`--workload slurm` (unset = this node, `wlen` = the AO workload engine); the submit tool by `PKGM_SBATCH_BIN`'
+      what: the site's own workload manager the work-units of a build or an extract are submitted to as a job array with a dependent gather
   pkgm:
     file: op/pkgm/specs/extension-points.yaml
     points:
@@ -2038,7 +2038,7 @@ points:
         - scan
         - quarantine
       rust: aoex_prot::malware
-      selection: '`scan malware --engine auto | clamd:tcp://… | clamd:unix:… | clamscan[:path]`, else $AO_PROT_SCAN_CLAMD; a restore''s --scan'
+      selection: '`scan malware --engine auto | clamd:tcp://… | clamd:unix:… | clamscan[:path] | yara:rules | mdatp[:path] | eset[:path] | sophos[:path] | trellix[:path]`, else $AO_PROT_SCAN_CLAMD; a restore''s --scan'
       what: scans what a restore brings back for malware before it is delivered, and quarantines a hit
     - contract: 1
       external: false
@@ -2264,7 +2264,7 @@ points:
         - renew
         - revoke
         - status
-      selection: 'planned: a provider of kind <provider> in $AO_HOME/config/certificates.yaml; `aoex usrm cert issue --provider <name>` asks it (today a certificate is issued by the estate CA of the GUI''s account window, or brought as a file: `aoex usrm bind cert --file`)'
+      selection: 'a provider entry (name, kind) of $AO_HOME/config/certificates.yaml (AO_CERTIFICATES_FILE overrides): `aoex usrm issue cert --provider <name>` asks it; `renew cert`, `check cert` and `unbind cert --revoke true` ask the provider kept with the binding (a certificate is also issued by the estate CA of the GUI''s account window, or brought as a file: `aoex usrm bind cert --file`)'
       what: 'manages the CLIENT CERTIFICATES the accounts log in with (the possession factor a browser presents in the TLS handshake) at an outside certificate management system: issue one for an account (CSR signed by the system''s CA), renew it before it ends, revoke it, and say its status — the binding itself stays the account plane''s (`aoex usrm cert`, users.toml) (user-asked 2026-10-28: "add certificate to user management; add external certificate management provider")'
   vcft:
     file: op/vcft/specs/extension-points.yaml
@@ -2477,10 +2477,12 @@ providers:
     - disc
     - migr
     - obsv
+    - snap
     hosts:
     - disc
     - migr
     - obsv
+    - snap
     parts:
     - family: disc
       file: op/disc/specs/providers/acronis-cyber-protect.yaml
@@ -2536,6 +2538,24 @@ providers:
           operations:
           - poll
           point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: snap
+      file: op/snap/specs/providers/acronis-cyber-protect.yaml
+      part:
+        contributes:
+        - crate: snap-lib-prot-core
+          edition: enterprise
+          load: builtin
+          name: acronis
+          note: 'a logical cutoff only: snap fixes the cut-off time T and records it in the manifest, every later step reads the catalogue as of T; nothing of Acronis Cyber Protect is called and release is a no-op; selectable in the enterprise edition''s aoex-snap (`create --provider acronis -o <manifest>`). Tested by the core''s unit tests and the CLI test prot_snapshot; never run beside the product. A live run needs a Acronis Cyber Protect installation whose catalogue the next step (disc, extr) reads as of T'
+          operations:
+          - create
+          - release
+          point: snap.catalogue@1
           state: partial
         licence: Proprietary
         state: partial
@@ -4116,9 +4136,11 @@ providers:
     families:
     - disc
     - migr
+    - snap
     hosts:
     - disc
     - migr
+    - snap
     parts:
     - family: disc
       file: op/disc/specs/providers/arcserve-udp.yaml
@@ -4158,6 +4180,24 @@ providers:
         - docs/md/providers.md
         licence: Proprietary
         state: stub
+        version: 0.1.0
+      source: family
+    - family: snap
+      file: op/snap/specs/providers/arcserve-udp.yaml
+      part:
+        contributes:
+        - crate: snap-lib-prot-core
+          edition: enterprise
+          load: builtin
+          name: arcserve
+          note: 'a logical cutoff only: snap fixes the cut-off time T and records it in the manifest, every later step reads the catalogue as of T; nothing of Arcserve UDP is called and release is a no-op; selectable in the enterprise edition''s aoex-snap (`create --provider arcserve -o <manifest>`). Tested by the core''s unit tests and the CLI test prot_snapshot; never run beside the product. A live run needs a Arcserve UDP installation whose catalogue the next step (disc, extr) reads as of T'
+          operations:
+          - create
+          - release
+          point: snap.catalogue@1
+          state: partial
+        licence: Proprietary
+        state: partial
         version: 0.1.0
       source: family
     scope: shared
@@ -6886,11 +6926,11 @@ providers:
           edition: enterprise
           load: builtin
           name: walker-azure-blob
-          note: the container walker (list, GET) is written and unit-tested; no `aoex extr` fabric selects it
+          note: 'wired in `aoex extr` (`objstor walker azure-blob`, fabric `objstor-walker-azure-blob`): List Blobs and GET with SharedKey or a SAS token, incrementals by the config''s `[walk] modified_since` cursor; unit-tested against a stand-in of the Blob service REST API (mockito): a full run, a cursor run (the newer objects delivered, the rest as unchanged), a refused listing — no run against a real Azure storage account'
           operations:
           - walk
           point: extr.walker@1
-          state: stub
+          state: partial
         - crate: extr-lib-stor-sys-azure-blob
           edition: enterprise
           load: builtin
@@ -6901,7 +6941,7 @@ providers:
           point: extr.extractor@1
           state: stub
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: obsv
@@ -9559,11 +9599,11 @@ providers:
           edition: enterprise
           load: builtin
           name: obsv/checkmk
-          note: 'planned: `aoex obsv poll system --spec obsv/checkmk` — the site''s health, its hosts and the services not OK, over the Checkmk REST API (2.5, an automation user); the recipe specs/provision/checkmk.container.yaml (Checkmk Community 2.5.0p22, GPL-2.0) and specs/provision/checkmk.vm.yaml: Checkmk runs in the reference VM mon-cmk and checks AO''s public endpoints from outside (ao.aomation.net, wiki; the nodes'' services after their access is opened) — its own reference VM on ao02 runs it from the vm recipe (the VM made by hand in that shape, vvft not run; its first boot exactly the recipe''s cloud-init), lane v1154-monlab'
+          note: '`aoex obsv poll system --spec obsv/checkmk --connection <obsv-api connection>` — one site''s hosts (down, unreachable) and services (warning, critical, unknown) and the service problems neither acknowledged nor in a downtime, over the Checkmk REST API v1 (2.2–2.5; an automation user, the connection''s token is `<user> <automation secret>`, its field site the site''s name) — poll spec checked against canned answers written from the vendor''s published contract (the catalogue tests of obsv-lib-systems-api: the recorded answers and their failing variant give exactly the expected values); no run against a real Checkmk; the recipe specs/provision/checkmk.container.yaml (Checkmk Community 2.5.0p22, GPL-2.0) and specs/provision/checkmk.vm.yaml: Checkmk runs in the reference VM mon-cmk and checks AO''s public endpoints from outside (ao.aomation.net, wiki; the nodes'' services after their access is opened) — its own reference VM on ao02 runs it from the vm recipe (the VM made by hand in that shape, vvft not run; its first boot exactly the recipe''s cloud-init), lane v1154-monlab'
           operations:
           - poll
           point: obsv.collector@1
-          state: planned
+          state: partial
         delivery:
           container:
             recipe: specs/provision/checkmk.container.yaml
@@ -9571,7 +9611,7 @@ providers:
           vm:
             recipe: specs/provision/checkmk.vm.yaml
         licence: Proprietary
-        state: planned
+        state: partial
         version: 0.1.0
       source: family
     scope: local
@@ -9580,7 +9620,7 @@ providers:
     supports: []
     title: Checkmk
     vendor: Checkmk GmbH
-    what: Checkmk's own health, its hosts and its open service problems read (planned); AO can provide Checkmk Community itself (a container)
+    what: Checkmk's hosts and services by state and its open service problems polled; AO can provide Checkmk Community itself (a container)
   chef:
     also: []
     class: config-as-code
@@ -10507,12 +10547,14 @@ providers:
     families:
     - disc
     - emit
+    - extr
     - migr
     - obsv
     - snap
     hosts:
     - disc
     - emit
+    - extr
     - migr
     - obsv
     - snap
@@ -10552,6 +10594,24 @@ providers:
         state: partial
         version: 0.1.0
       source: family
+    - family: extr
+      file: op/extr/specs/providers/cohesity.yaml
+      part:
+        contributes:
+        - crate: extr-lib-prot-cohesity
+          edition: enterprise
+          load: builtin
+          name: protect-cohesity
+          note: 'the protection policies, the protection groups and the newest runs of every group over the cluster''s v2 API (Helios is not read) — wired in `aoex extr protect cohesity` (enterprise): the catalogue only — no backup is restored, no backed-up data is read. The `extract-cohesity` scenario proves its config reaches the catalogue reader and the crate''s unit tests prove its sign-in, calls, paging, read cutoff and files against canned answers — fixtures written from the vendor''s published contract (the Cohesity REST API documentation, developer.cohesity.com), unverified against the product; no Cohesity cluster in the loop. `--as-of` is the read cutoff: a backup made after it is not listed'
+          operations:
+          - extract
+          - view
+          point: extr.extractor@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
     - family: migr
       file: cl/migr/specs/providers/cohesity.yaml
       part:
@@ -10562,17 +10622,17 @@ providers:
           edition: enterprise
           load: builtin
           name: prot/cohesity
-          note: '`aoex migr prot --source cohesity`: disc discovers it, extr does not extract it yet — the extract step refuses by name (specs/migration-catalog.md: partial, disc-only). The preset resolves in a dry run (scenario preset-commands)'
+          note: '`aoex migr prot --source cohesity` (the preset migr-prot-cohesity): disc discovers it and extr reads its CATALOGUE over the product''s REST API (`aoex extr protect cohesity`: the policies, what they protect and the list of its backups, cut at the snapshot''s as_of) — no backup is restored out of the product, so the ladder carries the catalogue and no backed-up data. Proven against canned answers only: fixtures written from the vendor''s published contract (the Cohesity REST API documentation on developer.cohesity.com (the cluster API; Helios is not read)), unverified against the product. No run of the ladder carried such a catalogue: what the emit step makes of it on the target is unproven. The preset resolves in a dry run (scenario preset-commands)'
           operations:
           - initial
           - delta
           - cutover
           point: migr.source@1
-          state: stub
+          state: partial
         docs:
         - docs/md/providers.md
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: obsv
@@ -10602,14 +10662,14 @@ providers:
           edition: enterprise
           load: builtin
           name: cohesity
-          note: REST paths UNVERIFIED; fake HTTP runner tests
+          note: 'a logical cutoff proved by the cluster''s identity (GET /irisservices/api/v1/public/cluster) — the product publishes no catalogue backup to trigger, `mechanism = native` is refused by name; release is a no-op; selectable in the enterprise edition''s aoex-snap (`--provider cohesity`). Tested against a fake HTTP runner only (2 crate tests): the REST path is UNVERIFIED — no run against a cluster. A live run needs a Cohesity cluster (a licence or the vendor''s virtual edition trial) and an API key'
           operations:
           - create
           - release
           point: snap.catalogue@1
-          state: planned
+          state: partial
         licence: Proprietary
-        state: planned
+        state: partial
         version: 0.1.0
       source: family
     scope: shared
@@ -10843,14 +10903,14 @@ providers:
           edition: enterprise
           load: builtin
           name: commvault
-          note: REST paths UNVERIFIED; fake HTTP runner tests
+          note: 'the CommServe DR backup (POST CommServ/DRBackup, the job polled); release is a no-op (DR retention); selectable in the enterprise edition''s aoex-snap (`--provider commvault`). Tested against a fake HTTP runner and, at the CLI, a mock HTTP server only (3 crate tests, CLI test prot_snapshot): the REST paths are UNVERIFIED — no run against a live CommServe. A live run needs a Commvault CommServe (a licence or the vendor''s trial) with its web service and an account'
           operations:
           - create
           - release
           point: snap.catalogue@1
-          state: planned
+          state: partial
         licence: Proprietary
-        state: planned
+        state: partial
         version: 0.1.0
       source: family
     scope: shared
@@ -12015,10 +12075,12 @@ providers:
     - disc
     - migr
     - obsv
+    - snap
     hosts:
     - disc
     - migr
     - obsv
+    - snap
     parts:
     - family: disc
       file: op/disc/specs/providers/datto.yaml
@@ -12074,6 +12136,24 @@ providers:
           operations:
           - poll
           point: obsv.collector@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: snap
+      file: op/snap/specs/providers/datto.yaml
+      part:
+        contributes:
+        - crate: snap-lib-prot-core
+          edition: enterprise
+          load: builtin
+          name: datto
+          note: 'a logical cutoff only: snap fixes the cut-off time T and records it in the manifest, every later step reads the catalogue as of T; nothing of Datto BCDR is called and release is a no-op; selectable in the enterprise edition''s aoex-snap (`create --provider datto -o <manifest>`). Tested by the core''s unit tests and the CLI test prot_snapshot; never run beside the product. A live run needs a Datto BCDR installation whose catalogue the next step (disc, extr) reads as of T'
+          operations:
+          - create
+          - release
+          point: snap.catalogue@1
           state: partial
         licence: Proprietary
         state: partial
@@ -12308,17 +12388,17 @@ providers:
           edition: enterprise
           load: builtin
           name: avamar
-          note: mccli, optionally over ssh; fake runner tests
+          note: 'a server checkpoint through mccli (checkpoint create, show, delete), optionally over ssh; release deletes the checkpoint the snapshot created; selectable in the enterprise edition''s aoex-snap (`--provider avamar`). Tested against a fake runner only (3 crate tests): the mccli flags and the listing''s layout are UNVERIFIED — no run against an Avamar server. A live run needs an Avamar server (a licence) and mccli on the AO host or ssh to the utility node'
           operations:
           - create
           - release
           point: snap.catalogue@1
-          state: planned
+          state: partial
         licence: Proprietary
         requires:
           tools:
           - mccli
-        state: planned
+        state: partial
         version: 0.1.0
       source: family
     scope: shared
@@ -12437,13 +12517,13 @@ providers:
           edition: enterprise
           load: builtin
           name: walker-dell-objectscale
-          note: an ECS-labelled S3 walker, written; no `aoex extr` fabric selects it
+          note: 'wired in `aoex extr` (`objstor walker dell-objectscale`, also `dell-ecs`; fabric `objstor-walker-dell-objectscale`): the S3 walker''s run over the ECS S3 endpoint, path-style, under the `objectscale` profile (no profile entry of its own: it resolves to `generic`); unit-tested against a stand-in of the S3 endpoint (mockito: signed ListObjectsV2 and GET) — no run against a real ECS or ObjectScale'
           operations:
           - walk
           point: extr.walker@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: prot
@@ -12487,12 +12567,14 @@ providers:
     families:
     - disc
     - emit
+    - extr
     - migr
     - obsv
     - snap
     hosts:
     - disc
     - emit
+    - extr
     - migr
     - obsv
     - snap
@@ -12534,6 +12616,24 @@ providers:
         state: partial
         version: 0.1.0
       source: family
+    - family: extr
+      file: op/extr/specs/providers/dell-networker.yaml
+      part:
+        contributes:
+        - crate: extr-lib-prot-networker
+          edition: enterprise
+          load: builtin
+          name: protect-networker
+          note: 'the protection policies with their workflows and actions, the protection groups, clients, pools and the backups (save sets) — wired in `aoex extr protect networker` (enterprise): the catalogue only — no backup is restored, no backed-up data is read. The `extract-networker` scenario proves its config reaches the catalogue reader and the crate''s unit tests prove its sign-in, calls, paging, read cutoff and files against canned answers — fixtures written from the vendor''s published contract (Dell''s NetWorker REST API Reference Guide and support articles), unverified against the product; no NetWorker server in the loop. `--as-of` is the read cutoff: a backup made after it is not listed'
+          operations:
+          - extract
+          - view
+          point: extr.extractor@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
     - family: migr
       file: cl/migr/specs/providers/dell-networker.yaml
       part:
@@ -12544,17 +12644,17 @@ providers:
           edition: enterprise
           load: builtin
           name: prot/networker
-          note: '`aoex migr prot --source networker`: disc discovers it, extr does not extract it yet — the extract step refuses by name (specs/migration-catalog.md: partial, disc-only). The preset resolves in a dry run (scenario preset-commands)'
+          note: '`aoex migr prot --source networker` (the preset migr-prot-networker): disc discovers it and extr reads its CATALOGUE over the product''s REST API (`aoex extr protect networker`: the policies, what they protect and the list of its backups, cut at the snapshot''s as_of) — no backup is restored out of the product, so the ladder carries the catalogue and no backed-up data. Proven against canned answers only: fixtures written from the vendor''s published contract (Dell''s NetWorker REST API Reference Guide and support articles), unverified against the product. No run of the ladder carried such a catalogue: what the emit step makes of it on the target is unproven. The preset resolves in a dry run (scenario preset-commands)'
           operations:
           - initial
           - delta
           - cutover
           point: migr.source@1
-          state: stub
+          state: partial
         docs:
         - docs/md/providers.md
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: obsv
@@ -12584,12 +12684,12 @@ providers:
           edition: enterprise
           load: builtin
           name: networker
-          note: REST paths UNVERIFIED; fake HTTP runner tests
+          note: 'the server-protection (bootstrap) backup started on demand (POST /nwrestapi/v3/global/protectionpolicies/…/op/backup, the job polled); release is a no-op (policy retention); selectable in the enterprise edition''s aoex-snap (`--provider networker`). Tested against a fake HTTP runner only (2 crate tests): path and response shape are UNVERIFIED — no run against a live NetWorker server. A live run needs a NetWorker server (a licence or the vendor''s evaluation) with its REST API and an account'
           operations:
           - create
           - release
           point: snap.catalogue@1
-          state: planned
+          state: partial
         licence: Proprietary
         product_licence:
           evaluation:
@@ -12599,7 +12699,7 @@ providers:
           - perpetual
           product: dell-networker
           source: https://www.dell.com/support/manuals/en-us/networker/networker_licensing_guide_19.14/the-evaluation-process?guid=guid-55e55fc9-0361-4fd6-806c-73acd6b74496&lang=en-us
-        state: planned
+        state: partial
         version: 0.1.0
       source: family
     product_licence:
@@ -12803,7 +12903,7 @@ providers:
           edition: enterprise
           load: builtin
           name: walker-dell-powerstore
-          note: the shared NDMP client (extr-lib-stor-sys-ndmp) pointed at the array's NDMP server, written, without tests of its own; no `aoex extr` fabric selects it
+          note: the crate re-exports the shared NDMP client (extr-lib-stor-sys-ndmp) and holds no code of its own; no `aoex extr` fabric names the array — the generic `stg-ndmp` view is the route, and what a PowerStore NDMP server needs (backup type, authentication, file history) is known only from a real array
           operations:
           - walk
           point: extr.walker@1
@@ -12907,7 +13007,7 @@ providers:
           edition: enterprise
           load: builtin
           name: walker-dell-unity
-          note: the shared NDMP client (extr-lib-stor-sys-ndmp) pointed at the array's NDMP server, written, without tests of its own; no `aoex extr` fabric selects it
+          note: the crate re-exports the shared NDMP client (extr-lib-stor-sys-ndmp) and holds no code of its own; no `aoex extr` fabric names the array — the generic `stg-ndmp` view is the route, and what a Unity NDMP server needs (backup type, authentication, file history) is known only from a real array
           operations:
           - walk
           point: extr.walker@1
@@ -13381,12 +13481,14 @@ providers:
     - extr
     - migr
     - obsv
+    - snap
     hosts:
     - disc
     - emit
     - extr
     - migr
     - obsv
+    - snap
     parts:
     - family: disc
       file: op/disc/specs/providers/duplicacy.yaml
@@ -13486,6 +13588,27 @@ providers:
           point: obsv.collector@1
           state: partial
         licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: snap
+      file: op/snap/specs/providers/duplicacy.yaml
+      part:
+        contributes:
+        - crate: snap-lib-prot-duplicacy
+          edition: enterprise
+          load: builtin
+          name: duplicacy
+          note: 'a tagged backup revision (duplicacy backup -t ao-snap-<as_of>) of the `repository`; release prunes the revision it created; selectable in the enterprise edition''s aoex-snap (`create --provider duplicacy -c <toml> -o <manifest>`). Tested against a fake runner only (5 crate tests): not run with the duplicacy program. A live run needs the duplicacy CLI on the AO host (free for personal use, a licence for commercial use) and an initialised repository with a storage'
+          operations:
+          - create
+          - release
+          point: snap.catalogue@1
+          state: partial
+        licence: Proprietary
+        requires:
+          tools:
+          - duplicacy
         state: partial
         version: 0.1.0
       source: family
@@ -13801,11 +13924,11 @@ providers:
           edition: enterprise
           load: builtin
           name: obsv/elasticsearch
-          note: 'planned: `aoex obsv poll system --spec obsv/elasticsearch` — the cluster''s health, nodes and unassigned shards over the Elasticsearch REST API (9.x, a user with the cluster privilege monitor); the recipe specs/provision/elasticsearch.container.yaml (Elasticsearch 9.5.7, Elastic License 2.0, basic) and specs/provision/elasticsearch.vm.yaml (with Kibana and Heartbeat): the reference VM mon-elk, Heartbeat checking AO''s public endpoints — its own reference VM on ao02 runs it from the vm recipe (the VM made by hand in that shape, vvft not run; its first boot exactly the recipe''s cloud-init), lane v1154-monlab'
+          note: '`aoex obsv poll system --spec obsv/elasticsearch --connection <obsv-api connection>` — the cluster''s status, nodes, unassigned shards, share of active shards and pending tasks over the Elasticsearch REST API (8.x–9.x, GET /_cluster/health; a user with the cluster privilege monitor) — poll spec checked against canned answers written from the vendor''s published contract (the catalogue tests of obsv-lib-systems-api: the recorded answers and their failing variant give exactly the expected values); no run against a real Elasticsearch; the recipe specs/provision/elasticsearch.container.yaml (Elasticsearch 9.5.7, Elastic License 2.0, basic) and specs/provision/elasticsearch.vm.yaml (with Kibana and Heartbeat): the reference VM mon-elk, Heartbeat checking AO''s public endpoints — its own reference VM on ao02 runs it from the vm recipe (the VM made by hand in that shape, vvft not run; its first boot exactly the recipe''s cloud-init), lane v1154-monlab'
           operations:
           - poll
           point: obsv.collector@1
-          state: planned
+          state: partial
         delivery:
           container:
             recipe: specs/provision/elasticsearch.container.yaml
@@ -13813,7 +13936,7 @@ providers:
           vm:
             recipe: specs/provision/elasticsearch.vm.yaml
         licence: Proprietary
-        state: planned
+        state: partial
         version: 0.1.0
       source: family
     - family: prot
@@ -13851,7 +13974,7 @@ providers:
     - Elasticsearch 9.x
     title: Elasticsearch
     vendor: Elastic
-    what: Elasticsearch's cluster health read (planned); AO can provide it itself (a container) as the store under Kibana and Heartbeat
+    what: Elasticsearch's cluster health polled; AO can provide it itself (a container) as the store under Kibana and Heartbeat
   enroot:
     also: []
     class: container
@@ -13994,13 +14117,17 @@ providers:
           edition: enterprise
           load: builtin
           name: eset
-          note: 'declared only: no --engine eset yet (its odscan output is not parsed)'
+          note: 'ao-prot cli/src/malware_vendor.rs --engine eset[:/PATH]: odscan --scan --readonly --profile=@In-depth scan <tree>; the exit status decides (0 clean, 1 and 50 found, 10 and 100 error), a `name="<file>", threat="<name>"` line names the hit (quarantinable by file); a found without a file line refuses the restore. Written from ESET''s documentation; exit statuses, line parsing and the call pinned by unit tests and scenario scan-vendor-standin against canned output and a stand-in script — no odscan here, not run against the product (needs an ESET licence)'
           operations:
           - scan
+          - quarantine
           point: prot.scanner@1
-          state: planned
+          state: partial
         licence: Proprietary
-        state: planned
+        requires:
+          tools:
+          - odscan
+        state: partial
         supports:
         - ESET Endpoint Antivirus for Linux 10
         - ESET Endpoint Antivirus for Linux 11
@@ -14640,17 +14767,16 @@ providers:
         - crate: iclm-provider-smart-proxy
           load: builtin
           name: smart-proxy
-          note: 'the crate lists a proxy''s features and its health (unit-tested against canned answers) but is not wired into `aoex iclm`: no command takes it (docs/md/providers.md)'
+          note: 'compiled into aoex-iclm (cli/src/sites.rs): `list sites --health true` asks a site of kind satellite, foreman or orcharhino at its own URL (`GET /version`: ok, degraded on an HTTP error, down when it does not answer). Tested against a mock HTTP server with canned answers (the crate''s two unit tests: features and health) and through the CLI for a site that does not answer (cli/tests/katello.rs: down). `site_list` (`GET /features`) is built and unit-tested, no command asks it; a capsule''s content sync is the Katello server''s (provider katello), not this part''s. A live run needs a Foreman with Katello and a Smart Proxy, or a Satellite Capsule'
           operations:
           - site_list
           - site_health
-          - site_sync
           point: iclm.sites
-          state: stub
+          state: partial
         docs:
         - docs/md/providers.md
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     scope: local
@@ -14913,14 +15039,17 @@ providers:
           - sync
           point: idra.directory@1
           state: stub
-        - crate: idra-lib-core
+        - crate: idra-krb
           load: builtin
           name: freeipa
-          note: 'phase P3 (Kerberos and hardening): `aoex idra check kerberos-service` answers not built yet; the assurance a Kerberos ticket would assert is modelled in lib/claims (`aoex idra show assurance`)'
+          note: 'lib/krb (idra-krb), compiled into aoex-idra: `check | start | stop | add | remove kerberos-service` — the sign-in service beside unmodified Rauthy accepts a service ticket (SPNEGO, the keytab of HTTP/<host>) and is registered in Rauthy as an upstream provider; the assurance of a ticket is lib/claims (`aoex idra show assurance`). Tested by the crate''s unit tests and by the scenario kerberos-sign-in against an MIT KDC in a container (realm LAB.IDRA.TEST, password and PKINIT tickets, three Rauthy nodes) as the stand-in for FreeIPA''s KDC. No FreeIPA server was asked: a live run needs a FreeIPA realm with the HTTP/<host> keytab from it and a ticket of one of its users. Kerberos bootstrap enrolment and the hardening are phase P3, not built'
+          operations:
+          - check
+          - negotiate
           point: idra.kerberos@1
-          state: planned
+          state: partial
         licence: Apache-2.0
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     scope: shared
@@ -15142,14 +15271,14 @@ providers:
           edition: enterprise
           load: builtin
           name: fujitsu
-          note: REST /rest/v1/storages; mock tests only
+          note: 'the ETERNUS RESTful API (/api/v1: session, volume snapshot (SnapOPC+) or clone (QuickOPC), the job wait, delete); selectable in the enterprise edition''s aoex-snap (`--provider fujitsu`). Tested against a mock HTTP server only (12 crate tests): the REST paths follow the vendor''s reference and are not verified against an array. a live run needs an ETERNUS DX/AF array with the RESTful API (port 5665) reachable from an AO host with an API account for it, a volume and a thin provisioning pool'
           operations:
           - create
           - release
           point: snap.snapshot@1
-          state: planned
+          state: partial
         licence: Proprietary
-        state: planned
+        state: partial
         version: 0.1.0
       source: family
     scope: shared
@@ -16419,11 +16548,11 @@ providers:
           edition: enterprise
           load: builtin
           name: walker-gcs
-          note: the bucket walker (JSON API storage/v1, list and GET) is written and unit-tested; no `aoex extr` fabric selects it
+          note: 'wired in `aoex extr` (`objstor walker gcs`, fabric `objstor-walker-gcs`): the JSON API (storage/v1) list and GET with an operator-supplied OAuth2 access token or anonymous, incrementals by the config''s `[walk] modified_since` cursor; unit-tested against a stand-in of the JSON API (mockito): a full run, a cursor run (the newer objects delivered, the rest as unchanged), a refused listing — no run against a real Google Cloud Storage bucket'
           operations:
           - walk
           point: extr.walker@1
-          state: stub
+          state: partial
         - crate: extr-lib-stor-sys-gcs
           edition: enterprise
           load: builtin
@@ -16434,7 +16563,7 @@ providers:
           point: extr.extractor@1
           state: stub
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: prot
@@ -18177,14 +18306,14 @@ providers:
           edition: enterprise
           load: builtin
           name: hnas
-          note: mock REST and a fake SSH runner only
+          note: 'the NAS File Storage REST API (/v9/storage/filesystem-snapshots, API key or subsystem user) or SSC over ssh (snapshot-create / snapshot-delete); selectable in the enterprise edition''s aoex-snap (`--provider hnas`). Tested against a mock HTTP server and a fake SSH runner only (18 crate tests): neither transport is verified against the product. a live run needs an HNAS / VSP One File node or its SMU reachable from an AO host with an API account for it and an NFS-mounted file system'
           operations:
           - create
           - release
           point: snap.snapshot@1
-          state: planned
+          state: partial
         licence: Proprietary
-        state: planned
+        state: partial
         version: 0.1.0
       source: family
     scope: shared
@@ -18205,11 +18334,13 @@ providers:
     - external
     families:
     - disc
+    - extr
     - migr
     - moni
     - obsv
     hosts:
     - disc
+    - extr
     - migr
     - moni
     - obsv
@@ -18231,6 +18362,24 @@ providers:
         state: partial
         version: 0.1.0
       source: family
+    - family: extr
+      file: op/extr/specs/providers/hitachi-ops-center-analyzer.yaml
+      part:
+        contributes:
+        - crate: extr-lib-obsv-hitachi-ops-center-analyzer
+          edition: enterprise
+          load: builtin
+          name: obsv-hitachi-ops-center-analyzer
+          note: 'the user and system threshold profiles (GET /v1/objects/UserThresholdProfiles, SystemThresholdProfiles), the consumers and the grades; Analyzer exports no dashboards over its REST API, the manifest says so — wired in `aoex extr obsv hitachi-ops-center-analyzer` (enterprise); the `extract-hitachi-ops-center-analyzer` scenario proves its config reaches the exporter and the crate''s unit tests prove its calls and files against a recorded API — no Ops Center Analyzer in the loop. The recorded API is canned: fixtures written from the vendor''s published contract (Ops Center Analyzer REST API Reference Guide MK-99ANA003), unverified against the product'
+          operations:
+          - extract
+          - view
+          point: extr.extractor@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
     - family: migr
       file: cl/migr/specs/providers/hitachi-ops-center-analyzer.yaml
       part:
@@ -18241,17 +18390,17 @@ providers:
           edition: enterprise
           load: builtin
           name: obsv/hitachi-ops-center-analyzer
-          note: '`aoex migr run --kind obsv --source hitachi-ops-center-analyzer`: disc discovers it, extr does not extract it yet — a PARTIAL source the gate accepts and whose extract step refuses by name (specs/migration-catalog.md: partial, disc-only)'
+          note: '`aoex migr run --kind obsv --source hitachi-ops-center-analyzer`: disc discovers it; extr reads its user and system threshold profiles (the alert definitions), consumers and grades over the Analyzer REST API (`aoex extr obsv hitachi-ops-center-analyzer`; Analyzer exports no dashboards). Proven against canned answers only: fixtures written from the vendor''s published contract (Ops Center Analyzer REST API Reference Guide MK-99ANA003), unverified against the product. The ladder''s apy_from step has nothing behind it: trfm lifts no Analyzer threshold profile, so the extract is carried as it is and nothing reaches AO Observe yet'
           operations:
           - initial
           - delta
           - cutover
           point: migr.source@1
-          state: stub
+          state: partial
         docs:
         - docs/md/providers.md
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: moni
@@ -18306,11 +18455,13 @@ providers:
     - external
     families:
     - disc
+    - extr
     - migr
     - moni
     - obsv
     hosts:
     - disc
+    - extr
     - migr
     - moni
     - obsv
@@ -18332,6 +18483,23 @@ providers:
         state: partial
         version: 0.1.0
       source: family
+    - family: extr
+      file: op/extr/specs/providers/hitachi-vsp.yaml
+      part:
+        contributes:
+        - crate: extr-lib-stor-sys-hitachi-vsp
+          edition: enterprise
+          load: builtin
+          name: stor-hitachi-vsp
+          note: 'the VSP extractor: the mounted snapshot (Thin Image, or a split ShadowImage pair) of one LDEV; the config names the LDEV as the Configuration Manager REST API addresses it, the extractor itself sends the array no request and AO Snapshot has no provider for this array yet (the caller presents the snapshot) — wired in `aoex extr stor hitachi/vsp` (enterprise): the array''s mounted snapshot — the config''s `source_path`, else its volume mount — is read and delivered as the extract stream; the caller card takes and releases the snapshot (snap''s `create` and `delete`). The `extract-stor-hitachi-vsp` scenario packages a local tree standing in for the mounted snapshot and refuses no config, a missing mount and an inline secret by name — no VSP in the loop'
+          operations:
+          - extract
+          point: extr.extractor@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
     - family: migr
       file: cl/migr/specs/providers/hitachi-vsp.yaml
       part:
@@ -18342,17 +18510,17 @@ providers:
           edition: enterprise
           load: builtin
           name: stor/hitachi/vsp
-          note: '`aoex migr run --kind stor --source hitachi/vsp`: disc discovers it, extr does not extract it yet — a PARTIAL source the gate accepts and whose extract step refuses by name (specs/migration-catalog.md: partial, disc-only)'
+          note: '`aoex migr run --kind stor --source hitachi/vsp`: disc discovers it; extr reads the snapshot the caller has mounted (`aoex extr stor hitachi/vsp`: the config names the LDEV as the Configuration Manager REST API addresses it; proven on a local tree standing in for the mount — extr''s scenario extract-stor-hitachi-vsp and the crate''s unit tests). The ladder''s snap step has nothing behind it: AO Snapshot has no provider for this array, so the snapshot is taken and mounted outside the ladder. No VSP in the loop'
           operations:
           - initial
           - delta
           - cutover
           point: migr.source@1
-          state: stub
+          state: partial
         docs:
         - docs/md/providers.md
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: moni
@@ -18424,11 +18592,13 @@ providers:
     - external
     families:
     - disc
+    - extr
     - migr
     - moni
     - obsv
     hosts:
     - disc
+    - extr
     - migr
     - moni
     - obsv
@@ -18450,6 +18620,23 @@ providers:
         state: partial
         version: 0.1.0
       source: family
+    - family: extr
+      file: op/extr/specs/providers/hitachi-vss.yaml
+      part:
+        contributes:
+        - crate: extr-lib-stor-sys-hitachi-vss
+          edition: enterprise
+          load: builtin
+          name: stor-hitachi-vss
+          note: 'the VSS block extractor: the mounted snapshot volume of one volume; the config names the volume as the cluster''s REST API addresses it, the extractor itself sends the cluster no request and AO Snapshot has no provider for it yet (the caller presents the snapshot) — wired in `aoex extr stor hitachi/vss` (enterprise): the array''s mounted snapshot — the config''s `source_path`, else its volume mount — is read and delivered as the extract stream; the caller card takes and releases the snapshot (snap''s `create` and `delete`). The `extract-stor-hitachi-vss` scenario packages a local tree standing in for the mounted snapshot and refuses no config, a missing mount and an inline secret by name — no VSS block cluster in the loop'
+          operations:
+          - extract
+          point: extr.extractor@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
     - family: migr
       file: cl/migr/specs/providers/hitachi-vss.yaml
       part:
@@ -18460,17 +18647,17 @@ providers:
           edition: enterprise
           load: builtin
           name: stor/hitachi/vss
-          note: '`aoex migr run --kind stor --source hitachi/vss`: disc discovers it, extr does not extract it yet — a PARTIAL source the gate accepts and whose extract step refuses by name (specs/migration-catalog.md: partial, disc-only)'
+          note: '`aoex migr run --kind stor --source hitachi/vss`: disc discovers it; extr reads the snapshot the caller has mounted (`aoex extr stor hitachi/vss`: the config names the volume as the cluster''s REST API addresses it; proven on a local tree standing in for the mount — extr''s scenario extract-stor-hitachi-vss and the crate''s unit tests). The ladder''s snap step has nothing behind it: AO Snapshot has no provider for this array, so the snapshot is taken and mounted outside the ladder. No VSS block cluster in the loop'
           operations:
           - initial
           - delta
           - cutover
           point: migr.source@1
-          state: stub
+          state: partial
         docs:
         - docs/md/providers.md
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: moni
@@ -19337,14 +19524,14 @@ providers:
           edition: enterprise
           load: builtin
           name: huawei-dorado
-          note: REST /deviceManager/rest; mock tests only
+          note: 'the DeviceManager REST API (/deviceManager/rest: session with iBaseToken, LUN and file-system snapshots, activate, delete); selectable in the enterprise edition''s aoex-snap (`--provider huawei-dorado`). Tested against a mock HTTP server only (19 crate tests): the REST paths are not verified against an array. a live run needs an OceanStor Dorado or V5/V6 array (DeviceManager) reachable from an AO host with an API account for it and a LUN or file system to snapshot'
           operations:
           - create
           - release
           point: snap.snapshot@1
-          state: planned
+          state: partial
         licence: Proprietary
-        state: planned
+        state: partial
         version: 0.1.0
       source: family
     scope: shared
@@ -19516,15 +19703,15 @@ providers:
           edition: enterprise
           load: builtin
           name: huawei-pacific
-          note: REST /rest/storage/v1; mock tests only
+          note: 'the management REST API as the vendor''s CSI client uses it (/dsware/service/v1.3: login, snapshot/create, snapshot/delete) — SCSI volume snapshots; a file system (namespace) is refused by name: no public namespace snapshot API; selectable in the enterprise edition''s aoex-snap (`--provider huawei-pacific`). Tested against a mock HTTP server only (6 crate tests): the REST paths are not verified against a cluster. a live run needs an OceanStor Pacific cluster (management port 8088) reachable from an AO host with an API account for it and a volume to snapshot'
           operations:
           - create
           - release
           - diff
           point: snap.snapshot@1
-          state: planned
+          state: partial
         licence: Proprietary
-        state: planned
+        state: partial
         version: 0.1.0
       source: family
     scope: shared
@@ -19737,19 +19924,19 @@ providers:
           edition: enterprise
           load: builtin
           name: code-engine
-          note: 'a partition with backend = "code-engine" ([partitions.code_engine]: region, project_id, api_key by reference (env: · file: · connection:), image, image_secret, job, service_account, secrets, config_maps, max_execution_time, retry_limit, private, api_url, iam_url, api_version, logs, output_dir, poll_secs, delete_finished); IAM token from the API key, the job created or patched (If-Match), one job run per wlen job with the tasks as array indices (JOB_INDEX), its state polled, the logs fetched with `ibmcloud ce jobrun logs`, cancel = delete the job run; tested against a local mock of the API only, no live run'
+          note: 'a partition with backend = "code-engine" ([partitions.code_engine]: region, project_id, api_key by reference (env: · file: · connection:), image, image_secret, job, service_account, secrets, config_maps, max_execution_time, retry_limit, private, api_url, iam_url, api_version, logs, output_dir, poll_secs, delete_finished); IAM token from the API key, the job created or patched (If-Match), one job run per wlen job with the tasks as array indices (JOB_INDEX), its state polled, the logs fetched with `ibmcloud ce jobrun logs`, cancel = delete the job run; tested against a local mock of the Code Engine REST API v2 and of IAM''s token service only (12 unit tests in lib/backends/src/code_engine.rs, 5 CLI tests in cl/wlen/cli/tests/code_engine.rs, the scenarios code-engine and wfen''s code-engine-handover); a live run needs an IBM Cloud account with a Code Engine project, an API key and an image in a registry the project can pull from'
           operations:
           - submit
           - status
           - cancel
           - probe
           point: wlen.backend@1
-          state: planned
+          state: partial
         docs:
         - docs/md/configs.md
         - docs/md/architecture.md
         licence: Proprietary
-        state: planned
+        state: partial
         version: 0.1.0
       source: family
     scope: local
@@ -20589,14 +20776,14 @@ providers:
           edition: enterprise
           load: builtin
           name: spectrum-protect
-          note: REST paths UNVERIFIED; fake HTTP runner tests
+          note: 'BACKUP DB issued through the Operations Center REST command endpoint (POST /oc/api/cli/issueCommand; `[snap] devclass` is a must); release is a no-op (volume history expiry); selectable in the enterprise edition''s aoex-snap (`--provider spectrum-protect`). Tested against a fake HTTP runner only (3 crate tests): path, header and answer are UNVERIFIED — the vendor documents them behind a support login. A live run needs an IBM Storage Protect server with the Operations Center (a licence or the vendor''s trial), a device class and an administrator'
           operations:
           - create
           - release
           point: snap.catalogue@1
-          state: planned
+          state: partial
         licence: Proprietary
-        state: planned
+        state: partial
         version: 0.1.0
       source: family
     scope: shared
@@ -20925,11 +21112,13 @@ providers:
     - external
     families:
     - disc
+    - extr
     - migr
     - moni
     - obsv
     hosts:
     - disc
+    - extr
     - migr
     - moni
     - obsv
@@ -20951,6 +21140,23 @@ providers:
         state: partial
         version: 0.1.0
       source: family
+    - family: extr
+      file: op/extr/specs/providers/infinidat-infinibox.yaml
+      part:
+        contributes:
+        - crate: extr-lib-stor-sys-lenovo-infinibox
+          edition: enterprise
+          load: builtin
+          name: stor-lenovo-infinibox
+          note: 'the InfiniBox extractor: the mounted snapshot of one dataset (target_kind volume | filesystem); the config names the dataset as the InfiniBox REST API addresses it, the extractor itself sends the array no request and AO Snapshot has no provider for it yet (the caller presents the snapshot) — wired in `aoex extr stor lenovo/infinibox` (enterprise): the array''s mounted snapshot — the config''s `source_path`, else its volume mount — is read and delivered as the extract stream; the caller card takes and releases the snapshot (snap''s `create` and `delete`). The `extract-stor-lenovo-infinibox` scenario packages a local tree standing in for the mounted snapshot and refuses no config, a missing mount and an inline secret by name — no InfiniBox in the loop'
+          operations:
+          - extract
+          point: extr.extractor@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
     - family: migr
       file: cl/migr/specs/providers/infinidat-infinibox.yaml
       part:
@@ -20961,17 +21167,17 @@ providers:
           edition: enterprise
           load: builtin
           name: stor/lenovo/infinibox
-          note: '`aoex migr run --kind stor --source lenovo/infinibox`: disc discovers it, extr does not extract it yet — a PARTIAL source the gate accepts and whose extract step refuses by name (specs/migration-catalog.md: partial, disc-only)'
+          note: '`aoex migr run --kind stor --source lenovo/infinibox`: disc discovers it; extr reads the snapshot the caller has mounted (`aoex extr stor lenovo/infinibox`: the config names the dataset (volume or file system) as the InfiniBox REST API addresses it; proven on a local tree standing in for the mount — extr''s scenario extract-stor-lenovo-infinibox and the crate''s unit tests). The ladder''s snap step has nothing behind it: AO Snapshot has no provider for this array, so the snapshot is taken and mounted outside the ladder. No InfiniBox in the loop'
           operations:
           - initial
           - delta
           - cutover
           point: migr.source@1
-          state: stub
+          state: partial
         docs:
         - docs/md/providers.md
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: moni
@@ -22782,14 +22988,14 @@ providers:
         - crate: safe-drv-kmip
           load: builtin
           name: kmip
-          note: 'Phase 3 (bank backends): keys wrap, generate, rotate, destroy, versions — the crate does not exist; key references of the shape safe://kmip/kek/<tenant>/<name> parse and the access policy matches them (unit tests), no key manager is asked'
+          note: 'lib/drv-kmip: KMIP 1.4 TTLV over mutual TLS on fndn-tls (the CA of ca_file the only trust anchor, AO''s client certificate and key from files); a key-encryption key is an AES-256 symmetric key per version (Create + Activate, usage Encrypt and Decrypt, no Export; named ao-safe:<path> and ao-safe:<path>#v<N>), a data key wrapped and unwrapped there with AES-GCM (Encrypt / Decrypt, the reference and version as additional data), ended by Revoke (cessation of operation), destroyed by Destroy; Get is never called. Proven against PyKMIP 0.11 (lib/drv-kmip/tests/pykmip.rs: make, wrap, unwrap, a changed ciphertext refused, rotate with an overlap, rewrap, end, destroy, a client certificate of another CA refused). Not proven against a commercial key manager. Signing keys: not on this backend'
           point: safe.key-backend@1
-          state: planned
+          state: partial
         docs:
         - docs/md/drivers.md
         licence: MPL-2.0
-        state: planned
-        version: 0.1.0
+        state: partial
+        version: 0.2.0
       source: family
     scope: local
     shareable: true
@@ -22797,7 +23003,7 @@ providers:
     supports: []
     title: KMIP key managers
     vendor: OASIS (the KMIP standard) — key managers of several vendors
-    what: a key manager reached over the Key Management Interoperability Protocol — key-encryption keys that never leave it; declared, not built
+    what: a key manager reached over the Key Management Interoperability Protocol (KMIP 1.4, mutual TLS) — key-encryption keys made, rotated with an overlap, ended (revoked) and destroyed there, which never leave it
   kubernetes:
     also:
     - workload
@@ -23262,17 +23468,17 @@ providers:
           edition: enterprise
           load: builtin
           name: kubevirt
-          note: a VirtualMachineSnapshot through kubectl; tests check the command lines
+          note: 'a VirtualMachineSnapshot created and deleted through kubectl; selectable in the open aoex-snap (`create|release --provider kubevirt -c <toml>`). Tested by its command lines only (7 crate tests, no cluster): the snapshot CR is not proven against KubeVirt. A live run needs a Kubernetes cluster with KubeVirt, a CSI driver with snapshots and a running VM (nested virtualisation on the host)'
           operations:
           - create
           - release
           point: snap.snapshot@1
-          state: planned
+          state: partial
         licence: Proprietary
         requires:
           tools:
           - kubectl
-        state: planned
+        state: partial
         version: 0.1.0
       source: family
     - family: vvft
@@ -25858,12 +26064,12 @@ providers:
         - crate: disc-lib-systems-fs-win-clt-ntfs
           edition: enterprise
           load: builtin
-          name: fs/win/clt/ntfs
-          note: 'its coordinate would be `fs/win/clt/ntfs` — the crate''s own words: NTFS metadata discovery — alternate data streams, ACLs, reparse points; the NTFS client-side metadata vocabulary: the crate exists; nothing links it into aoex-disc (unwired)'
+          name: fileserver metadata windows-client
+          note: '`aoex disc discover fileserver metadata --product windows-client --host <machine> --source <local directory> --path …` — the crate''s own words: NTFS metadata discovery — alternate data streams, ACLs, reparse points; tested against recordings/stand-in: scenario fileserver, task windows-client-metadata-through-recorded-powershell — a fake `ssh` checks that the PowerShell script arrives encoded, names the local directory and looks up no share, and prints a recorded answer (fixtures/fileserver/ntfs-client.json): the owner SID, the ACL as SDDL, a stream and a junction''s reparse kind; the crate''s unit tests against a recorded command runner. No run on a real Windows machine is recorded: a live run needs a Windows machine with OpenSSH for Windows and a directory on an NTFS volume (the Windows lab of scenario live-windows-fileserver would do)'
           operations:
           - discover
-          point: disc.discoverer@1
-          state: stub
+          point: disc.step@1
+          state: partial
         licence: Proprietary
         state: partial
         version: 0.1.0
@@ -26895,17 +27101,17 @@ providers:
           edition: enterprise
           load: builtin
           name: obsv/nagios-xi
-          note: 'planned: `aoex obsv poll system --spec obsv/nagios-xi` — the host and service status (objects/hoststatus, objects/servicestatus) over the Nagios XI REST API v1 (an API key); the recipe specs/provision/nagios-xi.vm.yaml (Nagios XI 2026R2, Nagios terms: internal business use) was installed on the reference VM mon-nxi exactly as its cloud-init says (the VM made by hand, vvft not run) and stopped at the first-run wizard: its free edition is for non-commercial use only and the commercial trial key needs a registration with name and e-mail — not activated, not used; AO provides it only with the estate''s own key, else `external`; lane v1154-monlab'
+          note: '`aoex obsv poll system --spec obsv/nagios-xi --connection <obsv-api connection>` — whether the monitoring engine runs (system/status), the hosts and services by state (objects/hoststatus, objects/servicestatus) and the service problems neither acknowledged nor in a downtime, over the Nagios XI REST API v1 (the API key sent as the query parameter apikey) — poll spec checked against canned answers written from the vendor''s published contract (the catalogue tests of obsv-lib-systems-api: the recorded answers and their failing variant give exactly the expected values); no run against a real Nagios XI; the recipe specs/provision/nagios-xi.vm.yaml (Nagios XI 2026R2, Nagios terms: internal business use) was installed on the reference VM mon-nxi exactly as its cloud-init says (the VM made by hand, vvft not run) and stopped at the first-run wizard: its free edition is for non-commercial use only and the commercial trial key needs a registration with name and e-mail — not activated, not used; AO provides it only with the estate''s own key, else `external`; lane v1154-monlab'
           operations:
           - poll
           point: obsv.collector@1
-          state: planned
+          state: partial
         delivery:
           external: {}
           vm:
             recipe: specs/provision/nagios-xi.vm.yaml
         licence: Proprietary
-        state: planned
+        state: partial
         version: 0.1.0
       source: family
     scope: local
@@ -26914,7 +27120,7 @@ providers:
     supports: []
     title: Nagios XI
     vendor: Nagios Enterprises
-    what: Nagios XI's hosts and open service problems read (planned); AO can provide Nagios XI itself (a VM installed by its official installer)
+    what: Nagios XI's engine state, its hosts and services by state and its open service problems polled; AO can provide Nagios XI itself (a VM installed by its official installer)
   nats:
     also: []
     class: messaging
@@ -27222,15 +27428,15 @@ providers:
           edition: enterprise
           load: builtin
           name: ontap
-          note: 'lib/systems/stor-sys/netapp-ontap: REST /api/storage/volumes (reqwest), SnapDiff best effort; tested against a mock server only'
+          note: 'lib/systems/stor-sys/netapp-ontap: REST /api/storage/volumes/{uuid}/snapshots with the job wait, basic or bearer auth, SnapDiff best effort, SnapRestore and FlexClone ops; selectable in the enterprise edition''s aoex-snap (`--provider ontap`). Tested against a mock HTTP server only (40 crate tests): not run against ONTAP. A live run needs an ONTAP cluster or the vendor''s ONTAP simulator (ONTAP 9.x, a NetApp support account to obtain it) with an SVM, an NFS-mounted volume and an API account'
           operations:
           - create
           - release
           - diff
           point: snap.snapshot@1
-          state: planned
+          state: partial
         licence: Proprietary
-        state: planned
+        state: partial
         version: 0.1.0
       source: family
     scope: shared
@@ -27915,17 +28121,17 @@ providers:
           edition: enterprise
           load: builtin
           name: nutanix
-          note: acli vm.snapshot_create / snapshot.delete, optionally over ssh to the CVM; tests check the command lines
+          note: 'acli vm.snapshot_create / snapshot.delete, optionally over ssh to the CVM; selectable in the enterprise edition''s aoex-snap (`--provider nutanix`). Tested by its command lines only (6 crate tests; CLI test vendor_snapshot with a recording program in place of acli): not run against AHV. A live run needs a Nutanix AHV cluster (or Community Edition), ssh to a CVM and a VM'
           operations:
           - create
           - release
           point: snap.snapshot@1
-          state: planned
+          state: partial
         licence: Proprietary
         requires:
           tools:
           - acli
-        state: planned
+        state: partial
         version: 0.1.0
       source: family
     - family: vvft
@@ -28013,14 +28219,14 @@ providers:
           edition: enterprise
           load: builtin
           name: nutanix-files
-          note: REST /api/files/v4.0; not validated against a live cluster
+          note: 'the Files v4 REST API on Prism Central (/api/files/v4.0/config: file server, mount target, snapshot create with the task wait, delete); selectable in the enterprise edition''s aoex-snap (`--provider nutanix-files`). Tested against a mock HTTP server only (16 crate tests): not validated against a live cluster. a live run needs a Nutanix cluster with Files and Prism Central reachable from an AO host with an API account for it and an NFS-mounted share'
           operations:
           - create
           - release
           point: snap.snapshot@1
-          state: planned
+          state: partial
         licence: Proprietary
-        state: planned
+        state: partial
         version: 0.1.0
       source: family
     scope: shared
@@ -28489,7 +28695,7 @@ providers:
         - crate: safe-drv-bao
           load: builtin
           name: bao
-          note: 'lib/drv-bao: KV v2 (one field read; a field written as a new version with check-and-set, the other fields kept; names below a path; versions) and the database secrets engine (a dynamic account leased, renewed and revoked by lease id); token and AppRole login (the AppRole token ended by the command that obtained it), namespace header, TLS on fndn-tls with ca_file as the only trust anchor; a sealed server, a refusal of OpenBao''s policy and a refused login are clean failures without data. Live: specs/test/e2e/openbao-e2e.sh (scenario openbao-live) against OpenBao 2.7.3 in a container — integrated Raft storage on disk, initialised and unsealed by the script, PostgreSQL 16 behind the database engine, PostgreSQL asked whether a revoked account is gone; with the workflow engine''s binary a step logs in to PostgreSQL with its dynamic account and the account is gone when the step ended. Not proven: a cluster and a leader change, HashiCorp Vault, database engines beside PostgreSQL, KV version 1. Not built: certificate and JWT logins'
+          note: 'lib/drv-bao: KV v2 (one field read; a field written as a new version with check-and-set, the other fields kept; names below a path; versions) and the database secrets engine (a dynamic account leased, renewed and revoked by lease id); token and AppRole login (the AppRole token ended by the command that obtained it), namespace header, TLS on fndn-tls with ca_file as the only trust anchor; a sealed server, a refusal of OpenBao''s policy and a refused login are clean failures without data. Live: specs/test/e2e/openbao-e2e.sh (scenario openbao-live) against OpenBao 2.7.3 in a container — integrated Raft storage on disk, initialised and unsealed by the script, PostgreSQL 16 behind the database engine, PostgreSQL asked whether a revoked account is gone; with the workflow engine''s binary a step logs in to PostgreSQL with its dynamic account and the account is gone when the step ended. Also proven in containers: JWT and certificate logins (openbao-auth-live), MySQL 8.4 and MariaDB 11 (openbao-dbengines-live), a static role rotated (openbao-rotation-live), a leader change of three members during a job with the lease renewed across it (openbao-ha-live), the rendered policies applied by OpenTofu (openbao-tofu-live). Not proven: HashiCorp Vault, MongoDB (no plugin in OpenBao 2.7.3''s image), Oracle, KV version 1. Not built: Kubernetes and cloud IAM logins'
           operations:
           - get
           - store
@@ -28530,7 +28736,7 @@ providers:
         - docs/md/leases.md
         licence: MPL-2.0
         state: live
-        version: 0.2.0
+        version: 0.3.0
       source: family
     scope: shared
     shareable: true
@@ -31663,14 +31869,14 @@ providers:
         - crate: safe-drv-pkcs11
           load: builtin
           name: pkcs11
-          note: 'Phase 3 (bank backends): keys wrap, generate, destroy — the crate does not exist; the kind is listed by `aoex safe show capabilities` as planned (family cert signs requests on a PKCS#11 token today, with its own part)'
+          note: 'lib/drv-pkcs11 on cryptoki 0.10: the token found by its label, a LOCKED or FINAL TRY user PIN refused without a login, the PIN from pin_file or pin_env; AES-256 secret keys (token, private, sensitive, not extractable) per version, a data key wrapped with CKM_AES_GCM (an IV from the token, the reference and version as additional data); end = CKA_DECRYPT false, destroy = C_DestroyObject; EC P-256 / P-384 (ECDSA → DER) and RSA 2048–4096 (CKM_SHA256_RSA_PKCS) signing keys, the public key as PEM. Proven against SoftHSM2 2.6 (lib/drv-pkcs11/tests/softhsm.rs; openssl verifies the signatures). Not proven against a hardware token'
           point: safe.key-backend@1
-          state: planned
+          state: partial
         docs:
         - docs/md/drivers.md
         licence: MPL-2.0
-        state: planned
-        version: 0.1.0
+        state: partial
+        version: 0.2.0
       source: family
     scope: shared
     shareable: true
@@ -33031,17 +33237,17 @@ providers:
           edition: enterprise
           load: builtin
           name: proxmox
-          note: qm/pct snapshot, delsnapshot; tests check the command lines
+          note: 'qm snapshot / delsnapshot (qemu) and pct snapshot / delsnapshot (LXC); selectable in the open aoex-snap (`create|release --provider proxmox -c <toml>`). Tested by its command lines only (6 crate tests, no node): not run against Proxmox VE. A live run needs a Proxmox VE node (open source, no licence) with a VM or container, and aoex-snap run on it or with qm reached there'
           operations:
           - create
           - release
           point: snap.snapshot@1
-          state: planned
+          state: partial
         licence: Proprietary
         requires:
           tools:
           - qm
-        state: planned
+        state: partial
         version: 0.1.0
       source: family
     - family: vvft
@@ -33613,14 +33819,14 @@ providers:
           edition: enterprise
           load: builtin
           name: pure-fa
-          note: REST /api/2.x; mock tests only
+          note: 'REST 2.x (version listing, login by API token, volume-snapshots create, destroy + eradicate); selectable in the enterprise edition''s aoex-snap (`create|release --provider pure-fa -c <toml>`). Tested against a mock HTTP server only (13 crate tests): the REST paths are not verified against an array; the provider sends its token over https only, so the CLI test vendor_snapshot proves the selection and that refusal, not the calls. a live run needs a FlashArray (Purity//FA with REST 2.x) reachable from an AO host with an API account for it and a volume to snapshot'
           operations:
           - create
           - release
           point: snap.snapshot@1
-          state: planned
+          state: partial
         licence: Proprietary
-        state: planned
+        state: partial
         version: 0.1.0
       source: family
     scope: shared
@@ -33785,15 +33991,15 @@ providers:
           edition: enterprise
           load: builtin
           name: pure-fb
-          note: REST /api/2.x; mock tests only
+          note: 'REST 2.x (version listing, login by API token, file-system-snapshots create, destroy + eradicate, snapshot diff best effort); selectable in the enterprise edition''s aoex-snap (`--provider pure-fb`). Tested against a mock HTTP server only (12 crate tests): the REST paths are not verified against a blade. a live run needs a FlashBlade (Purity//FB with REST 2.x) reachable from an AO host with an API account for it and an NFS-mounted file system'
           operations:
           - create
           - release
           - diff
           point: snap.snapshot@1
-          state: planned
+          state: partial
         licence: Proprietary
-        state: planned
+        state: partial
         version: 0.1.0
       source: family
     scope: shared
@@ -33910,15 +34116,15 @@ providers:
           edition: enterprise
           load: builtin
           name: qumulo
-          note: REST; the code says it is not validated against a live cluster
+          note: 'REST (/v1/session/login, /v3/snapshots create, list, delete; /v2/snapshots/…/changes-since for the diff); selectable in the enterprise edition''s aoex-snap (`--provider qumulo`). Tested against a mock HTTP server only (10 crate tests, CLI test vendor_snapshot): not validated against a live cluster. The crate''s tests/live.rs runs create, diff and release against a REST endpoint named by AO_SNAP_QUMULO_URL and skips without one; a live run needs a Qumulo cluster (or the vendor''s trial image), its NFS mount and an API account'
           operations:
           - create
           - release
           - diff
           point: snap.snapshot@1
-          state: planned
+          state: partial
         licence: Proprietary
-        state: planned
+        state: partial
         version: 0.1.0
       source: family
     scope: local
@@ -34801,12 +35007,14 @@ providers:
     families:
     - disc
     - emit
+    - extr
     - migr
     - obsv
     - snap
     hosts:
     - disc
     - emit
+    - extr
     - migr
     - obsv
     - snap
@@ -34846,6 +35054,24 @@ providers:
         state: partial
         version: 0.1.0
       source: family
+    - family: extr
+      file: op/extr/specs/providers/rubrik.yaml
+      part:
+        contributes:
+        - crate: extr-lib-prot-rubrik
+          edition: enterprise
+          load: builtin
+          name: protect-rubrik
+          note: 'the SLA domains, the VMware VMs, filesets, hosts and SQL Server databases with their SLA assignment and the snapshots of every VMware VM, over the CDM cluster''s REST API (Rubrik Security Cloud''s GraphQL API is not read) — wired in `aoex extr protect rubrik` (enterprise): the catalogue only — no backup is restored, no backed-up data is read. The `extract-rubrik` scenario proves its config reaches the catalogue reader and the crate''s unit tests prove its sign-in, calls, paging, read cutoff and files against canned answers — fixtures written from the vendor''s published contract (Rubrik''s CDM REST API documentation, rubrikinc.github.io and developer.rubrik.com), unverified against the product; no Rubrik cluster in the loop. `--as-of` is the read cutoff: a backup made after it is not listed'
+          operations:
+          - extract
+          - view
+          point: extr.extractor@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
     - family: migr
       file: cl/migr/specs/providers/rubrik.yaml
       part:
@@ -34856,13 +35082,13 @@ providers:
           edition: enterprise
           load: builtin
           name: prot/rubrik
-          note: '`aoex migr prot --source rubrik`: disc discovers it, extr does not extract it yet — the extract step refuses by name (specs/migration-catalog.md: partial, disc-only). The preset resolves in a dry run (scenario preset-commands)'
+          note: '`aoex migr prot --source rubrik` (the preset migr-prot-rubrik): disc discovers it and extr reads its CATALOGUE over the product''s REST API (`aoex extr protect rubrik`: the policies, what they protect and the list of its backups, cut at the snapshot''s as_of) — no backup is restored out of the product, so the ladder carries the catalogue and no backed-up data. Proven against canned answers only: fixtures written from the vendor''s published contract (Rubrik''s CDM REST API documentation (the cluster API; Rubrik Security Cloud''s GraphQL API is not read)), unverified against the product. No run of the ladder carried such a catalogue: what the emit step makes of it on the target is unproven. The preset resolves in a dry run (scenario preset-commands)'
           operations:
           - initial
           - delta
           - cutover
           point: migr.source@1
-          state: stub
+          state: partial
         - crate: aoex-migr
           edition: enterprise
           load: builtin
@@ -34877,7 +35103,7 @@ providers:
         docs:
         - docs/md/providers.md
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: obsv
@@ -34907,14 +35133,14 @@ providers:
           edition: enterprise
           load: builtin
           name: rubrik
-          note: REST paths UNVERIFIED; fake HTTP runner tests
+          note: 'a logical cutoff proved by the cluster''s identity (GET /api/v1/cluster/me) — the product publishes no catalogue backup to trigger, `mechanism = native` is refused by name; release is a no-op; selectable in the enterprise edition''s aoex-snap (`--provider rubrik`). Tested against a fake HTTP runner only (2 crate tests): the REST path is UNVERIFIED — no run against a cluster. A live run needs a Rubrik CDM cluster (a licence) and an API token'
           operations:
           - create
           - release
           point: snap.catalogue@1
-          state: planned
+          state: partial
         licence: Proprietary
-        state: planned
+        state: partial
         version: 0.1.0
       source: family
     scope: shared
@@ -35010,7 +35236,6 @@ providers:
     - external
     families:
     - crwl
-    - ctnr
     - disc
     - emit
     - extr
@@ -35018,11 +35243,11 @@ providers:
     - moni
     - obsv
     - pkcm
+    - pkct
     - prot
     - sdlc
     hosts:
     - crwl
-    - ctnr
     - disc
     - emit
     - extr
@@ -35030,6 +35255,7 @@ providers:
     - moni
     - obsv
     - pkcm
+    - pkct
     - prot
     - sdlc
     parts:
@@ -35044,24 +35270,6 @@ providers:
           operations:
           - crawl
           point: crwl.source@1
-          state: partial
-        docs:
-        - docs/md/providers.md
-        licence: Proprietary
-        state: partial
-        version: 0.1.0
-      source: family
-    - family: ctnr
-      file: op/ctnr/specs/providers/s3.yaml
-      part:
-        contributes:
-        - crate: ctnr-lib-core
-          load: builtin
-          name: s3
-          note: '`--source s3://…` with `--source-s3-profile` (the AWS_* environment gives the credentials); an object-store TARGET is no direct write — it is built into a local staging chain and published by `pkgm finalize`. Wired; no scenario of this repo reads an object store — the S3 proofs are pkgm''s'
-          operations:
-          - read
-          point: ctnr.object-source@1
           state: partial
         docs:
         - docs/md/providers.md
@@ -35231,6 +35439,24 @@ providers:
           - read
           - stage
           point: pkcm.chain-store@1
+          state: partial
+        docs:
+        - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: pkct
+      file: op/pkct/specs/providers/s3.yaml
+      part:
+        contributes:
+        - crate: pkct-lib-core
+          load: builtin
+          name: s3
+          note: '`--source s3://…` with `--source-s3-profile` (the AWS_* environment gives the credentials); an object-store TARGET is no direct write — it is built into a local staging chain and published by `pkgm finalize`. Wired; no scenario of this repo reads an object store — the S3 proofs are pkgm''s'
+          operations:
+          - read
+          point: pkct.object-source@1
           state: partial
         docs:
         - docs/md/providers.md
@@ -35606,14 +35832,18 @@ providers:
           - audit
           - conformance
           - step
+          - calm
           point: sapi.cli
           state: partial
         - crate: sapi-lib-calm
           load: builtin
           name: sap-cloud-alm
-          note: Cloud ALM job & automation monitoring — README Next; the crate does not exist yet
+          note: 'Cloud ALM job & automation monitoring: job definitions (EXT_CHAIN, EXT_TASK) and runs over the inbound log API (jam.def, jam.run), an OAuth client-credentials token of a sap-cloud-alm connection whose secret is only referenced; reached as `aoex sapi send calm` (`aoex emit` dispatches no closed crate); tested against a mock (a Cloud ALM tenant in memory); a live run needs an SAP Cloud ALM tenant'
+          operations:
+          - emit
+          - plan
           point: emit.emitter
-          state: planned
+          state: partial
         docs:
         - docs/md/sapi.md
         - docs/md/sap-certification.md
@@ -36432,47 +36662,24 @@ providers:
     delivery:
     - external
     families:
-    - ctnr
     - disc
     - migr
     - moni
     - obsv
     - pkcm
+    - pkct
     - wlen
     - wlfd
     hosts:
-    - ctnr
     - disc
     - migr
     - moni
     - obsv
     - pkcm
+    - pkct
     - wlen
     - wlfd
     parts:
-    - family: ctnr
-      file: op/ctnr/specs/providers/slurm.yaml
-      part:
-        contributes:
-        - crate: ctnr-lib-core
-          load: builtin
-          name: slurm
-          note: '`aoex ctnr build | extract --workload slurm` writes the array''s worker script and submits it with `sbatch --parsable` (PKGM_SBATCH_BIN names the submit tool as a command line). LIVE (ao01, 2026-12-17): an extract submitted to a real single-node Slurm 26.05.6 cluster in podman (scenario specs/test/cli/wf/extract-workload-slurm-live.yaml) — every task of the array COMPLETED and the target holds exactly the package; the worker command finds the AO commands on the PATH the submission hands the job. A build''s dependent gather (--dependency=afterok) was not run on a cluster; the stand-in run stays (extract-workload-slurm, journey-fake)'
-          operations:
-          - submit
-          point: ctnr.workload@1
-          state: live
-        docs:
-        - docs/md/providers.md
-        licence: Proprietary
-        requires:
-          tools:
-          - sbatch
-        state: live
-        supports:
-        - Slurm 26.05.6 (tested)
-        version: 0.1.0
-      source: family
     - family: disc
       file: op/disc/specs/providers/slurm.yaml
       part:
@@ -36579,6 +36786,29 @@ providers:
         state: partial
         version: 0.1.0
       source: family
+    - family: pkct
+      file: op/pkct/specs/providers/slurm.yaml
+      part:
+        contributes:
+        - crate: pkct-lib-core
+          load: builtin
+          name: slurm
+          note: '`aoex pkct build | extract --workload slurm` writes the array''s worker script and submits it with `sbatch --parsable` (PKGM_SBATCH_BIN names the submit tool as a command line). LIVE (ao01, 2026-12-17): an extract submitted to a real single-node Slurm 26.05.6 cluster in podman (scenario specs/test/cli/wf/extract-workload-slurm-live.yaml) — every task of the array COMPLETED and the target holds exactly the package; the worker command finds the AO commands on the PATH the submission hands the job. A build''s dependent gather (--dependency=afterok) was not run on a cluster; the stand-in run stays (extract-workload-slurm, journey-fake)'
+          operations:
+          - submit
+          point: pkct.workload@1
+          state: live
+        docs:
+        - docs/md/providers.md
+        licence: Proprietary
+        requires:
+          tools:
+          - sbatch
+        state: live
+        supports:
+        - Slurm 26.05.6 (tested)
+        version: 0.1.0
+      source: family
     - family: wlen
       file: op/wlen/specs/providers/slurm.yaml
       part:
@@ -36636,14 +36866,14 @@ providers:
     shareable: true
     subclass: hpc-batch
     supports:
-    - Slurm 26.05.6 (tested)
     - Slurm 26.05 (tested)
     - slurmrestd API v0.0.40
     - Slurm 26.05.6, slurmrestd API v0.0.42 (tested)
+    - Slurm 26.05.6 (tested)
     - Slurm 24.05.2 (tested)
     title: Slurm Workload Manager
     vendor: SchedMD
-    what: the site's Slurm as the place a build's or an extract's work-units run — an sbatch job array plus a dependent gather
+    what: the HPC workload manager — discovered read-only over slurmrestd
   sma-opcon:
     also: []
     class: workflow
@@ -37504,13 +37734,17 @@ providers:
           edition: enterprise
           load: builtin
           name: sophos
-          note: 'declared only: no --engine sophos yet (its avscanner output is not parsed)'
+          note: 'ao-prot cli/src/malware_vendor.rs --engine sophos[:/PATH]: avscanner <tree>; a `"<file>" is infected with <name>` line is a hit (quarantinable by file), exit 0 clean, 24 found, anything else an error. Written from Sophos''s documentation; exit statuses, line parsing and the call pinned by unit tests and scenario scan-vendor-standin against canned output and a stand-in script — no avscanner here, not run against the product (needs a Sophos Central account)'
           operations:
           - scan
+          - quarantine
           point: prot.scanner@1
-          state: planned
+          state: partial
         licence: Proprietary
-        state: planned
+        requires:
+          tools:
+          - avscanner
+        state: partial
         supports:
         - Sophos Protection for Linux 1.x
         version: 0.1.0
@@ -38998,13 +39232,17 @@ providers:
           edition: enterprise
           load: builtin
           name: trellix
-          note: 'declared only: no --engine trellix yet (its uvscan output is not parsed)'
+          note: 'ao-prot cli/src/malware_vendor.rs --engine trellix[:/PATH]: uvscan --recursive --secure --summary <tree>; a `<file> ... Found …` line is a hit (quarantinable by file), exit 0 clean, 13 and 19 found, anything else an error. Written from Trellix''s documentation of the command-line scanner; exit statuses, line parsing and the call pinned by unit tests and scenario scan-vendor-standin against canned output and a stand-in script — no uvscan here, not run against the product (needs a Trellix licence)'
           operations:
           - scan
+          - quarantine
           point: prot.scanner@1
-          state: planned
+          state: partial
         licence: Proprietary
-        state: planned
+        requires:
+          tools:
+          - uvscan
+        state: partial
         supports:
         - Trellix Endpoint Security for Linux 10.7
         version: 0.1.0
@@ -39381,16 +39619,16 @@ providers:
         - crate: usrl-lib-certs
           load: builtin
           name: vault-pki
-          note: pki/sign/<role> with the account's CSR (the key never leaves the user's side), pki/revoke by serial, the serial kept with the binding; auth by a Vault token or AppRole from the connection vault/<name> (by reference only, *_env / *_file 0600); the crate does not exist yet
+          note: 'pki/sign/<role> with the account''s CSR (the key never leaves the user''s side), pki/revoke by serial, pki/cert/<serial> for the status, the serial kept with the binding; auth by a Vault token or AppRole from the connection vault/<name> (by reference only, *_env / *_file 0600). Tested: the crate''s unit and integration tests and usrm''s tests cert_provider and scenario cert-provider run all four operations, both auth methods and the refusals against the STAND-IN server of usrl_lib_certs::testing (loopback HTTP, signs with its own CA; it does not check the CSR''s signature and keeps no CRL). Not tested: any real Vault or OpenBao server, TLS to one, a namespace, a role''s own constraints. A live run needs a Vault or OpenBao server with a PKI mount and role, and a token or AppRole for it.'
           operations:
           - issue
           - renew
           - revoke
           - status
           point: usrm.certificate@1
-          state: planned
+          state: partial
         licence: Proprietary
-        state: planned
+        state: partial
         version: 0.1.0
       source: family
     scope: local
@@ -39566,14 +39804,14 @@ providers:
           edition: enterprise
           load: builtin
           name: veeam
-          note: REST paths UNVERIFIED (no run against a live VBR); fake HTTP runner tests
+          note: 'the VBR configuration backup (POST /api/v1/configBackup/backup, the session polled); release is a no-op (restorePointsToKeep); selectable in the enterprise edition''s aoex-snap (`create --provider veeam -c <toml> -o <manifest>`). Tested against a fake HTTP runner and, at the CLI, a mock HTTP server only (4 crate tests, CLI test prot_snapshot): the REST paths are from the vendor''s reference and UNVERIFIED — no run against a live VBR. A live run needs a Veeam Backup & Replication server (a licence or the vendor''s trial) with its REST API and an account'
           operations:
           - create
           - release
           point: snap.catalogue@1
-          state: planned
+          state: partial
         licence: Proprietary
-        state: planned
+        state: partial
         version: 0.1.0
       source: family
     scope: shared
@@ -39785,12 +40023,14 @@ providers:
     families:
     - disc
     - emit
+    - extr
     - migr
     - obsv
     - snap
     hosts:
     - disc
     - emit
+    - extr
     - migr
     - obsv
     - snap
@@ -39832,6 +40072,24 @@ providers:
         state: partial
         version: 0.1.0
       source: family
+    - family: extr
+      file: op/extr/specs/providers/veritas-netbackup.yaml
+      part:
+        contributes:
+        - crate: extr-lib-prot-veritas-netbackup
+          edition: enterprise
+          load: builtin
+          name: protect-netbackup
+          note: 'the policy list and every policy (generic schema), the storage lifecycle policies and the image catalogue page by page — wired in `aoex extr protect netbackup` (enterprise): the catalogue only — no backup is restored, no backed-up data is read. The `extract-netbackup` scenario proves its config reaches the catalogue reader and the crate''s unit tests prove its sign-in, calls, paging, read cutoff and files against canned answers — fixtures written from the vendor''s published contract (the NetBackup API reference on sort.veritas.com), unverified against the product; no NetBackup primary server in the loop. `--as-of` is the read cutoff: a backup made after it is not listed'
+          operations:
+          - extract
+          - view
+          point: extr.extractor@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
     - family: migr
       file: cl/migr/specs/providers/veritas-netbackup.yaml
       part:
@@ -39842,17 +40100,17 @@ providers:
           edition: enterprise
           load: builtin
           name: prot/netbackup
-          note: '`aoex migr prot --source netbackup`: disc discovers it, extr does not extract it yet — the extract step refuses by name (specs/migration-catalog.md: partial, disc-only). The preset resolves in a dry run (scenario preset-commands)'
+          note: '`aoex migr prot --source netbackup` (the preset migr-prot-netbackup): disc discovers it and extr reads its CATALOGUE over the product''s REST API (`aoex extr protect netbackup`: the policies, what they protect and the list of its backups, cut at the snapshot''s as_of) — no backup is restored out of the product, so the ladder carries the catalogue and no backed-up data. Proven against canned answers only: fixtures written from the vendor''s published contract (the NetBackup API reference on sort.veritas.com), unverified against the product. No run of the ladder carried such a catalogue: what the emit step makes of it on the target is unproven. The preset resolves in a dry run (scenario preset-commands)'
           operations:
           - initial
           - delta
           - cutover
           point: migr.source@1
-          state: stub
+          state: partial
         docs:
         - docs/md/providers.md
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: obsv
@@ -39882,14 +40140,14 @@ providers:
           edition: enterprise
           load: builtin
           name: netbackup
-          note: REST paths UNVERIFIED; fake HTTP runner tests
+          note: 'the hot catalog backup: a manual run of the site''s NBU-Catalog policy (POST /netbackup/admin/manual-backup, the job polled; `[snap] catalog_policy` is a must); release is a no-op (policy retention); selectable in the enterprise edition''s aoex-snap (`--provider netbackup`). Tested against a fake HTTP runner only (3 crate tests): the REST paths are UNVERIFIED — the manual-backup call is not in a public API reference. A live run needs a NetBackup primary server (a licence or the vendor''s trial), a catalog backup policy and an API key'
           operations:
           - create
           - release
           point: snap.catalogue@1
-          state: planned
+          state: partial
         licence: Proprietary
-        state: planned
+        state: partial
         version: 0.1.0
       source: family
     scope: shared
@@ -40067,17 +40325,17 @@ providers:
           edition: enterprise
           load: builtin
           name: vsphere
-          note: govc snapshot.create / remove (GOVC_URL) — no VDDK/VADP changed-block tracking; tests check the command lines
+          note: 'govc snapshot.create / snapshot.remove (GOVC_URL) — no VDDK/VADP changed-block tracking; selectable in the enterprise edition''s aoex-snap (`--provider vsphere`). Tested by its command lines only (6 crate tests; CLI test vendor_snapshot with a recording program in place of govc): not run against vCenter. A live run needs a vCenter or ESXi host (a VMware licence or evaluation), govc on the AO host, a VM and an account with the snapshot privileges'
           operations:
           - create
           - release
           point: snap.snapshot@1
-          state: planned
+          state: partial
         licence: Proprietary
         requires:
           tools:
           - govc
-        state: planned
+        state: partial
         version: 0.1.0
       source: family
     - family: vvft

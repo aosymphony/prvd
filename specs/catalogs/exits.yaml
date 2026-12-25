@@ -8,14 +8,28 @@
 families:
   acds:
     activities:
+    - add
+    - add result
     - check
     - check demos
+    - check labs
+    - check launch
+    - create
+    - create learner
     - delete
+    - delete learner
     - delete policy
+    - enroll
+    - enroll learner
+    - export
+    - export course
+    - export statements
     - list
     - list catalogues
     - list demos
+    - list learners
     - list members
+    - list partners
     - list paths
     - record
     - record demo
@@ -23,6 +37,8 @@ families:
     - render demo
     - replay
     - replay demo
+    - report
+    - report learners
     - reset
     - reset demo
     - run
@@ -30,6 +46,9 @@ families:
     - show
     - show catalogue
     - show demo
+    - show learner
+    - show lti-config
+    - show partner
     - show path
     - video
     - video tools
@@ -41,24 +60,39 @@ families:
     - certification plan
     - check
     - check lab
+    - create
+    - create certificate
     - delete
     - delete policy
     - draw
     - draw exam
     - exam
     - exam lab
+    - export
+    - export badge
     - grade
     - grade exam
     - list
+    - list certificates
     - list certifications
     - list curricula
+    - list partners
+    - list renewals
     - outline
     - outline curriculum
+    - report
+    - report items
+    - revoke
+    - revoke certificate
     - show
+    - show certificate
     - show certification
     - show curriculum
     - show exam
     - show lab
+    - show partner
+    - verify
+    - verify badge
     files: []
     points: []
   acse:
@@ -506,42 +540,87 @@ families:
     points: []
   asrm:
     activities:
+    - accept
+    - accept receipt
+    - add
+    - add alternate
+    - add part-list
+    - add supplier
+    - apply
+    - apply replenishment
     - approve
+    - approve count
     - approve requisition
     - cancel
+    - cancel count
     - cancel purchase-order
     - cancel requisition
+    - check
+    - check parts
+    - classify
+    - classify parts
     - count
     - count part
     - create
     - create purchase-order
     - create requisition
     - define
+    - define bin
+    - define kit
     - define part
     - define storeroom
     - delete
+    - delete bin
+    - delete kit
     - delete part
     - delete policy
     - delete storeroom
+    - export
+    - export parts
+    - import
+    - import parts
+    - import work-stock
     - issue
     - issue part
     - list
+    - list bins
+    - list counts
+    - list held-receipts
+    - list kits
     - list movements
     - list part-costs
     - list parts
+    - list pending-counts
     - list purchase-orders
     - list reorder-proposals
+    - list replenishment
     - list requisitions
+    - list reservations
+    - list slow-moving
     - list storerooms
+    - list transfers
+    - list where-used
+    - plan
+    - plan counts
     - receive
     - receive part
     - receive purchase-order
+    - receive transfer
+    - remove
+    - remove alternate
+    - remove part-list
+    - remove supplier
     - reserve
+    - reserve kit
     - reserve part
     - return
     - return part
+    - return receipt
     - show
+    - show key-figures
+    - show kit
     - show part
+    - show part-list
     - show purchase-order
     - show requisition
     - show storeroom
@@ -552,27 +631,50 @@ families:
     - update
     - update part
     - update storeroom
+    - write-off
+    - write-off part
     files: []
     points: []
   asum:
     activities:
     - classes
     - define
+    - define class
     - define identification-rule
+    - define manufacturer
+    - define model
+    - define subscription
     - delete
+    - delete class
     - delete identification-rule
     - delete policy
+    - delete subscription
+    - deliver
+    - deliver events
+    - diff
+    - export
+    - export assets
+    - import
+    - import assets
+    - import models
     - ingest
     - list
     - list identification-rule
     - merge
     - migrate
+    - models
     - reconcile
     - set
+    - set attributes
     - set authority
     - set facet
     - show
+    - split
     - stats
+    - subscriptions
+    - verify
+    - verify asset
+    - verify history
     files: []
     points: []
   bnch:
@@ -583,6 +685,7 @@ families:
     - compare
     - delete
     - delete policy
+    - export
     - history
     - import
     - list
@@ -607,6 +710,7 @@ families:
     - check
     - check certificate
     - check manifest
+    - check transparency
     - complete
     - complete request
     - create
@@ -617,8 +721,11 @@ families:
     - delete policy
     - deploy
     - deploy certificate
+    - discover
+    - discover certificates
     - docs
     - export
+    - export cbom
     - export manifest
     - import
     - import certificate
@@ -626,6 +733,7 @@ families:
     - list
     - list authorities
     - list certificates
+    - list discovered
     - list inventory
     - list profiles
     - list requests
@@ -643,6 +751,7 @@ families:
     - revoke
     - revoke certificate
     - show
+    - show algorithms
     - show authority
     - show certificate
     - show csr
@@ -661,20 +770,31 @@ families:
     activities:
     - delete
     - delete policy
+    - export
+    - export keys
     - force
     - force key
     - get
     - get key
+    - import
+    - import keys
     - list
     - list changes
     - list keys
+    - list versions
     - migrate
     - migrate envs
     - migrate units
     - reset
     - reset key
+    - rollback
+    - rollback change
+    - rollout
+    - rollout key
     - set
     - set key
+    - watch
+    - watch changes
     files: []
     points: []
   cimp:
@@ -700,6 +820,7 @@ families:
     - review finding
     - show
     - show finding
+    - show tuning
     files: []
     points: []
   crlt:
@@ -709,6 +830,13 @@ families:
     - correlate
     - delete
     - delete policy
+    - delete rule
+    - list
+    - list rules
+    - set
+    - set rule
+    - show
+    - show rule
     files: []
     points: []
   crwl:
@@ -742,41 +870,6 @@ families:
       modes:
       - sync
       veto: false
-  ctnr:
-    activities:
-    - build
-    - build work
-    - delete
-    - delete policy
-    - dispatch
-    - extract
-    - extract plan
-    - extract work
-    - place
-    files:
-    - op/ctnr/specs/exits/exits.yaml
-    points:
-    - context:
-        code:
-          help: the extract's exit code
-        outcome:
-          help: ok | failed | vetoed
-        target:
-          help: the restore target written
-      fires: when an extract has ended, ok or not
-      id: ctnr.extract.after
-      modes:
-      - sync
-      veto: false
-    - context:
-        target:
-          help: the restore target written — existing content is overwritten
-      destructive: true
-      fires: before an extract writes the containers of a work list into a restore target — an attached activity that exits non-zero blocks it
-      id: ctnr.extract.before
-      modes:
-      - sync
-      veto: true
   ctpl:
     activities:
     - audit-export
@@ -1092,7 +1185,9 @@ families:
     - check
     - famtree
     - office
+    - preview
     - publish
+    - review
     - status
     - sync
     - translate
@@ -1142,26 +1237,46 @@ families:
     - import registry
     - list
     - list capacity
+    - list changes
     - list containers
+    - list coverage
     - list platforms
     - list security
     - list vms
     - list workloads
+    - set
+    - set label
+    - set owner
+    - show
+    - show container
+    - show history
+    - show vm
     files: []
     points: []
   evid:
     activities:
+    - archive
+    - archive evidence
     - check
     - check evidence
     - delete
     - delete policy
+    - export
+    - export signer
+    - import
+    - import signer
     - list
     - list liars
     - list mismatches
     - list suspicions
+    - publish
+    - publish liars
     - release
     - release liar
+    - send
+    - send alerts
     - show
+    - show counts
     - show evidence
     - show liar
     - trace
@@ -1432,6 +1547,7 @@ families:
     - list
     - list profiles
     - list requirements
+    - list revocations
     - login
     - login code
     - login device
@@ -1439,6 +1555,10 @@ families:
     - logout
     - render
     - render manifest
+    - request
+    - request token
+    - revoke
+    - revoke session
     - show
     - show assurance
     - show config
@@ -1550,21 +1670,42 @@ families:
     - approve lab-request
     - create
     - create lab
+    - create lab-blueprint
+    - create lab-snapshot
     - create labs
     - delete
     - delete lab
+    - delete lab-blueprint
     - delete policy
+    - expire
+    - expire labs
+    - extend
+    - extend lab
     - list
+    - list lab-blueprints
     - list lab-requests
+    - list lab-snapshots
     - list labs
+    - open
+    - open lab-console
     - reject
     - reject lab-request
     - remove
     - remove lab-member
     - request
     - request lab
+    - reset
+    - reset lab
+    - revert
+    - revert lab
     - show
     - show lab
+    - show lab-blueprint
+    - show usage
+    - start
+    - start lab
+    - stop
+    - stop labs
     - update
     - update lab
     - withdraw
@@ -1575,6 +1716,7 @@ families:
     activities:
     - check
     - check providers
+    - check tags
     - create
     - create licence
     - delete
@@ -1582,19 +1724,25 @@ families:
     - delete policy
     - export
     - export licences
+    - export tag
     - extend
     - extend evaluation
     - import
     - import licences
     - list
     - list licences
+    - report
+    - report usage
     - send
     - send warnings
     - show
     - show expiry
     - show licence
+    - show renewals
     - update
     - update licence
+    - verify
+    - verify usage
     files: []
     points: []
   mail:
@@ -2139,23 +2287,36 @@ families:
   ntfr:
     activities:
     - acknowledge
+    - acknowledge link
     - acknowledge notice
     - add
+    - add contact-rule
     - add override
+    - add quiet-hours
+    - add silence
     - channels
     - delete
     - delete policy
+    - deliver
+    - deliver digests
     - escalate
     - escalate notices
     - events
     - list
+    - list contact-rules
     - list deliveries
     - list failing-channels
     - list notices
     - list overrides
+    - list silences
     - list tickets
+    - receive
+    - receive alerts
     - remove
+    - remove contact-rule
     - remove override
+    - remove quiet-hours
+    - remove silence
     - routes
     - send
     - show
@@ -2439,6 +2600,41 @@ families:
       modes:
       - sync
       veto: false
+  pkct:
+    activities:
+    - build
+    - build work
+    - delete
+    - delete policy
+    - dispatch
+    - extract
+    - extract plan
+    - extract work
+    - place
+    files:
+    - op/pkct/specs/exits/exits.yaml
+    points:
+    - context:
+        code:
+          help: the extract's exit code
+        outcome:
+          help: ok | failed | vetoed
+        target:
+          help: the restore target written
+      fires: when an extract has ended, ok or not
+      id: pkct.extract.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        target:
+          help: the restore target written — existing content is overwritten
+      destructive: true
+      fires: before an extract writes the containers of a work list into a restore target — an attached activity that exits non-zero blocks it
+      id: pkct.extract.before
+      modes:
+      - sync
+      veto: true
   pkgm:
     activities:
     - add
@@ -2886,17 +3082,58 @@ families:
       veto: true
   prtm:
     activities:
+    - approve
+    - approve application
+    - approve deal
+    - check
+    - check partners
+    - close
+    - close deal
     - create
+    - create agreement
+    - create application
+    - create deal
+    - create discount-class
     - create partner
+    - create tier
     - delete
+    - delete agreement
+    - delete application
+    - delete deal
+    - delete discount-class
     - delete partner
     - delete policy
+    - delete tier
     - list
+    - list agreements
+    - list applications
+    - list deals
+    - list discount-classes
     - list partners
+    - list scorecards
+    - list tiers
+    - move
+    - move register
+    - reject
+    - reject application
+    - reject deal
     - show
+    - show agreement
+    - show application
+    - show deal
+    - show discount-class
+    - show onboarding
     - show partner
+    - show register
+    - show scorecard
+    - show terms
+    - show tier
     - update
+    - update agreement
+    - update discount-class
+    - update onboarding
     - update partner
+    - update tier
     files: []
     points: []
   prvd:
@@ -2910,9 +3147,12 @@ families:
     - check
     - check connection
     - check secret
+    - check versions
     - connect
     - connections
     - connections types
+    - create
+    - create part
     - deactivate
     - delete
     - delete policy
@@ -2920,6 +3160,7 @@ families:
     - discover
     - discover provider
     - list
+    - list certifications
     - list connections
     - list instances
     - points
@@ -2937,6 +3178,8 @@ families:
     - status
     - stop
     - suspend
+    - test
+    - test provider
     - update
     files: []
     points: []
@@ -2970,11 +3213,13 @@ families:
     activities:
     - check
     - check access
+    - check store
     - create
     - create key
     - decrypt
     - decrypt file
     - delete
+    - delete key
     - delete policy
     - docs
     - encrypt
@@ -2999,6 +3244,10 @@ families:
     - rotate
     - rotate key
     - rotate secret
+    - scan
+    - scan secrets
+    - send
+    - send events
     - set
     - set secret
     - show
@@ -3064,6 +3313,8 @@ families:
     - search
     - search device
     - search report
+    - send
+    - send calm
     - set
     - set audit
     - set criteria
@@ -3154,17 +3405,29 @@ families:
     - delete policy
     - list
     - list findings
+    - send
+    - send notices
+    - set
+    - set baseline
     - show
     - show finding
     files: []
     points: []
   sens:
     activities:
+    - apply
+    - audit
+    - check
     - confirm
     - delete
     - delete policy
+    - discover
     - list
+    - map
+    - mcp
+    - mcp serve
     - reject
+    - report
     - show
     - workflow
     files: []
@@ -3173,12 +3436,14 @@ families:
     activities:
     - create
     - create order
+    - create quote
     - delete
     - delete order
     - delete policy
     - list
     - list contracts
     - list documents
+    - list events
     - list offerings
     - list orders
     - show
@@ -3187,6 +3452,9 @@ families:
     - show download
     - show offering
     - show order
+    - show quote
+    - update
+    - update order
     files: []
     points: []
   snap:
@@ -3379,23 +3647,31 @@ families:
     - deadlines
     - delete
     - delete policy
+    - diff
     - evidence
     - export
     - export evidence-pack
+    - export oscal
     - export record-of-processing
     - export statement-of-applicability
+    - import
+    - import oscal
     - list
     - list certifications
     - list documents
+    - list mappings
     - list processes
     - prove
     - report
     - requirements
     - resolve
+    - risk
     - show
     - show certification
     - show document
+    - show mapping
     - show process
+    - sign-record
     - verify
     - verify documents
     - verify processes
@@ -3441,6 +3717,7 @@ families:
     - check access
     - check accounts
     - check break-glass
+    - check cert
     - check global-accounts
     - check identity
     - check keys
@@ -3496,6 +3773,8 @@ families:
     - import global-accounts
     - invite
     - invite candidate
+    - issue
+    - issue cert
     - list
     - list access-approvers
     - list access-requests
@@ -3536,6 +3815,8 @@ families:
     - remove key
     - remove local-account
     - remove organisation
+    - renew
+    - renew cert
     - request
     - request access
     - request account-level
@@ -3611,6 +3892,8 @@ families:
     - check
     - check command
     - check file
+    - check output
+    - check stand-in
     - check testdata
     - check text
     - check value
@@ -3619,6 +3902,7 @@ families:
     - copy file
     - create
     - create directory
+    - create stand-in
     - create token
     - delete
     - delete directory
@@ -4242,6 +4526,10 @@ families:
     - check site
     - delete
     - delete policy
+    - force-ok
+    - force-ok step
+    - hold
+    - hold run
     - job
     - job log
     - list
@@ -4249,13 +4537,19 @@ families:
     - list runs
     - list sites
     - products
+    - release
+    - release run
     - rerun
     - rerun run
+    - resume
+    - resume run
     - run
     - sense
     - show
     - show run
     - signal
+    - skip
+    - skip step
     - status
     - status job
     - submit
@@ -4317,6 +4611,7 @@ families:
     - seed worklist
     - show
     - show output
+    - show raft
     - show store-rate
     - start
     - start estate

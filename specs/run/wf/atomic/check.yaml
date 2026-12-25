@@ -14,10 +14,11 @@ variables:
   PROVIDER: ''  # Only this provider's findings
   STRICT: 'false'  # A warning fails the check too — true | false
   DESCRIBE: 'false'  # The DESCRIBE HANDSHAKE too: every external contribution's program is asked `describe` and held against its part (a protocol in common, the provider's id, its points)
+  DAYS: '90'  # A certificate that expires within these days is a warning (0: only on its last day); an expired one is a warning too, an error with --strict. Setting prvd.certification.expiring-days
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
   MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
 - name: check
   command: >-
-    aoex prvd check --provider "${PROVIDER}" --strict "${STRICT}" --describe "${DESCRIBE}"
+    aoex prvd check --provider "${PROVIDER}" --strict "${STRICT}" --describe "${DESCRIBE}" --expiring-within "${DAYS}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

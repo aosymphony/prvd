@@ -288,6 +288,16 @@ commands:
         possible_values:
         - 'true'
         - 'false'
+      expiring-within:
+        help: |-
+          A certificate that expires within these days is a
+          warning (0: only on its last day); an expired one is a
+          warning too, an error with --strict. Setting
+          prvd.certification.expiring-days
+        type: int
+        value: DAYS
+        default: '90'
+        env: AO_PRVD_CERTIFICATION_EXPIRING_DAYS
     commands:
       connection:
         about: Check that one connection can be read and its secrets resolved
@@ -787,6 +797,39 @@ commands:
         type: string
         value: SUBCLASS
     commands:
+      certifications:
+        about: |-
+          The certification records of the provider parts, as they stand
+          today
+        about_long: |-
+          The certification records of the provider parts, as they stand
+          today.
+
+          One row per certification record of a manifest part: provider,
+          family, certifier, scenario or catalogue, the provider version
+          the certificate names, the status it has today (a certified
+          record past its valid_until is expired), valid until and the
+          days left, the product line. The records are the part authors';
+          nothing here changes one.
+        permission: read
+        parameters:
+          provider:
+            help: |-
+              Only this provider's records
+            type: string
+            value: PROVIDER
+          status:
+            help: |-
+              Only records with this status today: planned | in-test |
+              certified | expired
+            type: string
+            value: STATUS
+          expiring-within:
+            help: |-
+              Only certified records whose valid_until lies within
+              these days from today
+            type: int
+            value: DAYS
       connections:
         about: |-
           The connections: type, name, scope (local · shared · legacy),
@@ -1097,6 +1140,7 @@ commands:
             - list
             - list instances
             - list connections
+            - list certifications
             - show
             - show instance
             - show connection
@@ -1201,6 +1245,7 @@ commands:
             - provider
             - strict
             - describe
+            - expiring-within
           check connection:
             about: |-
               Check that one connection can be read and its secrets resolved
@@ -1274,6 +1319,14 @@ commands:
             - state
             - class
             - subclass
+          list certifications:
+            about: |-
+              The certification records of the provider parts, as they stand
+              today
+            parameters:
+            - provider
+            - status
+            - expiring-within
           list connections:
             about: |-
               The connections: type, name, scope (local · shared · legacy),
