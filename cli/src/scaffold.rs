@@ -229,6 +229,7 @@ mod tests {
         Args { provider: "acme-batch", point: "wfen.runner", title: "Acme Batch", vendor: "Acme", what: "a batch scheduler", class: "workload", subclass: Some("hpc-batch"), operations: ops, language, dir, dry_run: false }
     }
 
+    // tests: create part
     #[test]
     fn every_language_scaffolds_a_part_that_reads() {
         let ops = vec!["submit".to_string(), "cancel".to_string()];
@@ -251,6 +252,7 @@ mod tests {
         assert_eq!(plan(&args(Path::new("/nonexistent"), "cobol", &[])).unwrap_err().code, 2);
     }
 
+    // tests: create part
     #[test]
     fn the_python_scaffold_answers_the_protocol() {
         let d = tempfile::tempdir().unwrap();

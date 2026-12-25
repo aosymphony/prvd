@@ -33,7 +33,7 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 ## 2. The commands and their tests
 
-37 commands; 30 have every test kind their class requires.
+37 commands; 34 have every test kind their class requires.
 One row per command and test: the kind, the test, what it proves.
 A scenario with cases names them; `exit` in the check column means only the exit code is checked, `asserted` that the outcome is.
 `<family>:<scenario>` is a scenario of another family that calls the command.
@@ -97,6 +97,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `check secret` | integration | `aoex-prvd` `vault_kv_v2_live_when_given` | test | vault kv v2 live when given |
 | `check secret` | cli, integration | `connect-vault-live` | live-unverified | Scenario (live): aoex prvd connect --provider an external provider with --credentials vault:<connection>/<path>#<field> against a real OpenBao (a dev server in a rootless podman container) — only the reference is writte… |
 | `check versions` | cli | `check-versions` | asserted | check versions judges requires.families against the estate's release — met at 1.1.72, outside at 1.1.60, a family not installed is missing, a constraint that does not parse fails check. |
+| `check versions` | unit | `prvd-manifest` `a_requirement_is_judged_in_five_ways` | test | a requirement is judged in five ways |
 | `connect` | cli | `delivery-instances` | asserted | a part's delivery forms checked (the recipe must be in the family), every provider external by default, set instance (a form not offered refused, a secret refused), connect an external system (its connection by referenc… |
 | `connect` | unit | `aoex-prvd` `an_endpoint_names_its_host_and_port` | test | an endpoint names its host and port |
 | `connect` | unit | `aoex-prvd` `credentials_are_a_reference_never_a_secret` | test | credentials are a reference never a secret |
@@ -110,6 +111,8 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `connections types` | unit | `aoex-prvd` `the_built_in_connection_types_parse` | test | the built in connection types parse |
 | `connections types` | integration | `aoex-prvd` `connections_never_print_a_secret` | test | connections never print a secret |
 | `create part` | cli | `create-part` | asserted | create part scaffolds an external provider — the dry run writes nothing, the python program answers describe and invoke, a second scaffold is refused, an unknown language is refused. |
+| `create part` | unit | `aoex-prvd` `every_language_scaffolds_a_part_that_reads` | test | every language scaffolds a part that reads |
+| `create part` | unit | `aoex-prvd` `the_python_scaffold_answers_the_protocol` | test | the python scaffold answers the protocol |
 | `deactivate` | cli | `lifecycle-probe-catalogue` | asserted | prvd status, deactivate, activate, suspend, resume, admit and probe for one family's provider (with --family, as with the family word), the audit of it |
 | `deactivate` | unit | `prvd-lifecycle` `the_transitions_and_their_refusals` | test | the transitions and their refusals |
 | `delete policy` | — | — | — | excluded by the test plan |
@@ -139,6 +142,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list` | integration | `aoex-prvd` `help_is_a_subcommand` | test | help is a subcommand |
 | `list` | integration | `prvd-lib-bmc-redfish` `a_reset_the_service_does_not_list_is_refused_and_a_listed_one_is_sent` | test | a reset the service does not list is refused and a listed one is sent |
 | `list certifications` | cli | `certifications` | asserted | the certification records of provider parts listed with their status today and the days left (by provider, by status, expiring within days), the certification block of show with product line and extproduct, check warnin… |
+| `list certifications` | unit | `aoex-prvd` `the_valid_until_column_says_how_far_the_date_is` | test | the valid until column says how far the date is |
 | `list connections` | cli | `lifecycle-probe-catalogue` | asserted | prvd status, deactivate, activate, suspend, resume, admit and probe for one family's provider (with --family, as with the family word), the audit of it |
 | `list connections` | unit | `aoex-prvd` `the_other_order_is_the_command_in_both_forms` | test | the other order is the command in both forms |
 | `list connections` | integration | `aoex-prvd` `connections_never_print_a_secret` | test | connections never print a secret |
@@ -236,6 +240,8 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `suspend` | cli | `lifecycle-probe-catalogue` | asserted | prvd status, deactivate, activate, suspend, resume, admit and probe for one family's provider (with --family, as with the family word), the audit of it |
 | `suspend` | unit | `prvd-lifecycle` `the_transitions_and_their_refusals` | test | the transitions and their refusals |
 | `test provider` | cli | `test-provider` | asserted | test provider calls an external provider's program with the protocol's verbs — a conforming one passes and gets its certification entry, one that takes a bad request fails by name |
+| `test provider` | unit | `aoex-prvd` `a_conforming_program_passes_every_case` | test | a conforming program passes every case |
+| `test provider` | unit | `aoex-prvd` `what_fails_the_kit` | test | what fails the kit |
 | `update` | cli | `delivery-provision` | asserted | aoex prvd provision a container (the recipe run by aoex sdlc provider install through aoex vcft run container, a stand-in podman |
 | `update` | cli | `delivery-unit` | asserted | aoex prvd provision --provider installs the estate's container as a Podman quadlet (sdlc's unit |
 | `update` | unit | `aoex-prvd` `an_update_is_audited_as_updated_rolled_back_or_failed` | test | an update is audited as updated rolled back or failed |
@@ -244,14 +250,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 
 ## 3. Not tested yet
 
-A required kind without a test, and the rule that requires it.
-
-| command | missing | required because |
-|---|---|---|
-| `check versions` | unit | a spec command of a family with Rust crates |
-| `create part` | unit | a spec command of a family with Rust crates |
-| `list certifications` | unit | a spec command of a family with Rust crates |
-| `test provider` | unit | a spec command of a family with Rust crates |
+Every command has every required kind.
 
 ## 4. Called, the result not checked
 
