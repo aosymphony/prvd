@@ -66,7 +66,7 @@ One contribution:
 | `edition` | `tiny` · `enterprise` |
 | `state`, `note` | its own state (default: the part's), why |
 | `service` | `pkgm.provisioner` only: `{runs, provides, endpoint}` |
-| `limits` | external only: what one call may take — `{cpu_percent: 50, memory: 512M, tasks: 64, network: true}`; no network unless `network: true` (§5) |
+| `limits` | external only: what one call may take — `{cpu_percent: 50, memory: 512MiB, tasks: 64, network: true}`; no network unless `network: true` (§5) |
 
 An unknown key is an error, naming it. A typo never passes as a new field.
 

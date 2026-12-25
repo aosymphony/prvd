@@ -22,7 +22,7 @@ pub struct Limits {
     /// CPU time as a percentage of one CPU (`50` = half a CPU, `200` = two).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cpu_percent: Option<u32>,
-    /// Memory: bytes with a unit — `512M`, `2G`.
+    /// Memory: bytes with a unit — `512MiB`, `2GiB`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub memory: Option<String>,
     /// Processes and threads at most.
@@ -34,7 +34,7 @@ pub struct Limits {
 }
 
 impl Limits {
-    /// The rules: a CPU share 1–6400 %, memory `<n>[K|M|G|T]` of at least 1M, tasks ≥ 1.
+    /// The rules: a CPU share 1–6400 %, memory `<n><unit>` (KB…TB, KiB…TiB) of at least 1MiB, tasks ≥ 1.
     pub fn validate(&self) -> Result<(), String> {
         if let Some(c) = self.cpu_percent {
             if c == 0 || c > 6400 {
@@ -42,9 +42,9 @@ impl Limits {
             }
         }
         if let Some(m) = &self.memory {
-            let b = bytes(m).ok_or_else(|| format!("limits.memory `{m}`: a size — 512M, 2G"))?;
+            let b = bytes(m).ok_or_else(|| format!("limits.memory `{m}`: a size with its unit — 512MiB, 2GiB"))?;
             if b < 1 << 20 {
-                return Err(format!("limits.memory `{m}`: at least 1M"));
+                return Err(format!("limits.memory `{m}`: at least 1MiB"));
             }
         }
         if self.tasks == Some(0) {
@@ -70,17 +70,10 @@ impl Limits {
     }
 }
 
-/// `512M` → bytes (K, M, G, T are powers of 1024; a bare number is bytes).
+/// `512MiB` → bytes: the fleet's one size (P7 fndn_prim::value::Bytes — an
+/// explicit unit, KB…TB powers of 1000, KiB…TiB powers of 1024); 0 is none.
 pub fn bytes(s: &str) -> Option<u64> {
-    let t = s.trim();
-    let (num, mul) = match t.chars().last()? {
-        'K' | 'k' => (&t[..t.len() - 1], 1u64 << 10),
-        'M' | 'm' => (&t[..t.len() - 1], 1 << 20),
-        'G' | 'g' => (&t[..t.len() - 1], 1 << 30),
-        'T' | 't' => (&t[..t.len() - 1], 1 << 40),
-        _ => (t, 1),
-    };
-    num.parse::<u64>().ok().filter(|n| *n > 0)?.checked_mul(mul)
+    fndn_prim::value::Bytes::parse(s).ok().map(|b| b.get()).filter(|n| *n > 0)
 }
 
 /// Where the scope goes and which manager makes it.
@@ -162,7 +155,7 @@ mod tests {
         assert_eq!(wrap("/p", &s(&["a"]), &none, &Placement::default()).unwrap(), ("/p".into(), s(&["a"])));
         let offline = Limits::default();
         assert_eq!(wrap("/p", &[], &offline, &Placement::default()).unwrap(), ("unshare".into(), s(&["--net", "--map-root-user", "--", "/p"])));
-        let all = Limits { cpu_percent: Some(50), memory: Some("256M".into()), tasks: Some(32), network: false };
+        let all = Limits { cpu_percent: Some(50), memory: Some("256MiB".into()), tasks: Some(32), network: false };
         let (h, a) = wrap("/p", &s(&["x"]), &all, &Placement { slice: Some("aoload-providers.slice".into()), user: true }).unwrap();
         assert_eq!(h, "systemd-run");
         assert_eq!(
@@ -183,8 +176,9 @@ mod tests {
         for bad in [Limits { cpu_percent: Some(0), ..Limits::default() }, Limits { memory: Some("12".into()), ..Limits::default() }, Limits { memory: Some("lots".into()), ..Limits::default() }, Limits { tasks: Some(0), ..Limits::default() }] {
             assert!(bad.validate().is_err(), "{bad:?}");
         }
-        assert_eq!(bytes("2G"), Some(2 << 30));
-        assert_eq!(bytes("0M"), None);
+        assert_eq!(bytes("2GiB"), Some(2 << 30));
+        assert_eq!(bytes("0MiB"), None);
+        assert_eq!(bytes("512M"), None, "a bare letter is ambiguous");
         let y: Result<Limits, _> = serde_json::from_str(r#"{"cpu":"50%"}"#);
         assert!(y.is_err(), "unknown keys are refused");
     }
@@ -198,7 +192,7 @@ mod tests {
             eprintln!("SKIP: no user systemd manager here");
             return;
         }
-        let l = Limits { memory: Some("64M".into()), tasks: Some(16), network: false, ..Limits::default() };
+        let l = Limits { memory: Some("64MiB".into()), tasks: Some(16), network: false, ..Limits::default() };
         let script = "cat /sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/memory.max; echo interfaces=$(grep -c : /proc/net/dev)";
         let (h, a) = wrap("sh", &s(&["-c", script]), &l, &Placement::of_caller(None)).unwrap();
         let out = std::process::Command::new(h).args(a).output().unwrap();
