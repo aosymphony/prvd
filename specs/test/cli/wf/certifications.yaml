@@ -84,7 +84,7 @@ tasks:
     grep -q "warning: .*delta.yaml: certification by Lab Two (jobs): the certificate expired on $(cat "${WORK}/past") (10 day(s) ago)" "${WORK}/check.txt";
     grep -q '0 error(s), 2 warning(s)' "${WORK}/check.txt";
     aoex prvd check --expiring-within 7 > "${WORK}/check7.txt";
-    grep -q '0 error(s), 1 warning(s)' "${WORK}/check7.txt"; ! grep -q 'gamma.yaml' "${WORK}/check7.txt";
+    grep -q '0 error(s), 1 warning(s)' "${WORK}/check7.txt"; ! grep -q 'gamma.yaml' "${WORK}/check7.txt" || exit 1;
     AO_PRVD_CERTIFICATION_EXPIRING_DAYS=500 aoex prvd check > "${WORK}/check500.txt";
     grep -q '0 error(s), 3 warning(s)' "${WORK}/check500.txt"; grep -q 'beta.yaml: certification by Lab One (jobs): the certificate expires on' "${WORK}/check500.txt";
     rc=0; aoex prvd check --strict true --expiring-within 0 > "${WORK}/strict.txt" 2>&1 || rc=$?; test "$rc" = 1;
