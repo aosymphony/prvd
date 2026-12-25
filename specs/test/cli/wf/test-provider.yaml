@@ -1,0 +1,49 @@
+# AO workflow — scenario: test-provider
+#
+# THE CONFORMANCE KIT in a scratch installation: a part of family wfen
+# contributes an external program (a fixture copied into the family's
+# tree); `test provider` passes every case, keeps the result and prints the
+# certification entry; a program that takes a bad request fails the kit
+# (exit 1) naming the case.
+name: test-provider
+description: |-
+  Scenario: test provider calls an external provider's program with the protocol's verbs — a conforming one passes and gets its certification entry, one that takes a bad request fails by name; check --describe holds the program's describe against its part.
+runner: shell
+variables:
+  WORK: ''   # the scratch for captures. Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+tier: single
+tasks:
+- name: an-external-provider
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    mkdir -p "${WORK}" "${AO_DATA}" "${AO_HOME}/wfen/specs/providers" "${AO_HOME}/wfen/providers/acme";
+    cp "${REPO}/specs/test/cli/fixtures/conformance-provider.py" "${AO_HOME}/wfen/providers/acme/provider.py"; chmod +x "${AO_HOME}/wfen/providers/acme/provider.py";
+    printf '%s\n' 'family: wfen' 'points:' '  - {id: wfen.runner, contract: 1, what: runs one step, external: true}'
+    > "${AO_HOME}/wfen/specs/extension-points.yaml";
+    printf '%s\n' 'provider: acme' 'title: Acme' 'vendor: Acme' 'what: a scheduler' 'class: workload' 'subclass: hpc-batch' 'version: 0.1.0' 'state: planned' 'licence: Proprietary' 'requires: {protocol: [1]}' 'contributes:' '  - {point: wfen.runner, name: acme, load: external, exec: {program: providers/acme/provider.py}}'
+    > "${AO_HOME}/wfen/specs/providers/acme.yaml"
+- name: the-kit-passes
+  depends_on: [an-external-provider]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    aoex prvd test provider --provider acme --connection acme/standin --operation run > "${WORK}/kit.txt"; cat "${WORK}/kit.txt";
+    grep -q 'acme: 6 case(s), 0 failed' "${WORK}/kit.txt"; grep -q 'status: in-test' "${WORK}/kit.txt";
+    test -s "${AO_DATA}/state/prvd/conformance/acme.json"
+- name: a-bad-request-taken-fails
+  depends_on: [the-kit-passes]
+  command: >-
+    unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    rc=0; AO_TEST_BREAK=1 aoex prvd test provider --provider acme > "${WORK}/bad.txt" 2>&1 || rc=$?; cat "${WORK}/bad.txt";
+    test "$rc" -eq 1 && grep -Eq '^bad-request +FAIL' "${WORK}/bad.txt" && grep -Eq '^invoke +skipped' "${WORK}/bad.txt"
+- name: the-describe-handshake-in-check
+  depends_on: [a-bad-request-taken-fails]
+  command: >-
+    unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    aoex prvd check --describe true > "${WORK}/hand.txt" 2>&1 && grep -q '0 error(s)' "${WORK}/hand.txt" &&
+    sed -i 's/provider: acme$/provider: acme2/; s/name: acme,/name: acme2,/' "${AO_HOME}/wfen/specs/providers/acme.yaml" && mv "${AO_HOME}/wfen/specs/providers/acme.yaml" "${AO_HOME}/wfen/specs/providers/acme2.yaml" &&
+    { rc=0; aoex prvd check --describe true > "${WORK}/hand2.txt" 2>&1 || rc=$?; cat "${WORK}/hand2.txt"; test "$rc" -eq 1 && grep -q 'it says provider "acme", the part is acme2' "${WORK}/hand2.txt"; }

@@ -1,0 +1,44 @@
+# AO workflow — scenario: create-part
+#
+# THE SCAFFOLD OF AN EXTERNAL PROVIDER in a scratch directory: the dry run
+# names the files and writes none; the python scaffold writes the part and
+# the program; the program answers `describe` and `invoke` of the provider
+# protocol on its own; a second scaffold overwrites nothing (exit 4); an
+# unknown language is refused (exit 2).
+name: create-part
+description: |-
+  Scenario: create part scaffolds an external provider — the dry run writes nothing, the python program answers describe and invoke, a second scaffold is refused, an unknown language is refused.
+runner: shell
+variables:
+  WORK: ''   # the scratch directory. Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+tier: single
+tasks:
+- name: the-dry-run-writes-nothing
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE; mkdir -p "${WORK}/fam" "${AO_HOME}" "${AO_DATA}";
+    aoex prvd create part --provider acme-batch --point wfen.runner --title 'Acme Batch' --vendor Acme --what 'a batch scheduler' --class workload --subclass hpc-batch --operations submit,cancel --dir "${WORK}/fam" --dry-run true > "${WORK}/dry.txt"; cat "${WORK}/dry.txt";
+    grep -q 'DRY RUN: nothing changed — create part acme-batch: would write 3 file(s)' "${WORK}/dry.txt"; test ! -e "${WORK}/fam/specs"
+- name: the-python-scaffold-speaks-the-protocol
+  depends_on: [the-dry-run-writes-nothing]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    aoex prvd create part --provider acme-batch --point wfen.runner --title 'Acme Batch' --vendor Acme --what 'a batch scheduler' --class workload --subclass hpc-batch --operations submit,cancel --dir "${WORK}/fam" > "${WORK}/made.txt";
+    grep -q 'wrote 3 file(s)' "${WORK}/made.txt";
+    grep -q 'program: providers/acme-batch/provider.py' "${WORK}/fam/specs/providers/acme-batch.yaml";
+    echo '{"protocol":1,"verb":"describe"}' | "${WORK}/fam/providers/acme-batch/provider.py" > "${WORK}/describe.jsonl";
+    grep -q '"provider":"acme-batch"' "${WORK}/describe.jsonl";
+    echo '{"protocol":1,"verb":"invoke","point":"wfen.runner","operation":"submit"}' | "${WORK}/fam/providers/acme-batch/provider.py" > "${WORK}/invoke.jsonl";
+    tail -1 "${WORK}/invoke.jsonl" | grep -q '"outcome":"ok"';
+    rc=0; echo '{"protocol":1,"verb":"invoke","point":"wfen.runner","operation":"explode"}' | "${WORK}/fam/providers/acme-batch/provider.py" > /dev/null || rc=$?; test "$rc" -eq 1
+- name: nothing-is-overwritten
+  depends_on: [the-python-scaffold-speaks-the-protocol]
+  command: >-
+    unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE;
+    rc=0; aoex prvd create part --provider acme-batch --point wfen.runner --title 'Acme Batch' --vendor Acme --what 'a batch scheduler' --class workload --subclass hpc-batch --language line --dir "${WORK}/fam" > /dev/null 2> "${WORK}/again.err" || rc=$?;
+    test "$rc" -eq 4 && grep -q 'overwrites nothing' "${WORK}/again.err" &&
+    { rc=0; aoex prvd create part --provider other --point wfen.runner --title O --vendor O --what o --class workload --subclass hpc-batch --language cobol --dir "${WORK}/fam" > /dev/null 2>&1 || rc=$?; test "$rc" -eq 2; }

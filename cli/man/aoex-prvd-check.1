@@ -4,7 +4,7 @@
 .SH NAME
 aoex\-prvd\-check \- Check the provider parts and the rules that join them
 .SH SYNOPSIS
-\fBaoex\-prvd\-check\fR [\fB\-\-provider\fR] [\fB\-\-strict\fR] [\fB\-\-expiring\-within\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fIsubcommands\fR]
+\fBaoex\-prvd\-check\fR [\fB\-\-provider\fR] [\fB\-\-strict\fR] [\fB\-\-describe\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fIsubcommands\fR]
 .SH DESCRIPTION
 Check the provider parts and the rules that join them.
 .PP
@@ -27,10 +27,17 @@ true
 false
 .RE
 .TP
-\fB\-\-expiring\-within\fR \fI<DAYS>\fR [default: 90]
-A certificate that expires within these days is a warning (0: only on its last day); an expired one is a warning too, an error with \-\-strict. Setting prvd.certification.expiring\-days
-.RS
-May also be specified with the \fBAO_PRVD_CERTIFICATION_EXPIRING_DAYS\fR environment variable. 
+\fB\-\-describe\fR \fI<DESCRIBE>\fR [default: false]
+The DESCRIBE HANDSHAKE too: every external contribution\*(Aqs program is asked `describe` and held against its part (a protocol in common, the provider\*(Aqs id, its points)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
 .RE
 .TP
 \fB\-h\fR, \fB\-\-help\fR
@@ -42,6 +49,9 @@ Check that one connection can be read and its secrets resolved
 .TP
 aoex\-prvd\-check\-secret(1)
 Check that a secret can be read now, without showing it
+.TP
+aoex\-prvd\-check\-versions(1)
+The version gate: every part\*(Aqs `requires.families` against the families\*(Aq releases
 .TP
 aoex\-prvd\-check\-help(1)
 Print this message or the help of the given subcommand(s)

@@ -25,10 +25,12 @@
 //! check with errors), 2 usage, 3 no such provider, family or connection.
 
 mod add;
+mod conform;
 mod certs;
 mod deliver;
 mod discover;
 mod life;
+mod scaffold;
 mod spec;
 #[cfg(test)]
 mod prim_roots_diff;
@@ -150,6 +152,9 @@ enum Top {
         /// A warning fails the check too.
         #[arg(long, value_name = "STRICT", action = clap::ArgAction::Set, default_value_t = false)]
         strict: bool,
+        /// The DESCRIBE HANDSHAKE too: every external contribution's program is asked `describe` and held against its part (a protocol in common, the provider's id, its points).
+        #[arg(long, value_name = "DESCRIBE", action = clap::ArgAction::Set, default_value_t = false)]
+        describe: bool,
         /// A certificate that expires within these days is a warning (0:
         /// only on its last day); an expired one is a warning too, an
         /// error with --strict. Setting prvd.certification.expiring-days.
@@ -477,6 +482,105 @@ enum Top {
     Add {
         #[command(subcommand)]
         cmd: AddCmd,
+    },
+    /// Test: provider (the conformance kit — a provider program called with the protocol's verbs).
+    Test {
+        #[command(subcommand)]
+        cmd: TestCmd,
+    },
+    /// Create: part (the scaffold of an external provider — its part and its program).
+    Create {
+        #[command(subcommand)]
+        cmd: CreateCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum TestCmd {
+    /// Run the conformance kit against a provider program.
+    ///
+    /// THE CONFORMANCE KIT: the provider's program (its external
+    /// contribution's `exec.program`, or `--program`) is called with the
+    /// verbs of the provider protocol and judged by what it answers —
+    /// describe (ok, a protocol the host speaks, the provider's id), a
+    /// request that is not the protocol's (refused, exit 2), a handle no
+    /// call made (a result, never ok), check (with `--connection`), invoke
+    /// (with `--operation`, against the stand-in `--connection` names), and
+    /// the framing of every answer. The result is kept as
+    /// `$AO_DATA/state/prvd/conformance/<provider>.json`; when every case
+    /// passes it prints the part's certification entry (status in-test).
+    /// Exit 1 when a case fails. Reads only: invoke runs only when asked.
+    Provider {
+        /// The provider id.
+        #[arg(long, value_name = "PROVIDER")]
+        provider: String,
+        /// The program instead of the part's `exec.program`.
+        #[arg(long, value_name = "PROGRAM")]
+        program: Option<PathBuf>,
+        /// The connection `check` and `invoke` name: `<type>/<name>` — a stand-in of the system.
+        #[arg(long, value_name = "CONNECTION")]
+        connection: Option<String>,
+        /// The operation `invoke` runs; empty = invoke is not run.
+        #[arg(long, value_name = "OPERATION")]
+        operation: Option<String>,
+        /// The point of `invoke`; default the external contribution's.
+        #[arg(long, value_name = "POINT")]
+        point: Option<String>,
+        /// Seconds one call may take.
+        #[arg(long, value_name = "TIMEOUT", default_value_t = 60)]
+        timeout: u64,
+    },
+}
+
+#[derive(Subcommand)]
+enum CreateCmd {
+    /// Scaffold an external provider: its manifest part and a program of the provider protocol.
+    ///
+    /// THE SCAFFOLD OF AN EXTERNAL PROVIDER in a family's tree or an
+    /// author's directory (`--dir`): `specs/providers/<provider>.yaml` (the
+    /// part: what it is, its class, state planned, requires.protocol [1],
+    /// one external contribution to `--point` whose program is below) and
+    /// `providers/<provider>/` — the program in `--language python`
+    /// (provider.py and the helper ao_provider.py, standard library only),
+    /// `go` (main.go, go.mod and the helper package aoprovider/) or `line`
+    /// (provider.sh: exit code and X_…= marker lines). The helpers are the
+    /// SDK's (prvd sdk/python, sdk/go). Exit 2 a provider id, point,
+    /// class or language that does not hold; 4 refused — a file exists
+    /// (nothing is overwritten). Nothing is written then.
+    Part {
+        /// The provider id: lowercase kebab (`acme-batch`).
+        #[arg(long, value_name = "PROVIDER")]
+        provider: String,
+        /// The extension point it fills: `<family>.<point>` (`wfen.runner`; `aoex prvd points` lists them).
+        #[arg(long, value_name = "POINT")]
+        point: String,
+        /// The name it is shown by (`Acme Batch`).
+        #[arg(long, value_name = "TITLE")]
+        title: String,
+        /// Who makes the system (`Acme Corp`).
+        #[arg(long, value_name = "PROVIDER_VENDOR")]
+        vendor: String,
+        /// What the system is, in one line.
+        #[arg(long, value_name = "WHAT")]
+        what: String,
+        /// Its provider class (`aoex prvd help classes`).
+        #[arg(long, value_name = "CLASS")]
+        class: String,
+        /// Its subclass of --class, when the class has subclasses.
+        #[arg(long, value_name = "SUBCLASS")]
+        subclass: Option<String>,
+        /// The operations it offers at the point, comma-separated (`submit,cancel`); empty = `run`.
+        #[arg(long, value_name = "OPERATIONS", value_delimiter = ',')]
+        operations: Vec<String>,
+        /// The program's language: python | go | line.
+        #[arg(long, value_name = "LANGUAGE", default_value = "python")]
+        language: String,
+        /// Where: a family checkout or an author's directory.
+        #[arg(long, value_name = "DIR")]
+        dir: PathBuf,
+        /// true = change nothing: name the files it would write; false (default) = write them.
+        #[arg(long, num_args = 0..=1, default_value = "false", default_missing_value = "true", action = clap::ArgAction::Set, value_name = "DRY_RUN")]
+        dry_run: bool,
     },
 }
 
@@ -983,6 +1087,15 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
             },
             json,
         ),
+        Top::Test { cmd: TestCmd::Provider { provider, program, connection, operation, point, timeout } } => conform::provider(
+            cli,
+            &conform::Args { provider, program: program.as_deref(), connection: connection.as_deref(), operation: operation.as_deref(), point: point.as_deref(), timeout: *timeout },
+            json,
+        ),
+        Top::Create { cmd: CreateCmd::Part { provider, point, title, vendor, what, class, subclass, operations, language, dir, dry_run } } => scaffold::part(
+            &scaffold::Args { provider, point, title, vendor, what, class, subclass: subclass.as_deref(), operations, language, dir, dry_run: *dry_run },
+            json,
+        ),
         Top::Add { cmd: AddCmd::Provider { id, title, vendor, class, subclass, what, endpoint, credentials, dry_run } } => add::provider(
             cli,
             &add::AddArgs { id, title, vendor, class, subclass: subclass.as_deref(), what, endpoint, credentials: credentials.as_deref(), family: cli.family.as_deref(), dry_run: *dry_run },
@@ -1005,7 +1118,7 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
         Top::Check { cmd: Some(CheckCmd::Connection { connection }), .. } => conn_show(cli, connection, true, json),
         Top::Check { cmd: Some(CheckCmd::Secret { reference }), .. } => secret_check(cli, reference, json),
         Top::Check { cmd: Some(CheckCmd::Versions { provider, release, strict }), .. } => check_versions(cli, provider.as_deref(), release.as_deref(), *strict, json),
-        Top::Check { cmd: None, provider, strict, expiring_within } => check(cli, provider.as_deref(), *strict, *expiring_within, json),
+        Top::Check { cmd: None, provider, strict, describe, expiring_within } => check(cli, provider.as_deref(), *strict, *describe, *expiring_within, json),
         Top::Points { exits: false } => points(cli, json),
         Top::Points { exits: true } => exit_points(cli, json),
         Top::Catalogue { out, check, events: true, .. } => events_catalogue(cli, out.as_deref(), *check),
@@ -1293,11 +1406,14 @@ fn show(cli: &Cli, id: &str, json: bool) -> Result<(), Fail> {
     Ok(())
 }
 
-fn check(cli: &Cli, provider: Option<&str>, strict: bool, expiring_within: i64, json: bool) -> Result<(), Fail> {
+fn check(cli: &Cli, provider: Option<&str>, strict: bool, describe: bool, expiring_within: i64, json: bool) -> Result<(), Fail> {
     let (cat, _) = load(cli)?;
     let types = types(cli)?;
     let known: BTreeSet<String> = types.keys().cloned().collect();
     let mut findings = cat.check(Some(&known));
+    if describe {
+        findings.extend(conform::describe_findings(&cat, provider, 30));
+    }
     // the version gate: a requirement that is not met is an error, an unknown release a warning
     let estate = env!("AO_RELEASE");
     for r in cat.requirements(&|f| cat.release_of(f, estate)) {

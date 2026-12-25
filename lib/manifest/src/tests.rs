@@ -97,6 +97,25 @@ fn a_part_states_its_licence_as_an_spdx_id_or_proprietary() {
 
 // tests: check
 #[test]
+fn the_limits_of_an_external_contribution() {
+    let p = Part::parse(SAP, "t").unwrap();
+    let ext = p.contributes.iter().position(|c| c.load == Load::External).expect("SAP has an external contribution");
+    let builtin = p.contributes.iter().position(|c| c.load == Load::Builtin).expect("SAP has a builtin contribution");
+    let mut ok = p.clone();
+    ok.contributes[ext].limits = Some(prvd_protocol::Limits { cpu_percent: Some(50), memory: Some("512M".into()), tasks: Some(64), network: true });
+    assert!(errors(&ok.validate("t", None)).is_empty(), "{:?}", errors(&ok.validate("t", None)));
+    let mut bad = p.clone();
+    bad.contributes[ext].limits = Some(prvd_protocol::Limits { memory: Some("lots".into()), ..Default::default() });
+    bad.contributes[builtin].limits = Some(prvd_protocol::Limits::default());
+    let e = errors(&bad.validate("t", None));
+    assert!(e.iter().any(|m| m.contains("limits.memory `lots`")), "{e:?}");
+    assert!(e.iter().any(|m| m.contains("limits are for an external contribution")), "{e:?}");
+    // in YAML, a key of the limits that does not exist is refused
+    let text = SAP.replacen("load: external", "load: external\n    limits: {cpu: 50}", 1);
+    assert!(Part::load(&text, "sap.yaml", None).0.is_none() || !errors(&Part::load(&text, "sap.yaml", None).1).is_empty());
+}
+
+#[test]
 fn the_rules_of_one_part() {
     let mut p = Part::parse(SAP, "t").unwrap();
     p.provider = "SAP_ERP".into();

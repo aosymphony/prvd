@@ -463,6 +463,10 @@ pub struct Contribution {
     /// only for `pkgm.provisioner`: {runs, provides, endpoint}
     #[serde(skip_serializing_if = "Option::is_none")]
     pub service: Option<serde_yaml::Value>,
+    /// external: what one call may take — `{cpu_percent, memory, tasks,
+    /// network}` (prvd_protocol::limits); no network unless `network: true`
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub limits: Option<prvd_protocol::Limits>,
 }
 
 impl Contribution {
@@ -477,7 +481,7 @@ const PART_KEYS: &[&str] = &[
 ];
 const DELIVERY_FORM_KEYS: &[&str] = &["recipe", "note"];
 const CONTRIBUTION_KEYS: &[&str] = &[
-    "point", "name", "load", "crate", "exec", "protocol", "operations", "params", "edition", "state", "note",
+    "point", "name", "load", "crate", "exec", "protocol", "operations", "params", "edition", "state", "note", "limits",
     "service",
 ];
 const REQUIRED_PART_KEYS: &[&str] = &["provider", "version", "state", "licence", "contributes"];
@@ -766,8 +770,16 @@ impl Part {
                     err(format!("{at_c}: operation `{o}` is not one word"));
                 }
             }
-            if c.service.is_some() && !c.point.starts_with("pkgm.provisioner") {
-                err(format!("{at_c}: `service:` is only for pkgm.provisioner"));
+            if let Some(l) = &c.limits {
+                if c.load == Load::Builtin {
+                    err(format!("{at_c}: limits are for an external contribution — a builtin one runs in its family's process"));
+                }
+                if let Err(e) = l.validate() {
+                    err(format!("{at_c}: {e}"));
+                }
+            }
+            if c.service.is_some() && !c.point.starts_with("pkmg.provisioner") {
+                err(format!("{at_c}: `service:` is only for pkmg.provisioner"));
             }
         }
         if external && self.requires.protocol.is_empty() {
