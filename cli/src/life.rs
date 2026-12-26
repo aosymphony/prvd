@@ -140,7 +140,8 @@ fn on_path(prog: &str) -> bool {
 
 /// THE PROBE (§2.1a): its external components present (the tools on PATH),
 /// its connections configured and their secrets readable. Reachability of
-/// the system itself is each contribution's own `probe` operation (planned).
+/// the system itself is each external contribution's own operation `probe`
+/// (`external::probe_operations`), which [`probe`] calls beside this.
 pub(crate) fn probe_part(cli: &Cli, l: &Located) -> lc::Probe {
     let mut findings: Vec<String> = l.part.requires.tools.iter().filter(|t| !on_path(t)).map(|t| format!("{t} is not on PATH (a vendor tool the provider calls)")).collect();
     let (ok_conn, mut f) = connections_of(cli, l);
@@ -200,6 +201,20 @@ pub(crate) fn status(cli: &Cli, provider: Option<&str>, json: bool) -> Result<()
         .filter(|l| provider.is_none_or(|p| l.part.provider == p))
         .map(|l| row(cli, &st, l, provs.get(&l.part.provider).and_then(|p| p.product_licence()), now))
         .collect();
+    // what `uninstall` removed: the record says so, no part is left to say more
+    let mut rows = rows;
+    if cli.fleet.is_none() {
+        for r in lc::removal::uninstalled_records(&st) {
+            let here = cat.parts.iter().any(|l| l.family == r.family && l.part.provider == r.provider) || cat.parts.iter().any(|l| l.part.provider == r.provider && l.source == prvd_manifest::Source::Shared);
+            if here || cli.family.as_deref().is_some_and(|f| r.family != f) || provider.is_some_and(|p| r.provider != p) {
+                continue;
+            }
+            rows.push(json!({
+                "family": r.family, "provider": r.provider, "state": lc::Effective::Uninstalled.as_str(), "maturity": "",
+                "by": r.by, "changed": lc::iso(r.at), "probe": Value::Null, "names": r.names, "connections": [],
+            }));
+        }
+    }
     if provider.is_some() && rows.is_empty() {
         return Err(not_found(format!("no provider `{}`{}", provider.unwrap_or(""), cli.family.as_deref().map(|f| format!(" in family {f}")).unwrap_or_default())));
     }
@@ -221,6 +236,7 @@ pub(crate) fn status(cli: &Cli, provider: Option<&str>, json: bool) -> Result<()
         let why = match s("state").as_str() {
             "suspended" => format!("{}{}", s("reason"), r["until"].as_str().map(|u| format!(" (until {u})")).unwrap_or_default()),
             "deactivated" => s("reason"),
+            "uninstalled" => format!("removed {} by {}", s("changed"), s("by")),
             "degraded" => r["probe"]["findings"].as_array().map(|a| a.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join("; ")).filter(|w| !w.is_empty()).unwrap_or_else(|| format!("no connection of {} is configured — aoex prvd probe says more", r["connections"].as_array().map(|a| a.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(", ")).unwrap_or_default())),
             _ => String::new(),
         };
@@ -233,7 +249,8 @@ pub(crate) fn status(cli: &Cli, provider: Option<&str>, json: bool) -> Result<()
 pub(crate) fn change(cli: &Cli, verb: lc::Verb, provider: &str, reason: Option<&str>, until: Option<&str>, json: bool) -> Result<(), Fail> {
     let family = family_of(cli)?;
     let (cat, _) = load(cli)?;
-    let l = part_of(&cat, family, provider)?;
+    // a family decides on its own part — or on a shared drop-in that fills one of its points
+    let l = part_of(&cat, family, provider).or_else(|e| crate::scope::shared_part_for(&cat, family, provider).ok_or(e))?;
     let now = lc::now();
     // a card passes an empty flag for "not given" (`--until ""`)
     let reason = reason.filter(|r| !r.trim().is_empty());
@@ -276,10 +293,14 @@ pub(crate) fn probe(cli: &Cli, provider: Option<&str>, json: bool) -> Result<(),
     let mut out = Vec::new();
     let mut failed = 0;
     for l in parts {
-        let p = probe_part(cli, l);
+        let mut p = probe_part(cli, l);
+        // the operation `probe` of each contribution: is the system reachable
+        let (operations, unreachable) = crate::external::probe_operations(cli, l);
+        p.findings.extend(unreachable);
+        p.ok = p.findings.is_empty();
         failed += usize::from(!p.ok);
         lc::record_probe(&data(cli), &l.family, &l.part.provider, names_of(l), p.clone(), &by).map_err(Fail::from)?;
-        out.push(json!({ "family": l.family, "provider": l.part.provider, "ok": p.ok, "findings": p.findings }));
+        out.push(json!({ "family": l.family, "provider": l.part.provider, "ok": p.ok, "findings": p.findings, "operations": operations }));
     }
     if json {
         emit(&json!({ "probes": out }))?;
@@ -287,6 +308,13 @@ pub(crate) fn probe(cli: &Cli, provider: Option<&str>, json: bool) -> Result<(),
         for r in &out {
             let f: Vec<&str> = r["findings"].as_array().map(|a| a.iter().filter_map(|x| x.as_str()).collect()).unwrap_or_default();
             println!("{:<8} {:<22} {}", r["family"].as_str().unwrap_or(""), r["provider"].as_str().unwrap_or(""), if f.is_empty() { "ok".to_string() } else { format!("FAILED — {}", f.join("; ")) });
+            // one provider asked for, or a part with an external contribution: what each operation said
+            let ops = r["operations"].as_array().map(Vec::as_slice).unwrap_or_default();
+            if provider.is_some() || ops.iter().any(|o| o["load"] != "builtin") {
+                for line in crate::external::probe_lines(ops) {
+                    println!("{:<8} {:<22}   {line}", "", "");
+                }
+            }
         }
     }
     if failed > 0 {

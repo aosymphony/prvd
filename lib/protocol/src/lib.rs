@@ -32,6 +32,14 @@ pub use server::{serve, Emitter};
 /// The protocol versions this crate speaks.
 pub const PROTOCOL: &[u32] = &[1];
 
+/// THE UNIFORM LIST PATH (`list`: point, kind → items) and the operation
+/// `probe` (is the system reachable): the host's calls and the provider's
+/// answers.
+pub mod list;
+/// THE SETTINGS of external providers (`prvd.external.cancel-grace-secs`,
+/// `prvd.external.allow`): read where an external program is called.
+pub mod policy;
+
 /// The exit codes.
 pub mod exit {
     pub const OK: i32 = 0;

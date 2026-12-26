@@ -1,0 +1,42 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-list-items 1  "aoex-prvd-list-items " 
+.SH NAME
+aoex\-prvd\-list\-items \- A provider\*(Aqs objects of a kind, asked of its external programs
+.SH SYNOPSIS
+\fBaoex\-prvd\-list\-items\fR <\fB\-\-provider\fR> <\fB\-\-kind\fR> [\fB\-\-point\fR] [\fB\-\-connection\fR] [\fB\-\-timeout\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+A provider\*(Aqs objects of a kind, asked of its external programs.
+.PP
+THE UNIFORM LIST PATH (provider\-concept §2.6 `list`): every external contribution of the provider — a program speaking the provider protocol — is asked `list` with its point and the kind, and answers its items (id, name, state and whatever else the system says). A contribution that does not offer the kind says so (not a failure); a built\-in contribution is not asked: its family\*(Aqs own command lists its objects (`aoex <family> list <kind>`). `\-\-kind instances` are the outside system\*(Aqs instances — `list instances` is the form this estate uses per provider. The request names a connection only by reference. Exit 1 when a program did not answer, 3 no such provider or no external contribution, 4 refused (prvd.external.allow).
+.SH OPTIONS
+.TP
+\fB\-\-provider\fR \fI<PROVIDER>\fR
+The provider id
+.TP
+\fB\-\-kind\fR \fI<KIND>\fR
+The kind of object
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+jobs
+.IP \(bu 2
+snapshots
+.IP \(bu 2
+instances
+.RE
+.TP
+\fB\-\-point\fR \fI<POINT>\fR
+Only the contributions to this point (`wfen.runner`), or a family\*(Aqs points (`snap.*`); empty = every point
+.TP
+\fB\-\-connection\fR \fI<CONNECTION>\fR
+The connection the request names, `<type>/<name>`; empty = the one the fleet rule selects of the part\*(Aqs connection type
+.TP
+\fB\-\-timeout\fR \fI<TIMEOUT>\fR [default: 60]
+Seconds one program may take
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

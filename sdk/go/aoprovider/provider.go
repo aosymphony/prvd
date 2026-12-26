@@ -192,7 +192,7 @@ func Handle(text string, describe map[string]any, h Handlers, e *Emitter) (code 
 	}
 	defer func() {
 		if p := recover(); p != nil {
-			code = e.result(Failed("PRVD0004E", fmt.Sprint(p)), 1)
+			code = e.result(Failed("PRVD0006E", fmt.Sprint(p)), 1)
 		}
 	}()
 	a := fn(&r, e)
@@ -201,7 +201,7 @@ func Handle(text string, describe map[string]any, h Handlers, e *Emitter) (code 
 	}
 	c, known := exits[a.Outcome]
 	if !known {
-		a, c = Failed("PRVD0004E", "unknown outcome "+a.Outcome), 1
+		a, c = Failed("PRVD0006E", "unknown outcome "+a.Outcome), 1
 	}
 	return e.result(a, c)
 }

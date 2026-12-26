@@ -1,0 +1,31 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-share-connection 1  "aoex-prvd-share-connection " 
+.SH NAME
+aoex\-prvd\-share\-connection \- Move a family\*(Aqs own connection to the shared connections
+.SH SYNOPSIS
+\fBaoex\-prvd\-share\-connection\fR <\fB\-\-connection\fR> [\fB\-\-dry\-run\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Move a family\*(Aqs own connection to the shared connections.
+.PP
+D16: the connection `<type>/<name>` of `\-\-family` ($AO_HOME/config/<family>/connections/<type>/<name>.yaml) is MOVED — never copied — to the shared directory ($AO_HOME/config/connections/<type>/, or prvd.connections.dir): every family resolves it from then on, the family has none of that name of its own. Refused (exit 4): a shared connection of that name exists; the connection names a secret by a relative file that lies beside it. Exit 3: the family has no such connection of its own.
+.SH OPTIONS
+.TP
+\fB\-\-connection\fR \fI<CONNECTION>\fR
+`<type>/<name>` (`sap/PRD`)
+.TP
+\fB\-\-dry\-run\fR [\fI<DRY_RUN>\fR] [default: false]
+true = change nothing: say the move; false (default) = do it
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

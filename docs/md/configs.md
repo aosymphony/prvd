@@ -5,17 +5,22 @@ topic: configs
 
 # PRVD configs
 
-*What configures AO Providers: its settings, the environment variables it reads, the connection files and where its state is kept. Connections are not settings: they are named objects with secrets referenced, never inline ([`prvd.md`](prvd.md) §4).*
+*What configures AO Providers: its five settings, the environment variables it reads, the connection files and where its state is kept. Connections are not settings: they are named objects with secrets referenced, never inline ([`prvd.md`](prvd.md) §4).*
 
 ## The settings
 
 | Setting | Variable | Default | Meaning |
 |---|---|---|---|
 | `prvd.connections.dir` | `AO_CONNECTIONS_DIR` | empty = `$AO_HOME/config/connections` | the directory of the shared connections, `<dir>/<type>/<name>.yaml` |
+| `prvd.secrets.dir` | `AO_PRVD_SECRETS_DIR` | empty = `$AO_HOME/secrets` | the estate's secrets directory: where a connection's relative `<field>_file` is read from when it is not beside the connection |
+| `prvd.external.cancel-grace-secs` | `AO_PRVD_EXTERNAL_CANCEL_GRACE_SECS` | 30 | the seconds an external provider's program has after SIGTERM before SIGKILL (1 to 3600) |
+| `prvd.external.allow` | `AO_PRVD_EXTERNAL_ALLOW` | `all` | which external providers may run: `all` · `enterprise` · `certified-only` |
 | `prvd.certification.expiring-days` | `AO_PRVD_CERTIFICATION_EXPIRING_DAYS` | 90 | the days before a certificate's `valid_until` from which `aoex prvd check` reports it as expiring; `--expiring-within DAYS` sets it for one call |
 
-- Declared in `specs/configs/settings.yaml` (groups `connections` and `certification`, scope estate, store `ao-env`).
-- Changed with `aoex cfgs set key --key prvd.connections.dir --value <dir>` or in the GUI's Configuration window.
+- Declared in `specs/configs/settings.yaml` (groups `connections`, `runs`, `security`, `certification`; scope estate, store `ao-env`).
+- Changed with `aoex cfgs set key --key <key> --value <value>` or in the GUI's Configuration window.
+- What reads each one: [`prvd.md`](prvd.md) §4a.
+- A provider's own tunables are settings of the family that holds its part; the part names their keys (`settings:`).
 
 ## The environment variables
 
@@ -24,6 +29,9 @@ topic: configs
 | `AO_HOME` | the installation `aoex prvd` reads (`--home`) |
 | `AO_DATA` | where the lifecycle is kept: the variable, else `$AO_HOME/config/ao.env`, else `/dat/ao` |
 | `AO_CONNECTIONS_DIR` | the shared connections directory |
+| `AO_PRVD_SECRETS_DIR` | the estate's secrets directory |
+| `AO_PRVD_EXTERNAL_CANCEL_GRACE_SECS`, `AO_PRVD_EXTERNAL_ALLOW` | the settings of external providers |
+| `AO_EDITION` | the installation's edition, read when `prvd.external.allow` is `enterprise` |
 | `AO_PRVD_CERTIFICATION_EXPIRING_DAYS` | the days before a certificate's end from which `check` reports it |
 | `AO_CONNECTION_<TYPE>` | the connection name of a type when no flag or step names one, else `default` |
 | `AO_OUTPUT`, `AO_MODE` | `--output text\|json`; json when `AO_MODE=agent` |

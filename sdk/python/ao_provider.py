@@ -119,7 +119,7 @@ def handle(text, describe, handlers, out):
     try:
         ans = fn(req, out) or {"outcome": "ok"}
     except Exception as e:  # a handler's failure is a failed call, never a crash without a result
-        return out.result("failed", error={"id": "PRVD0004E", "message": "%s: %s" % (type(e).__name__, e)})
+        return out.result("failed", error={"id": "PRVD0006E", "message": "%s: %s" % (type(e).__name__, e)})
     return out.result(ans.get("outcome", "ok"), outputs=ans.get("outputs"), error=ans.get("error"), data=ans.get("data"), handle=ans.get("handle"))
 
 

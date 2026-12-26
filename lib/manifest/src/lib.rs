@@ -33,6 +33,7 @@ pub mod instance;
 mod part;
 mod points;
 pub mod recipe;
+pub mod tunables;
 pub mod versions;
 
 pub use classes::{

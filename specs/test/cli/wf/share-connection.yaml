@@ -1,0 +1,82 @@
+# AO workflow — scenario: share-connection
+#
+# THE INSTALL SCOPE AS IT IS HERE (D16), in a scratch installation: family
+# wfen holds a built-in provider (shell) and prvd's tree a shared drop-in
+# added in snap (omni).
+#
+# * `list` says per part where it is installed (family · local · shared),
+#   its owner family and the families using it; a family that deactivated a
+#   shared provider is no user of it;
+# * `share connection --dry-run true` says the move and moves nothing; the
+#   real run MOVES the family's connection to the shared directory (one
+#   file is left, `list connections` reads it shared) and is audited; a
+#   same-named shared connection refuses another family's (exit 4,
+#   PRVD3120E); a secret named by a relative file beside the family's
+#   connection refuses the move.
+name: share-connection
+description: |-
+  Scenario: list shows where each part is installed, its owner and its users; share connection moves a family's own connection to the shared directory — the dry run moves nothing, a same-named shared connection and a secret file beside the connection refuse it.
+runner: shell
+variables:
+  WORK: ''   # the scratch for captures. Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+tier: single
+tasks:
+- name: an-estate-with-a-shared-provider
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE AO_PRVD_SECRETS_DIR;
+    mkdir -p "${WORK}" "${AO_DATA}" "${AO_HOME}/wfen/specs/providers" "${AO_HOME}/snap/specs" "${AO_HOME}/prvd/providers/omni"
+    "${AO_HOME}/config/wfen/connections/ssh" "${AO_HOME}/config/snap/connections/ssh" "${AO_HOME}/config/snap/connections/vault";
+    printf '%s\n' 'family: wfen' 'points:' '  - {id: wfen.runner, contract: 1, what: runs one step, external: true}'
+    > "${AO_HOME}/wfen/specs/extension-points.yaml";
+    printf '%s\n' 'family: snap' 'points:' '  - {id: snap.snapshot, contract: 1, what: snapshots a volume, external: true}'
+    > "${AO_HOME}/snap/specs/extension-points.yaml";
+    printf '%s\n' 'provider: shell' 'title: Shell' 'vendor: AO' 'what: a local step' 'class: workload' 'subclass: hpc-batch' 'version: 1.0.0' 'state: live' 'licence: Proprietary' 'contributes:' '  - {point: wfen.runner, name: shell, load: builtin, crate: wfen-lib-runner-shell}'
+    > "${AO_HOME}/wfen/specs/providers/shell.yaml";
+    printf '%s\n' 'provider: omni' 'title: Omni' 'vendor: Omni Corp' 'what: a scheduler with snapshots' 'class: workload' 'subclass: hpc-batch' 'version: 0.1.0' 'state: partial' 'licence: Proprietary' 'added_in: snap' 'requires: {protocol: [1]}' 'contributes:' '  - {point: wfen.runner, name: omni, load: external, exec: {program: bin/omni}, protocol: 1}' '  - {point: snap.snapshot, name: omni, load: external, exec: {program: bin/omni}, protocol: 1}'
+    > "${AO_HOME}/prvd/providers/omni/provider.yaml";
+    printf '%s\n' 'host: batch.example.com' > "${AO_HOME}/config/wfen/connections/ssh/batch.yaml";
+    printf '%s\n' 'host: other.example.com' > "${AO_HOME}/config/snap/connections/ssh/batch.yaml";
+    printf '%s\n' 'address: http://127.0.0.1:8200' 'token_file: main.token' > "${AO_HOME}/config/snap/connections/vault/main.yaml";
+    printf '%s\n' 'not-a-real-token' > "${AO_HOME}/config/snap/connections/vault/main.token"; chmod 600 "${AO_HOME}/config/snap/connections/vault/main.token"
+- name: list-says-installed-owner-users
+  depends_on: [an-estate-with-a-shared-provider]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE AO_PRVD_SECRETS_DIR;
+    aoex prvd list > "${WORK}/list.txt";
+    head -1 "${WORK}/list.txt" | grep -Eq 'SCOPE +INSTALLED +OWNER +USERS$';
+    grep -Eq '^shell .* wfen +local +family +wfen +wfen$' "${WORK}/list.txt";
+    grep -Eq '^omni .*wfen.runner .* prvd +shared +shared +snap +snap wfen$' "${WORK}/list.txt";
+    aoex prvd activate --provider omni --family wfen > /dev/null;
+    aoex prvd deactivate --provider omni --family wfen --reason 'wfen does not use it' > /dev/null;
+    aoex prvd list --point wfen.runner > "${WORK}/list2.txt";
+    grep -Eq '^omni .* prvd +shared +shared +snap +snap$' "${WORK}/list2.txt"
+- name: share-connection-moves-it
+  depends_on: [list-says-installed-owner-users]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE AO_PRVD_SECRETS_DIR;
+    aoex prvd share connection --connection ssh/batch --family wfen --dry-run true > "${WORK}/dry.txt";
+    grep -q 'DRY RUN: nothing moved' "${WORK}/dry.txt"; grep -q 'would move .*config/wfen/connections/ssh/batch.yaml → .*config/connections/ssh/batch.yaml' "${WORK}/dry.txt";
+    test -f "${AO_HOME}/config/wfen/connections/ssh/batch.yaml"; test ! -e "${AO_HOME}/config/connections/ssh/batch.yaml";
+    aoex prvd wfen share connection --connection ssh/batch > "${WORK}/share.txt";
+    grep -q 'connection ssh/batch of family wfen is shared: moved to ' "${WORK}/share.txt";
+    test ! -e "${AO_HOME}/config/wfen/connections/ssh/batch.yaml"; grep -q 'batch.example.com' "${AO_HOME}/config/connections/ssh/batch.yaml";
+    aoex prvd list connections --type ssh --family wfen > "${WORK}/conns.txt"; grep -Eq '^ssh +batch +shared ' "${WORK}/conns.txt";
+    grep -q '"verb":"share connection"' "${AO_DATA}/state/prvd/instances.jsonl"
+- name: the-refusals-move-nothing
+  depends_on: [share-connection-moves-it]
+  command: >-
+    set -e; unset AO_CONNECTIONS_DIR AO_OUTPUT AO_MODE AO_PRVD_SECRETS_DIR;
+    rc=0; aoex prvd share connection --connection ssh/batch --family snap > "${WORK}/taken.txt" 2>&1 || rc=$?;
+    test "$rc" -eq 4; grep -q 'PRVD3120E' "${WORK}/taken.txt"; grep -q 'other.example.com' "${AO_HOME}/config/snap/connections/ssh/batch.yaml";
+    grep -q 'batch.example.com' "${AO_HOME}/config/connections/ssh/batch.yaml";
+    rc=0; aoex prvd share connection --connection vault/main --family snap > "${WORK}/beside.txt" 2>&1 || rc=$?;
+    test "$rc" -eq 4; grep -q 'token_file names a file beside' "${WORK}/beside.txt"; grep -q 'not-a-real-token' "${WORK}/beside.txt" && exit 1;
+    test -f "${AO_HOME}/config/snap/connections/vault/main.yaml";
+    rc=0; aoex prvd share connection --connection ssh/batch --family wfen > "${WORK}/again.txt" 2>&1 || rc=$?;
+    test "$rc" -eq 3; grep -q 'shared already' "${WORK}/again.txt";
+    rc=0; aoex prvd share connection --connection ssh/batch > "${WORK}/nofam.txt" 2>&1 || rc=$?; test "$rc" -eq 2

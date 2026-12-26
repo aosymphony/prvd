@@ -1,0 +1,44 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-prvd-uninstall 1  "aoex-prvd-uninstall " 
+.SH NAME
+aoex\-prvd\-uninstall \- Remove a provider\*(Aqs drop\-in from this installation; its connections stay
+.SH SYNOPSIS
+\fBaoex\-prvd\-uninstall\fR <\fB\-\-provider\fR> [\fB\-\-purge\fR] [\fB\-\-dry\-run\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Remove a provider\*(Aqs drop\-in from this installation; its connections stay.
+.PP
+THE STATE `uninstalled` (provider\-concept §2.1c, D16): the provider\*(Aqs INTERNAL components leave the installation — its drop\-in directory ($AO_HOME/<family>/providers/<provider>/, local; or $AO_HOME/prvd/providers/<provider>/, shared) with its manifest and programs. A LOCAL provider goes for its family (`\-\-family`). A SHARED provider goes only when no installed family still uses it — a family that hosts a point it fills and has not deactivated it, one that activated it, one with an instance of its own — else it is refused and the users are named; `\-\-family F` is the family giving it up. A part BUILT INTO a family\*(Aqs program is refused by name: `aoex uninstall \-\-family <family>` removes the family with its parts. What AO runs for it is deprovisioned first. Its instance record and its connections stay unless \-\-purge true; a connection whose type another installed provider names stays even then, and a secret file is never touched. Each family\*(Aqs record turns `uninstalled` and the transition is audited. Exit 3 no such provider here, 4 refused.
+.SH OPTIONS
+.TP
+\fB\-\-provider\fR \fI<PROVIDER>\fR
+The provider id
+.TP
+\fB\-\-purge\fR [\fI<PURGE>\fR] [default: false]
+true = its instance record and the connections only it names go too; false (default) = they stay
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-\-dry\-run\fR [\fI<DRY_RUN>\fR] [default: false]
+true = change nothing: say what would be removed and what kept; false (default) = do it
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

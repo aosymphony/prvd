@@ -51,6 +51,7 @@ file is named after the provider.
 | `install` | | `scope: local | shared` and `shareable: false` (§6) |
 | `delivery` | | the forms it can be provided in: `container: {recipe: …}`, `vm: {recipe: …}`, `external: {}` (§9); not set = external only |
 | `added_in` | | a drop-in's key: the family a provider added by hand was added in (`add provider --family <family>`, §6); that family's providers table lists it too; refused in a part shipped with a family |
+| `settings` | | the provider's tunables in this family: keys of the settings catalogue of the family that holds the part (`<family>/specs/configs/settings.yaml`), e.g. `[snap.netapp.timeout-secs]`; `show` lists each with its label, default and variable, `check` refuses a key that catalogue does not declare (§4a) |
 | `contributes` | yes | one entry per contribution, below |
 | `docs`, `gui` | | repo-relative docs; form specs |
 
@@ -254,7 +255,7 @@ family's legacy key), else `AO_CONNECTION_<TYPE>`, else `default`.
 
 | form | rule |
 |---|---|
-| `password_file: /appl/ao/secrets/sap/PRD.password` | mode 0600 or stricter; a looser file is refused (`chmod 600`) |
+| `password_file: /appl/ao/secrets/sap/PRD.password` | mode 0600 or stricter; a looser file is refused (`chmod 600`); a relative file (`password_file: sap/PRD.password`) is read from the connection's own directory when it is there, else from the secrets directory (the setting `prvd.secrets.dir`, empty = `$AO_HOME/secrets`) |
 | `password_env: AO_SAP_PRD_PASSWORD` | the engine's or service's environment, never a card step's |
 | `password_ref: vault:<connection>/<path>#<field>` | one field of a KV v2 secret in HashiCorp Vault or OpenBao, read through the `vault` connection `<connection>` of the installation when the secret is needed (the one-word reference below; the reference safe's `vault-kv` backend reads as `safe://<connection>/<path>#<field>`); the vault connection's own token is never a `vault:` reference |
 | `password_ref: safe://bao/kv/ao/connections/<type>/<name>#password` | the estate's secret store (OpenBao on ao01–ao03), read when the secret is needed through safe's resolver: `aoex-safe resolve ref --reference <reference> --family prvd` (`AO_SAFE_BIN`, else `aoex-safe` in `AO_PLUGIN_DIR`, beside this program, on PATH) — the store from `$AO_HOME/config/safe/backends.yaml`, AO's policy (`get`) for the account this runs as, safe's audit line, the value over a pipe; `aoex safe move secrets` writes it in place of a `password_file:` line; inside safe's resolver no `safe://` reference is followed again |
@@ -283,6 +284,29 @@ references its secret as one word:
 - `aoex prvd check connection --connection vault/<name>` also logs on (`auth/token/lookup-self`).
 - An error names the HTTP status and Vault's own message, never the token.
 
+## 4a. Settings
+
+prvd's own settings, declared in `specs/configs/settings.yaml` and changed with `aoex cfgs set key --key <key> --value <value>`:
+
+| setting | variable | default | read by |
+|---|---|---|---|
+| `prvd.connections.dir` | `AO_CONNECTIONS_DIR` | empty = `$AO_HOME/config/connections` | the connection resolver: the shared connections directory |
+| `prvd.secrets.dir` | `AO_PRVD_SECRETS_DIR` | empty = `$AO_HOME/secrets` | the connection resolver: where a relative `<field>_file` is looked for when it is not beside the connection |
+| `prvd.external.cancel-grace-secs` | `AO_PRVD_EXTERNAL_CANCEL_GRACE_SECS` | 30 (1 to 3600) | every call to an external program: the seconds between SIGTERM and SIGKILL |
+| `prvd.external.allow` | `AO_PRVD_EXTERNAL_ALLOW` | `all` | every call to an external program: `all` · `enterprise` (only when the installation's edition, `AO_EDITION`, is enterprise) · `certified-only` (only a provider whose part carries a certification with the status `certified`); a program it does not admit is refused by name before it starts (PRVD3130E) |
+
+- `prvd-conn` reads the first two (`secrets_dir`, `relative_secret_file`), `prvd-protocol` the last two (`policy::cancel_grace`, `policy::admit_external`).
+- `aoex prvd probe` and `aoex prvd list items` read the external settings before they start a program; a host that calls an external contribution itself reads them through the same two functions.
+- A value that is none of the allowed ones is said by name and nothing is started.
+
+A provider's tunables are settings of the family that holds its part:
+
+- the family declares them in its own settings catalogue (`<family>/specs/configs/settings.yaml`), where cfgs, the Configuration window and `aoex cfgs` find them;
+- the part names their keys under `settings:`;
+- `aoex prvd show --provider <provider>` lists each key with the family, the label, the default and the variable of an environment setting;
+- `aoex prvd check` refuses a key the family's catalogue does not declare, and a part that names settings in a family without a catalogue;
+- a drop-in's tunables are settings of the family whose tree holds it (`prvd` for a shared one).
+
 ## 5. The provider protocol
 
 One process per call. The request is one JSON object on stdin; the events
@@ -309,8 +333,38 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 - **Line mode** (`protocol: line`): the exit code plus `X_JOB=` / `X_STATUS=` / `X_OUTCOME=` lines, so a plain script can be a provider.
 - `prvd-protocol` has both sides: `call` for the host, `serve` for the provider.
 - THE LIMITS OF A CALL (`call_limited`, the contribution's `limits`): the program runs in a transient systemd scope of the caller's manager (`systemd-run --scope`, `--user` for an account) with `CPUQuota`, `MemoryMax` (no swap) and `TasksMax`, in the slice wlen governs when the host names one (`aoload-<class>.slice`, so wlen's caps apply above the call's own), and in a network namespace of its own (`unshare --net --map-root-user`: only a loopback that is down) unless `network: true`. Both wrappers exec the program: the host's SIGTERM and SIGKILL reach it. Limits that cannot be enforced (no `systemd-run` or `unshare` on the PATH) refuse the call — it never runs unlimited. Unit test `the_kernel_enforces_them_where_systemd_runs` reads the scope's `memory.max` and the namespace's interfaces from inside the program.
-- The provider side in other languages: `sdk/python/ao_provider.py` (`serve(describe, handlers)`, the emitter `log` · `progress` · `output`, the answers `ok` · `warn` · `failed`; standard library only) and `sdk/go/aoprovider` (`Serve`, `Handlers`, `Emitter`, `OK` · `Warn` · `Failed`; standard library only); both answer a verb without a handler `refused` with exit 3, a request that is not the protocol's `refused` with exit 2 (PRVD0002E), a handler that raises or panics `failed` with exit 1 (PRVD0004E); unit tests `sdk/python/test_ao_provider.py`, `sdk/go/aoprovider/provider_test.go`.
+- The provider side in other languages: `sdk/python/ao_provider.py` (`serve(describe, handlers)`, the emitter `log` · `progress` · `output`, the answers `ok` · `warn` · `failed`; standard library only) and `sdk/go/aoprovider` (`Serve`, `Handlers`, `Emitter`, `OK` · `Warn` · `Failed`; standard library only); both answer a verb without a handler `refused` with exit 3, a request that is not the protocol's `refused` with exit 2 (PRVD0002E), a handler that raises or panics `failed` with exit 1 (PRVD0006E); unit tests `sdk/python/test_ao_provider.py`, `sdk/go/aoprovider/provider_test.go`.
 - `aoex prvd create part` scaffolds an external provider with either helper or as a line-mode script (§7).
+
+**The uniform list path.** `list` asks a provider for its objects of one kind:
+
+```json
+{"protocol":1,"verb":"list","point":"wfen.runner","kind":"jobs","connection":{"type":"ssh","name":"batch"}}
+{"event":"result","outcome":"ok","exit":0,"data":{"kind":"jobs","items":[{"id":"J-1","name":"nightly-load","state":"running"}]}}
+```
+
+- The kinds are `jobs`, `snapshots` and `instances`; a kind outside them is never sent.
+- An item is an object; by convention it has an `id`, and a `name` and a `state` where the system has them; every other field is the system's own.
+- `aoex prvd list items --provider <provider> [--family <family>] --kind <kind> [--point <point>] [--connection <type>/<name>] [--timeout <seconds>]` asks every external contribution of the provider and prints family, point, contribution, id, name and state; `--output json` carries each whole item.
+- A built-in contribution is not asked: its family's own command lists its objects, and `aoex <family> list <kind>` is that family's spelling of the same list.
+- `list items --kind instances` are the outside system's instances; `list instances` is the form this estate uses per provider (§9).
+- `prvd-protocol` `list::list` is the host's call, `list::answer` and `list::items` the provider's answer.
+
+**The operation `probe`.** `invoke` with `operation: probe` asks whether the system is reachable from here with the connection named — never a write:
+
+```json
+{"protocol":1,"verb":"invoke","point":"wfen.runner","operation":"probe","connection":{"type":"ssh","name":"batch"}}
+{"event":"result","outcome":"ok","exit":0,"data":{"reachable":true,"detail":"the scheduler answers (version 9)"}}
+```
+
+- Not reachable: `outcome: failed`, exit 1, error `PRVD0005E`.
+- `aoex prvd probe` calls it at every external contribution of a part, beside the tools and the connections; a failure fails the part's probe and names the contribution.
+- A built-in contribution has no such operation: `probe` reports "probe operation: not offered" for it, and that is no failure.
+- `prvd-protocol` `list::probe` is the host's call, `list::reachable` and `list::unreachable` the provider's answer.
+
+**Not offered.** A program that offers no list of a kind, or no operation `probe`, answers `outcome: refused`, exit 3, error `PRVD0004E` (`list::not_offered`); the host reads that as "not offered", never as a failure.
+
+**What is tested against what.** Both paths are tested against a stand-in program (`specs/test/cli/fixtures/standin-provider.sh`) that speaks the protocol; no family program serves them yet.
 
 ## 6. Install scope (D16)
 
@@ -332,13 +386,46 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 - It stays the one shared drop-in and the one instance: no copy is written into the family.
 - Added without a family, or in family prvd, the drop-in has no `added_in` and the provider is listed in family prvd's table only.
 - A drop-in is inactive until `aoex prvd activate --provider <id> --family <its family>`; the family of a shared drop-in is `prvd`.
+- A family that hosts a point a shared drop-in fills decides on its own use of it too: `aoex prvd activate | deactivate | suspend | resume --provider <id> --family <family>` writes that family's record, `aoex prvd admit` obeys it and `aoex prvd audit` shows it; `aoex prvd status` lists the drop-in under `prvd` only.
+
+**The scope as it is here.** `aoex prvd list` says per part, beside the scope its manifest declares (`scope`):
+
+| column | meaning |
+|---|---|
+| `installed` | `family` — shipped with its family, built into its program; `local` — a drop-in of one family; `shared` — a drop-in in prvd's tree |
+| `owner` | the family that holds the part; of a shared drop-in the family it was added in (`added_in`), else `prvd` |
+| `users` | the families using it (`used_by` in JSON): the holder of a family's own part, and every installed family that hosts a point it fills and has not deactivated it, that activated it, or that records an instance of its own for it |
+
+**Uninstall.** `aoex prvd uninstall --provider <provider> [--family <family>] [--purge true] [--dry-run true]` removes a provider's internal components from the installation:
+
+- what goes is a drop-in's directory — its `provider.yaml`, its `bin/` programs and whatever else lies in it;
+- a local provider goes for its family (`--family`; not needed when the provider is installed in one place only);
+- a shared provider goes only when no installed family still uses it (the `users` above); else it is refused (exit 4, PRVD3111E) and the users are named; `--family <family>` is the family giving it up and is not counted;
+- a part built into a family's program is refused by name (exit 4, PRVD3110E): `aoex uninstall --family <family>` removes the family with its parts;
+- a provider AO runs as a container or VM is refused until `aoex prvd deprovision` (exit 4, PRVD3112E);
+- its instance record and its connections stay; `--purge true` removes the instance record and the connections of the connection types only this provider names — a type another installed provider names keeps its connections, another family's own connections stay, and a secret file is never touched;
+- while the provider keeps another part (a family's built-in part beside the drop-in), the instance and the connections stay even with `--purge true`;
+- each family's record turns `uninstalled`: `aoex prvd status` shows it, `aoex prvd audit` has the transition with who did it and what was removed and kept;
+- a provider installed again starts without its old decision: an external drop-in is inactive until it is activated;
+- `--dry-run true` says what would be removed, what kept and the transitions, and changes nothing;
+- the right is `provider-admin`.
+
+A provider that `aoex prvd install` puts into the same two directories from a signed bundle is removed the same way; the families its install record counts as users are then the users a shared uninstall asks (install is planned, §8).
+
+**Share a connection.** `aoex prvd share connection --connection <type>/<name> --family <family> [--dry-run true]` makes a family's own connection the estate's:
+
+- the file is moved — never copied — from `$AO_HOME/config/<family>/connections/<type>/` to the shared directory; one connection is left;
+- a shared connection of that name refuses it (exit 4, PRVD3120E) and nothing moves;
+- a secret the connection names by a relative file that lies beside it refuses it: name the file by an absolute path or put it into the secrets directory first;
+- the family has no connection of that name of its own afterwards and resolves the shared one, as every family does;
+- the move is one line of `$AO_DATA/state/prvd/instances.jsonl`; the right is `provider-admin`.
 
 ## 7. The command
 
 | | |
 |---|---|
-| `aoex prvd list [--point P] [--state S] [--class C]` | one row per contribution, in the classes' order: provider, class, point, name, load, state, version, family, scope; `--point snap.*` takes a family's points; `--class database` the providers of a class |
-| `aoex prvd show --provider <provider>` | the provider joined from its parts, its class (and `also`), its connections, its certification records with the status each has today, the product line, the EXTPRODUCT, valid until and the days left |
+| `aoex prvd list [--point P] [--state S] [--class C]` | one row per contribution, in the classes' order: provider, class, point, name, load, state, version, family, scope, installed, owner, users (§6); `--point snap.*` takes a family's points; `--class database` the providers of a class |
+| `aoex prvd show --provider <provider>` | the provider joined from its parts, its class (and `also`), its connections, its settings (§4a), its certification records with the status each has today, the product line, the EXTPRODUCT, valid until and the days left |
 | `aoex prvd list certifications [--provider <provider>] [--status S] [--expiring-within DAYS]` | one row per certification record of the parts: provider, family, certifier, scenario or catalogue, version, the status it has today, valid until with the days left, product line; `--status` filters by today's status, `--expiring-within` keeps the certified records whose `valid_until` lies within the days |
 | `aoex prvd check [--provider <provider>] [--strict true] [--describe true] [--expiring-within DAYS]` | `--describe true`: THE DESCRIBE HANDSHAKE too — every external contribution's program (not a line-mode script) is asked `describe` and held against its part: a protocol in common with `requires.protocol` and the host, the provider's id, every point the part contributes to among the program's `points`; a program that does not start or answer is an error of its part. Each part's rules (a class from the list among them) and the joined ones — one class, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed by one provider, connection types that exist, no family named like a prvd command; exit 1 on an error (`--strict`: on a warning too); the certification records on today's date: a certificate that expires within `--expiring-within DAYS` (default 90, setting `prvd.certification.expiring-days`) and a certificate for another version than the part's are warnings, an expired one is a warning and an error with `--strict` |
 | `aoex prvd list connections [--type T]` · `connections types` · `show connection T/N` · `check connection T/N` | the connections; `check connection` reads every secret reference now and drops the value unseen (a `vault` connection: it also logs on) |
@@ -355,7 +442,10 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 | `aoex prvd deactivate --provider <provider> [--reason R]` | stop a family using a provider until it is activated again |
 | `aoex prvd suspend --provider <provider> --reason R [--until T]` | a run naming the provider is refused, a schedule naming it holds, until `resume` or `--until` (`30m`, `2h`, `3d`, `1w`, epoch seconds or an RFC 3339 time) |
 | `aoex prvd resume --provider <provider>` | resume a suspended provider for a family |
-| `aoex prvd probe [--provider <provider>]` | the vendor tools the part requires on `PATH`, its connections configured and their secrets readable; the result is kept (an active provider whose probe fails reads degraded) and a change is audited; exit 1 when one failed |
+| `aoex prvd probe [--provider <provider>]` | the vendor tools the part requires on `PATH`, its connections configured and their secrets readable, and the operation `probe` of each external contribution (is the system reachable, §5; a built-in one: not offered); the result is kept (an active provider whose probe fails reads degraded) and a change is audited; exit 1 when one failed |
+| `aoex prvd list items --provider <provider> --kind jobs\|snapshots\|instances [--point P] [--connection T/N]` | the uniform list path (§5): the provider's objects of a kind, asked of its external programs; exit 1 when one did not answer, 3 no external contribution, 4 refused by `prvd.external.allow` |
+| `aoex prvd uninstall --provider <provider> [--family F] [--purge true] [--dry-run true]` | remove a drop-in from the installation (§6): a local one for its family, a shared one only when no installed family still uses it; a built-in part is refused by name; the connections stay unless `--purge true`; audited |
+| `aoex prvd share connection --connection T/N --family F [--dry-run true]` | move a family's own connection to the shared connections (§6); a same-named shared one refuses it |
 | `aoex prvd admit --provider <name>` | the host's question before it uses a provider (a card's `runner:`, a `--vendor`, a scan engine): exit 0 yes, 4 refused (suspended or deactivated for the family, the reason on stderr) |
 | `aoex prvd audit [--provider <provider>]` | the lifecycle's transitions: when, who, family, provider, from → to, why |
 | `aoex prvd list instances [--all true]` · `show instance --provider <provider> [--probe true]` | the form this estate uses per provider (§9): the instances recorded, or one with what its parts offer and its health |
@@ -417,7 +507,8 @@ Both command forms (D17):
 
 Not built:
 
-- `share`, `unshare`, `install`;
+- `share` and `unshare` of a provider, `install` from a signed bundle;
+- a family program that serves `list` and the operation `probe` (the stand-in program is the only one);
 - `connections add`;
 - the gate `check-provider-versions`;
 - the external `describe` handshake in `check`;

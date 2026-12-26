@@ -15,6 +15,8 @@ fn permission_of(verb: &str) -> Option<&'static str> {
         // THE DELIVERY'S RIGHTS (§2.1f): who decides how the estate gets a
         // provider — runs it, removes it, connects it — is provider-admin
         "provision" | "deprovision" | "connect" | "update" => Some("provider-admin"),
+        // who removes a provider's internal components from the installation
+        "uninstall" => Some("provider-admin"),
         // who starts and stops what AO runs for a provider is its operator
         "start" | "stop" => Some("provider-operator"),
         _ => None,
@@ -28,6 +30,10 @@ fn permission_of_pair(verb: &str, object: &str) -> Option<&'static str> {
         // who registers an outside system as a provider of the installation
         ("add", "provider") => Some("provider-admin"),
         ("list", "instances") | ("show", "instance") => Some("read"),
+        // the uniform list path asks the outside system: it changes nothing
+        ("list", "items") => Some("provider-operator"),
+        // who makes a family's own connection the estate's
+        ("share", "connection") => Some("provider-admin"),
         ("list", "certifications") => Some("read"),
         // who looks at what a provider holds: it reaches the outside system
         // and records what it found, it changes nothing of the estate's

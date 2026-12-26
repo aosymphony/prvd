@@ -29,9 +29,12 @@ mod conform;
 mod certs;
 mod deliver;
 mod discover;
+mod external;
 mod life;
+mod scope;
 mod scaffold;
 mod spec;
+mod uninstall;
 #[cfg(test)]
 mod prim_roots_diff;
 
@@ -483,6 +486,42 @@ enum Top {
         #[command(subcommand)]
         cmd: AddCmd,
     },
+    /// Remove a provider's drop-in from this installation; its connections stay.
+    ///
+    /// THE STATE `uninstalled` (provider-concept §2.1c, D16): the
+    /// provider's INTERNAL components leave the installation — its drop-in
+    /// directory ($AO_HOME/<family>/providers/<provider>/, local; or
+    /// $AO_HOME/prvd/providers/<provider>/, shared) with its manifest and
+    /// programs. A LOCAL provider goes for its family (`--family`). A SHARED
+    /// provider goes only when no installed family still uses it — a family
+    /// that hosts a point it fills and has not deactivated it, one that
+    /// activated it, one with an instance of its own — else it is refused
+    /// and the users are named; `--family F` is the family giving it up. A
+    /// part BUILT INTO a family's program is refused by name: `aoex
+    /// uninstall --family <family>` removes the family with its parts. What
+    /// AO runs for it is deprovisioned first. Its instance record and its
+    /// connections stay unless --purge true; a connection whose type
+    /// another installed provider names stays even then, and a secret file
+    /// is never touched. Each family's record turns `uninstalled` and the
+    /// transition is audited. Exit 3 no such provider here, 4 refused.
+    Uninstall {
+        /// The provider id.
+        #[arg(long, value_name = "PROVIDER")]
+        provider: String,
+        /// true = its instance record and the connections only it names go
+        /// too; false (default) = they stay.
+        #[arg(long, num_args = 0..=1, default_value = "false", default_missing_value = "true", action = clap::ArgAction::Set, value_name = "PURGE")]
+        purge: bool,
+        /// true = change nothing: say what would be removed and what kept;
+        /// false (default) = do it.
+        #[arg(long, num_args = 0..=1, default_value = "false", default_missing_value = "true", action = clap::ArgAction::Set, value_name = "DRY_RUN")]
+        dry_run: bool,
+    },
+    /// Share: connection (a family's own connection made the estate's).
+    Share {
+        #[command(subcommand)]
+        cmd: ShareCmd,
+    },
     /// Test: provider (the conformance kit — a provider program called with the protocol's verbs).
     Test {
         #[command(subcommand)]
@@ -492,6 +531,28 @@ enum Top {
     Create {
         #[command(subcommand)]
         cmd: CreateCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum ShareCmd {
+    /// Move a family's own connection to the shared connections.
+    ///
+    /// D16: the connection `<type>/<name>` of `--family`
+    /// ($AO_HOME/config/<family>/connections/<type>/<name>.yaml) is MOVED —
+    /// never copied — to the shared directory
+    /// ($AO_HOME/config/connections/<type>/, or prvd.connections.dir): every
+    /// family resolves it from then on, the family has none of that name of
+    /// its own. Refused (exit 4): a shared connection of that name exists;
+    /// the connection names a secret by a relative file that lies beside
+    /// it. Exit 3: the family has no such connection of its own.
+    Connection {
+        /// `<type>/<name>` (`sap/PRD`).
+        #[arg(long, value_name = "CONNECTION")]
+        connection: String,
+        /// true = change nothing: say the move; false (default) = do it.
+        #[arg(long, num_args = 0..=1, default_value = "false", default_missing_value = "true", action = clap::ArgAction::Set, value_name = "DRY_RUN")]
+        dry_run: bool,
     },
 }
 
@@ -695,6 +756,38 @@ enum ListCmd {
         /// Only connections of this type.
         #[arg(long = "type", value_name = "TYPE")]
         ty: Option<String>,
+    },
+    /// A provider's objects of a kind, asked of its external programs.
+    ///
+    /// THE UNIFORM LIST PATH (provider-concept §2.6 `list`): every external
+    /// contribution of the provider — a program speaking the provider
+    /// protocol — is asked `list` with its point and the kind, and answers
+    /// its items (id, name, state and whatever else the system says). A
+    /// contribution that does not offer the kind says so (not a failure); a
+    /// built-in contribution is not asked: its family's own command lists
+    /// its objects (`aoex <family> list <kind>`). `--kind instances` are the
+    /// outside system's instances — `list instances` is the form this
+    /// estate uses per provider. The request names a connection only by
+    /// reference. Exit 1 when a program did not answer, 3 no such provider
+    /// or no external contribution, 4 refused (prvd.external.allow).
+    Items {
+        /// The provider id.
+        #[arg(long, value_name = "PROVIDER")]
+        provider: String,
+        /// The kind of object.
+        #[arg(long, value_enum, value_name = "KIND")]
+        kind: external::Kind,
+        /// Only the contributions to this point (`wfen.runner`), or a
+        /// family's points (`snap.*`); empty = every point.
+        #[arg(long, value_name = "POINT")]
+        point: Option<String>,
+        /// The connection the request names, `<type>/<name>`; empty = the
+        /// one the fleet rule selects of the part's connection type.
+        #[arg(long, value_name = "CONNECTION")]
+        connection: Option<String>,
+        /// Seconds one program may take.
+        #[arg(long, value_name = "TIMEOUT", default_value_t = 60)]
+        timeout: u64,
     },
     /// The certification records of the provider parts, as they stand today.
     ///
@@ -1054,6 +1147,11 @@ fn run(cli: &Cli, json: bool) -> Result<(), Fail> {
         Top::Help { topic } => help(topic.as_deref()),
         Top::List { cmd: Some(ListCmd::Connections { ty }), .. } => conn_list(cli, ty.as_deref(), json),
         Top::List { cmd: Some(ListCmd::Instances { all }), .. } => deliver::list(cli, *all, json),
+        Top::List { cmd: Some(ListCmd::Items { provider, kind, point, connection, timeout }), .. } => {
+            external::list_items(cli, &external::ListArgs { provider, kind: *kind, point: point.as_deref(), connection: connection.as_deref(), timeout: *timeout }, json)
+        }
+        Top::Uninstall { provider, purge, dry_run } => uninstall::uninstall(cli, &uninstall::Args { provider, purge: *purge, dry_run: *dry_run }, json),
+        Top::Share { cmd: ShareCmd::Connection { connection, dry_run } } => scope::share_connection(cli, connection, *dry_run, json),
         Top::List { cmd: Some(ListCmd::Certifications { provider, status, expiring_within }), .. } => certs::list(cli, provider.as_deref(), status.as_deref(), *expiring_within, json),
         Top::Show { cmd: Some(ShowCmd::Instance { provider, probe }), .. } => deliver::show(cli, provider, *probe, json),
         Top::Set { cmd: SetCmd::Instance { provider, form, platform, target, endpoint, connection, credentials, scope } } => deliver::set(
@@ -1229,6 +1327,9 @@ fn list(cli: &Cli, point: Option<&str>, state: Option<&str>, class: Option<&str>
         }
     }
     let (cat, base) = load(cli)?;
+    let decisions = scope::store_of(cli);
+    let home = cli.home.as_deref().filter(|h| !h.as_os_str().is_empty() && cli.fleet.is_none());
+    let now = prvd_lifecycle::now();
     let mut rows = Vec::new();
     // the rows in the classes' order, then by provider id
     let order = |c: &Option<String>| c.as_deref().and_then(|k| prvd_manifest::classes().iter().position(|x| x.key == k)).unwrap_or(usize::MAX);
@@ -1247,6 +1348,9 @@ fn list(cli: &Cli, point: Option<&str>, state: Option<&str>, class: Option<&str>
         let psub = p.subclass().unwrap_or_default();
         let also: Vec<String> = p.also().into_iter().collect();
         for l in &p.parts {
+            // D16 as it is here: where the part is installed, its owner, its users
+            let here = scope::columns(&cat, &decisions, home, l, now);
+            let users: Vec<&str> = here.users.iter().map(String::as_str).collect();
             for c in &l.part.contributes {
                 let st = l.part.state_of(c).as_str();
                 if !in_family(cli, l, &c.point) || !point_matches(point, &c.point) || state.is_some_and(|s| s != st) {
@@ -1255,6 +1359,7 @@ fn list(cli: &Cli, point: Option<&str>, state: Option<&str>, class: Option<&str>
                 rows.push(json!({
                     "provider": id, "class": pclass, "subclass": psub, "also": also, "point": c.point, "name": c.name, "load": c.load.as_str(), "state": st,
                     "version": l.part.version, "supports": l.part.supports, "family": l.family, "scope": scope, "file": rel(&l.path, &base),
+                    "installed": here.installed, "owner": here.owner, "users": users.join(" "), "used_by": users,
                 }));
             }
         }
@@ -1262,7 +1367,7 @@ fn list(cli: &Cli, point: Option<&str>, state: Option<&str>, class: Option<&str>
     if json {
         return emit(&Value::Array(rows));
     }
-    let cols = ["provider", "class", "subclass", "point", "name", "load", "state", "version", "family", "scope"];
+    let cols = ["provider", "class", "subclass", "point", "name", "load", "state", "version", "family", "scope", "installed", "owner", "users"];
     print!("{}", table(&cols, &rows));
     println!("{} contribution(s)", rows.len());
     Ok(())
@@ -1328,6 +1433,17 @@ fn show(cli: &Cli, id: &str, json: bool) -> Result<(), Fail> {
             }));
         }
     }
+    // the tunables: the settings of each part's family the part names
+    let settings: Vec<Value> = p
+        .parts
+        .iter()
+        .flat_map(|l| prvd_manifest::tunables::of(l).into_iter().map(move |t| (l.family.clone(), t)))
+        .map(|(family, t)| {
+            let mut v = serde_json::to_value(&t).unwrap_or(Value::Null);
+            v["family"] = json!(family);
+            v
+        })
+        .collect();
     let licences: BTreeSet<&str> = p.parts.iter().map(|l| l.part.licence.as_str()).collect();
     let v = json!({
         "provider": id, "title": p.title(), "vendor": p.vendor(), "what": p.what(),
@@ -1337,7 +1453,7 @@ fn show(cli: &Cli, id: &str, json: bool) -> Result<(), Fail> {
         "also": p.also(),
         "scope": p.scope().as_str(), "shareable": p.shareable(), "families": p.families(), "hosts": p.hosts(),
         "licence": licences, "product_licence": p.product_licence(), "supports": p.supports(), "connection_types": p.connections(), "connections": conns,
-        "contributions": contributions, "certification": certs,
+        "contributions": contributions, "certification": certs, "settings": settings,
     });
     if json {
         return emit(&v);
@@ -1400,6 +1516,14 @@ fn show(cli: &Cli, id: &str, json: bool) -> Result<(), Fail> {
             if names.is_empty() { String::new() } else { format!(" · connections {}", names.join(", ")) }
         );
     }
+    for t in &settings {
+        let s = |k: &str| t[k].as_str().unwrap_or("");
+        if t["declared"] == true {
+            println!("  setting {} ({}) — {}, default {}{}", s("key"), s("family"), s("label"), if s("default").is_empty() { "empty" } else { s("default") }, if s("env").is_empty() { String::new() } else { format!(" · {}", s("env")) });
+        } else {
+            println!("  setting {} ({}) — not in the family's settings catalogue (`aoex prvd check` refuses it)", s("key"), s("family"));
+        }
+    }
     println!();
     print!("{}", table(&["point", "name", "load", "state", "version", "family"], &contributions));
     certs::print_block(&certs);
@@ -1411,6 +1535,7 @@ fn check(cli: &Cli, provider: Option<&str>, strict: bool, describe: bool, expiri
     let types = types(cli)?;
     let known: BTreeSet<String> = types.keys().cloned().collect();
     let mut findings = cat.check(Some(&known));
+    findings.extend(prvd_manifest::tunables::check(&cat));
     if describe {
         findings.extend(conform::describe_findings(&cat, provider, 30));
     }
@@ -1912,6 +2037,9 @@ THE MANIFEST PART — specs/providers/<provider>.yaml, in the family that holds 
                 certified record past valid_until is expired; product_line the
                 product the certificate names, never a release. Written by the
                 part's authors (`list certifications`, `check --expiring-within`)
+  settings      the provider's tunables in this family: keys of the family's settings
+                catalogue (specs/configs/settings.yaml) — [snap.netapp.timeout-secs];
+                `show` lists them, `check` wants each one declared there
   install       scope: local | shared (default: shared when parts sit in several
                 families, else local) · shareable: false forbids sharing
   contributes   [{point, name, load: builtin + crate | external + exec, protocol,
@@ -1942,6 +2070,8 @@ and target (a file, a variable, a store reference).
     ("secrets", "\
 SECRETS — ONLY BY REFERENCE
   <field>_file: /appl/ao/secrets/sap/PRD.password   mode 0600 or stricter; looser is refused
+                a relative file: beside the connection, else in prvd.secrets.dir
+                (AO_PRVD_SECRETS_DIR; empty = $AO_HOME/secrets)
   <field>_env:  AO_SAP_PRD_PASSWORD                 the engine's or service's environment
   <field>_ref:  vault-kv:addr=…;path=…;field=…      a secret store (keyfile: now; vault planned)
   <field>: …    inline — REFUSED, naming the field
@@ -1968,6 +2098,14 @@ THE PROVIDER PROTOCOL (an external contribution: a program)
           the grace; then SIGKILL
   line mode (protocol: line): exit code + X_JOB= / X_STATUS= / X_OUTCOME= lines
 A request never carries a secret — only a connection reference.
+LIST: {verb: list, point, kind: jobs|snapshots|instances} → result.data.items
+  aoex prvd list items --provider P [--family F] --kind K [--point POINT] [--connection T/N]
+PROBE: the operation `probe` of invoke ({verb: invoke, point, operation: probe})
+  → ok (the system is reachable) or failed PRVD0005E; `aoex prvd probe` calls it
+A program that offers neither answers refused, exit 3 (PRVD0004E): not offered.
+SETTINGS (aoex cfgs): prvd.external.cancel-grace-secs (default 30) the grace
+after SIGTERM; prvd.external.allow all | enterprise | certified-only which
+external providers may run (a refusal: PRVD3130E).
 "),
     ("scope", "\
 INSTALL SCOPE (D16)
@@ -1975,6 +2113,19 @@ INSTALL SCOPE (D16)
   shared  $AO_HOME/prvd/providers/<provider>/       every family whose point it fills
 A family looks in its own providers/ first, then the shared tree.
 `shareable: false` in a manifest forbids sharing it.
+`aoex prvd list` says per part: scope (what the manifest declares), installed
+(family = built into its family's program · local · shared), owner (the
+family that holds it; of a shared drop-in the family it was added in, else
+prvd) and users (the families using it).
+  aoex prvd uninstall --provider P [--family F] [--purge true] [--dry-run true]
+removes a DROP-IN: a local one for its family; a shared one only when no
+installed family still uses it (the users are named). A part built into a
+family's program is refused: `aoex uninstall --family F`. The connections
+stay unless --purge true; the transition is audited (`aoex prvd audit`).
+CONNECTIONS have the same two scopes:
+  aoex prvd share connection --connection T/N --family F [--dry-run true]
+moves (never copies) the family's own connection to the shared directory; a
+shared connection of that name refuses it.
 A PROVIDER NO FAMILY SHIPS is registered as a shared drop-in:
   aoex prvd add provider --id ID --title T --vendor V --class C [--subclass S] --what TEXT --endpoint URL [--credentials env:NAME|file:/path|vault:<connection>/<path>#<field>] [--dry-run true]
 It names the system (state planned, no contribution yet); how it is reached
@@ -2056,6 +2207,9 @@ protocol.
   aoex prvd show --provider <provider>                one provider, joined from its parts
   aoex prvd check [--provider <provider>] [--strict true]  the parts, each and joined
   aoex prvd connections [list|types|show|check]
+  aoex prvd list items --provider <provider> --kind jobs|snapshots|instances   the provider's objects, asked of its external programs
+  aoex prvd uninstall --provider <provider> [--family F] [--purge true] [--dry-run true]   remove a drop-in
+  aoex prvd share connection --connection T/N --family F [--dry-run true]   a family's connection made the estate's
   aoex prvd points [--exits true]               the points the families host (--exits true: the exit points)
   aoex prvd catalogue --fleet-root <dir> [--exits true|--events true] [--out F] [--check true]
 

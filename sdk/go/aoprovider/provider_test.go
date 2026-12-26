@@ -48,7 +48,7 @@ func TestRefusedUnsupportedFailed(t *testing.T) {
 	c, ev := run(t, `{"protocol":1,"verb":"check","connection":{"type":"sap","name":"PRD"}}`, Handlers{
 		"check": func(r *Request, e *Emitter) Answer { panic("the system said no") },
 	})
-	if c != 1 || ev[0]["outcome"] != "failed" || ev[0]["error"].(map[string]any)["id"] != "PRVD0004E" {
+	if c != 1 || ev[0]["outcome"] != "failed" || ev[0]["error"].(map[string]any)["id"] != "PRVD0006E" {
 		t.Fatalf("panic: %d %v", c, ev)
 	}
 }
