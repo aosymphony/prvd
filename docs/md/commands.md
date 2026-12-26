@@ -95,32 +95,39 @@ Sources:
 |---|---|---|---|---|
 | `help [topic]` | | execute | — | providers explained; topics: forms, manifest, points, connections, secrets, protocol, scope, delivery, versions, classes |
 | `list` | | execute | — | one row per contribution: provider, class, point, name, load, state, version, family, scope; `--point`, `--state`, `--class` |
-| `show <provider>` | | execute | — | one provider joined from its parts: class, scope, connections, contributions, certification |
-| `check [<provider>]` | | execute | — | each part's rules and the joined rules; exit 1 on an error, `--strict` on a warning too |
-| `connections` | `list` (default) · `types` · `show T/N` · `check T/N` | execute | — | the connections of the installation; never prints a secret |
-| `secret` | `check <ref>` · `read <ref>` | execute | — | one reference `env:NAME` · `file:/path` · `vault:<conn>/<path>#<field>`: readable now, or its value into a pipe |
+| `show --provider <provider>` | | execute | — | one provider joined from its parts: class, scope, connections, contributions, certification |
+| `check [--provider <provider>]` | | execute | — | each part's rules and the joined rules; exit 1 on an error, `--strict` on a warning too |
+| `connections` | `list connections` · `connections types` · `show connection` · `check connection` (`--connection T/N`) | execute | — | the connections of the installation; never prints a secret |
+| `secret` | `check secret` · `read secret` (`--secret <ref>`) | execute | — | one reference `env:NAME` · `file:/path` · `vault:<conn>/<path>#<field>`: readable now, or its value into a pipe |
 | `points` | | execute | — | the extension points the families host; `--exits` the exit points of the families' activities |
 | `catalogue` | | execute | — | the fleet catalogue (`--fleet-root` required); `--events`, `--exits` the other two catalogues; `--out F`, `--check` |
-| `status [<provider>]` | | survey | read | each provider's state per family at this installation, the code's maturity, the last probe |
-| `activate <provider>` | | govern | provider-admin | lets a family use a provider (an external one starts inactive) |
-| `deactivate <provider>` | | govern | provider-admin | stops a family using it until activated again; `--reason` |
-| `suspend <provider>` | | govern | provider-admin | a run naming it is refused, a schedule naming it holds; `--reason`, `--until` |
-| `resume <provider>` | | govern | provider-operator | ends a suspension |
-| `probe [<provider>]` | | prove | provider-operator | the vendor tools on PATH, the connections and their secrets; exit 1 when one failed |
-| `admit <name>` | | survey | read | the host's question before it uses a provider: exit 0 yes, 4 refused |
-| `audit [<provider>]` | | survey | read | the lifecycle's transitions: when, who, family, provider, from → to, why |
+| `status [--provider <provider>]` | | survey | read | each provider's state per family at this installation, the code's maturity, the last probe |
+| `activate --provider <provider>` | | govern | provider-admin | lets a family use a provider (an external one starts inactive) |
+| `deactivate --provider <provider>` | | govern | provider-admin | stops a family using it until activated again; `--reason` |
+| `suspend --provider <provider>` | | govern | provider-admin | a run naming it is refused, a schedule naming it holds; `--reason`, `--until` |
+| `resume --provider <provider>` | | govern | provider-operator | ends a suspension |
+| `probe [--provider <provider>]` | | prove | provider-operator | the vendor tools on PATH, the connections and their secrets; exit 1 when one failed |
+| `admit --provider <name>` | | survey | read | the host's question before it uses a provider: exit 0 yes, 4 refused |
+| `audit [--provider <provider>]` | | survey | read | the lifecycle's transitions: when, who, family, provider, from → to, why |
 | `list certifications` | | survey | read | the certification records of the provider parts as they stand today: provider, family, certifier, scenario or catalogue, version, status (a certified record past its `valid_until` is expired), valid until with the days left, product line; `--provider`, `--status planned\|in-test\|certified\|expired`, `--expiring-within DAYS` |
 | `list instances` | | survey | read | the form this estate uses per provider: one row per instance recorded; `--all` every provider, those with none shown as external (the default) |
-| `show instance <provider>` | | survey | read | the forms offered with the families that hold a recipe, the form in use, where it runs or how it is reached, its health; `--probe` checks it now |
-| `set instance <provider>` | | govern | provider-admin | records the form by hand: `--form container\|vm\|external`, `--platform`, `--target`, `--endpoint`, `--connection`, `--credentials` (a reference), `--scope estate\|family` |
-| `provision <provider>` | | govern | provider-admin | AO runs it: `--form container\|vm --platform P`; the family's recipe executed by sdlc through vcft or vvft, the instance recorded, its health checked; `--name`, `--set`, `--secret`, `--scope`, `--persist auto\|true\|false` (a container as a unit that starts again after a reboot; `auto` = the estate's instance, where a unit can be installed), `--dry-run` |
-| `deprovision <provider>` | | govern | provider-admin | the container or VM stopped and removed (its unit too), the instance file gone; `--purge` its data too, `--dry-run` |
-| `start <provider>` | | govern | provider-operator | the container or VM AO runs started (its unit, or its engine) and its health checked; the instance keeps the health; `--dry-run` |
-| `stop <provider>` | | govern | provider-operator | the same stopped; the instance stays and says `stopped`, the data stays; `--dry-run` |
-| `update <provider>` | | govern | provider-admin | the container made again from its recipe with a new pinned image: `--image` (a tag that is not `latest`, or a digest) or `--set tag=…`; health-checked, the image before put back when the new one is not healthy (exit 1); `--dry-run` |
-| `connect <provider>` | | govern | provider-admin | an external system: `--endpoint`, `--credentials` (a reference: `env:NAME`, `file:/path`, `vault:<connection>/<path>#<field>`, a store reference), `--type`, `--name`, `--field`, `--secret-field`, `--endpoint-field`, `--replace`, `--scope`, `--dry-run` |
+| `show instance --provider <provider>` | | survey | read | the forms offered with the families that hold a recipe, the form in use, where it runs or how it is reached, its health; `--probe` checks it now |
+| `set instance --provider <provider>` | | govern | provider-admin | records the form by hand: `--form container\|vm\|external`, `--platform`, `--target`, `--endpoint`, `--connection`, `--credentials` (a reference), `--scope estate\|family` |
+| `provision --provider <provider>` | | govern | provider-admin | AO runs it: `--form container\|vm --platform P`; the family's recipe executed by sdlc through vcft or vvft, the instance recorded, its health checked; `--name`, `--set`, `--secret`, `--scope`, `--persist auto\|true\|false` (a container as a unit that starts again after a reboot; `auto` = the estate's instance, where a unit can be installed), `--dry-run` |
+| `deprovision --provider <provider>` | | govern | provider-admin | the container or VM stopped and removed (its unit too), the instance file gone; `--purge` its data too, `--dry-run` |
+| `start --provider <provider>` | | govern | provider-operator | the container or VM AO runs started (its unit, or its engine) and its health checked; the instance keeps the health; `--dry-run` |
+| `stop --provider <provider>` | | govern | provider-operator | the same stopped; the instance stays and says `stopped`, the data stays; `--dry-run` |
+| `update --provider <provider>` | | govern | provider-admin | the container made again from its recipe with a new pinned image: `--image` (a tag that is not `latest`, or a digest) or `--set tag=…`; health-checked, the image before put back when the new one is not healthy (exit 1); `--dry-run` |
+| `connect --provider <provider>` | | govern | provider-admin | an external system: `--endpoint`, `--credentials` (a reference: `env:NAME`, `file:/path`, `vault:<connection>/<path>#<field>`, a store reference), `--type`, `--name`, `--field`, `--secret-field`, `--endpoint-field`, `--replace`, `--scope`, `--dry-run` |
 | `discover` | `provider` | survey | provider-operator | what a provider added by hand holds: `--id`; a product family disc has a discoverer for is discovered (`aoex disc discover` with the endpoint and the credentials reference), an unknown one is identified (`aoex disc identify address`) or only reached; `--product` discovers it as that product of the catalogue; `--dry-run` |
-| `policy` | `set` · `get` | govern | — | a parameter policy of one command, as its next version; the stored policies, or one ([`policies.md`](policies.md)) |
+| `list items` | | survey | read | the provider's objects of a kind (`--kind jobs\|snapshots\|instances`), asked of its external programs |
+| `check versions` | | execute | — | every part's `requires.families` against the families' releases; `--release`, `--strict` |
+| `test provider` | | execute | — | the conformance kit against a provider's program; `--operation`, `--connection`, `--program` |
+| `create part` | | execute | — | the scaffold of an external provider: its part and its program; `--dry-run` |
+| `add provider` | | govern | provider-admin | registers an outside system no family ships; `--dry-run` |
+| `uninstall --provider <provider>` | | govern | provider-admin | a provider's drop-in removed; its connections stay unless `--purge true`; `--dry-run` |
+| `share connection` | | govern | provider-admin | a family's own connection moved to the shared ones; `--dry-run` |
+| `policy` | `set policy` · `get policy` · `delete policy` | govern | — | a parameter policy of one command, as its next version; the stored policies, or one ([`policies.md`](policies.md)) |
 
 ## Global flags
 
@@ -131,7 +138,7 @@ Sources:
 | `--home DIR` (`AO_HOME`) | the installation to read |
 | `--family F` (alias `--package`) | one family: its parts and the providers of the points it hosts; its own connections first |
 
-- `aoex prvd <family> <verb>` and `aoex <family> prvd <verb>` are one command: the dispatcher rewrites the second form.
+- `aoex prvd <family> <command>` and `aoex <family> prvd <command>` are one command: the dispatcher rewrites the second form.
 - The lifecycle commands act on one family's use of a provider: they need `--family` (or a family word).
 - A two-word command may be typed in the other order: `connections list` is `list connections`, `secret check` is `check secret`, `connections show` is `show connection` (the object in its other number) — the family-first form too (`aoex prvd wfen list connections`).
 - Two commands in the other order are refused: PRVD8130E, exit 2.
@@ -152,6 +159,6 @@ Sources:
 
 ## The cards
 
-- `specs/run/wf/atomic/` — 28 generated atomic cards, one per compiled sub-command (`policy.set` and `policy.get` among them); PRVD has no `specs/run/wf/base/`.
+- `specs/run/wf/atomic/` — 40 generated atomic cards, one per command (`set.policy`, `get.policy` and `delete.policy` among them; `read secret` is a step and has none); PRVD has no `specs/run/wf/base/`.
 - They are written by `ao/scripts/build/gen-atomic-cards.py` from `specs/run/cli/cli.yaml`; never edited by hand.
 - `policy` is added by the fleet's parse hook: it is not a clap command of `aoex-prvd`, `aoex prvd policy --help` shows it ([`policies.md`](policies.md)).

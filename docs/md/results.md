@@ -5,19 +5,19 @@ topic: results
 
 # PRVD results
 
-*What AO Providers' commands leave behind, in the three classes of results: outputs, statuses and events. PRVD declares no results of its own: it has no `specs/run/results.yaml` and its cards carry no `results:`. Its message catalogue is `specs/msgs/messages.yaml`: PRVD0002E and PRVD0003E (the provider protocol), PRVD3100E and PRVD3101E (an admission refused: suspended, deactivated).*
+*What AO Providers' commands leave behind, in the three classes of results: outputs, statuses and events. PRVD declares no results of its own: it has no `specs/run/results.yaml` and its cards carry no `results:`. Its message catalogue is `specs/msgs/messages.yaml`: PRVD0002E to PRVD0006E (the provider protocol), PRVD3100E and PRVD3101E (an admission refused: suspended, deactivated), PRVD3110E to PRVD3113E (uninstall), PRVD3120E and PRVD3121E (sharing a connection), PRVD3130E (an external program not admitted).*
 
 ## Outputs
 
 | Command | Result | Where |
 |---|---|---|
 | `catalogue --fleet-root <dir> --out F` | **the fleet provider catalogue** | `specs/catalogs/providers.yaml` |
-| `catalogue --fleet-root <dir> --events --out F` | **the event-type catalogue** | `specs/catalogs/events.yaml` |
-| `catalogue --fleet-root <dir> --exits --out F` | **the exit-point catalogue** | `specs/catalogs/exits.yaml` |
-| `read secret <ref>` | the secret's value | a pipe only, never a terminal; a step, no card — never a run's output |
+| `catalogue --fleet-root <dir> --events true --out F` | **the event-type catalogue** | `specs/catalogs/events.yaml` |
+| `catalogue --fleet-root <dir> --exits true --out F` | **the exit-point catalogue** | `specs/catalogs/exits.yaml` |
+| `read secret --secret <ref>` | the secret's value | a pipe only, never a terminal; a step, no card — never a run's output |
 | `list`, `show`, `points`, `connections …`, `help` | a report | stdout (`--output json` for an agent) |
 
-- The three catalogues are generated, never edited; `--check` compares and exits 1 when one is stale.
+- The three catalogues are generated, never edited; `--check true` compares and exits 1 when one is stale.
 
 ## Statuses
 
