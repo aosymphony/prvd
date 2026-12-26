@@ -949,7 +949,8 @@ classes:
   - sap
   title: ERP
   what: an enterprise application system reached through its own interfaces — SAP S/4HANA, ECC, BW
-- also: []
+- also:
+  - jira
   fabrics:
   - itsm
   icon: ☰
@@ -22156,16 +22157,42 @@ providers:
     what: the automation server — its jobs, builds, nodes, views, queue, credentials' names and plugins discovered over the Jenkins REST API
   jira:
     also:
+    - itsm
     - saas
     class: documents
     connections: []
     delivery:
     - external
     families:
+    - ntfr
     - proj
     hosts:
+    - ntfr
     - proj
     parts:
+    - family: ntfr
+      file: op/ntfr/specs/providers/jira.yaml
+      part:
+        contributes:
+        - crate: ntfr-dest-itsm
+          edition: enterprise
+          load: builtin
+          name: jira
+          note: '`kind = "jira"` — the REST API v2: an issue (default a Task) of any project, its notes as comments, resolved by the workflow''s transition; proven against a stand-in with the documented answers (scenario notify-service-desks) — no Jira instance has been reached'
+          operations:
+          - send
+          - resolve
+          - sync
+          - test
+          point: ntfr.channel@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        supports:
+        - Jira Cloud
+        - Jira Data Center
+        version: 0.1.0
+      source: family
     - family: proj
       file: cl/proj/specs/providers/jira.yaml
       part:
@@ -22185,13 +22212,15 @@ providers:
         state: partial
         version: 0.1.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
     subclass: planning
-    supports: []
+    supports:
+    - Jira Cloud
+    - Jira Data Center
     title: Jira
     vendor: Atlassian
-    what: the issue and project tracker — its issues, saved as JSON, read into a project's tasks
+    what: an issue per alert in a project that is no service project — updated, resolved with it, its number and state read back
   jira-service-management:
     also: []
     class: itsm

@@ -289,6 +289,8 @@ families:
     - show provenance
     - show repo
     - show store
+    - sign
+    - sign image
     - sync
     - sync mirror
     - test
@@ -296,6 +298,7 @@ families:
     - unyank
     - verify
     - verify audit
+    - verify image
     - yank
     files:
     - op/arti/specs/exits/exits.yaml
@@ -545,6 +548,10 @@ families:
     - dc rack list
     - dc rack remove
     - dc rack show
+    - dc reservation
+    - dc reservation define
+    - dc reservation list
+    - dc reservation release
     - dc room
     - dc room define
     - dc room list
@@ -558,6 +565,11 @@ families:
     - dc site list
     - dc site remove
     - dc trail
+    - dc ups
+    - dc ups define
+    - dc ups list
+    - dc ups remove
+    - dc ups show
     - define
     - define consumable
     - define license
@@ -761,6 +773,10 @@ families:
     - acquire
     - acquire asset
     - book
+    - close
+    - close audit
+    - create
+    - create audit
     - delete
     - delete policy
     - dispose
@@ -772,12 +788,17 @@ families:
     - import
     - list
     - list assets
+    - list audits
+    - list changes
     - migrate
     - migrate assets
     - move
     - move asset
     - plan
     - plan investment
+    - record
+    - record sighting
+    - record sightings
     - remind
     - remind warranties
     - remove
@@ -794,6 +815,8 @@ families:
     - set criticality
     - show
     - show asset
+    - show audit
+    - show place
     - state
     - state asset
     - transfer
@@ -875,6 +898,7 @@ families:
     - apply replenishment
     - approve
     - approve count
+    - approve invoice
     - approve requisition
     - cancel
     - cancel count
@@ -893,13 +917,17 @@ families:
     - define bin
     - define kit
     - define part
+    - define price-agreement
     - define storeroom
+    - define supplier
     - delete
     - delete bin
     - delete kit
     - delete part
     - delete policy
+    - delete price-agreement
     - delete storeroom
+    - delete supplier
     - export
     - export parts
     - import
@@ -912,11 +940,13 @@ families:
     - list counts
     - list expiring
     - list held-receipts
+    - list invoices
     - list kits
     - list movements
     - list part-costs
     - list parts
     - list pending-counts
+    - list price-agreements
     - list purchase-orders
     - list reorder-proposals
     - list replenishment
@@ -924,6 +954,7 @@ families:
     - list reservations
     - list slow-moving
     - list storerooms
+    - list suppliers
     - list transfers
     - list where-used
     - plan
@@ -932,6 +963,10 @@ families:
     - receive part
     - receive purchase-order
     - receive transfer
+    - record
+    - record invoice
+    - reject
+    - reject invoice
     - remove
     - remove alternate
     - remove part-list
@@ -943,6 +978,7 @@ families:
     - return part
     - return receipt
     - show
+    - show invoice
     - show key-figures
     - show kit
     - show part
@@ -950,6 +986,7 @@ families:
     - show purchase-order
     - show requisition
     - show storeroom
+    - show supplier
     - transfer
     - transfer part
     - unreserve
@@ -969,10 +1006,12 @@ families:
     - define identification-rule
     - define manufacturer
     - define model
+    - define place
     - define subscription
     - delete
     - delete class
     - delete identification-rule
+    - delete place
     - delete policy
     - delete subscription
     - deliver
@@ -983,10 +1022,12 @@ families:
     - export models
     - import
     - import assets
+    - import cobie
     - import models
     - ingest
     - list
     - list identification-rule
+    - list places
     - merge
     - migrate
     - models
@@ -1224,6 +1265,8 @@ families:
     - application map
     - apply
     - apply asset
+    - assess
+    - assess code
     - classify
     - completeness
     - delete
@@ -1286,6 +1329,9 @@ families:
     - discover network arp dump
     - discover network lldp
     - discover network lldp dump
+    - discover network range
+    - discover network range plan
+    - discover network range run
     - discover network scan
     - discover network scan plan
     - discover network scan run
@@ -1541,10 +1587,15 @@ families:
     - add
     - add subscription
     - delete
+    - delete asset-plan
+    - delete objective
     - delete policy
     - list
     - list areas
+    - list asset-plans
+    - list correlations
     - list events
+    - list objectives
     - list subscriptions
     - mapping
     - products
@@ -1552,9 +1603,15 @@ families:
     - remove
     - remove subscription
     - scope
+    - set
+    - set asset-plan
+    - set asset-policy
+    - set objective
     - setup
     - show
     - show area
+    - show correlation
+    - show strategy
     files: []
     points: []
   emit:
@@ -2143,11 +2200,14 @@ families:
     - check config
     - check decision
     - check routes
+    - check start
     - delete
     - delete policy
     - list
     - list routes
     - list sessions
+    - render
+    - render config
     - revoke
     - revoke session
     - revoke user
@@ -2844,6 +2904,10 @@ families:
     - delete
     - delete maintenance-window
     - delete policy
+    - disable
+    - disable daemon
+    - enable
+    - enable daemon
     - list
     - list agents
     - list ai-functions
@@ -5528,8 +5592,11 @@ families:
     - show realm-mail
     - show scim-endpoint
     - show session
+    - show sign-in
     - sign
     - sign account-document
+    - switch
+    - switch sign-in
     - sync
     - test
     - test realm-mail
