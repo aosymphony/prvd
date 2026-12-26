@@ -808,6 +808,63 @@ types:
     file: cl/aspm/specs/events/aspm.yaml
     source: /ao/{estate}/{host}/aspm/register
     subject: the asset's code
+  ao.aspm.change.approval-requested:
+    data:
+      properties:
+        approvers:
+          type: string
+        asset:
+          type: string
+        change:
+          type: string
+        name:
+          type: string
+        reason:
+          type: string
+        request:
+          type: string
+        requested_by:
+          type: string
+        subscribers:
+          type: string
+        value:
+          type: string
+      required:
+      - request
+      - asset
+      - change
+      - requested_by
+      type: object
+    description: a change of the property waits for an approval (the notifier's aspm.change.approval-requested; raised by `aoex aspm create request`)
+    example:
+      aoestate: prod
+      aofamily: aspm
+      aonode: ao01
+      data:
+        approvers: asset-accountant
+        asset: PUMP-0001
+        change: dispose of PUMP-0001 for at least 500.00
+        name: old feed pump
+        reason: replaced by a new pump
+        request: AR-000001
+        requested_by: maintenance-manager
+        subscribers: asset-accountant
+        value: 5200.00 EUR
+      datacontenttype: application/json
+      id: ao01-aspm-5
+      source: /ao/prod/ao01/aspm/register
+      specversion: '1.0'
+      subject: AR-000001
+      time: 2026-12-24T09:30:00+01:00
+      type: ao.aspm.change.approval-requested
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: aspm
+    file: cl/aspm/specs/events/aspm.yaml
+    source: /ao/{estate}/{host}/aspm/register
+    subject: the request's number
   ao.aspm.warranty.expiring:
     data:
       properties:
