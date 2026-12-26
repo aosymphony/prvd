@@ -12,6 +12,12 @@
 //! - STAGE POINTS are declared moments inside a compound activity
 //!   (`pkgm.pack.after-seal`).
 //!
+//! THE FLAT ACTIVITY: a family whose surface is flat — a call names what
+//! it works on, no command (`aoex extr db pg …`) — names that activity in
+//! its exits file (`flat_activity: extract`). It has the three points like
+//! any other (`extr.extract.before`), and a call whose words begin no
+//! command of the family is that activity.
+//!
 //! A family declares (or documents) its points in `specs/exits/*.yaml`:
 //! a declared activity point adds documentation, its context fields and
 //! `veto: true`; an undeclared one is documented by nothing and never
@@ -62,6 +68,10 @@ pub const RUN_FIELDS: &[&str] = &["outcome", "code", "policy", "command", "card"
 #[serde(default, deny_unknown_fields)]
 pub struct ExitFile {
     pub family: String,
+    /// the activity of a call that names no command — a flat surface
+    /// (`aoex extr db pg …` is `extract`); none: every activity is a command
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub flat_activity: Option<String>,
     pub points: Vec<ExitPoint>,
 }
 
@@ -175,8 +185,10 @@ impl ExitFile {
 #[derive(Debug, Clone, Default)]
 pub struct FamilyExits {
     pub family: String,
-    /// the command paths, sorted
+    /// the command paths, sorted — and the flat activity, when declared
     pub activities: Vec<Vec<String>>,
+    /// the activity of a call that names no command ([`ExitFile::flat_activity`])
+    pub flat: Option<String>,
     /// the declared points, by id
     pub declared: BTreeMap<String, ExitPoint>,
     /// the files read
@@ -212,8 +224,44 @@ impl FamilyExits {
 
     /// The activity a call names: the longest command path that `words`
     /// (the call's leading words) starts with.
+    ///
+    /// A FLAT SURFACE: a call whose words begin no command is the flat
+    /// activity, when the family declares one — never a call without words,
+    /// and never one whose first word is the router's or a generator's.
     pub fn activity_of(&self, words: &[String]) -> Option<Vec<String>> {
-        self.activities.iter().filter(|a| words.starts_with(a)).max_by_key(|a| a.len()).cloned()
+        let flat = || {
+            let first = words.first()?;
+            let name = self.flat.as_ref()?;
+            (!NOT_ACTIVITIES.contains(&first.as_str())).then(|| vec![name.clone()])
+        };
+        self.activities.iter().filter(|a| words.starts_with(a)).max_by_key(|a| a.len()).cloned().or_else(flat)
+    }
+
+    /// Take a file's flat activity: findings when it is no kebab word, a
+    /// router's word, a command of the family already, or a second one.
+    fn take_flat(&mut self, x: &ExitFile, at: &str) -> Vec<Finding> {
+        let Some(name) = x.flat_activity.as_ref() else { return Vec::new() };
+        let own = vec![name.clone()];
+        let why = if !is_kebab(name) {
+            Some("is not a lowercase kebab word".to_string())
+        } else if NOT_ACTIVITIES.contains(&name.as_str()) {
+            Some("is a word of the router".to_string())
+        } else if self.flat.as_ref().is_some_and(|f| f != name) {
+            Some(format!("is a second one (the family's is `{}`)", self.flat.as_deref().unwrap_or("")))
+        } else if self.flat.is_none() && self.activities.contains(&own) {
+            Some(format!("is a command of {} already — a flat activity names the call that names no command", self.family))
+        } else {
+            None
+        };
+        if let Some(why) = why {
+            return vec![Finding::error(at, format!("flat_activity `{name}` {why}"))];
+        }
+        if self.flat.is_none() {
+            self.flat = Some(name.clone());
+            self.activities.push(own);
+            self.activities.sort();
+        }
+        Vec::new()
     }
 
     /// Read the declared points of `dir`'s `specs/exits/*.yaml` (findings
@@ -230,6 +278,8 @@ impl FamilyExits {
             let parsed = std::fs::read_to_string(&file).map_err(|e| Finding::error(&at, format!("unreadable: {e}"))).and_then(|t| ExitFile::parse(&t, &at));
             match parsed {
                 Ok(x) => {
+                    // the flat activity first: the file's points may be its own
+                    f.extend(self.take_flat(&x, &at));
                     f.extend(self.validate(&x, &at, vocabulary));
                     for mut p in x.points {
                         p.declared = true;
@@ -530,6 +580,54 @@ mod tests {
             assert!(msgs.iter().any(|m| m.contains(want)), "{want}: {msgs:#?}");
         }
         assert!(ExitFile::parse("family: prot\npoints:\n- id: x\n  vetoo: true\n", "f").is_err(), "an unknown key is refused");
+    }
+
+    /// A FLAT SURFACE (extr: `aoex extr db pg …`): the exits file names the
+    /// activity of a call that names no command; it has its three points,
+    /// its declared `before` may veto, a command of the family stays its
+    /// own activity, and a router's word is never the flat activity.
+    #[test]
+    fn a_flat_surface_names_its_activity_in_the_exits_file() {
+        let d = tempfile::tempdir().unwrap();
+        let specs = d.path().join("extr/specs");
+        std::fs::create_dir_all(specs.join("run/cli")).unwrap();
+        std::fs::create_dir_all(specs.join("exits")).unwrap();
+        std::fs::write(specs.join("run/cli/cli.yaml"), "family: extr\ncommands:\n  view: {}\n  hook: {}\n").unwrap();
+        std::fs::write(specs.join("exits/exits.yaml"), "family: extr\nflat_activity: extract\npoints:\n- id: extr.extract.before\n  fires: before an extract reads its source\n  veto: true\n").unwrap();
+        let (fx, f) = read_family("extr", &specs, None);
+        assert!(f.is_empty(), "{f:?}");
+        assert_eq!(fx.flat.as_deref(), Some("extract"));
+        let w = |s: &str| s.split(' ').map(String::from).collect::<Vec<_>>();
+        assert_eq!(fx.activity_of(&w("db pg")), Some(w("extract")));
+        assert_eq!(fx.activity_of(&w("objstor walker s3")), Some(w("extract")));
+        assert_eq!(fx.activity_of(&w("view")), Some(w("view")), "a command is its own activity");
+        assert_eq!(fx.activity_of(&w("exits list")), None, "the router's word is no extract");
+        assert_eq!(fx.activity_of(&[]), None, "a call without words is none");
+        assert!(fx.point("extr.extract.before").is_some_and(|p| p.veto && p.declared));
+        assert!(fx.point("extr.extract.failed").is_some_and(|p| !p.veto && !p.declared));
+        assert_eq!(fx.points().len(), 9, "view, hook and extract, three points each");
+        // the catalogue of a fleet carries it as an activity
+        let cat = fleet(d.path());
+        assert!(cat.findings.is_empty(), "{:?}", cat.findings);
+        assert!(cat.family("extr").unwrap().activities.contains(&w("extract")));
+        // without the declaration nothing changes: a call naming no command is no activity
+        assert_eq!(prot().activity_of(&w("db pg")), None);
+    }
+
+    #[test]
+    fn a_flat_activity_is_checked() {
+        let mut fx = FamilyExits { family: "extr".into(), activities: vec![vec!["view".into()]], ..Default::default() };
+        let file = |name: &str| ExitFile::parse(&format!("family: extr\nflat_activity: {name}\n"), "f").unwrap();
+        for (name, want) in [("view", "is a command of extr already"), ("exits", "word of the router"), ("Extract", "not a lowercase kebab word")] {
+            let msgs: Vec<String> = fx.take_flat(&file(name), "f").into_iter().map(|f| f.message).collect();
+            assert!(msgs.iter().any(|m| m.contains(want)), "{name}: {msgs:?}");
+            assert_eq!(fx.flat, None);
+        }
+        assert!(fx.take_flat(&file("extract"), "f").is_empty());
+        assert!(fx.take_flat(&file("extract"), "g").is_empty(), "the same name in a second file is the same activity");
+        let msgs: Vec<String> = fx.take_flat(&file("pull"), "g").into_iter().map(|f| f.message).collect();
+        assert!(msgs.iter().any(|m| m.contains("is a second one")), "{msgs:?}");
+        assert_eq!(fx.activities, vec![vec!["extract".to_string()], vec!["view".to_string()]]);
     }
 
     #[test]
