@@ -10075,6 +10075,15 @@ providers:
           point: prot.restore-target@1
           state: partial
         licence: Proprietary
+        product_licence:
+          evaluation:
+            days: 90
+            possible: true
+          kinds:
+          - subscription
+          - evaluation
+          product: citrix-xenserver
+          source: https://docs.xenserver.com/us/en/xenserver/8/overview-licensing.html
         requires:
           tools:
           - xe
@@ -10117,6 +10126,15 @@ providers:
         - XenServer 8
         version: 0.2.0
       source: family
+    product_licence:
+      evaluation:
+        days: 90
+        possible: true
+      kinds:
+      - subscription
+      - evaluation
+      product: citrix-xenserver
+      source: https://docs.xenserver.com/us/en/xenserver/8/overview-licensing.html
     scope: shared
     shareable: true
     subclass: hypervisors
@@ -10520,6 +10538,15 @@ providers:
           point: prot.restore-target@1
           state: planned
         licence: Proprietary
+        product_licence:
+          evaluation:
+            days: 30
+            possible: true
+          kinds:
+          - subscription
+          - evaluation
+          product: cockroachdb
+          source: https://docs.cockroachlabs.com/docs/stable/licensing-faqs
         state: planned
         supports:
         - CockroachDB 24.1
@@ -10527,6 +10554,15 @@ providers:
         - CockroachDB 25.x
         version: 0.1.0
       source: family
+    product_licence:
+      evaluation:
+        days: 30
+        possible: true
+      kinds:
+      - subscription
+      - evaluation
+      product: cockroachdb
+      source: https://docs.cockroachlabs.com/docs/stable/licensing-faqs
     scope: local
     shareable: true
     subclass: relational
@@ -11216,6 +11252,11 @@ providers:
           point: prot.restore-target@1
           state: live
         licence: Proprietary
+        product_licence:
+          kinds:
+          - subscription
+          product: couchbase-server
+          source: https://docs.couchbase.com/server/current/introduction/editions.html
         requires:
           tools:
           - cbbackupmgr
@@ -11226,6 +11267,11 @@ providers:
         - Couchbase Server 8.0
         version: 0.2.0
       source: family
+    product_licence:
+      kinds:
+      - subscription
+      product: couchbase-server
+      source: https://docs.couchbase.com/server/current/introduction/editions.html
     scope: local
     shareable: true
     subclass: document
@@ -13953,6 +13999,16 @@ providers:
           point: prot.restore-target@1
           state: live
         licence: Proprietary
+        product_licence:
+          evaluation:
+            days: 30
+            possible: true
+          kinds:
+          - subscription
+          - evaluation
+          - free
+          product: elasticsearch
+          source: https://www.elastic.co/docs/deploy-manage/license/manage-your-license-in-self-managed-cluster
         requires:
           tools:
           - curl
@@ -13964,6 +14020,16 @@ providers:
         - Elasticsearch 9.x
         version: 0.2.0
       source: family
+    product_licence:
+      evaluation:
+        days: 30
+        possible: true
+      kinds:
+      - subscription
+      - evaluation
+      - free
+      product: elasticsearch
+      source: https://www.elastic.co/docs/deploy-manage/license/manage-your-license-in-self-managed-cluster
     scope: shared
     shareable: true
     subclass: search
@@ -20171,6 +20237,12 @@ providers:
           point: prot.restore-target@1
           state: live
         licence: Proprietary
+        product_licence:
+          kinds:
+          - perpetual
+          - subscription
+          product: ibm-db2
+          source: https://www.ibm.com/products/db2-database/pricing
         requires:
           tools:
           - db2
@@ -20201,6 +20273,12 @@ providers:
         - ontos-db-db2
         version: 1.0.0
       source: family
+    product_licence:
+      kinds:
+      - perpetual
+      - subscription
+      product: ibm-db2
+      source: https://www.ibm.com/products/db2-database/pricing
     scope: shared
     shareable: true
     subclass: relational
@@ -25350,6 +25428,11 @@ providers:
           point: prot.scanner@1
           state: partial
         licence: Proprietary
+        product_licence:
+          kinds:
+          - subscription
+          product: microsoft-defender-endpoint
+          source: https://learn.microsoft.com/en-us/defender-endpoint/defender-endpoint-plan-1
         requires:
           tools:
           - mdatp
@@ -25359,6 +25442,11 @@ providers:
         - Defender for Endpoint on Linux 101.25
         version: 0.1.0
       source: family
+    product_licence:
+      kinds:
+      - subscription
+      product: microsoft-defender-endpoint
+      source: https://learn.microsoft.com/en-us/defender-endpoint/defender-endpoint-plan-1
     scope: local
     shareable: true
     subclass: malware-scan
@@ -25500,6 +25588,14 @@ providers:
           point: prot.restore-target@1
           state: partial
         licence: Proprietary
+        product_licence:
+          evaluation:
+            days: 180
+            possible: true
+          kinds:
+          - evaluation
+          product: windows-server
+          source: https://www.microsoft.com/en-us/evalcenter/evaluate-windows-server-2022
         requires:
           tools:
           - curl
@@ -25578,6 +25674,14 @@ providers:
         - Hyper-V on Windows Server 2025 (tested)
         version: 1.0.0
       source: family
+    product_licence:
+      evaluation:
+        days: 180
+        possible: true
+      kinds:
+      - evaluation
+      product: windows-server
+      source: https://www.microsoft.com/en-us/evalcenter/evaluate-windows-server-2022
     scope: shared
     shareable: true
     subclass: hypervisors
@@ -25959,6 +26063,14 @@ providers:
           point: prot.restore-target@1
           state: live
         licence: Proprietary
+        product_licence:
+          evaluation:
+            days: 180
+            possible: true
+          kinds:
+          - evaluation
+          product: microsoft-sql-server
+          source: https://learn.microsoft.com/en-us/sql/sql-server/editions-and-components-of-sql-server-2022
         requires:
           tools:
           - sqlcmd
@@ -25971,6 +26083,14 @@ providers:
         - Azure SQL Managed Instance
         version: 1.0.0
       source: family
+    product_licence:
+      evaluation:
+        days: 180
+        possible: true
+      kinds:
+      - evaluation
+      product: microsoft-sql-server
+      source: https://learn.microsoft.com/en-us/sql/sql-server/editions-and-components-of-sql-server-2022
     scope: shared
     shareable: true
     subclass: relational
@@ -26525,6 +26645,14 @@ providers:
           point: prot.restore-target@1
           state: live
         licence: Proprietary
+        product_licence:
+          evaluation:
+            possible: true
+          kinds:
+          - subscription
+          - evaluation
+          product: mongodb-enterprise-advanced
+          source: https://www.mongodb.com/try/download/enterprise-advanced
         requires:
           tools:
           - mongorestore
@@ -26556,6 +26684,14 @@ providers:
         - ontos-db-mongodb
         version: 1.0.0
       source: family
+    product_licence:
+      evaluation:
+        possible: true
+      kinds:
+      - subscription
+      - evaluation
+      product: mongodb-enterprise-advanced
+      source: https://www.mongodb.com/try/download/enterprise-advanced
     scope: shared
     shareable: true
     subclass: document
@@ -27411,6 +27547,13 @@ providers:
           point: prot.restore-target@1
           state: partial
         licence: Proprietary
+        product_licence:
+          evaluation:
+            possible: true
+          kinds:
+          - evaluation
+          product: netapp-ontap
+          source: https://docs.netapp.com/us-en/ontap/system-admin/license-types-licensed-method-concept.html
         state: partial
         supports:
         - ONTAP 9.10
@@ -27439,6 +27582,13 @@ providers:
         state: partial
         version: 0.1.0
       source: family
+    product_licence:
+      evaluation:
+        possible: true
+      kinds:
+      - evaluation
+      product: netapp-ontap
+      source: https://docs.netapp.com/us-en/ontap/system-admin/license-types-licensed-method-concept.html
     scope: shared
     shareable: true
     subclass: nas
@@ -31016,6 +31166,12 @@ providers:
           point: prot.restore-target@1
           state: partial
         licence: Proprietary
+        product_licence:
+          kinds:
+          - perpetual
+          - subscription
+          product: oracle-database
+          source: https://www.oracle.com/a/ocom/docs/corporate/oracle-software-licensing-basics.pdf
         requires:
           tools:
           - rman
@@ -31047,6 +31203,12 @@ providers:
         - ontos-db-ora
         version: 1.0.0
       source: family
+    product_licence:
+      kinds:
+      - perpetual
+      - subscription
+      product: oracle-database
+      source: https://www.oracle.com/a/ocom/docs/corporate/oracle-software-licensing-basics.pdf
     scope: shared
     shareable: true
     subclass: relational
@@ -33213,6 +33375,12 @@ providers:
           point: prot.restore-target@1
           state: live
         licence: Proprietary
+        product_licence:
+          kinds:
+          - open-source
+          - subscription
+          product: proxmox-ve
+          source: https://pve.proxmox.com/pve-docs/chapter-pve-intro.html
         requires:
           tools:
           - curl
@@ -33284,6 +33452,12 @@ providers:
         - Proxmox VE 7.4
         version: 0.3.0
       source: family
+    product_licence:
+      kinds:
+      - open-source
+      - subscription
+      product: proxmox-ve
+      source: https://pve.proxmox.com/pve-docs/chapter-pve-intro.html
     scope: shared
     shareable: true
     subclass: hypervisors
@@ -34339,6 +34513,14 @@ providers:
           point: prot.restore-target@1
           state: partial
         licence: Proprietary
+        product_licence:
+          evaluation:
+            days: 60
+            possible: true
+          kinds:
+          - evaluation
+          product: red-hat-openshift
+          source: https://www.redhat.com/en/technologies/cloud-computing/openshift/try-it
         requires:
           tools:
           - kubectl
@@ -34386,6 +34568,14 @@ providers:
         - OKD 4.14–4.19
         version: 0.1.0
       source: family
+    product_licence:
+      evaluation:
+        days: 60
+        possible: true
+      kinds:
+      - evaluation
+      product: red-hat-openshift
+      source: https://www.redhat.com/en/technologies/cloud-computing/openshift/try-it
     scope: shared
     shareable: true
     subclass: orchestrator
@@ -40307,6 +40497,14 @@ providers:
           point: prot.restore-target@1
           state: partial
         licence: Proprietary
+        product_licence:
+          evaluation:
+            days: 60
+            possible: true
+          kinds:
+          - evaluation
+          product: vmware-vsphere
+          source: https://techdocs.broadcom.com/us/en/vmware-cis/vsphere/vsphere/8-0/esx-installation-and-setup/installing-and-setting-up-esxi/after-you-install-and-set-up-esxi/licensing-esxi-hosts.html
         state: partial
         supports:
         - vSphere 7.0 U3
@@ -40371,6 +40569,14 @@ providers:
         - vSphere 8.0
         version: 0.3.0
       source: family
+    product_licence:
+      evaluation:
+        days: 60
+        possible: true
+      kinds:
+      - evaluation
+      product: vmware-vsphere
+      source: https://techdocs.broadcom.com/us/en/vmware-cis/vsphere/vsphere/8-0/esx-installation-and-setup/installing-and-setting-up-esxi/after-you-install-and-set-up-esxi/licensing-esxi-hosts.html
     scope: shared
     shareable: true
     subclass: hypervisors
