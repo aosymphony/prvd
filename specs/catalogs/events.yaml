@@ -162,6 +162,652 @@ types:
     shared: true
     source: the Alertmanager's external URL
     subject: the alert name
+  ao.asfm.asset.disposal-rejected:
+    data:
+      properties:
+        asset:
+          type: string
+        asset_name:
+          type: string
+        by:
+          type: string
+        card:
+          type: string
+        data:
+          type: string
+        decided_by:
+          type: string
+        decision_note:
+          type: string
+        lifecycle:
+          type: string
+        owner:
+          type: string
+        requested_by:
+          type: string
+        run:
+          type: string
+        via:
+          type: string
+        way:
+          type: string
+      required:
+      - asset
+      - asset_name
+      - lifecycle
+      - way
+      - decided_by
+      - by
+      type: object
+    description: the disposal of an asset was rejected by the second person; the request's waiting ends (the notifier's asfm.asset.disposal-rejected)
+    example:
+      aoestate: prod
+      aofamily: asfm
+      aonode: ao01
+      data:
+        asset: 5f2c1e0a9b7d4c3e8f6a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e4f506
+        asset_name: web-01.acme.io
+        by: bob
+        data: wiped
+        decided_by: bob
+        decision_note: still in use
+        lifecycle: Retired
+        requested_by: ann
+        via: session
+        way: recycled
+      datacontenttype: application/json
+      id: ao01-asfm-4
+      source: /ao/prod/ao01/asfm/register
+      specversion: '1.0'
+      subject: 5f2c1e0a9b7d4c3e8f6a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e4f506
+      time: 2026-12-22T09:00:00+01:00
+      type: ao.asfm.asset.disposal-rejected
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: asfm
+    file: op/asfm/specs/events/asfm.yaml
+    source: /ao/{estate}/{host}/asfm/register
+    subject: the asset's id
+  ao.asfm.asset.disposal-requested:
+    data:
+      properties:
+        asset:
+          type: string
+        asset_name:
+          type: string
+        by:
+          type: string
+        card:
+          type: string
+        data:
+          type: string
+        lifecycle:
+          type: string
+        owner:
+          type: string
+        requested_by:
+          type: string
+        run:
+          type: string
+        via:
+          type: string
+        way:
+          type: string
+      required:
+      - asset
+      - asset_name
+      - lifecycle
+      - way
+      - requested_by
+      - by
+      type: object
+    description: the disposal of an asset was asked for and waits for a second person's decision — a warning, somebody has to act (the notifier's asfm.asset.disposal-requested)
+    example:
+      aoestate: prod
+      aofamily: asfm
+      aonode: ao01
+      data:
+        asset: 5f2c1e0a9b7d4c3e8f6a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e4f506
+        asset_name: web-01.acme.io
+        by: ann
+        data: wiped
+        lifecycle: Retired
+        requested_by: ann
+        via: session
+        way: recycled
+      datacontenttype: application/json
+      id: ao01-asfm-3
+      source: /ao/prod/ao01/asfm/register
+      specversion: '1.0'
+      subject: 5f2c1e0a9b7d4c3e8f6a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e4f506
+      time: 2026-12-22T09:00:00+01:00
+      type: ao.asfm.asset.disposal-requested
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: asfm
+    file: op/asfm/specs/events/asfm.yaml
+    source: /ao/{estate}/{host}/asfm/register
+    subject: the asset's id
+  ao.asfm.asset.disposed:
+    data:
+      properties:
+        asset:
+          type: string
+        asset_name:
+          type: string
+        by:
+          type: string
+        card:
+          type: string
+        data:
+          type: string
+        decided_by:
+          type: string
+        decision_note:
+          type: string
+        lifecycle:
+          type: string
+        owner:
+          type: string
+        requested_by:
+          type: string
+        run:
+          type: string
+        via:
+          type: string
+        way:
+          type: string
+      required:
+      - asset
+      - asset_name
+      - lifecycle
+      - way
+      - decided_by
+      - by
+      type: object
+    description: 'the disposal of an asset was approved by the second person: the asset is at its end (the notifier''s asfm.asset.disposed)'
+    example:
+      aoestate: prod
+      aofamily: asfm
+      aonode: ao01
+      data:
+        asset: 5f2c1e0a9b7d4c3e8f6a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e4f506
+        asset_name: web-01.acme.io
+        by: bob
+        data: wiped
+        decided_by: bob
+        lifecycle: Disposed
+        requested_by: ann
+        via: session
+        way: recycled
+      datacontenttype: application/json
+      id: ao01-asfm-5
+      source: /ao/prod/ao01/asfm/register
+      specversion: '1.0'
+      subject: 5f2c1e0a9b7d4c3e8f6a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e4f506
+      time: 2026-12-22T09:00:00+01:00
+      type: ao.asfm.asset.disposed
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: asfm
+    file: op/asfm/specs/events/asfm.yaml
+    source: /ao/{estate}/{host}/asfm/register
+    subject: the asset's id
+  ao.asfm.asset.registered:
+    data:
+      properties:
+        asset:
+          type: string
+        asset_name:
+          type: string
+        by:
+          type: string
+        card:
+          type: string
+        lifecycle:
+          type: string
+        owner:
+          type: string
+        run:
+          type: string
+        via:
+          type: string
+      required:
+      - asset
+      - asset_name
+      - lifecycle
+      - by
+      type: object
+    description: a new asset entered the register (the notifier's asfm.asset.registered)
+    example:
+      aoestate: prod
+      aofamily: asfm
+      aonode: ao01
+      data:
+        asset: 5f2c1e0a9b7d4c3e8f6a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e4f506
+        asset_name: web-01.acme.io
+        by: ann
+        lifecycle: Planned
+        via: session
+      datacontenttype: application/json
+      id: ao01-asfm-1
+      source: /ao/prod/ao01/asfm/register
+      specversion: '1.0'
+      subject: 5f2c1e0a9b7d4c3e8f6a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e4f506
+      time: 2026-12-22T09:00:00+01:00
+      type: ao.asfm.asset.registered
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: asfm
+    file: op/asfm/specs/events/asfm.yaml
+    source: /ao/{estate}/{host}/asfm/register
+    subject: the asset's id
+  ao.asfm.asset.transitioned:
+    data:
+      properties:
+        asset:
+          type: string
+        asset_name:
+          type: string
+        by:
+          type: string
+        card:
+          type: string
+        from:
+          type: string
+        lifecycle:
+          type: string
+        owner:
+          type: string
+        run:
+          type: string
+        to:
+          type: string
+        via:
+          type: string
+      required:
+      - asset
+      - asset_name
+      - lifecycle
+      - to
+      - by
+      type: object
+    description: an asset moved from one lifecycle state to another — one event per move (the notifier's asfm.asset.transitioned)
+    example:
+      aoestate: prod
+      aofamily: asfm
+      aonode: ao01
+      data:
+        asset: 5f2c1e0a9b7d4c3e8f6a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e4f506
+        asset_name: web-01.acme.io
+        by: ann
+        from: InStock
+        lifecycle: Deployed
+        to: Deployed
+        via: session
+      datacontenttype: application/json
+      id: ao01-asfm-2
+      source: /ao/prod/ao01/asfm/register
+      specversion: '1.0'
+      subject: 5f2c1e0a9b7d4c3e8f6a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e4f506
+      time: 2026-12-22T09:00:00+01:00
+      type: ao.asfm.asset.transitioned
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: asfm
+    file: op/asfm/specs/events/asfm.yaml
+    source: /ao/{estate}/{host}/asfm/register
+    subject: the asset's id
+  ao.asim.contract.expiring:
+    data:
+      properties:
+        contract:
+          type: string
+        days_left:
+          type: integer
+        end:
+          type: string
+        kind:
+          type: string
+        record:
+          type: string
+        supplier:
+          type: string
+      required:
+      - contract
+      - end
+      type: object
+    description: a contract is within its days of notice — renew or cancel it (raised by `aoex asim list contracts`)
+    example:
+      aoestate: prod
+      aofamily: asim
+      aonode: ao01
+      data:
+        contract: M-2026-01
+        days_left: 40
+        end: 2027-01-31
+        kind: maintenance
+        record: M-2026-01
+        supplier: Example Systems
+      datacontenttype: application/json
+      id: ao01-asim-1
+      source: /ao/prod/ao01/asim/register
+      specversion: '1.0'
+      subject: M-2026-01
+      time: 2026-12-22T07:00:00+01:00
+      type: ao.asim.contract.expiring
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: asim
+    file: cl/asim/specs/events/asim.yaml
+    source: /ao/{estate}/{host}/asim/register
+    subject: the contract's id
+  ao.asim.license.over-deployed:
+    data:
+      properties:
+        entitlements:
+          type: integer
+        hosts:
+          type: string
+        metric:
+          type: string
+        missing:
+          type: integer
+        position:
+          type: string
+        product:
+          type: string
+        record:
+          type: string
+        used:
+          type: integer
+      required:
+      - product
+      - position
+      - used
+      - entitlements
+      type: object
+    description: a product is used beyond the licences held, without a licence, or after its licence ended (raised by `aoex asim license position`)
+    example:
+      aoestate: prod
+      aofamily: asim
+      aonode: ao01
+      data:
+        entitlements: 5
+        hosts: web-01,web-02
+        metric: install
+        missing: 2
+        position: over_deployed
+        product: Oracle / Oracle Java SE
+        record: Oracle / Oracle Java SE
+        used: 7
+      datacontenttype: application/json
+      id: ao01-asim-3
+      source: /ao/prod/ao01/asim/licenses
+      specversion: '1.0'
+      subject: Oracle / Oracle Java SE
+      time: 2026-12-22T07:00:00+01:00
+      type: ao.asim.license.over-deployed
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: asim
+    file: cl/asim/specs/events/asim.yaml
+    source: /ao/{estate}/{host}/asim/licenses
+    subject: the product
+  ao.asim.order.received:
+    data:
+      properties:
+        order:
+          type: string
+        received:
+          type: string
+        record:
+          type: string
+        state:
+          type: string
+        stockroom:
+          type: string
+        supplier:
+          type: string
+      required:
+      - order
+      - received
+      type: object
+    description: goods of a purchase order were received into a stockroom (raised by `aoex asim receive order`)
+    example:
+      aoestate: prod
+      aofamily: asim
+      aonode: ao01
+      data:
+        order: PO-1
+        received: asim:PO-1-1-1 (SN-1)
+        record: PO-1
+        state: received
+        stockroom: main
+        supplier: acme
+      datacontenttype: application/json
+      id: ao01-asim-4
+      source: /ao/prod/ao01/asim/orders
+      specversion: '1.0'
+      subject: PO-1
+      time: 2026-12-22T07:00:00+01:00
+      type: ao.asim.order.received
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: asim
+    file: cl/asim/specs/events/asim.yaml
+    source: /ao/{estate}/{host}/asim/orders
+    subject: the order's id
+  ao.asim.warranty.expiring:
+    data:
+      properties:
+        asset:
+          type: string
+        contract:
+          type: string
+        days_left:
+          type: integer
+        end:
+          type: string
+        record:
+          type: string
+        register:
+          type: string
+        supplier:
+          type: string
+      required:
+      - contract
+      - asset
+      - end
+      type: object
+    description: the warranty over an asset ends within the days asked for (raised by `aoex asim list warranties --within-days N`)
+    example:
+      aoestate: prod
+      aofamily: asim
+      aonode: ao01
+      data:
+        asset: web-01
+        contract: W-1
+        days_left: 24
+        end: 2027-01-15
+        record: W-1
+        register: asum
+        supplier: Maker example.org
+      datacontenttype: application/json
+      id: ao01-asim-2
+      source: /ao/prod/ao01/asim/register
+      specversion: '1.0'
+      subject: W-1
+      time: 2026-12-22T07:00:00+01:00
+      type: ao.asim.warranty.expiring
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: asim
+    file: cl/asim/specs/events/asim.yaml
+    source: /ao/{estate}/{host}/asim/register
+    subject: the warranty's contract id
+  ao.aspm.asset.acquired:
+    data:
+      properties:
+        asset:
+          type: string
+        cost:
+          type: string
+        date:
+          type: string
+        name:
+          type: string
+        owner:
+          type: string
+        subscribers:
+          type: string
+      required:
+      - asset
+      - date
+      - cost
+      type: object
+    description: an asset came onto the books (the notifier's aspm.asset.acquired; raised by `aoex aspm acquire asset`)
+    example:
+      aoestate: prod
+      aofamily: aspm
+      aonode: ao01
+      data:
+        asset: PUMP-0008
+        cost: 14000.00 EUR
+        date: 2026-12-22
+        name: feed pump
+        owner: plant-1
+        subscribers: asset-accountant
+      datacontenttype: application/json
+      id: ao01-aspm-2
+      source: /ao/prod/ao01/aspm/register
+      specversion: '1.0'
+      subject: PUMP-0008
+      time: 2026-12-22T09:12:00+01:00
+      type: ao.aspm.asset.acquired
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: aspm
+    file: cl/aspm/specs/events/aspm.yaml
+    source: /ao/{estate}/{host}/aspm/register
+    subject: the asset's code
+  ao.aspm.asset.disposed:
+    data:
+      properties:
+        asset:
+          type: string
+        date:
+          type: string
+        how:
+          type: string
+        name:
+          type: string
+        proceeds:
+          type: string
+        result:
+          type: string
+        subscribers:
+          type: string
+      required:
+      - asset
+      - date
+      - how
+      type: object
+    description: an asset left the enterprise (the notifier's aspm.asset.disposed; raised by `aoex aspm dispose asset`)
+    example:
+      aoestate: prod
+      aofamily: aspm
+      aonode: ao01
+      data:
+        asset: PUMP-0001
+        date: 2026-12-24
+        how: sold
+        name: old feed pump
+        proceeds: 900.00 EUR
+        result: 'main: loss 100.00'
+        subscribers: asset-accountant
+      datacontenttype: application/json
+      id: ao01-aspm-4
+      source: /ao/prod/ao01/aspm/register
+      specversion: '1.0'
+      subject: PUMP-0001
+      time: 2026-12-24T11:30:00+01:00
+      type: ao.aspm.asset.disposed
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: aspm
+    file: cl/aspm/specs/events/aspm.yaml
+    source: /ao/{estate}/{host}/aspm/register
+    subject: the asset's code
+  ao.aspm.asset.transferred:
+    data:
+      properties:
+        asset:
+          type: string
+        date:
+          type: string
+        from:
+          type: string
+        name:
+          type: string
+        subscribers:
+          type: string
+        to:
+          type: string
+      required:
+      - asset
+      - to
+      - date
+      type: object
+    description: an asset changed its owner (the notifier's aspm.asset.transferred; raised by `aoex aspm transfer asset`, once per asset that went)
+    example:
+      aoestate: prod
+      aofamily: aspm
+      aonode: ao01
+      data:
+        asset: PUMP-0008
+        date: 2026-12-23
+        from: plant-1
+        name: feed pump
+        subscribers: asset-accountant
+        to: plant-2
+      datacontenttype: application/json
+      id: ao01-aspm-3
+      source: /ao/prod/ao01/aspm/register
+      specversion: '1.0'
+      subject: PUMP-0008
+      time: 2026-12-23T10:00:00+01:00
+      type: ao.aspm.asset.transferred
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: aspm
+    file: cl/aspm/specs/events/aspm.yaml
+    source: /ao/{estate}/{host}/aspm/register
+    subject: the asset's code
   ao.aspm.warranty.expiring:
     data:
       properties:
@@ -173,6 +819,8 @@ types:
           type: string
         vendor:
           type: string
+        warranty:
+          type: string
         warranty_end:
           type: string
       required:
@@ -180,7 +828,7 @@ types:
       - warranty_end
       - days_left
       type: object
-    description: the warranty of a physical asset ends soon (the notifier's aspm.warranty.expiring; declared, not raised yet)
+    description: the warranty of a physical asset ends soon (the notifier's aspm.warranty.expiring; raised by `aoex aspm remind warranties`)
     example:
       aoestate: prod
       aofamily: aspm
@@ -190,6 +838,7 @@ types:
         days_left: 40
         subscribers: maintenance-manager
         vendor: Example Pumps
+        warranty: W-PUMP-0007
         warranty_end: 2027-01-31
       datacontenttype: application/json
       id: ao01-aspm-1
@@ -260,6 +909,48 @@ types:
     file: cl/asrm/specs/events/asrm.yaml
     source: /ao/{estate}/{host}/asrm/register
     subject: the spare part's code
+  ao.crwl.files.incomplete:
+    data:
+      properties:
+        command:
+          type: string
+        errors:
+          type: string
+        key:
+          type: string
+        source:
+          type: string
+        via:
+          type: string
+      required:
+      - source
+      - errors
+      type: object
+    description: a crawl typed by hand ended, some entries could not be read (the notifier's crwl.files.incomplete)
+    example:
+      aoestate: prod
+      aofamily: crwl
+      aonode: ao01
+      data:
+        command: files
+        errors: '3'
+        key: crwl.files.incomplete:smb://fs1/share
+        source: smb://fs1/share
+        via: SmbLib
+      datacontenttype: application/json
+      id: ao01-crwl-3
+      source: /ao/prod/ao01/crwl
+      specversion: '1.0'
+      subject: smb://fs1/share
+      type: ao.crwl.files.incomplete
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: crwl
+    file: op/crwl/specs/events/crwl.yaml
+    source: /ao/{estate}/{host}/crwl
+    subject: the source crawled (host and path; never its credentials)
   ao.db.rows:
     data:
       properties:
@@ -749,6 +1440,61 @@ types:
     shared: true
     source: /ao/{estate}/{host}/mftr
     subject: <partner>/<file>
+  ao.mntc.generation.empty:
+    data:
+      properties:
+        condition:
+          type: string
+        date:
+          type: string
+        no_reading:
+          type: string
+        not_due:
+          type: string
+        off:
+          type: string
+        open:
+          type: string
+        plans:
+          type: string
+        subscribers:
+          type: string
+        unreadable:
+          type: string
+      required:
+      - date
+      - plans
+      type: object
+    description: a generation assessed the plans and raised no order (the notifier's mntc.generation.empty; a warning when plans cannot be assessed — no reading, no limit, unreadable; told once a day; never a dry run's)
+    example:
+      aoestate: prod
+      aofamily: mntc
+      aonode: ao01
+      data:
+        condition: '0'
+        date: 2026-12-22
+        no_reading: '1'
+        not_due: '9'
+        off: '0'
+        open: '2'
+        plans: '12'
+        subscribers: planner-on-duty
+        unreadable: '0'
+      datacontenttype: application/json
+      id: ao01-mntc-4
+      source: /ao/prod/ao01/mntc/generate
+      specversion: '1.0'
+      subject: 2026-12-22
+      time: 2026-12-22T06:00:00+01:00
+      type: ao.mntc.generation.empty
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: mntc
+    file: cl/mntc/specs/events/mntc.yaml
+    source: /ao/{estate}/{host}/mntc/generate
+    subject: the day the plans were due by
   ao.mntc.inspection.due:
     data:
       properties:
@@ -799,6 +1545,60 @@ types:
     family: mntc
     file: cl/mntc/specs/events/mntc.yaml
     source: /ao/{estate}/{host}/mntc/generate
+    subject: the plan's code
+  ao.mntc.meter.threshold:
+    data:
+      properties:
+        meter:
+          type: string
+        plan:
+          type: string
+        position:
+          type: string
+        read_at:
+          type: string
+        subscribers:
+          type: string
+        threshold:
+          type: string
+        total:
+          type: string
+        work_card:
+          type: string
+      required:
+      - plan
+      - meter
+      - total
+      - threshold
+      type: object
+    description: a reading made a meter plan due — the meter passed the plan's next threshold; `aoex mntc generate` raises its order (the notifier's mntc.meter.threshold; told once per threshold)
+    example:
+      aoestate: prod
+      aofamily: mntc
+      aonode: ao01
+      data:
+        meter: PH1-P01-HOURS
+        plan: PL-000003
+        position: PH1-P01
+        read_at: 2026-12-22T07:00:00Z
+        subscribers: alice
+        threshold: 500 h
+        total: 512 h
+        work_card: WC-000003
+      datacontenttype: application/json
+      id: ao01-mntc-3
+      source: /ao/prod/ao01/mntc/record-reading
+      specversion: '1.0'
+      subject: PL-000003
+      time: 2026-12-22T08:00:00+01:00
+      type: ao.mntc.meter.threshold
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: mntc
+    file: cl/mntc/specs/events/mntc.yaml
+    source: /ao/{estate}/{host}/mntc/record-reading
     subject: the plan's code
   ao.mntc.plan.due:
     data:
@@ -916,6 +1716,182 @@ types:
     shared: true
     source: s3://{endpoint}/{bucket}
     subject: the object key
+  ao.pkcm.check.refused:
+    data:
+      properties:
+        chain:
+          type: string
+        command:
+          type: string
+        mode:
+          type: string
+      required:
+      - chain
+      type: object
+    description: a check refused the chain a pack would write or an unpack would read, called on its own and not as a step of a card (the notifier's pkcm.check.refused)
+    example:
+      aoestate: prod
+      aofamily: pkcm
+      aonode: rh9-20
+      data:
+        chain: …
+        command: …
+        mode: …
+      datacontenttype: application/json
+      id: rh9-20-pkcm-1
+      source: /ao/prod/rh9-20/pkcm
+      specversion: '1.0'
+      subject: /srv/chains/home
+      time: 2026-11-02T08:00:00+01:00
+      type: ao.pkcm.check.refused
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: pkcm
+    file: op/pkcm/specs/events/pkcm.yaml
+    source: /ao/{estate}/{host}/pkcm
+    subject: the chain it is about
+  ao.plnt.object.deleted:
+    data:
+      properties:
+        from:
+          type: string
+        object:
+          type: string
+        object_kind:
+          type: string
+        object_name:
+          type: string
+        subscribers:
+          type: string
+      required:
+      - object
+      - object_kind
+      type: object
+    description: an object of the plant (location, position, asset) was deleted (the notifier's plnt.object.deleted)
+    example:
+      aoestate: prod
+      aofamily: plnt
+      aonode: ao01
+      data:
+        from: location=PH1
+        object: PH1-P02
+        object_kind: position
+        object_name: feed pump 2 (standby)
+        subscribers: alice,bob
+      datacontenttype: application/json
+      id: ao01-plnt-2
+      source: /ao/prod/ao01/plnt/store
+      specversion: '1.0'
+      subject: PH1-P02
+      time: 2026-12-22T09:00:00+01:00
+      type: ao.plnt.object.deleted
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: plnt
+    file: op/plnt/specs/events/plnt.yaml
+    source: /ao/{estate}/{host}/plnt/store
+    subject: the object's code
+  ao.plnt.object.moved:
+    data:
+      properties:
+        from:
+          type: string
+        object:
+          type: string
+        object_kind:
+          type: string
+        object_name:
+          type: string
+        open_orders:
+          type: string
+        subscribers:
+          type: string
+        to:
+          type: string
+      required:
+      - object
+      - object_kind
+      - from
+      - to
+      type: object
+    description: 'an object of the plant (location, position, asset) has another place: its parent, its location or its position changed; a position with open work orders on it is a warning that names them (the notifier''s plnt.object.moved)'
+    example:
+      aoestate: prod
+      aofamily: plnt
+      aonode: ao01
+      data:
+        from: location=PH1
+        object: PH1-P01
+        object_kind: position
+        object_name: feed pump 1 (duty)
+        open_orders: WO-000003
+        subscribers: alice,bob
+        to: location=PH2
+      datacontenttype: application/json
+      id: ao01-plnt-1
+      source: /ao/prod/ao01/plnt/store
+      specversion: '1.0'
+      subject: PH1-P01
+      time: 2026-12-22T09:00:00+01:00
+      type: ao.plnt.object.moved
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: plnt
+    file: op/plnt/specs/events/plnt.yaml
+    source: /ao/{estate}/{host}/plnt/store
+    subject: the object's code
+  ao.plnt.site.built:
+    data:
+      properties:
+        assets:
+          type: string
+        company:
+          type: string
+        locations:
+          type: string
+        positions:
+          type: string
+        site:
+          type: string
+        subscribers:
+          type: string
+      required:
+      - site
+      - company
+      type: object
+    description: a site was built from a company type, with its locations, positions and assets (the notifier's plnt.site.built)
+    example:
+      aoestate: prod
+      aofamily: plnt
+      aonode: ao01
+      data:
+        assets: '0'
+        company: RETL
+        locations: '12'
+        positions: '30'
+        site: FIL04
+        subscribers: alice,bob
+      datacontenttype: application/json
+      id: ao01-plnt-3
+      source: /ao/prod/ao01/plnt/store
+      specversion: '1.0'
+      subject: FIL04
+      time: 2026-12-22T09:00:00+01:00
+      type: ao.plnt.site.built
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: plnt
+    file: op/plnt/specs/events/plnt.yaml
+    source: /ao/{estate}/{host}/plnt/store
+    subject: the site's code
   ao.prot.access.refused:
     data:
       properties:
@@ -2469,6 +3445,168 @@ types:
     file: op/wfen/specs/events/wfen.yaml
     source: /ao/{estate}/{host}/wfen/daemon
     subject: the trigger
+  ao.wlph.work.late:
+    data:
+      properties:
+        due:
+          type: string
+        hours:
+          type: string
+        plan_from:
+          type: string
+        planned_day:
+          type: string
+        resources:
+          type: string
+        subscribers:
+          type: string
+        work:
+          type: string
+        work_name:
+          type: string
+      required:
+      - work
+      - planned_day
+      - due
+      type: object
+    description: a committed plan places a job after the date it was due (the notifier's wlph.work.late)
+    example:
+      aoestate: prod
+      aofamily: wlph
+      aonode: ao01
+      data:
+        due: 2026-12-29
+        hours: '6.5'
+        plan_from: 2026-12-28
+        planned_day: 2026-12-30
+        resources: CREW-A,CRANE
+        subscribers: planner1
+        work: WO-1043
+        work_name: overhaul the gearbox
+      datacontenttype: application/json
+      id: ao01-wlph-2
+      source: /ao/prod/ao01/wlph/board
+      specversion: '1.0'
+      subject: WO-1043
+      time: 2026-12-22T07:00:00+01:00
+      type: ao.wlph.work.late
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: wlph
+    file: cl/wlph/specs/events/wlph.yaml
+    source: /ao/{estate}/{host}/wlph/board
+    subject: the job's code
+  ao.wlph.work.not-placed:
+    data:
+      properties:
+        due:
+          type: string
+        hours:
+          type: string
+        plan_days:
+          type: string
+        plan_from:
+          type: string
+        subscribers:
+          type: string
+        why:
+          type: string
+        work:
+          type: string
+        work_name:
+          type: string
+      required:
+      - work
+      - hours
+      - why
+      - plan_from
+      type: object
+    description: a committed plan could not place a job (the notifier's wlph.work.not-placed; the reason is the plan's own)
+    example:
+      aoestate: prod
+      aofamily: wlph
+      aonode: ao01
+      data:
+        due: 2026-12-29
+        hours: '4'
+        plan_days: '7'
+        plan_from: 2026-12-28
+        subscribers: planner1
+        why: no resource can weld
+        work: WO-1042
+        work_name: weld the flange
+      datacontenttype: application/json
+      id: ao01-wlph-1
+      source: /ao/prod/ao01/wlph/board
+      specversion: '1.0'
+      subject: WO-1042
+      time: 2026-12-22T07:00:00+01:00
+      type: ao.wlph.work.not-placed
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: wlph
+    file: cl/wlph/specs/events/wlph.yaml
+    source: /ao/{estate}/{host}/wlph/board
+    subject: the job's code
+  ao.work.certificate.expiring:
+    data:
+      properties:
+        certificate:
+          type: string
+        days_past:
+          type: string
+        due:
+          type: string
+        performer:
+          type: string
+        performer_name:
+          type: string
+        record:
+          type: string
+        skill:
+          type: string
+        subscribers:
+          type: string
+      required:
+      - performer
+      - skill
+      - certificate
+      - due
+      - days_past
+      type: object
+    description: the certificate behind a performer's skill expires within the days asked for (a warning) or has expired (an error) (the notifier's work.certificate.expiring; one alert per certificate and expiry day)
+    example:
+      aoestate: prod
+      aofamily: work
+      aonode: ao01
+      data:
+        certificate: EN-ISO-9606-1
+        days_past: '-16'
+        due: 2027-01-10
+        performer: P-EVA
+        performer_name: Eva
+        record: P-EVA
+        skill: welding
+        subscribers: alice
+      datacontenttype: application/json
+      id: ao01-work-6
+      source: /ao/prod/ao01/work/store
+      specversion: '1.0'
+      subject: P-EVA
+      time: 2026-12-25T06:00:00+01:00
+      type: ao.work.certificate.expiring
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: work
+    file: cl/work/specs/events/work.yaml
+    source: /ao/{estate}/{host}/work/store
+    subject: the performer''s code
   ao.work.order.approval-requested:
     data:
       properties:
@@ -2588,6 +3726,63 @@ types:
     file: cl/work/specs/events/work.yaml
     source: /ao/{estate}/{host}/work/store
     subject: the work order's id
+  ao.work.order.overdue:
+    data:
+      properties:
+        days_past:
+          type: string
+        due:
+          type: string
+        order_title:
+          type: string
+        performer:
+          type: string
+        position:
+          type: string
+        record:
+          type: string
+        status:
+          type: string
+        subscribers:
+          type: string
+        work_order:
+          type: string
+      required:
+      - work_order
+      - position
+      - status
+      - due
+      - days_past
+      type: object
+    description: a work order is past its planned day and neither completed nor ended (the notifier's work.order.overdue; one alert per order)
+    example:
+      aoestate: prod
+      aofamily: work
+      aonode: ao01
+      data:
+        days_past: '5'
+        due: 2026-12-20T00:00:00Z
+        order_title: pump seal
+        position: PH1-P01
+        record: WO-000007
+        status: released
+        subscribers: alice
+        work_order: WO-000007
+      datacontenttype: application/json
+      id: ao01-work-4
+      source: /ao/prod/ao01/work/store
+      specversion: '1.0'
+      subject: WO-000007
+      time: 2026-12-25T06:00:00+01:00
+      type: ao.work.order.overdue
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: work
+    file: cl/work/specs/events/work.yaml
+    source: /ao/{estate}/{host}/work/store
+    subject: the work order''s id
   ao.work.order.released:
     data:
       properties:
@@ -2642,6 +3837,117 @@ types:
     file: cl/work/specs/events/work.yaml
     source: /ao/{estate}/{host}/work/store
     subject: the work order's id
+  ao.work.performer.certificate-expiring:
+    data:
+      properties:
+        certificate:
+          type: string
+        certificate_end:
+          type: string
+        days_left:
+          type: string
+        open_orders:
+          type: string
+        performer:
+          type: string
+        performer_kind:
+          type: string
+        performer_name:
+          type: string
+        skill:
+          type: string
+        subscribers:
+          type: string
+      required:
+      - performer
+      - skill
+      - certificate_end
+      - days_left
+      type: object
+    description: the certificate of a performer's skill is in effect and ends within the days the reminder was asked for (aoex work remind certificates) — the notifier's work.performer.certificate-expiring, once per performer, skill and end day
+    example:
+      aoestate: prod
+      aofamily: work
+      aonode: ao01
+      data:
+        certificate: EN-ISO-9606-1
+        certificate_end: 2027-01-21
+        days_left: '30'
+        performer: P-ANN
+        performer_kind: person
+        performer_name: Ann
+        skill: welding
+        subscribers: alice,bob
+      datacontenttype: application/json
+      id: ao01-work-7
+      source: /ao/prod/ao01/work/store
+      specversion: '1.0'
+      subject: P-ANN
+      time: 2026-12-22T06:00:00+01:00
+      type: ao.work.performer.certificate-expiring
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: work
+    file: cl/work/specs/events/work.yaml
+    source: /ao/{estate}/{host}/work/store
+    subject: the performer's code
+  ao.work.permit.not-handed-back:
+    data:
+      properties:
+        days_past:
+          type: string
+        due:
+          type: string
+        order_title:
+          type: string
+        performer:
+          type: string
+        permit:
+          type: string
+        record:
+          type: string
+        signed_by:
+          type: string
+        subscribers:
+          type: string
+        work_order:
+          type: string
+      required:
+      - work_order
+      - permit
+      - due
+      type: object
+    description: 'a permit signed on a work order is not handed back: its last signature is older than the hours asked for, or the work is done (the notifier''s work.permit.not-handed-back; one alert per order and permit)'
+    example:
+      aoestate: prod
+      aofamily: work
+      aonode: ao01
+      data:
+        days_past: '1'
+        due: 2026-12-24T07:00:00Z
+        order_title: pump seal
+        permit: LOTO
+        record: WO-000007
+        signed_by: eva
+        subscribers: alice
+        work_order: WO-000007
+      datacontenttype: application/json
+      id: ao01-work-5
+      source: /ao/prod/ao01/work/store
+      specversion: '1.0'
+      subject: WO-000007
+      time: 2026-12-25T06:00:00+01:00
+      type: ao.work.permit.not-handed-back
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: work
+    file: cl/work/specs/events/work.yaml
+    source: /ao/{estate}/{host}/work/store
+    subject: the work order''s id
   ao.{family}.message:
     data:
       properties:

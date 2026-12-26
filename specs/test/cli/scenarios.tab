@@ -7,9 +7,12 @@
 # TIER ∈ single | journey | subcommand, + `-fake` when the scenario runs
 # against a stand-in rather than the real component.
 add-provider               single        wf/add-provider.yaml
+certifications             single        wf/certifications.yaml
 check-installation         single        wf/check-installation.yaml
+check-versions             single        wf/check-versions.yaml
 connect-vault-live         journey       wf/connect-vault-live.yaml
 connections-secret-refs    single        wf/connections-secret-refs.yaml
+create-part                single        wf/create-part.yaml
 delivery-instances         single        wf/delivery-instances.yaml
 delivery-provision-live    journey       wf/delivery-provision-live.yaml
 delivery-provision         journey-fake  wf/delivery-provision.yaml
@@ -20,4 +23,5 @@ external-probe-list        single-fake   wf/external-probe-list.yaml
 lifecycle-probe-catalogue  single        wf/lifecycle-probe-catalogue.yaml
 lifecycle-suspend-resume   single        wf/lifecycle-suspend-resume.yaml
 share-connection           single        wf/share-connection.yaml
+test-provider              single        wf/test-provider.yaml
 uninstall-provider         single        wf/uninstall-provider.yaml

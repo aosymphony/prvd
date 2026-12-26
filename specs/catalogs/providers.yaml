@@ -167,6 +167,7 @@ classes:
   - kubernetes
   - lxc
   - nomad
+  - oci-image
   - openvz
   - podman
   - podman-hpc
@@ -190,6 +191,7 @@ classes:
     - containerd
     - cri-o
     - docker
+    - oci-image
     - podman
     title: OCI containers
     what: an OCI container engine or runtime on a host — Podman, Docker, containerd, CRI-O
@@ -263,6 +265,7 @@ classes:
   icon: ☁
   key: cloud
   providers:
+  - aws
   - aws-cloudwatch
   - aws-ec2
   - aws-health
@@ -281,6 +284,7 @@ classes:
     - cloud-gcp
     key: compute
     providers:
+    - aws
     - aws-cloudwatch
     - aws-ec2
     - aws-health
@@ -727,6 +731,7 @@ classes:
   - azure-local
   - citrix-xenserver
   - cloud-hypervisor
+  - disk-image
   - firecracker
   - harvester
   - huawei-fusioncompute
@@ -760,6 +765,7 @@ classes:
     - azure-local
     - citrix-xenserver
     - cloud-hypervisor
+    - disk-image
     - firecracker
     - huawei-fusioncompute
     - incus
@@ -820,6 +826,8 @@ classes:
   - infiniband
   - juniper
   - lldpd
+  - mikrotik
+  - nftables
   - nvidia-gpu
   - nvme-of
   - palo-alto
@@ -845,6 +853,7 @@ classes:
     - infiniband
     - juniper
     - lldpd
+    - mikrotik
     - nvidia-gpu
     - nvme-of
     - roce
@@ -859,6 +868,7 @@ classes:
     key: firewalls
     providers:
     - fortinet
+    - nftables
     - palo-alto
     - sonicwall
     title: Firewalls
@@ -882,12 +892,15 @@ classes:
     what: a Fibre Channel switch or director of a SAN fabric, its ports, zones, ISLs and logged-in HBAs and arrays — Brocade (FOS), Cisco MDS
   title: Network
   what: 'a network device — a switch, a router, a firewall, a load balancer, a Fibre Channel SAN switch — and the interconnect fabrics: Arista, Cisco, Juniper, Cumulus, F5, FortiGate, PAN-OS, Brocade, Cisco MDS, InfiniBand'
-- also: []
+- also:
+  - google
   default_subclass: null
   fabrics: []
   icon: ◎
   key: dns-ipam
   providers:
+  - azure
+  - cloudflare
   - cloudns
   - infoblox
   - netbox
@@ -898,6 +911,8 @@ classes:
   - fabrics: []
     key: dns
     providers:
+    - azure
+    - cloudflare
     - cloudns
     - infoblox
     - powerdns
@@ -952,6 +967,7 @@ classes:
   icon: ⚿
   key: identity
   providers:
+  - active-directory
   - auth0
   - authentik
   - entra
@@ -962,6 +978,7 @@ classes:
   - idra
   - keycloak
   - okta
+  - openldap
   - pomerium
   - zitadel
   title: Identity and login
@@ -1087,7 +1104,8 @@ classes:
   - stonebranch-udm
   title: File transfer
   what: a managed file transfer system — SFTP servers, MFT products
-- also: []
+- also:
+  - wiz
   default_subclass: malware-scan
   fabrics: []
   icon: ☣
@@ -1122,9 +1140,11 @@ classes:
   key: saas
   providers:
   - microsoft-365
+  - wiz
   title: SaaS applications
   what: a business application its vendor runs as a service — Microsoft 365 and Entra ID, Jira, Confluence, Salesforce, Slack
-- also: []
+- also:
+  - microsoft-365
   default_subclass: null
   fabrics: []
   icon: ✎
@@ -1459,7 +1479,7 @@ points:
         - get-file
         - put-file
       rust: dmsp_lib_wopi (discovery, the WOPI routes of `aoex dmsp serve`)
-      selection: '`AO_DMSP_EDITOR=collabora | onlyoffice`, `AO_DMSP_EDITOR_URL` (or AO_DMSP_COLLABORA_URL / AO_DMSP_ONLYOFFICE_URL), `AO_DMSP_PUBLIC_URL`'
+      selection: '`AO_DMSP_EDITOR=collabora | onlyoffice | m365`, `AO_DMSP_EDITOR_URL` (or AO_DMSP_COLLABORA_URL / AO_DMSP_ONLYOFFICE_URL / AO_DMSP_M365_URL), `AO_DMSP_PUBLIC_URL`, `AO_DMSP_WOPI_PROOF`'
       what: the browser office editor a document is opened in — dmsp reads the editor's WOPI discovery, builds the editor's URL with a token, and the editor calls back dmsp's WOPI routes (lock = check-out, PutFile = check-in)
     - contract: 1
       external: false
@@ -1506,7 +1526,7 @@ points:
         - zone-updated
       rust: dnsm_core::Provider
       selection: 'a provider entry of dnsm.yaml (`kind: cloudns | rfc2136`), named by a zone (its desired-state file, dnsm.yaml zones:) or --provider'
-      what: 'a DNS provider a zone lives at: its zones listed, a zone''s records read (A, AAAA, CNAME, TXT, MX, CAA, SRV, NS, PTR, canonical), one record added, one removed, a record set''s time to live changed — the provider''s own word that the zone is published where it has one; every write a hash-chained audit line of dnsm'
+      what: 'a DNS provider a zone lives at: its zones listed, a zone''s records read (A, AAAA, CNAME, TXT, MX, CAA, SRV, NS, PTR, HTTPS, SVCB, TLSA, SSHFP, NAPTR, DS, ALIAS, canonical), one record added, one removed, a record set''s time to live changed — the provider''s own word that the zone is published where it has one; every write a hash-chained audit line of dnsm'
   emit:
     file: op/emit/specs/extension-points.yaml
     points:
@@ -1899,7 +1919,7 @@ points:
         - test
       rust: ntfr_lib::channels::Channel
       selection: '`kind = "<kind>"` of a `[channel.<name>]` in notify.toml; `aoex ntfr channels` lists them'
-      what: delivers an event to one outside destination — a mail, a chat message, an on-call alert, a push, a syslog line, a ticket — and resolves or syncs it where the destination can
+      what: delivers an event to one outside destination — a mail, a chat message, an on-call alert, a push, a syslog line, an SNMP trap, a ticket — and resolves or syncs it where the destination can
   obsv:
     file: op/obsv/specs/extension-points.yaml
     points:
@@ -2160,6 +2180,28 @@ points:
         - trash
       selection: AO_CLEAR_RUNS_S3, else the first s3:// URL of $AO_DATA/*/chain-stores
       what: 'an object store holding what runs created (the example chain store): the estate card clear-runs lists it and, with --apply, moves it to the bucket''s .trash/<stamp>/ — nothing is deleted'
+  secm:
+    file: op/secm/specs/extension-points.yaml
+    points:
+    - contract: 1
+      external: true
+      id: secm.reader
+      protocol:
+        operations:
+        - read
+        - import
+      rust: secm_lib::providers::Builtin
+      selection: 'the source''s provider: a cloud account''s `provider:` in the accounts file (aws, or an external part''s name); kubernetes for the clusters of secm.cluster.kubeconfigs; node for `collect node` and `collect nodes` (over ssh); an import''s --format (wiz-issues, safe)'
+      what: reads the posture of one source, read only — a node, a cluster, a cloud account, a hypervisor, a BMC, a firewall, a storage array, a directory — or the export of another security product, into a reading secm judges
+    - contract: 1
+      external: false
+      id: secm.guest-source
+      protocol:
+        operations:
+        - open
+      rust: secm_lib::providers::Builtin
+      selection: 'what a path of secm.guest.sources is: an OCI image layout or an OCI or Docker archive (oci-image), else a disk image or snapshot file (disk-image)'
+      what: hands a VM's disk or snapshot or a container image to the guests, malware and data scanners, read only, as a tree read from outside without starting it
   sens:
     file: cl/sens/specs/extension-points.yaml
     points:
@@ -2568,6 +2610,44 @@ providers:
     title: Acronis Cyber Protect
     vendor: Acronis
     what: the backup and cyber-protection product — its protection policies discovered over its REST API
+  active-directory:
+    also: []
+    class: identity
+    connections: []
+    delivery:
+    - external
+    families:
+    - secm
+    hosts:
+    - secm
+    parts:
+    - family: secm
+      file: op/secm/specs/providers/active-directory.yaml
+      part:
+        contributes:
+        - crate: secm-lib
+          edition: tiny
+          load: builtin
+          name: active-directory
+          note: 'collect directory → secm_lib::directory (reading) and secm_lib::directory_rules (judging): a directory of the directories file with `provider: active-directory`, read by `ldapsearch -LLL -x` over ldaps:// (or StartTLS) with a reader account — its password a reference into safe, resolved at the reading and written to the program''s standard input (`-y /dev/stdin`), never an argument — or taken from an LDIF export (`ldif:`). Only searches: the root DSE, users and computers, groups, dsHeuristics of the configuration, one search without a bind (the anonymous probe). The privileged groups by their well-known SIDs, nested and primary-group membership followed. Built and tested against a stand-in export and a stand-in ldapsearch written in the shape of the AD schema (scenario directory); no recorded run against a real domain (the Windows Server evaluation lab VM is a USER item, its runbook in design §34). No prvd connection type ldap exists yet: the directories file holds the server, the bind DN and the reference — the type is named for ao-prvd. LDAP signing of AD is its domain controllers'' policy, not read'
+          operations:
+          - read
+          point: secm.reader@1
+          state: partial
+        licence: MPL-2.0
+        requires:
+          tools:
+          - ldapsearch
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: Microsoft Active Directory Domain Services
+    vendor: Microsoft
+    what: the directory of a Windows domain — its accounts, groups and the rights they give (who is a domain admin, through what), read only by LDAP searches for their security posture (on-prem CIEM)
   activebatch:
     also: []
     class: workflow
@@ -3328,13 +3408,14 @@ providers:
           edition: enterprise
           load: builtin
           name: cm/ansible
-          note: 'the driver crate is written — the automation controller''s REST API (/api/v2); unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'job templates launched and projects synchronised through the automation controller''s REST API (/api/v2); wired (emit-lib-registry) by the driver''s record contract: object_type `job` (the default), `project-update`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: migr
@@ -3961,13 +4042,14 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/dolphinscheduler
-          note: 'the driver crate is written — the process-instance lifecycle (start, stop) and the process-definition state (release, offline) through its REST API; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'process instances started and the process-definition state (online, offline) set through its REST API; wired (emit-lib-registry) by the driver''s record contract: object_type `process-instance` (the default), `process-definition`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: migr
@@ -4556,13 +4638,14 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/astro
-          note: 'the driver crate is written — deployment definitions through the Astro control-plane REST API; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'deployment definitions through the Astro control-plane REST API; wired (emit-lib-registry) by the driver''s record contract: object_type `deployment` (the default); nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: migr
@@ -4794,13 +4877,14 @@ providers:
           edition: enterprise
           load: builtin
           name: rpa/automation-anywhere
-          note: 'the driver crate is written — repository-file (bot) metadata through the A360 Control Room REST API (/v2); unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'repository-file (bot) metadata through the A360 Control Room REST API (/v2); wired (emit-lib-registry) by the driver''s record contract: object_type `file` (the default); nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: obsv
@@ -5278,6 +5362,44 @@ providers:
     title: Broadcom AutoSys Workload Automation
     vendor: Broadcom
     what: Broadcom's job scheduler — discovered read-only from JIL and its REST interface
+  aws:
+    also: []
+    class: cloud
+    connections: []
+    delivery:
+    - external
+    families:
+    - secm
+    hosts:
+    - secm
+    parts:
+    - family: secm
+      file: op/secm/specs/providers/aws.yaml
+      part:
+        contributes:
+        - crate: secm-lib
+          edition: tiny
+          load: builtin
+          name: aws
+          note: 'collect cloud → secm_lib::cloud: an account of the accounts file with `provider: aws`, read with `aws <service> <operation> --output json` (only get, list and describe; the read rights of specs/deploy/aws/secm-cloud-reader.json), the credentials a profile of the aws program or references into safe handed to it in its environment only. Built and tested against a stand-in aws program with fixture answers (scenario cloud); no recorded run with a real account (a USER item). No prvd connection type aws exists yet: the account''s credentials are in the accounts file (secm.cloud.accounts-file), the type is the next step'
+          operations:
+          - read
+          point: secm.reader@1
+          state: partial
+        licence: MPL-2.0
+        requires:
+          tools:
+          - aws
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: compute
+    supports: []
+    title: Amazon Web Services
+    vendor: Amazon Web Services
+    what: a cloud account as a whole — its configuration (storage, network, trails) and its identities' rights — read through the provider's own command line program
   aws-aurora:
     also: []
     class: database
@@ -5485,13 +5607,14 @@ providers:
           edition: enterprise
           load: builtin
           name: iac/cloudformation
-          note: 'the driver crate is written — the CloudFormation control plane through its regional endpoint (AWS Query protocol); unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'stacks created, or updated when they exist, change sets made and applied through the regional endpoint (AWS Query protocol): object_type `stack` (the default), `change-set`, `change-set-execution`; wired (emit-lib-registry); tested against a scripted HTTP runner (unit tests) and the dry run; the requests are signed by the registry''s runner (AWS Signature Version 4: tested against the published AWS test vectors and a loopback stand-in endpoint that recomputes the signature); a live run needs an AWS account'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: obsv
@@ -6013,13 +6136,14 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/aws-mwaa
-          note: 'the driver crate is written — the MWAA control plane through its regional endpoint; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'environments through the MWAA REST API (api.airflow.<region>.amazonaws.com, /environments/<name>) — created, or updated when one of that name exists; wired (emit-lib-registry); tested against a mock HTTP runner (unit tests); the requests are signed by the registry''s runner (AWS Signature Version 4: tested against the published AWS test vectors and a loopback stand-in endpoint that recomputes the signature); a live run needs an AWS account'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: migr
@@ -6434,7 +6558,7 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/aws-step-functions
-          note: state machines (Amazon States Language) — CreateStateMachine or UpdateStateMachine in a region; wired (emit-lib-registry); tested against a mock HTTP runner only (unit tests) — no run against a real AWS account
+          note: 'state machines (Amazon States Language) — CreateStateMachine or UpdateStateMachine in a region; wired (emit-lib-registry); tested against a mock HTTP runner (unit tests); the requests are signed by the registry''s runner (AWS Signature Version 4: tested against the published AWS test vectors and a loopback stand-in endpoint that recomputes the signature); a live run needs an AWS account'
           operations:
           - emit
           - plan
@@ -6620,13 +6744,14 @@ providers:
           edition: enterprise
           load: builtin
           name: mftr/axway
-          note: 'the driver crate is written — partner definitions through the SecureTransport REST API (/api/v2); unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'partner definitions through the SecureTransport REST API (/api/v2); wired (emit-lib-registry) by the driver''s record contract: object_type `partner`, `transport`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: extr
@@ -6726,6 +6851,48 @@ providers:
     title: Axway SecureTransport
     vendor: Axway
     what: the MFT product — its partners and transports discovered over its REST API
+  azure:
+    also: []
+    class: dns-ipam
+    connections: []
+    delivery:
+    - external
+    families:
+    - dnsm
+    hosts:
+    - dnsm
+    parts:
+    - family: dnsm
+      file: op/dnsm/specs/providers/azure.yaml
+      part:
+        contributes:
+        - crate: dnsm-cloud
+          load: builtin
+          name: azure
+          note: 'lib/cloud/src/azure.rs: a bearer token for https://management.azure.com/.default by client credentials at Entra ID (<login>/<tenant>/oauth2/v2.0/token; client_id_ref, client_secret_ref by reference, struck from every message); api-version 2018-05-01: dnsZones and recordsets (nextLink followed only on the API''s own origin), one record set GET, PUT whole, DELETE; ARecords, AAAARecords, CNAMERecord, TXTRecords (strings of 255), MXRecords, caaRecords, SRVRecords, NSRecords, PTRRecords; SOA and alias sets (targetResource) left out; zone-updated cannot say (Azure DNS says nothing of its name servers). PROVEN WHERE: unit tests against a fake Entra ID and Resource Manager on the loopback; the CLI scenario cloud-providers against a stand-in of both. PARTIAL because NOT PROVEN: a run against Azure itself — it needs an Azure subscription and an app registration of the estate (a USER decision)'
+          operations:
+          - list-zones
+          - list-records
+          - add
+          - remove
+          - set-ttl
+          point: dnsm.dns-provider@1
+          state: partial
+        delivery:
+          external: {}
+        docs:
+        - docs/md/providers.md
+        licence: MPL-2.0
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: dns
+    supports: []
+    title: Azure DNS
+    vendor: Microsoft
+    what: the DNS service of Microsoft Azure — zones of record sets in a resource group, reached through Azure Resource Manager with a token from Entra ID; dnsm lists the zones, reads and writes their record sets
   azure-batch:
     also: []
     class: workload
@@ -6814,13 +6981,14 @@ providers:
           edition: enterprise
           load: builtin
           name: iac/bicep
-          note: 'the driver crate is written — the ARM deployment and deployment-stack lifecycle (deploy, delete) through the Azure Resource Manager REST API; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'ARM deployments and deployment stacks written through the Azure Resource Manager REST API; wired (emit-lib-registry) by the driver''s record contract: object_type `deployment`, `stack`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: obsv
@@ -7095,13 +7263,14 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/azure-data-factory
-          note: 'the driver crate is written — pipeline, dataset, linked-service and trigger definitions through the ADF management REST API; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'pipeline, dataset, linked-service and trigger definitions through the ADF management REST API; wired (emit-lib-registry) by the driver''s record contract: object_type `pipeline`, `dataset`, `linked-service`, `trigger`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: migr
@@ -8148,13 +8317,14 @@ providers:
           edition: enterprise
           load: builtin
           name: bpms/bizagi
-          note: 'the driver crate is written — the case lifecycle (start, cancel) through the OData REST surface; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'cases started through the OData REST surface; wired (emit-lib-registry) by the driver''s record contract: object_type `case` (the default); nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: trfm
@@ -8237,13 +8407,14 @@ providers:
           edition: enterprise
           load: builtin
           name: rpa/blue-prism
-          note: 'the driver crate is written — process definitions through the Blue Prism Hub API (/api/v7); unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'process definitions through the Blue Prism Hub API (/api/v7); wired (emit-lib-registry) by the driver''s record contract: object_type `process` (the default); nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: obsv
@@ -8711,7 +8882,7 @@ providers:
           edition: enterprise
           load: builtin
           name: btrfs
-          note: lib/systems/fs/btrfs
+          note: lib/systems/fs/btrfs; live with the recorded run of scenario fs-live (its record.json), not recorded yet
           operations:
           - create
           - release
@@ -9179,6 +9350,7 @@ providers:
     - moni
     - obsv
     - prot
+    - secm
     - snap
     hosts:
     - disc
@@ -9187,6 +9359,7 @@ providers:
     - moni
     - obsv
     - prot
+    - secm
     - snap
     parts:
     - family: disc
@@ -9377,6 +9550,23 @@ providers:
         - IBM Storage Ceph 8
         version: 0.1.0
       source: family
+    - family: secm
+      file: op/secm/specs/providers/ceph.yaml
+      part:
+        contributes:
+        - crate: secm-lib
+          edition: tiny
+          load: builtin
+          name: ceph
+          note: 'collect infra → secm_lib::infra_read (kind storage): `ceph config dump -f json`, `ceph osd pool ls detail -f json`, `radosgw-admin bucket list` and each bucket''s ACL and policy as S3''s GetBucketAcl and GetBucketPolicy answer them, as a read-only capture took them (scripts/recorded/infra-capture.py ceph, a key with `mon ''allow r''` and an RGW user with read caps); judged by specs/catalogs/infra-rules.yaml. Built and tested against hand-made answers (scenario infra); no recorded run against the estate''s Ceph (its read-only key is a USER item)'
+          operations:
+          - read
+          point: secm.reader@1
+          state: partial
+        licence: MPL-2.0
+        state: partial
+        version: 0.1.0
+      source: family
     - family: snap
       file: op/snap/specs/providers/ceph.yaml
       part:
@@ -9385,7 +9575,7 @@ providers:
           edition: enterprise
           load: builtin
           name: cephfs
-          note: lib/systems/fs/cephfs (mkdir/rmdir in .snap) and stor-sys/ceph-rbd (the rbd binary; tests with a fake rbd); scenario ceph-providers
+          note: lib/systems/fs/cephfs (mkdir/rmdir in .snap) and stor-sys/ceph-rbd (the rbd binary; tests with a fake rbd); scenario ceph-providers; live with the recorded run of scenario ceph-live (its record.json), not recorded yet
           operations:
           - create
           - release
@@ -9396,7 +9586,7 @@ providers:
           edition: enterprise
           load: builtin
           name: ceph-rbd
-          note: lib/systems/fs/cephfs (mkdir/rmdir in .snap) and stor-sys/ceph-rbd (the rbd binary; tests with a fake rbd); scenario ceph-providers
+          note: lib/systems/fs/cephfs (mkdir/rmdir in .snap) and stor-sys/ceph-rbd (the rbd binary; tests with a fake rbd); scenario ceph-providers; live with the recorded run of scenario ceph-live (its record.json), not recorded yet
           operations:
           - create
           - release
@@ -9664,13 +9854,14 @@ providers:
           edition: enterprise
           load: builtin
           name: cm/chef
-          note: 'the driver crate is written — role and node JSON through the Chef Infra Server REST API; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'role and node JSON through the Chef Infra Server REST API; wired (emit-lib-registry) by the driver''s record contract: object_type `role`, `node`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: obsv
@@ -9898,11 +10089,13 @@ providers:
     - migr
     - moni
     - obsv
+    - secm
     hosts:
     - disc
     - migr
     - moni
     - obsv
+    - secm
     parts:
     - family: disc
       file: op/disc/specs/providers/cisco.yaml
@@ -9984,6 +10177,23 @@ providers:
           point: obsv.collector@1
           state: partial
         licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: secm
+      file: op/secm/specs/providers/cisco.yaml
+      part:
+        contributes:
+        - crate: secm-lib
+          edition: tiny
+          load: builtin
+          name: cisco-iosxe
+          note: 'collect infra → secm_lib::infra_read (kind firewall): the RESTCONF answers (native YANG models) of `Cisco-IOS-XE-native:native/ip/access-list`, `…/ip/nat` and `…/line/vty` as a read-only capture would take them (scripts/recorded/infra-capture.py cisco-iosxe, a privilege-1 user). A STAND-IN ONLY: the shapes are written from the vendor''s public YANG models, to verify against the product; an access list''s binding to an interface is not read; tested against hand-made answers (scenario infra); no device — a customer''s Cisco is a USER item'
+          operations:
+          - read
+          point: secm.reader@1
+          state: partial
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -10239,13 +10449,14 @@ providers:
           edition: enterprise
           load: builtin
           name: mftr/cleo
-          note: 'the driver crate is written — mailbox and action definitions and the action lifecycle through the Cleo Harmony REST API; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'mailbox and action definitions and action runs through the Cleo Harmony REST API; wired (emit-lib-registry) by the driver''s record contract: object_type `mailbox`, `action`, `action-run`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: extr
@@ -10444,6 +10655,48 @@ providers:
     title: Cloud Hypervisor
     vendor: the Cloud Hypervisor project (Linux Foundation)
     what: the Rust VMM on KVM for cloud workloads — one process per VM, driven over its REST API socket
+  cloudflare:
+    also: []
+    class: dns-ipam
+    connections: []
+    delivery:
+    - external
+    families:
+    - dnsm
+    hosts:
+    - dnsm
+    parts:
+    - family: dnsm
+      file: op/dnsm/specs/providers/cloudflare.yaml
+      part:
+        contributes:
+        - crate: dnsm-cloud
+          load: builtin
+          name: cloudflare
+          note: 'lib/cloud/src/cloudflare.rs: an API token by reference (api_token_ref) as bearer, struck from every message; API v4: zones (by name; a pinned zone_id checked), dns_records (paged), POST to add (MX priority, SRV and CAA data, TXT quoted strings of 255; proxied false for A, AAAA, CNAME — the proxy never turned on), PATCH ttl (a proxied record''s ttl is Cloudflare''s own: refused, the proxy left alone), DELETE by id; a ttl of 1 (automatic) or 60 to 86400 checked before any call; refusals 9109, 10000, 81057/81058, 971 and HTTP 429 with their meaning, the rate limit waited out. PROVEN WHERE: unit tests against a fake API on the loopback; the CLI scenario cloud-providers against a stand-in. PARTIAL because NOT PROVEN: a run against Cloudflare itself — it needs a Cloudflare account of the estate (a USER decision)'
+          operations:
+          - list-zones
+          - list-records
+          - add
+          - remove
+          - set-ttl
+          point: dnsm.dns-provider@1
+          state: partial
+        delivery:
+          external: {}
+        docs:
+        - docs/md/providers.md
+        licence: MPL-2.0
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: dns
+    supports: []
+    title: Cloudflare
+    vendor: Cloudflare, Inc.
+    what: Cloudflare's authoritative DNS — zones of single records reached by its API v4 with an API token; dnsm lists the zones, reads and writes their records and never touches the proxy
   cloudns:
     also: []
     class: dns-ipam
@@ -10735,7 +10988,7 @@ providers:
         - crate: dmsp-lib-wopi
           load: builtin
           name: collabora
-          note: '`AO_DMSP_EDITOR=collabora`: the token rides in the editor URL (cool.html). Live: the rehearsal with the real editor in a container — a docx, a pptx and an xlsx opened (the WOPI lock), typed into and saved (a new version) through dmsp''s WOPI routes (ao-ao scripts, office-editor-rehearsal; results 2026-11-24). Its discovery is unit-tested from a recorded discovery document (lib/wopi/tests/fixtures, cli/tests/phase2_local.rs). The editor''s version was not recorded, so none is claimed'
+          note: '`AO_DMSP_EDITOR=collabora`: the token rides in the editor URL (cool.html). Live: the rehearsal with the real editor in a container — a docx, a pptx and an xlsx opened (the WOPI lock), typed into and saved (a new version) through dmsp''s WOPI routes (ao-ao scripts, office-editor-rehearsal; results 2026-11-24). LIVE (ao01, 2026-12-23, rootless podman): Collabora Online Development Edition 26.04.4.1 (image docker.io/collabora/code:26.04.4.1.1) — three documents opened, typed into and saved; two accounts with two access tokens edited one document at the same time and the saved version carries both edits; this editor publishes no proof key unless one is generated, so the proof check was not exercised with it. Its discovery is unit-tested from a recorded discovery document (lib/wopi/tests/fixtures, cli/tests/phase2_local.rs). Save-as (PutRelativeFile) and presentation mode are proven on stand-ins only (cli/tests/serve.rs); `doc edit-url --mode present` answered the editor''s own action for a deck in that run, the slide show itself was not recorded'
           operations:
           - edit-url
           - lock
@@ -11082,22 +11335,24 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/controlm
-          note: 'the driver crate is written — job submission (run, hold, free) and folder deployment through the Control-M Automation API; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'folder deployment and job orders through the Control-M Automation API; wired (emit-lib-registry) by the driver''s record contract: object_type `folder` (the default), `job-order`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         - crate: emit-lib-mftr-bmc
           edition: enterprise
           load: builtin
           name: mftr/bmc
-          note: 'the driver crate is written — site and transfer-task definitions through the Control-M Automation API (/automation-api/config/mftr); unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'site and transfer-task definitions through the Control-M Automation API (/automation-api/config/mftr); wired (emit-lib-registry) by the driver''s record contract: object_type `site`, `transfer-task`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: migr
@@ -11328,13 +11583,14 @@ providers:
           edition: enterprise
           load: builtin
           name: mftr/coviant
-          note: 'the driver crate is written — partner, connector, transaction and schedule definitions and the transaction lifecycle through the Diplomat REST API; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'partner, connector, transaction and schedule definitions and transaction runs through the Diplomat REST API; wired (emit-lib-registry) by the driver''s record contract: object_type `partner`, `connector`, `transaction`, `schedule`, `transaction-run`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: extr
@@ -11766,13 +12022,14 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/dagster
-          note: 'the driver crate is written — a Dagster deployment through its GraphQL endpoint; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'job runs launched and code locations reloaded through a Dagster deployment''s GraphQL endpoint; wired (emit-lib-registry) by the driver''s record contract: object_type `run` (the default), `repository-location`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: migr
@@ -13129,6 +13386,46 @@ providers:
     title: Discord
     vendor: Discord Inc.
     what: a message per event into a Discord channel
+  disk-image:
+    also: []
+    class: virtualization
+    connections: []
+    delivery:
+    - external
+    families:
+    - secm
+    hosts:
+    - secm
+    parts:
+    - family: secm
+      file: op/secm/specs/providers/disk-image.yaml
+      part:
+        contributes:
+        - crate: secm-lib
+          edition: tiny
+          load: builtin
+          name: disk-image
+          note: 'collect guest → secm_lib::guest_disk: the paths of secm.guest.paths copied out with libguestfs (`guestfish --ro`, its own small appliance), else with debugfs (ext file systems); no root, no agent in the guest. Built and tested on stand-ins made at the test (a partitioned ext4 disk as qcow2, an XFS disk; scenario guests); a stand-in qcow2 was read once with libguestfs on the development node; no recorded run against a real stopped VM''s disk or snapshot. Taking the snapshot is the platform''s (a hypervisor''s secm.guest-source contribution, wave 5)'
+          operations:
+          - open
+          point: secm.guest-source@1
+          state: partial
+        licence: MPL-2.0
+        requires:
+          tools:
+          - qemu-img
+          - guestfish
+          - debugfs
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: hypervisors
+    supports: []
+    title: VM disk image or snapshot file
+    vendor: the QEMU and libguestfs projects
+    what: a stopped or snapshotted VM's disk as a file — raw, qcow2 with its backing chain, vmdk … — read from outside without starting it
   dnf:
     also: []
     class: packages
@@ -14118,7 +14415,7 @@ providers:
         - crate: idpr-core
           load: builtin
           name: entra
-          note: the app registrations (web, public client with device code), app roles, the groups claim, v2 tokens, acrs, the authentication contexts — YAML for the tenant's team; diff, apply and Terraform are Later
+          note: the app registrations (web, public client with device code), app roles, the groups claim, v2 tokens, acrs, the authentication contexts — YAML and Terraform (hashicorp/azuread) for the tenant's team; diff and apply are Later
           operations:
           - render
           point: idpr.manifest@1
@@ -14863,11 +15160,13 @@ providers:
     - migr
     - moni
     - obsv
+    - secm
     hosts:
     - disc
     - migr
     - moni
     - obsv
+    - secm
     parts:
     - family: disc
       file: op/disc/specs/providers/fortinet.yaml
@@ -14949,6 +15248,23 @@ providers:
           point: obsv.collector@1
           state: partial
         licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: secm
+      file: op/secm/specs/providers/fortinet.yaml
+      part:
+        contributes:
+        - crate: secm-lib
+          edition: tiny
+          load: builtin
+          name: fortigate
+          note: 'collect infra → secm_lib::infra_read (kind firewall): the CMDB answers of `/api/v2/cmdb/firewall/policy`, `/api/v2/cmdb/firewall/vip` and `/api/v2/cmdb/system/interface` (`results`) as a read-only capture would take them (scripts/recorded/infra-capture.py fortigate, a read-only API administrator). A STAND-IN ONLY: the shapes and the predefined services'' ports are written from the vendor''s public documentation, to verify against the product; tested against hand-made answers (scenario infra); no device, no trial — a customer''s or a trial''s FortiGate is a USER item'
+          operations:
+          - read
+          point: secm.reader@1
+          state: partial
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -15071,9 +15387,11 @@ providers:
     families:
     - cert
     - idra
+    - secm
     hosts:
     - cert
     - idra
+    - secm
     parts:
     - family: cert
       file: op/cert/specs/providers/freeipa.yaml
@@ -15115,6 +15433,26 @@ providers:
           point: idra.kerberos@1
           state: partial
         licence: Apache-2.0
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: secm
+      file: op/secm/specs/providers/freeipa.yaml
+      part:
+        contributes:
+        - crate: secm-lib
+          edition: tiny
+          load: builtin
+          name: freeipa
+          note: 'collect directory → secm_lib::directory: as the active-directory reader, with FreeIPA''s attributes — nsAccountLock, krbLastPwdChange, krbLastSuccessfulAuth (kept only when the server is told to), krbPasswordExpiration (the far end of time = never; to verify against the product); the group admins is privileged; nsslapd-minssf, nsslapd-require-secure-binds, nsslapd-allow-anonymous-access of cn=config where the reader may see them. cert and idra have parts of this provider for their own purposes (the CA, the users source); secm reads its posture. No recorded run against a real server'
+          operations:
+          - read
+          point: secm.reader@1
+          state: partial
+        licence: MPL-2.0
+        requires:
+          tools:
+          - ldapsearch
         state: partial
         version: 0.1.0
       source: family
@@ -15699,13 +16037,14 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/github-actions
-          note: 'the driver crate is written — a lowered workflow YAML committed to a repository under .github/workflows; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'a lowered workflow YAML committed to a repository under .github/workflows; wired (emit-lib-registry) by the driver''s record contract: object_type `workflow` (the default); nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: migr
@@ -16263,17 +16602,45 @@ providers:
     vendor: the GnuPG project (g10 Code)
     what: the OpenPGP program — an rpm repository's metadata signed with a key of the server's keyring, so dnf can verify it
   google:
-    also: []
+    also:
+    - dns-ipam
     class: identity
     connections:
     - google
     delivery:
     - external
     families:
+    - dnsm
     - usrm
     hosts:
+    - dnsm
     - usrm
     parts:
+    - family: dnsm
+      file: op/dnsm/specs/providers/google.yaml
+      part:
+        contributes:
+        - crate: dnsm-cloud
+          load: builtin
+          name: google
+          note: 'lib/cloud/src/google.rs: a service account''s JSON key by reference (credentials_ref) signs a JWT RS256 (aws-lc-rs; scope ndev.clouddns.readwrite) exchanged at its token_uri for a bearer token — or a token minted elsewhere (access_token_ref); Cloud DNS API v1: managedZones (by dnsName; a pinned managed_zone checked), rrsets (paged; one by name and type; routing-policy sets left out), changes.create with the set as it is among deletions and as it shall be among additions, changes.get done as zone-updated; the key, the JWT and the token struck from every message. PROVEN WHERE: unit tests against a fake API and token endpoint on the loopback (the JWT verified against the key''s public half); the CLI scenario cloud-providers against a stand-in that verifies the JWT with openssl. PARTIAL because NOT PROVEN: a run against Google Cloud itself — it needs a project and a service account of the estate (a USER decision)'
+          operations:
+          - list-zones
+          - list-records
+          - add
+          - remove
+          - set-ttl
+          - zone-updated
+          point: dnsm.dns-provider@1
+          state: partial
+        delivery:
+          external: {}
+        docs:
+        - docs/md/providers.md
+        licence: MPL-2.0
+        state: partial
+        version: 0.1.0
+      source: family
     - family: usrm
       file: op/usrm/specs/providers/google.yaml
       part:
@@ -16297,13 +16664,13 @@ providers:
         state: live
         version: 1.0.0
       source: family
-    scope: local
+    scope: shared
     shareable: true
     subclass: null
     supports: []
-    title: Google
-    vendor: Google LLC
-    what: Google accounts and Workspace domains — OpenID Connect logins
+    title: Google Cloud DNS
+    vendor: Google
+    what: the DNS service of Google Cloud — managed zones of resource record sets in a project, changed by changes that become done on all its name servers; dnsm lists the managed zones, reads and writes their record sets
   google-batch:
     also: []
     class: workload
@@ -16430,13 +16797,14 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/gcp-cloud-composer
-          note: 'the driver crate is written — environment definitions through the Composer control-plane REST API; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'environments created and updated through the Composer control-plane REST API; wired (emit-lib-registry) by the driver''s record contract: object_type `environment` (the default); nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: migr
@@ -17506,13 +17874,14 @@ providers:
           edition: enterprise
           load: builtin
           name: iac/terraform
-          note: 'the driver crate is written — a lowered module uploaded to an HCP Terraform workspace and a run triggered (the v2 REST API); unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'a lowered module uploaded to an HCP Terraform workspace and a run triggered (the v2 REST API); wired (emit-lib-registry) by the driver''s record contract: the object_type is the workspace id (`ws-…`), the body the configuration as a tar.gz; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: migr
@@ -17855,22 +18224,24 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/hcl
-          note: 'the driver crate is written — job-stream definitions through the Dynamic Workload Console REST API (/twsd/model); unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'job-stream definitions through the Dynamic Workload Console REST API (/twsd/model); wired (emit-lib-registry) by the driver''s record contract: object_type `job-stream` (the default); nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         - crate: emit-lib-wf-iwa
           edition: enterprise
           load: builtin
           name: wf/iwa
-          note: 'the driver crate is written — job-stream definitions through the IBM Workload Automation REST API; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'job-stream definitions through the IBM Workload Automation REST API; wired (emit-lib-registry) by the driver''s record contract: object_type `job-stream` (the default); nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: migr
@@ -19877,13 +20248,14 @@ providers:
           edition: enterprise
           load: builtin
           name: bpms/ibm-baw
-          note: 'the driver crate is written — the process-instance lifecycle (start, terminate) through the BAW REST API (/rest/bpm/wle/v1); unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'process instances started through the BAW REST API (/rest/bpm/wle/v1); wired (emit-lib-registry) by the driver''s record contract: object_type `process-instance` (the default); nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: migr
@@ -20471,13 +20843,14 @@ providers:
           edition: enterprise
           load: builtin
           name: rpa/ibm-rpa
-          note: 'the driver crate is written — bot, schedule, trigger and resource definitions through the IBM RPA Server REST API; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'bot, schedule, trigger and resource definitions through the IBM RPA Server REST API; wired (emit-lib-registry) by the driver''s record contract: object_type `bot`, `schedule`, `trigger`, `resource`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: trfm
@@ -20563,13 +20936,14 @@ providers:
           edition: enterprise
           load: builtin
           name: mftr/ibm-sfg
-          note: 'the driver crate is written — partner definitions through the B2B Integrator REST API (/B2BAPIs/svc); unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'partner definitions through the B2B Integrator REST API (/B2BAPIs/svc); wired (emit-lib-registry) by the driver''s record contract: object_type `partner` (the default); nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: extr
@@ -20997,9 +21371,11 @@ providers:
         - crate: idpr-core
           load: builtin
           name: idra
-          note: Rauthy's clients (flows, S256, EdDSA), roles and groups as YAML; diff and apply over idra's API are Later (idra phase 1)
+          note: Rauthy's clients (flows, S256, EdDSA), roles and groups as YAML; diff and apply over idra's API with an API key (access groups Clients, Roles, Groups) — lib/mgmt/src/idra.rs, proven against a stand-in of idra's API shapes; the recorded run at idra is prepared (scenario live-idra-manifest)
           operations:
           - render
+          - diff
+          - apply
           point: idpr.manifest@1
           state: partial
         docs:
@@ -21364,7 +21740,7 @@ providers:
         - crate: dnsm-infoblox
           load: builtin
           name: infoblox
-          note: 'DESIGN (docs/md/providers.md § Infoblox): WAPI GET zone_auth (list zones, per view), GET record:a, record:aaaa, record:cname, record:txt, record:mx, record:srv, record:caa, record:ns, record:ptr with zone and view (list records), POST record:<type> (add), PUT <_ref> with ttl and use_ttl (set-ttl), DELETE <_ref> (remove); basic auth username_ref and password_ref by reference over https with the appliance''s CA (ca_file)'
+          note: 'lib/infoblox/src/lib.rs: WAPI GET zone_auth?view= (forward zones of the view), GET record:a, record:aaaa, record:cname, record:txt, record:mx, record:caa (none on a WAPI without it), record:srv, record:ns, record:ptr with zone= and view= (paged, _ref the record''s id; use_ttl false = the zone''s soa_default_ttl), POST record:<type> with ttl and use_ttl true (add), PUT <_ref> with ttl and use_ttl true (set-ttl), DELETE <_ref> (remove); basic auth username_ref and password_ref by reference over https with the system''s roots and the appliance''s CA (ca_file); 401, 403/Client.Ibap.Auth, Client.Ibap.Data.Conflict, Unknown object type said with their meaning, never the login. Proven against a WAPI stand-in (standins/infoblox-wapi.py, scenario infoblox-wapi) and unit tests only. NOT PROVEN: a NIOS appliance or vNIOS (needs a licence or trial: USER), extensible attributes, several views per provider'
           operations:
           - list-zones
           - list-records
@@ -21372,19 +21748,22 @@ providers:
           - remove
           - set-ttl
           point: dnsm.dns-provider@1
-          state: planned
+          state: partial
         delivery:
           external: {}
         docs:
         - docs/md/providers.md
         licence: MPL-2.0
-        state: planned
-        version: 0.0.1
+        state: partial
+        supports:
+        - WAPI v2.12 (stand-in; no appliance run yet)
+        version: 0.1.0
       source: family
     scope: local
     shareable: true
     subclass: dns
-    supports: []
+    supports:
+    - WAPI v2.12 (stand-in; no appliance run yet)
     title: Infoblox NIOS
     vendor: Infoblox Inc.
     what: the Infoblox DDI appliance (NIOS) — the enterprise's authoritative zones in DNS views, reached through its WAPI
@@ -22930,13 +23309,14 @@ providers:
           edition: enterprise
           load: builtin
           name: obsv/kibana
-          note: 'the driver crate is written — saved objects through the Kibana Saved Objects API; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'saved objects through the Kibana Saved Objects API; wired (emit-lib-registry) by the driver''s record contract: object_type `dashboard` (the default); nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: extr
@@ -23097,6 +23477,7 @@ providers:
     - k8op
     - obsv
     - prot
+    - secm
     - snap
     - vcft
     - wfen
@@ -23108,6 +23489,7 @@ providers:
     - k8op
     - obsv
     - prot
+    - secm
     - snap
     - vcft
     - wfen
@@ -23196,7 +23578,7 @@ providers:
         - crate: ao-k8op
           load: builtin
           name: kubernetes
-          note: the operator against the Kubernetes API server (kube, k8s-openapi). The end-to-end suite tests/e2e/kind.sh runs it on a real API server, the kind cluster `ao` — the operator image as a scoped controller installed by ao-wlen's chart, the service and utility shapes, updates, secrets by reference, schema refusals, garbage collection, the Lease, conditions, Events, metrics, least-privilege RBAC, the admission policy (scenario specs/test/cli/wf/kind-e2e.yaml). It skips without a cluster, kubectl, helm or an ao-wlen binary — the gate hosts have no cluster, so no PASS is recorded
+          note: 'the operator against the Kubernetes API server (kube, k8s-openapi). The end-to-end suite tests/e2e/kind.sh runs it on a real API server, the kind cluster `ao` — the operator image as a scoped controller installed by ao-wlen''s chart, the service and utility shapes, updates, secrets by reference, schema refusals, garbage collection, the Lease, conditions, Events, metrics, least-privilege RBAC, the admission policy (scenario specs/test/cli/wf/kind-e2e.yaml). It skips without a cluster, kubectl, helm or an ao-wlen binary. A host without a standing cluster runs it with E2E_OWN_CLUSTER=1: tests/e2e/cluster.sh makes a kind cluster for the run, records every step and the verdict, and deletes it (its logic is tested against stand-ins, lib/tests/e2e_cluster.rs); the gate hosts do not set it yet, so no PASS of theirs is recorded'
           operations:
           - reconcile
           - lease
@@ -23248,6 +23630,28 @@ providers:
         - Kubernetes 1.37 (tested)
         - Kubernetes 1.28–1.36
         version: 1.0.0
+      source: family
+    - family: secm
+      file: op/secm/specs/providers/kubernetes.yaml
+      part:
+        connections:
+        - kubernetes
+        contributes:
+        - crate: secm-lib
+          edition: tiny
+          load: builtin
+          name: kubernetes
+          note: 'collect cluster → secm_lib::cluster: the clusters of secm.cluster.kubeconfigs (name=<kubeconfig>, the kubeconfig field of the connection type kubernetes), else those estm reads; `kubectl get … --all-namespaces -o json` and `get --raw /version`, only get, no Secret and no ConfigMap (the ClusterRole specs/deploy/kubernetes/secm-cluster-reader.yaml). Built and tested against a stand-in kubectl answering from fixture files (scenario cluster); no recorded run against a real cluster'
+          operations:
+          - read
+          point: secm.reader@1
+          state: partial
+        licence: MPL-2.0
+        requires:
+          tools:
+          - kubectl
+        state: partial
+        version: 0.1.0
       source: family
     - family: snap
       file: op/snap/specs/providers/kubernetes.yaml
@@ -23761,6 +24165,7 @@ providers:
     - migr
     - obsv
     - prot
+    - secm
     - snap
     - vvft
     hosts:
@@ -23769,6 +24174,7 @@ providers:
     - migr
     - obsv
     - prot
+    - secm
     - snap
     - vvft
     parts:
@@ -23893,6 +24299,39 @@ providers:
         - QEMU/KVM 6.2–10.x
         version: 1.0.0
       source: family
+    - family: secm
+      file: op/secm/specs/providers/libvirt.yaml
+      part:
+        contributes:
+        - crate: secm-lib
+          edition: tiny
+          load: builtin
+          name: libvirt
+          note: 'collect hypervisor → secm_lib::hypervisor_read: `virsh --readonly -c <uri>` (libvirt refuses every change on a read-only connection) — version, list --all --name, per VM domstate, dumpxml (without --security-info: a console''s password is never read), snapshot-list --name, snapshot-dumpxml; the URI of the hypervisors file (qemu:///system, qemu+ssh://… — ssh inside libvirt''s URI). Judged: a console (vnc, spice) listening beyond the loopback, a disk without <encryption>, a snapshot older than secm.hypervisor.snapshot-max-age, libvirt''s version below secm.hypervisor.min-versions; the guest agent''s version is not read (it would ask the guest). Built and tested against a stand-in virsh with fixture domain and snapshot XML (scenario hypervisors); no recorded run against the lab VMs'' libvirt yet (needs the USER''s go)'
+          operations:
+          - read
+          point: secm.reader@1
+          state: partial
+        - crate: secm-lib
+          edition: tiny
+          load: builtin
+          name: libvirt
+          note: 'collect guest with a source vm:<hypervisor>/<vm>[@<snapshot>] → secm_lib::hypervisors::hand_over: domstate must say shut off, then domblklist --details names the disk; a snapshot must be external — its frozen file is the disk''s source of the domain the snapshot XML keeps; an internal snapshot (inside a qcow2) is said, not handed. The file is read by the disk-image reader (guestfish --ro, else debugfs); never started, stopped or snapshotted. A local URI sees its own files, a remote one through path_map. Stand-ins only'
+          operations:
+          - open
+          point: secm.guest-source@1
+          state: partial
+        licence: MPL-2.0
+        requires:
+          tools:
+          - virsh
+        state: partial
+        supports:
+        - libvirt 9.x
+        - libvirt 10.x
+        - libvirt 11.x
+        version: 0.1.0
+      source: family
     - family: snap
       file: op/snap/specs/providers/libvirt.yaml
       part:
@@ -23957,13 +24396,15 @@ providers:
     - libvirt 9.x
     - libvirt 10.x
     - QEMU/KVM 6.2–10.x
+    - libvirt 11.x
     title: libvirt / KVM
     vendor: the libvirt project
     what: the Linux virtualization API over KVM/QEMU — its domains discovered through virsh
   linux:
     also: []
     class: workload
-    connections: []
+    connections:
+    - ssh
     delivery:
     - external
     families:
@@ -23971,6 +24412,7 @@ providers:
     - extr
     - hlth
     - obsv
+    - secm
     - wfen
     - wlen
     hosts:
@@ -23978,6 +24420,7 @@ providers:
     - extr
     - hlth
     - obsv
+    - secm
     - wfen
     - wlen
     parts:
@@ -24099,6 +24542,25 @@ providers:
         state: live
         version: 0.1.0
       source: family
+    - family: secm
+      file: op/secm/specs/providers/linux.yaml
+      part:
+        connections:
+        - ssh
+        contributes:
+        - crate: secm-lib
+          edition: tiny
+          load: builtin
+          name: node
+          note: 'collect node → secm_lib::collect on the node itself (sudo, ports against the firewall, accounts, packages, integrity, benchmark, exposure; what the node sees of cert, safe and usrm); collect nodes → secm_lib::remote: the same reading over `ssh -o BatchMode=yes` (the fields of the connection type ssh: host, user, identity, batch mode), no password asked. Built and tested on stand-ins (scenarios findings, remote, packages …); no recorded run on the real nodes yet'
+          operations:
+          - read
+          point: secm.reader@1
+          state: partial
+        licence: MPL-2.0
+        state: partial
+        version: 0.1.0
+      source: family
     - family: wfen
       file: op/wfen/specs/providers/linux.yaml
       part:
@@ -24205,7 +24667,7 @@ providers:
           edition: enterprise
           load: builtin
           name: lvm
-          note: 'lib/systems/fs/lvm: lvcreate/lvs/lvremove, blkid, mount; size snapshot_size_mb or $AO_SNAP_LVM_SNAPSHOT_MB; unit tests'
+          note: 'lib/systems/fs/lvm: lvcreate/lvs/lvremove, blkid, mount; size snapshot_size_mb or $AO_SNAP_LVM_SNAPSHOT_MB; unit tests; live with the recorded run of scenario fs-live (its record.json), not recorded yet'
           operations:
           - create
           - release
@@ -24787,13 +25249,14 @@ providers:
           edition: enterprise
           load: builtin
           name: ipaas/make
-          note: 'the driver crate is written — scenarios through the Make REST API; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'scenarios through the Make REST API; wired (emit-lib-registry) by the driver''s record contract: object_type `scenario` (the default); nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: migr
@@ -25277,7 +25740,8 @@ providers:
     vendor: the memcached project
     what: the in-memory cache — the instance discovered from its `stats`
   microsoft-365:
-    also: []
+    also:
+    - documents
     class: saas
     connections:
     - obsv-api
@@ -25285,10 +25749,12 @@ providers:
     - external
     families:
     - disc
+    - dmsp
     - extr
     - obsv
     hosts:
     - disc
+    - dmsp
     - extr
     - obsv
     parts:
@@ -25308,6 +25774,27 @@ providers:
         licence: Proprietary
         state: partial
         version: 0.1.0
+      source: family
+    - family: dmsp
+      file: cl/dmsp/specs/providers/microsoft-365.yaml
+      part:
+        contributes:
+        - crate: dmsp-lib-wopi
+          load: builtin
+          name: m365
+          note: '`AO_DMSP_EDITOR=m365` (also `office-online`, `oos`), `AO_DMSP_M365_URL` = Microsoft''s discovery URL: Microsoft''s urlsrc placeholders filled (ui, rs, wopisrc, BUSINESS_USER; unknown ones dropped), the token as the host-page form, every WOPI request verified against the discovery''s proof keys (`AO_DMSP_WOPI_PROOF=require`). Partial: NO test ran against Microsoft''s service — the discovery fixture is written by hand in Microsoft''s documented shape (not recorded), and the proof check is tested with keys the tests generate. Using it needs what dmsp cannot provide: admission to the Cloud Storage Partner Program, a WOPI host reachable from Microsoft over HTTPS, and Microsoft 365 licences of the users. The partner programme offers no `present` action: a slide deck is shown with `embedview`, else `view`. Office Online Server (the on-premises product, name `oos`) answers the same protocol but is out of Microsoft''s support from 2027 — nothing was run against it either'
+          operations:
+          - edit-url
+          - lock
+          - get-file
+          - put-file
+          point: dmsp.editor@1
+          state: partial
+        docs:
+        - docs/md/providers.md
+        licence: Proprietary
+        state: partial
+        version: 1.0.0
       source: family
     - family: extr
       file: op/extr/specs/providers/microsoft-365.yaml
@@ -25459,7 +25946,8 @@ providers:
   microsoft-hyper-v:
     also: []
     class: virtualization
-    connections: []
+    connections:
+    - ssh
     delivery:
     - external
     families:
@@ -25468,6 +25956,7 @@ providers:
     - migr
     - obsv
     - prot
+    - secm
     - snap
     - vvft
     hosts:
@@ -25476,6 +25965,7 @@ providers:
     - migr
     - obsv
     - prot
+    - secm
     - snap
     - vvft
     parts:
@@ -25609,6 +26099,41 @@ providers:
         - Hyper-V on Windows Server 2025
         version: 0.2.0
       source: family
+    - family: secm
+      file: op/secm/specs/providers/microsoft-hyper-v.yaml
+      part:
+        connections:
+        - ssh
+        contributes:
+        - crate: secm-lib
+          edition: tiny
+          load: builtin
+          name: hyperv
+          note: 'collect hypervisor → secm_lib::hypervisor_read: `powershell -NoProfile -NonInteractive -EncodedCommand <script>` over ssh to the host''s OpenSSH server (the fields of the connection type ssh; a key) — Get-VM, Get-VMHardDiskDrive, Get-VMSnapshot, Get-VMSecurity, the host''s Windows build, as JSON (ConvertTo-Json; /Date(ms)/ and ISO times both read). Judged: IntegrationServicesState Update required, a checkpoint older than secm.hypervisor.snapshot-max-age, the Windows build below secm.hypervisor.min-versions; Hyper-V has no console listener per VM, and a disk''s encryption (BitLocker in the guest) is not seen: not judged. WinRM is vvft''s client (closed source) and not used here. Built and tested against a stand-in ssh answering the script with fixture JSON; no recorded run — a Windows Server evaluation lab VM is a USER action (docs/md/hypervisor-recorded-runs.md)'
+          operations:
+          - read
+          point: secm.reader@1
+          state: partial
+        - crate: secm-lib
+          edition: tiny
+          load: builtin
+          name: hyperv
+          note: 'collect guest with a source vm:<hypervisor>/<vm>[@<checkpoint>] → a VM in the state Off: its first disk; a checkpoint: the disk it names (to verify against the product: the parent VHDX frozen at the checkpoint), C:\… seen here through path_map (an SMB share mounted read only); read by the disk-image reader (qemu reads vhdx). Stand-ins only'
+          operations:
+          - open
+          point: secm.guest-source@1
+          state: partial
+        licence: MPL-2.0
+        requires:
+          tools:
+          - ssh
+        state: partial
+        supports:
+        - Hyper-V on Windows Server 2019
+        - Hyper-V on Windows Server 2022
+        - Hyper-V on Windows Server 2025
+        version: 0.1.0
+      source: family
     - family: snap
       file: op/snap/specs/providers/microsoft-hyper-v.yaml
       part:
@@ -25738,22 +26263,24 @@ providers:
           edition: enterprise
           load: builtin
           name: ipaas/power-automate
-          note: 'the driver crate is written — cloud flows (definitions, on/off, manual trigger) through the Power Platform REST API; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'cloud flows (definitions, on/off, trigger) through the Power Platform REST API; wired (emit-lib-registry) by the driver''s record contract: object_type `flow`, `flow-state`, `flow-run`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         - crate: emit-lib-rpa-power-automate-desktop
           edition: enterprise
           load: builtin
           name: rpa/power-automate-desktop
-          note: 'the driver crate is written — desktop-flow, machine, machine-group and connection definitions through its ARM REST API; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'desktop-flow, machine, machine-group and connection definitions through its ARM REST API; wired (emit-lib-registry) by the driver''s record contract: object_type `desktop-flow`, `machine`, `machine-group`, `connection`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: migr
@@ -26201,6 +26728,41 @@ providers:
     title: Microsoft Windows Server
     vendor: Microsoft
     what: a Windows server — its operating system, hardware, services, roles and hotfixes discovered agentless over WinRM
+  mikrotik:
+    also: []
+    class: network
+    connections: []
+    delivery:
+    - external
+    families:
+    - secm
+    hosts:
+    - secm
+    parts:
+    - family: secm
+      file: op/secm/specs/providers/mikrotik.yaml
+      part:
+        contributes:
+        - crate: secm-lib
+          edition: tiny
+          load: builtin
+          name: routeros
+          note: 'collect infra → secm_lib::infra_read (kind firewall): the REST answers of `/rest/ip/firewall/filter`, `/rest/ip/firewall/nat` and `/rest/ip/service` (RouterOS v7: JSON arrays, every value a string) as a read-only capture took them (scripts/recorded/infra-capture.py routeros, GET only, a read group''s user); judged by specs/catalogs/infra-rules.yaml and its forwards taken into exposure by path. Built and tested against hand-made answers in the documented shapes, to verify against the device (scenario infra); no recorded run — the estate''s router is ordered, not there yet'
+          operations:
+          - read
+          point: secm.reader@1
+          state: partial
+        licence: MPL-2.0
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: switching
+    supports: []
+    title: MikroTik RouterOS
+    vendor: MikroTik
+    what: MikroTik's routers (RouterOS v7) — the firewall's filter and NAT rules and the router's own administration services, read only over its REST API for their security posture
   minio:
     also: []
     class: storage
@@ -27097,13 +27659,14 @@ providers:
           edition: enterprise
           load: builtin
           name: ipaas/n8n
-          note: 'the driver crate is written — workflows through the n8n REST API (/api/v1/workflows); unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'workflows through the n8n REST API (/api/v1/workflows); wired (emit-lib-registry) by the driver''s record contract: object_type `workflow` (the default); nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: migr
@@ -27404,6 +27967,7 @@ providers:
     - moni
     - obsv
     - prot
+    - secm
     - snap
     hosts:
     - disc
@@ -27413,6 +27977,7 @@ providers:
     - moni
     - obsv
     - prot
+    - secm
     - snap
     parts:
     - family: disc
@@ -27561,6 +28126,23 @@ providers:
         - ONTAP 9.14
         - ONTAP 9.16
         - ONTAP REST API (9.6 and later)
+        version: 0.1.0
+      source: family
+    - family: secm
+      file: op/secm/specs/providers/netapp-ontap.yaml
+      part:
+        contributes:
+        - crate: secm-lib
+          edition: tiny
+          load: builtin
+          name: ontap
+          note: 'collect infra → secm_lib::infra_read (kind storage): the REST answers (`records`) of `/api/protocols/nfs/export-policies?fields=rules`, `/api/protocols/cifs/shares?fields=acls,path`, `/api/storage/volumes?fields=snapshot_policy,snaplock,snapshot_locking_enabled,is_svm_root` and `/api/protocols/audit` as a read-only capture took them (scripts/recorded/infra-capture.py ontap, GET only, the role readonly); judged by specs/catalogs/infra-rules.yaml. Built and tested against hand-made answers in the documented shapes (scenario infra); no recorded run — the ONTAP simulator is the real system to record against'
+          operations:
+          - read
+          point: secm.reader@1
+          state: partial
+        licence: MPL-2.0
+        state: partial
         version: 0.1.0
       source: family
     - family: snap
@@ -27944,6 +28526,44 @@ providers:
     title: NFS
     vendor: the IETF (NFSv3, NFSv4) — knfsd, NAS servers
     what: an NFS export crawled over the kernel mount or by crwl's own userspace NFS client (no mount, no privilege) — entries, attributes, the fileid as the hard-link identity, user xattrs on NFSv4.2
+  nftables:
+    also: []
+    class: network
+    connections:
+    - ssh
+    delivery:
+    - external
+    families:
+    - secm
+    hosts:
+    - secm
+    parts:
+    - family: secm
+      file: op/secm/specs/providers/nftables.yaml
+      part:
+        connections:
+        - ssh
+        contributes:
+        - crate: secm-lib
+          edition: tiny
+          load: builtin
+          name: nftables
+          note: 'collect infra → secm_lib::infra_read (kind firewall): the JSON of `nft -j list ruleset` (libnftables-json(5)) — the rules of the chains on the hooks input and forward, the dnat rules — as a read-only capture took it (scripts/recorded/infra-capture.py nftables, on the node or over ssh; listing the ruleset needs CAP_NET_ADMIN, the node''s read helper); judged by specs/catalogs/infra-rules.yaml and its forwards taken into exposure by path. Built and tested against a hand-made ruleset (scenario infra); no recorded run on the nodes (firewalld on the nodes, a USER item for the capture)'
+          operations:
+          - read
+          point: secm.reader@1
+          state: partial
+        licence: MPL-2.0
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: firewalls
+    supports: []
+    title: nftables (Linux netfilter, also under firewalld)
+    vendor: the netfilter project
+    what: a Linux node's packet filter — its filter rules and destination NAT as `nft -j list ruleset` gives them; firewalld writes its zones into nftables, so a node with firewalld is read the same way — read only for its security posture
   nice-apa:
     also: []
     class: workflow
@@ -27984,13 +28604,14 @@ providers:
           edition: enterprise
           load: builtin
           name: rpa/nice-apa
-          note: 'the driver crate is written — automation, schedule and queue definitions through the Automation Studio REST API; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'automation, schedule and queue definitions through the Automation Studio REST API; wired (emit-lib-registry) by the driver''s record contract: object_type `automation`, `schedule`, `queue`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: trfm
@@ -28525,6 +29146,41 @@ providers:
     title: NVMe over Fabrics
     vendor: NVM Express, Inc.
     what: NVMe-over-Fabrics targets — the subsystems a discovery controller names, read through nvme-cli
+  oci-image:
+    also: []
+    class: container
+    connections: []
+    delivery:
+    - external
+    families:
+    - secm
+    hosts:
+    - secm
+    parts:
+    - family: secm
+      file: op/secm/specs/providers/oci-image.yaml
+      part:
+        contributes:
+        - crate: secm-lib
+          edition: tiny
+          load: builtin
+          name: oci-image
+          note: 'collect guest → secm_lib::guest_image: the layers (tar, gzip) unpacked into a scratch tree with their whiteouts, no link created, no container runtime; the tree read like a node (packages, advisories, safe''s secret scan). Built and tested on stand-ins made at the test (an OCI layout, a Docker archive, a zstd layer said as not read; scenario guests); no recorded run against a real registry image'
+          operations:
+          - open
+          point: secm.guest-source@1
+          state: partial
+        licence: MPL-2.0
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: oci
+    supports: []
+    title: OCI container image
+    vendor: the Open Container Initiative
+    what: a container image as a file — an OCI image layout, an OCI archive or a Docker archive (podman image save) — read from outside, its layers unpacked into a scratch tree
   ocrmypdf:
     also: []
     class: documents
@@ -28686,7 +29342,7 @@ providers:
         - crate: dmsp-lib-wopi
           load: builtin
           name: onlyoffice
-          note: '`AO_DMSP_EDITOR=onlyoffice`: the discovery''s action per extension, the token as the host-page form (method post). Live: the rehearsal with the real editor in a container — a docx, a pptx and an xlsx opened (the WOPI lock), typed into and saved (a new version) through dmsp''s WOPI routes (ao-ao scripts, office-editor-rehearsal; results 2026-11-24). Its discovery is unit-tested from a recorded discovery document (lib/wopi/tests/fixtures, cli/tests/phase2_local.rs). The editor''s version was not recorded, so none is claimed'
+          note: '`AO_DMSP_EDITOR=onlyoffice`: the discovery''s action per extension, the token as the host-page form (method post). Live: the rehearsal with the real editor in a container — a docx, a pptx and an xlsx opened (the WOPI lock), typed into and saved (a new version) through dmsp''s WOPI routes (ao-ao scripts, office-editor-rehearsal; results 2026-11-24). LIVE (ao01, 2026-12-23, rootless podman): ONLYOFFICE Docs Community 9.4.0-129 (image docker.io/onlyoffice/documentserver:9.4.0.1) — three documents opened, typed into and saved; two accounts with two access tokens edited one document at the same time and the saved version carries both edits; its proofs verified with `AO_DMSP_WOPI_PROOF=require` (a session opened and saved; a request without a proof refused 500), and its periodic save (auto assembly, 1m) arrived as a new version while the document stayed open. Its discovery is unit-tested from a recorded discovery document (lib/wopi/tests/fixtures, cli/tests/phase2_local.rs). Save-as (PutRelativeFile) and presentation mode are proven on stand-ins only (cli/tests/serve.rs); `doc edit-url --mode present` answered the editor''s own action for a deck in that run, the slide show itself was not recorded'
           operations:
           - edit-url
           - lock
@@ -28794,9 +29450,11 @@ providers:
     families:
     - cert
     - safe
+    - secm
     hosts:
     - cert
     - safe
+    - secm
     parts:
     - family: cert
       file: op/cert/specs/providers/openbao.yaml
@@ -28888,6 +29546,23 @@ providers:
         state: live
         version: 0.3.0
       source: family
+    - family: secm
+      file: op/secm/specs/providers/openbao.yaml
+      part:
+        contributes:
+        - crate: secm-lib
+          edition: tiny
+          load: builtin
+          name: safe
+          note: 'import findings --format safe → secm_lib::safe_reads: the readers'' documents family safe writes of the store (`aoex safe check store --output findings`: safe-store-posture/1; `aoex safe trace secret --output findings`: safe-secret-reach/1), taken in secm''s fields as safe wrote them. secm reaches no OpenBao itself: safe does, with its own connection. Read from stand-in documents in the shape safe declares (scenario safe-readings); no document of a real store imported yet'
+          operations:
+          - import
+          point: secm.reader@1
+          state: partial
+        licence: MPL-2.0
+        state: partial
+        version: 0.1.0
+      source: family
     scope: shared
     shareable: true
     subclass: null
@@ -28895,6 +29570,44 @@ providers:
     title: OpenBao
     vendor: the OpenBao project (Linux Foundation)
     what: 'the open-source secrets manager (a fork of HashiCorp Vault): its PKI secrets engine as the estate''s own certificate authority (an offline root, an intermediate in OpenBao), administered by cert''s certificate manager; through family safe, its Transit keys as a signer'
+  openldap:
+    also: []
+    class: identity
+    connections: []
+    delivery:
+    - external
+    families:
+    - secm
+    hosts:
+    - secm
+    parts:
+    - family: secm
+      file: op/secm/specs/providers/openldap.yaml
+      part:
+        contributes:
+        - crate: secm-lib
+          edition: tiny
+          load: builtin
+          name: openldap
+          note: 'collect directory → secm_lib::directory: as the active-directory reader, with the OpenLDAP schema — posixAccount, inetOrgPerson, groupOfNames, groupOfUniqueNames, posixGroup (memberUid by name); ppolicy''s pwdChangedTime, pwdLastSuccess, pwdAccountLockedTime; the lastbind overlay''s authTimestamp; olcSecurity, olcRequires, olcDisallows of cn=config where the reader may see them. An OpenLDAP has no privileged group of its own: the directories file names them (`privileged_groups:`). Built and tested against a stand-in ldapsearch (unit tests); no recorded run against a real server'
+          operations:
+          - read
+          point: secm.reader@1
+          state: partial
+        licence: MPL-2.0
+        requires:
+          tools:
+          - ldapsearch
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: OpenLDAP
+    vendor: the OpenLDAP Foundation
+    what: the open-source LDAP server — its accounts and groups, and what of its own settings (cn=config) a reader may see, read only by LDAP searches for their security posture
   opennebula:
     also: []
     class: virtualization
@@ -29609,8 +30322,10 @@ providers:
     - external
     families:
     - prot
+    - secm
     hosts:
     - prot
+    - secm
     parts:
     - family: prot
       file: op/prot/specs/providers/openstack.yaml
@@ -29638,7 +30353,27 @@ providers:
         - OpenStack 2025.1 Epoxy
         version: 0.1.0
       source: family
-    scope: local
+    - family: secm
+      file: op/secm/specs/providers/openstack.yaml
+      part:
+        contributes:
+        - crate: secm-lib
+          edition: tiny
+          load: builtin
+          name: openstack
+          note: 'collect private-cloud → secm_lib::openstack: a cloud of the private clouds file, read with `openstack <object> list|show … -f json` only (user list --long, role assignment list --names, user show, security group list, security group rule list --long, image list --long); the credentials a cloud of clouds.yaml, or a password or an application credential secret as a reference into safe handed to the program in its environment only (OS_*). Built and tested against a stand-in openstack program answering fixture files in the client''s shapes (scenario private-cloud); no recorded run against a real cloud (DevStack later). prot has a part of this provider (restore targets); no prvd connection type openstack exists yet — the type is named for ao-prvd'
+          operations:
+          - read
+          point: secm.reader@1
+          state: partial
+        licence: MPL-2.0
+        requires:
+          tools:
+          - openstack
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: shared
     shareable: true
     subclass: managers
     supports:
@@ -30038,13 +30773,14 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/opentext-oo
-          note: 'the driver crate is written — flow definitions through the OO Central REST API (/oo/rest/v2/flows); unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'flow definitions through the OO Central REST API (/oo/rest/v2/flows); wired (emit-lib-registry) by the driver''s record contract: object_type `flow` (the default); nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: migr
@@ -30315,13 +31051,14 @@ providers:
           edition: enterprise
           load: builtin
           name: iac/opentofu
-          note: 'the driver crate is written — state written to the HTTP backend protocol (<base>/state), under its lock; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'state written to the HTTP backend protocol (<base>/state), under its lock; wired (emit-lib-registry) by the driver''s record contract: object_type `state` (the default); nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: obsv
@@ -30402,7 +31139,7 @@ providers:
           edition: enterprise
           load: builtin
           name: openvz
-          note: 'scheme openvz:// is declared (lib/core/src/providers.rs, phase P3; lib/engines/src/declared.rs): an engine is registered and listed as declared, every command on it is refused with the reason — the client (vzlist -j, vzctl start|stop|restart|enter over ssh) belongs to the Enterprise edition and is not built'
+          note: 'scheme openvz:// is declared (lib/core/src/providers.rs, phase P3; lib/engines/src/declared.rs): an engine is registered and listed as declared, every command on it is refused with the reason — the client (vzlist -j, vzctl start|stop|restart|enter over ssh) is closed source and is not built'
           operations:
           - list
           - power
@@ -30511,7 +31248,7 @@ providers:
           edition: enterprise
           load: builtin
           name: zfs
-          note: lib/systems/fs/zfs (SNAP_ZFS_BIN); the only provider `snapdiff` accepts; its snap-diff counts once its proof record exists (snapshot-lifecycle scenario)
+          note: lib/systems/fs/zfs (SNAP_ZFS_BIN); the only provider `snapdiff` accepts; its snap-diff counts once its proof record exists (snapshot-lifecycle scenario); live with the recorded run of scenario fs-live (its record.json), not recorded yet
           operations:
           - create
           - release
@@ -30860,13 +31597,14 @@ providers:
           edition: enterprise
           load: builtin
           name: bpms/oracle-bpm
-          note: 'the driver crate is written — the process-instance lifecycle (start, cancel) through the BPM REST API (/bpm/api/4.0); unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'process instances started through the BPM REST API (/bpm/api/4.0); wired (emit-lib-registry) by the driver''s record contract: object_type `process-instance` (the default); nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: obsv
@@ -31646,22 +32384,24 @@ providers:
           edition: enterprise
           load: builtin
           name: bpms/pega
-          note: 'the driver crate is written — the case lifecycle (create, perform action, delete) through the Pega Application API (/prweb/api/v1/cases); unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'cases created and case actions performed through the Pega Application API (/prweb/api/v1/cases); wired (emit-lib-registry) by the driver''s record contract: object_type `case` (the default), `case-action`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         - crate: emit-lib-rpa-pega-rpa
           edition: enterprise
           load: builtin
           name: rpa/pega-rpa
-          note: 'the driver crate is written — robotic-process, agent-schedule and resource definitions and the run lifecycle through the Pega Application API; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'robotic-process, agent-schedule and resource definitions and process runs through the Pega Application API; wired (emit-lib-registry) by the driver''s record contract: object_type `robotic-process`, `agent-schedule`, `resource`, `process-run`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: migr
@@ -31859,13 +32599,14 @@ providers:
           edition: enterprise
           load: builtin
           name: obsv/perses
-          note: 'the driver crate is written — dashboards through the Perses REST API (/api/v1/projects/{p}/dashboards); unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'dashboards through the Perses REST API (/api/v1/projects/{p}/dashboards); wired (emit-lib-registry) by the driver''s record contract: object_type `dashboard` (the default), `project`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: extr
@@ -32784,7 +33525,7 @@ providers:
         - crate: dnsm-powerdns
           load: builtin
           name: powerdns
-          note: 'DESIGN (docs/md/providers.md § PowerDNS): GET /api/v1/servers/<server_id>/zones (list zones), GET …/zones/<zone>. (the rrsets), PATCH …/zones/<zone>. with rrsets changetype REPLACE (the set''s values and ttl — an add, a removal or a ttl is the set sent whole) or DELETE; X-API-Key named by reference (api_key_ref); https or the loopback. Testable in podman (powerdns/pdns-auth with the sqlite backend). Today: kind rfc2136 against PowerDNS with dnsupdate=yes and allow-dnsupdate-from, TSIG-ALLOW-DNSUPDATE metadata'
+          note: 'lib/powerdns/src/lib.rs: GET /api/v1/servers/<server_id>/zones (list zones), GET …/zones/<zone>. (the rrsets; content read by dnsm-core''s zone-file reader, SOA and unmanaged types left out, disabled records not read), PATCH …/zones/<zone>. with one rrset of changetype REPLACE (the whole set after the change, disabled records kept) or DELETE (the last value); X-API-Key by reference (api_key_ref); https, http only on the loopback; 401/403/404/422 said with their meaning, never the key. zone_updated: none (PowerDNS serves at once; its secondaries are not reported). Live: pdns-auth 5.0 in a container (scenario powerdns-api): zones, import, an apply of every managed type, check zone at the server, set ttl, delete, a wrong key refused. NOT PROVEN: other backends (gmysql, gpgsql, LMDB), a TLS proxy in front of the API, server_id other than localhost'
           operations:
           - list-zones
           - list-records
@@ -32792,22 +33533,25 @@ providers:
           - remove
           - set-ttl
           point: dnsm.dns-provider@1
-          state: planned
+          state: live
         delivery:
           external: {}
         docs:
         - docs/md/providers.md
         licence: MPL-2.0
-        state: planned
-        version: 0.0.1
+        state: live
+        supports:
+        - PowerDNS Authoritative 5.0.11, sqlite3 backend (tested)
+        version: 0.1.0
       source: family
     scope: local
     shareable: true
     subclass: dns
-    supports: []
+    supports:
+    - PowerDNS Authoritative 5.0.11, sqlite3 backend (tested)
     title: PowerDNS Authoritative Server
     vendor: PowerDNS.COM BV (Open-Xchange)
-    what: the PowerDNS authoritative name server — its HTTP API holds the zones as record sets; until the API provider is built, a PowerDNS server with dnsupdate=yes and a TSIG key is reached through dnsm's rfc2136 provider
+    what: the PowerDNS authoritative name server — its HTTP API holds the zones as record sets; dnsm reads them and writes a set whole (REPLACE) or removes it (DELETE)
   prefect:
     also: []
     class: workflow
@@ -32859,13 +33603,14 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/prefect
-          note: 'the driver crate is written — the flow-run lifecycle (trigger, cancel) and deployment pause through the Prefect REST API; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'flow runs triggered and deployments paused or resumed through the Prefect REST API; wired (emit-lib-registry) by the driver''s record contract: object_type `flow-run` (the default), `deployment`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: migr
@@ -33226,7 +33971,8 @@ providers:
   proxmox-ve:
     also: []
     class: virtualization
-    connections: []
+    connections:
+    - ssh
     delivery:
     - external
     families:
@@ -33236,6 +33982,7 @@ providers:
     - moni
     - obsv
     - prot
+    - secm
     - snap
     - vvft
     hosts:
@@ -33245,6 +33992,7 @@ providers:
     - moni
     - obsv
     - prot
+    - secm
     - snap
     - vvft
     parts:
@@ -33397,6 +34145,40 @@ providers:
         - Proxmox VE 8.0–8.3
         version: 1.0.0
       source: family
+    - family: secm
+      file: op/secm/specs/providers/proxmox-ve.yaml
+      part:
+        connections:
+        - ssh
+        contributes:
+        - crate: secm-lib
+          edition: tiny
+          load: builtin
+          name: proxmox
+          note: 'collect hypervisor → secm_lib::hypervisor_read: `pvesh get <path> --output-format json` over `ssh -o BatchMode=yes` (the fields of the connection type ssh: host, user, port, identity; a key, never a password) — /version, /cluster/resources --type vm (QEMU VMs; templates and containers are not read), per VM /nodes/<node>/qemu/<vmid>/config and …/snapshot. Judged: a -vnc listener in the VM''s args beyond the loopback, a snapshot older than secm.hypervisor.snapshot-max-age, the release below secm.hypervisor.min-versions; Proxmox VE says nothing of a disk''s encryption, and the guest agent''s version would ask the guest: not judged. The reader''s account needs VM.Audit and Sys.Audit (to verify against the product). Built and tested against a stand-in ssh answering pvesh with fixture JSON in the API''s shapes; no recorded run — a nested lab VM is prepared (docs/md/hypervisor-recorded-runs.md), creating it needs the USER''s go'
+          operations:
+          - read
+          point: secm.reader@1
+          state: partial
+        - crate: secm-lib
+          edition: tiny
+          load: builtin
+          name: proxmox
+          note: collect guest with a source vm:<hypervisor>/<vm> → the VM must be stopped (/cluster/resources), its boot disk's volume named by `pvesm path <volume>`, seen here through path_map (a directory storage shared read only); a snapshot lives inside the qcow2 or the storage (LVM-thin, ZFS, Ceph) and is said, not handed. Stand-ins only
+          operations:
+          - open
+          point: secm.guest-source@1
+          state: partial
+        licence: MPL-2.0
+        requires:
+          tools:
+          - ssh
+        state: partial
+        supports:
+        - Proxmox VE 8.x
+        - Proxmox VE 9.x
+        version: 0.1.0
+      source: family
     - family: snap
       file: op/snap/specs/providers/proxmox-ve.yaml
       part:
@@ -33469,6 +34251,7 @@ providers:
     - Proxmox VE 9.2
     - Proxmox VE 7.4
     - Proxmox VE 8.0–8.3
+    - Proxmox VE 8.x
     - Proxmox VE 9.x (tested)
     title: Proxmox VE
     vendor: Proxmox Server Solutions
@@ -33643,13 +34426,14 @@ providers:
           edition: enterprise
           load: builtin
           name: iac/pulumi
-          note: 'the driver crate is written — stacks through the Pulumi service REST API; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'stacks created and deployments triggered through the Pulumi service REST API; wired (emit-lib-registry) by the driver''s record contract: object_type `stack`, `deployment`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: obsv
@@ -33751,13 +34535,14 @@ providers:
           edition: enterprise
           load: builtin
           name: cm/puppet
-          note: 'the driver crate is written — a Puppet run triggered through the Orchestrator API — no manifest text is pushed; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'a Puppet run triggered through the Orchestrator API — no manifest text is pushed; wired (emit-lib-registry) by the driver''s record contract: object_type `run` (the default); nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: obsv
@@ -34598,9 +35383,11 @@ providers:
     families:
     - disc
     - obsv
+    - secm
     hosts:
     - disc
     - obsv
+    - secm
     parts:
     - family: disc
       file: op/disc/specs/providers/redfish.yaml
@@ -34635,6 +35422,23 @@ providers:
           point: obsv.collector@1
           state: partial
         licence: Proprietary
+        state: partial
+        version: 0.1.0
+      source: family
+    - family: secm
+      file: op/secm/specs/providers/redfish.yaml
+      part:
+        contributes:
+        - crate: secm-lib
+          edition: tiny
+          load: builtin
+          name: redfish
+          note: 'collect infra → secm_lib::infra_read (kind bmc): the answers of the Redfish service — Managers with their EthernetInterfaces, NetworkProtocol and HTTPS certificates, AccountService/Accounts, Systems with their SecureBoot — as a read-only capture took them (a mockup tree, `<path>/index.json`; scripts/recorded/infra-capture.py redfish, GET only, a ReadOnly account); judged by specs/catalogs/infra-rules.yaml. Built and tested against hand-made answers in the shapes of DSP0266 (scenario infra); no recorded run against a real BMC (the read-only BMC account on the nodes is a USER item). Reaching the BMC itself is prvd''s shared client (prvd-lib-bmc-redfish, GET alone) in an external reader: not built'
+          operations:
+          - read
+          point: secm.reader@1
+          state: partial
+        licence: MPL-2.0
         state: partial
         version: 0.1.0
       source: family
@@ -35159,10 +35963,10 @@ providers:
       file: op/dnsm/specs/providers/route53.yaml
       part:
         contributes:
-        - crate: dnsm-route53
+        - crate: dnsm-cloud
           load: builtin
           name: route53
-          note: 'DESIGN (docs/md/providers.md § Route 53): ListHostedZones, ListResourceRecordSets, ChangeResourceRecordSets (UPSERT of the set for add, set-ttl and a removal that leaves values; DELETE of the last value), GetChange INSYNC as zone-updated; requests signed SigV4 by fndn_prim::sigv4; access_key_id_ref and secret_access_key_ref by reference; the hosted zone id per zone in dnsm.yaml'
+          note: 'lib/cloud/src/route53.rs: ListHostedZones (paged by marker; a pinned hosted_zone_id checked by GetHostedZone), ListResourceRecordSets (paged by name/type/identifier; alias sets and routing-policy sets left out), ChangeResourceRecordSets of one change per set (UPSERT of the whole set; DELETE of the set as it is when its last value goes), GetChange INSYNC as zone-updated; every request signed SigV4 by fndn_prim::sigv4 (service route53, region us-east-1, the session token signed); the access key by reference (access_key_id_ref, secret_access_key_ref, session_token_ref), struck from every message; Throttling and PriorRequestNotComplete waited out. PROVEN WHERE: unit tests against a fake API on the loopback with the API reference''s answer shapes (the signature recomputed from the request as received); the CLI scenario cloud-providers against a stand-in that checks every signature independently (Python hmac/hashlib). PARTIAL because NOT PROVEN: a run against Route 53 itself — it needs an AWS account of the estate (a USER decision)'
           operations:
           - list-zones
           - list-records
@@ -35171,14 +35975,14 @@ providers:
           - set-ttl
           - zone-updated
           point: dnsm.dns-provider@1
-          state: planned
+          state: partial
         delivery:
           external: {}
         docs:
         - docs/md/providers.md
         licence: MPL-2.0
-        state: planned
-        version: 0.0.1
+        state: partial
+        version: 0.1.0
       source: family
     scope: local
     shareable: true
@@ -35186,7 +35990,7 @@ providers:
     supports: []
     title: Amazon Route 53
     vendor: Amazon Web Services
-    what: the DNS service of AWS — hosted zones of record sets, changed in batches that become INSYNC on all its name servers
+    what: the DNS service of AWS — hosted zones of record sets, changed in batches that become INSYNC on all its name servers; dnsm lists the hosted zones, reads and writes their record sets
   rubrik:
     also: []
     class: backup
@@ -35811,13 +36615,14 @@ providers:
           edition: enterprise
           load: builtin
           name: cm/salt
-          note: 'the driver crate is written — state applies on minions triggered through salt-api; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'state applies on minions triggered through salt-api; wired (emit-lib-registry) by the driver''s record contract: object_type `state-apply` (the default); nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: obsv
@@ -35997,6 +36802,8 @@ providers:
         certification:
         - by: SAP ICC
           catalogue: BC-XBP 7.2
+          extproduct: ao-sapi
+          product_line: AO Workflow and Workload Automation
           scenario: S/4 HANA BC-XBP
           status: planned
           version: 1.0.0
@@ -36184,13 +36991,14 @@ providers:
           edition: enterprise
           load: builtin
           name: bpms/sap-bpa
-          note: 'the driver crate is written — the process-instance lifecycle (start, cancel) through its REST API (/process-automation/v1); unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'process instances started through its REST API (/process-automation/v1); wired (emit-lib-registry) by the driver''s record contract: object_type `process-instance` (the default); nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: obsv
@@ -36595,13 +37403,14 @@ providers:
           edition: enterprise
           load: builtin
           name: ipaas/servicenow-flow
-          note: 'the driver crate is written — the Flow Designer flow-execution lifecycle (start, cancel) through the Flow API (/api/sn_flow_designer); unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'Flow Designer flow executions started through the Flow API (/api/sn_flow_designer); wired (emit-lib-registry) by the driver''s record contract: object_type `flow-execution` (the default); nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: hlth
@@ -37391,9 +38200,11 @@ providers:
     - external
     families:
     - disc
+    - ntfr
     - obsv
     hosts:
     - disc
+    - ntfr
     - obsv
     parts:
     - family: disc
@@ -37415,6 +38226,26 @@ providers:
         - SNMP v2c (tested)
         - SNMP v3
         version: 1.0.0
+      source: family
+    - family: ntfr
+      file: op/ntfr/specs/providers/snmp.yaml
+      part:
+        contributes:
+        - crate: ntfr-lib
+          edition: tiny
+          load: builtin
+          name: snmp
+          note: '`kind = "snmp"` — SNMPv2c trap or inform, SNMPv3 trap (USM: HMAC-SHA-1/-256/-512, AES-128) over UDP; the MIB is specs/mibs/AO-NOTIFICATION-MIB.txt; the scenario notify-snmp delivers to net-snmp''s snmptrapd on the loopback (v2c trap, v2c inform acknowledged, v3 authenticated, v3 encrypted); no run against a vendor''s network management system is on record'
+          operations:
+          - send
+          - test
+          point: ntfr.channel@1
+          state: partial
+        licence: Proprietary
+        state: partial
+        supports:
+        - net-snmp 5.9
+        version: 0.1.0
       source: family
     - family: obsv
       file: op/obsv/specs/providers/snmp.yaml
@@ -37453,6 +38284,7 @@ providers:
     supports:
     - SNMP v2c (tested)
     - SNMP v3
+    - net-snmp 5.9
     - SNMPv2c (tested)
     - SNMPv3 USM authPriv — SHA-256 / AES-128 (tested)
     - SNMPv3 USM — HMAC-MD5-96, HMAC-SHA-96
@@ -38093,13 +38925,14 @@ providers:
           edition: enterprise
           load: builtin
           name: obsv/splunk
-          note: 'the driver crate is written — a dashboard (Simple XML or Dashboard Studio JSON) through the Splunkd REST API; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'a dashboard (Simple XML or Dashboard Studio JSON) through the Splunkd REST API; wired (emit-lib-registry) by the driver''s record contract: object_type `dashboard` (the default); nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: extr
@@ -38367,22 +39200,24 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/stonebranch
-          note: 'the driver crate is written — task and workflow definitions, task launch and cancel through the UAC REST API (/uc/resources); unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'task definitions and task launch through the UAC REST API (/uc/resources); wired (emit-lib-registry) by the driver''s record contract: object_type `task` (the default), `task-launch`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         - crate: emit-lib-mftr-stonebranch
           edition: enterprise
           load: builtin
           name: mftr/stonebranch
-          note: 'the driver crate is written — task definitions and the task lifecycle (run, cancel) through the UAC REST API (/uc/resources); unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'task definitions and task launch through the UAC REST API (/uc/resources); wired (emit-lib-registry) by the driver''s record contract: object_type `task` (the default), `task-launch`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: extr
@@ -39138,13 +39973,14 @@ providers:
           edition: enterprise
           load: builtin
           name: bpms/tibco-bpm
-          note: 'the driver crate is written — the process-instance lifecycle (start, cancel) through its REST API (/bpm/rest/v1); unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'process instances started through its REST API (/bpm/rest/v1); wired (emit-lib-registry) by the driver''s record contract: object_type `process-instance` (the default); nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: obsv
@@ -39468,13 +40304,14 @@ providers:
           edition: enterprise
           load: builtin
           name: rpa/tungsten
-          note: 'the driver crate is written — process definitions through its OData-shaped REST API; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'process definitions through its OData-shaped REST API; wired (emit-lib-registry) by the driver''s record contract: object_type `process` (the default); nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: trfm
@@ -39628,13 +40465,14 @@ providers:
           edition: enterprise
           load: builtin
           name: rpa/uipath
-          note: 'the driver crate is written — process definitions through the Orchestrator OData REST API; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'process releases written and jobs started through the Orchestrator OData REST API; wired (emit-lib-registry) by the driver''s record contract: object_type `release` (the default), `job`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: obsv
@@ -40360,6 +41198,7 @@ providers:
     - moni
     - obsv
     - prot
+    - secm
     - snap
     - vvft
     hosts:
@@ -40369,6 +41208,7 @@ providers:
     - moni
     - obsv
     - prot
+    - secm
     - snap
     - vvft
     parts:
@@ -40514,6 +41354,38 @@ providers:
         - vCenter Server Appliance 7.0
         - vCenter Server Appliance 8.0
         version: 0.2.1
+      source: family
+    - family: secm
+      file: op/secm/specs/providers/vmware-vsphere.yaml
+      part:
+        contributes:
+        - crate: secm-lib
+          edition: tiny
+          load: builtin
+          name: vsphere
+          note: 'collect hypervisor → secm_lib::hypervisor_read: `govc about -json`, `govc find / -type m`, `govc vm.info -json` (read only; the account a read-only role), GOVC_URL, GOVC_USERNAME and GOVC_PASSWORD in govc''s environment only — the password a reference of the hypervisors file (password_ref) resolved at the reading, GOVC_TLS_CA_CERTS from ca_file. Judged: RemoteDisplay.vnc.enabled, guest.toolsVersionStatus2 outdated, a disk without backing.keyId on a VM without config.keyId, a snapshot older than secm.hypervisor.snapshot-max-age, the product''s version below secm.hypervisor.min-versions. govc''s JSON is read with upper- and lower-case first letters. No prvd connection type vsphere exists yet: the credentials are in the hypervisors file, the type is named for ao-prvd. Built and tested against a stand-in govc with fixture JSON in the API''s shapes; no recorded run — a Broadcom evaluation account is a USER action (docs/md/hypervisor-recorded-runs.md)'
+          operations:
+          - read
+          point: secm.reader@1
+          state: partial
+        - crate: secm-lib
+          edition: tiny
+          load: builtin
+          name: vsphere
+          note: 'collect guest with a source vm:<hypervisor>/<vm>[@<snapshot>] → a powered-off VM''s first disk, or a snapshot''s frozen disk (layoutEx: the descriptor at the top of its disk chain), `[datastore] dir/x.vmdk` seen here through path_map (a datastore exported read only); read by the disk-image reader (qemu reads vmdk with its parents). Stand-ins only'
+          operations:
+          - open
+          point: secm.guest-source@1
+          state: partial
+        licence: MPL-2.0
+        requires:
+          tools:
+          - govc
+        state: partial
+        supports:
+        - vSphere 7.0
+        - vSphere 8.0
+        version: 0.1.0
       source: family
     - family: snap
       file: op/snap/specs/providers/vmware-vsphere.yaml
@@ -40979,6 +41851,42 @@ providers:
     title: Windows containers
     vendor: Microsoft
     what: the containers of a Windows host — process-isolated or Hyper-V-isolated — managed through that host's Docker Engine
+  wiz:
+    also:
+    - security
+    class: saas
+    connections: []
+    delivery:
+    - external
+    families:
+    - secm
+    hosts:
+    - secm
+    parts:
+    - family: secm
+      file: op/secm/specs/providers/wiz.yaml
+      part:
+        contributes:
+        - crate: secm-lib
+          edition: tiny
+          load: builtin
+          name: wiz-issues
+          note: 'import findings --format wiz-issues → secm_lib::imports through the declared mapping specs/imports/wiz-issues.yaml (to verify against the product): each issue ext.<source>.<id> with its severity on secm''s scale and the remediation as the fix. Read from stand-in exports written for the tests (scenario imports); no export of a real tenant imported yet; the tenant''s API is not read (it needs a tenant: a USER item)'
+          operations:
+          - import
+          point: secm.reader@1
+          state: partial
+        licence: MPL-2.0
+        state: partial
+        version: 0.1.0
+      source: family
+    scope: local
+    shareable: true
+    subclass: null
+    supports: []
+    title: Wiz
+    vendor: Wiz
+    what: a cloud security platform — the issues it found, read from the JSON export of the tenant, not from its API
   workfusion:
     also: []
     class: workflow
@@ -41019,13 +41927,14 @@ providers:
           edition: enterprise
           load: builtin
           name: rpa/workfusion
-          note: 'the driver crate is written — process, bot, workgroup, data-exchange and business-step definitions through the Control Tower REST API; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'process, bot, workgroup, data-exchange and business-step definitions through the Control Tower REST API; wired (emit-lib-registry) by the driver''s record contract: object_type `process`, `bot`, `workgroup`, `data-exchange`, `business-step`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: trfm
@@ -41269,13 +42178,14 @@ providers:
           edition: enterprise
           load: builtin
           name: ipaas/zapier
-          note: 'the driver crate is written — a Zapier account through the Zapier Platform REST API; unit tests against a mock HTTP runner — but is not wired into emit-lib-registry: `write --destination live-target` answers wiring_pending'
+          note: 'Zaps switched on or off through the Zapier Platform REST API (the API has no call that writes a Zap''s definition); wired (emit-lib-registry) by the driver''s record contract: object_type `zap` (the default); nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
           operations:
           - emit
+          - plan
           point: emit.emitter@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         version: 0.1.0
       source: family
     - family: migr

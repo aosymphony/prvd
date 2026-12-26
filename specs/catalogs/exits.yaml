@@ -110,6 +110,7 @@ families:
     - list
     - list battlecards
     - list curricula
+    - list outcomes
     - list prices
     - outline
     - outline curriculum
@@ -118,6 +119,11 @@ families:
     - quote
     - quote credits
     - quote offer
+    - record
+    - record outcome
+    - report
+    - report usage
+    - report winloss
     - show
     - show battlecard
     - show curriculum
@@ -134,13 +140,21 @@ families:
     - check lab
     - delete
     - delete policy
+    - grade
+    - grade quiz
     - list
     - list curricula
     - outline
     - outline curriculum
+    - outline slides
+    - outline trainer
+    - setup
+    - setup lab
     - show
     - show curriculum
     - show lab
+    - test
+    - test lab
     - video
     - video plan
     files: []
@@ -191,7 +205,19 @@ families:
     points: []
   aoex:
     activities:
+    - alias
+    - alias delete
+    - alias list
+    - alias set
     - build
+    - context
+    - context add
+    - context list
+    - context remove
+    - context show
+    - context use
+    - families
+    - families search
     - install
     - keygen
     - list
@@ -202,6 +228,8 @@ families:
     - mcp serve
     - plugin
     - plugin path
+    - plugin record
+    - plugin verify
     - rebuild
     - translate
     - uninstall
@@ -269,8 +297,141 @@ families:
     - verify
     - verify audit
     - yank
-    files: []
-    points: []
+    files:
+    - op/arti/specs/exits/exits.yaml
+    points:
+    - context:
+        crate:
+          help: the crate allowed
+        reason:
+          help: why
+        repo:
+          help: the local repository the rule is for
+      fires: before a rule that lets a local crate shadow an upstream name is written — an attached activity that exits non-zero blocks it
+      id: arti.allow.curate.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        image:
+          help: the image
+        repo:
+          help: the OCI repository
+      destructive: true
+      fires: before an image (a tag, or a manifest by digest) is deleted — an attached activity that exits non-zero blocks it
+      id: arti.delete.image.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        crate:
+          help: the crate refused
+        reason:
+          help: why
+        repo:
+          help: the remote repository the rule is for
+      fires: before a curation rule that refuses a crate is written — an attached activity that exits non-zero blocks it (a second check of the rule)
+      id: arti.deny.curate.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the fetch's exit code
+        crate:
+          help: 'Cargo: the crate'
+        outcome:
+          help: ok | failed | vetoed
+        repo:
+          help: the repository fetched from
+        version:
+          help: 'Cargo: the version'
+      fires: when a fetch has ended, ok or not
+      id: arti.fetch.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        crate:
+          help: 'Cargo: the crate'
+        repo:
+          help: the repository fetched from
+        version:
+          help: 'Cargo: the version'
+      fires: before a crate or a file is fetched through a repository — an attached activity that exits non-zero blocks it
+      id: arti.fetch.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the publish's exit code
+        file:
+          help: the .crate or the file
+        outcome:
+          help: ok | failed | vetoed
+        repo:
+          help: the repository published to
+      fires: when a publish has ended, ok or not — e.g. attach `aoex arti record provenance` or a notice
+      id: arti.publish.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        file:
+          help: the .crate or the file
+        repo:
+          help: the repository published to
+      fires: before a .crate or a file is published — an attached activity that exits non-zero blocks it (nothing is stored), e.g. a scan of the file
+      id: arti.publish.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the publish's exit code
+        file:
+          help: the .crate or the file
+        repo:
+          help: the repository published to
+      fires: when a publish was refused or failed (the namespace, dependency confusion, a curation rule, the store)
+      id: arti.publish.failed
+      modes:
+      - sync
+      veto: false
+    - context:
+        name:
+          help: the repository removed
+      destructive: true
+      fires: before a repository is removed — an attached activity that exits non-zero blocks it
+      id: arti.remove.repo.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the sync's exit code
+        outcome:
+          help: ok | failed | vetoed
+        repo:
+          help: the mirror synced
+      fires: when a sync of a remote RPM repository has ended, ok or not — e.g. attach a notice of a refused upstream signature
+      id: arti.sync.mirror.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        crate:
+          help: the crate
+        repo:
+          help: the repository
+        version:
+          help: the version
+      fires: before a crate version is yanked — an attached activity that exits non-zero blocks it
+      id: arti.yank.before
+      modes:
+      - sync
+      veto: true
   asfm:
     activities:
     - add
@@ -303,7 +464,17 @@ families:
       modes:
       - sync
       veto: true
-    - fires: before an asset moves to another lifecycle state (retired, disposed …; the id and the state are in AO_EXIT_COMMAND) — an attached activity that exits non-zero blocks it
+    - fires: before the second person approves a disposal — an attached activity that exits non-zero blocks it
+      id: asfm.approve.disposal.before
+      modes:
+      - sync
+      veto: true
+    - fires: before the disposal of an asset is asked for — an attached activity that exits non-zero blocks it
+      id: asfm.request.disposal.before
+      modes:
+      - sync
+      veto: true
+    - fires: before an asset moves to another lifecycle state (retired, disposed …; the id and the state are in AO_EXIT_COMMAND), also when approve disposal moves it to Disposed (AO_EXIT_COMMAND is that call) — an attached activity that exits non-zero blocks it
       id: asfm.transition.asset.before
       modes:
       - sync
@@ -460,6 +631,72 @@ families:
     - cl/asim/specs/exits/exits.yaml
     points:
     - context:
+        asset:
+          help: the asset
+        store:
+          help: the asset register changed, when the call names one
+      fires: before the second person approves a disposal — an attached activity that exits non-zero blocks it
+      id: asim.approve.disposal.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        order:
+          help: the order
+        store:
+          help: the asset register changed, when the call names one
+      fires: before the second person approves a purchase order — an attached activity that exits non-zero blocks it
+      id: asim.approve.order.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        contract:
+          help: the contract
+        store:
+          help: the asset register changed, when the call names one
+      fires: before a contract is cancelled — an attached activity that exits non-zero blocks it
+      id: asim.cancel.contract.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        contract:
+          help: the contract
+        kind:
+          help: maintenance, lease, warranty …
+        store:
+          help: the asset register changed, when the call names one
+        supplier:
+          help: the supplier it is with
+      fires: before a contract, warranty or lease is created — an attached activity that exits non-zero blocks it
+      id: asim.create.contract.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        order:
+          help: the order
+        store:
+          help: the asset register changed, when the call names one
+        supplier:
+          help: the supplier it goes to
+      fires: before a purchase order is created — an attached activity that exits non-zero blocks it
+      id: asim.create.order.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        contract:
+          help: the contract
+        store:
+          help: the asset register changed, when the call names one
+      fires: before a contract is deleted — an attached activity that exits non-zero blocks it
+      id: asim.delete.contract.before
+      modes:
+      - sync
+      veto: true
+    - context:
         file:
           help: the file imported
         format:
@@ -495,6 +732,30 @@ families:
       modes:
       - sync
       veto: true
+    - context:
+        asset:
+          help: the asset
+        store:
+          help: the asset register changed, when the call names one
+        way:
+          help: how it leaves the estate
+      fires: before the disposal of an asset is asked for — an attached activity that exits non-zero blocks it
+      id: asim.request.disposal.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        asset:
+          help: the asset
+        state:
+          help: the state it would take
+        store:
+          help: the asset register changed, when the call names one
+      fires: before an asset changes its lifecycle state (in stock, in use, retired …) — an attached activity that exits non-zero blocks it
+      id: asim.transition.asset.before
+      modes:
+      - sync
+      veto: true
   aspm:
     activities:
     - acquire
@@ -517,6 +778,8 @@ families:
     - move asset
     - plan
     - plan investment
+    - remind
+    - remind warranties
     - remove
     - remove asset
     - return
@@ -536,8 +799,70 @@ families:
     - transfer
     - transfer asset
     - value
-    files: []
-    points: []
+    files:
+    - cl/aspm/specs/exits/exits.yaml
+    points:
+    - context:
+        code:
+          help: the asset acquired
+        outcome:
+          help: ok | failed | vetoed
+      fires: when an acquisition has ended, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed)
+      id: aspm.acquire.asset.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        code:
+          help: the asset disposed of
+        outcome:
+          help: ok | failed | vetoed
+      fires: when a disposal has ended, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed)
+      id: aspm.dispose.asset.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        code:
+          help: the asset disposed of
+        date:
+          help: the day of the disposal
+        how:
+          help: sold | scrapped | written-off | returned
+        proceeds:
+          help: what it fetched
+        store:
+          help: the register written, when the call names one
+      destructive: true
+      fires: before an asset leaves the enterprise (sold, scrapped, written off, returned) — an attached activity that exits non-zero blocks it (a site rule such as "no disposal without a release of the asset accountant")
+      id: aspm.dispose.asset.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        file:
+          help: the file imported
+        store:
+          help: the register written, when the call names one
+      fires: before an existing register is taken in from a file (all or nothing) — an attached activity that exits non-zero blocks it
+      id: aspm.import.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the asset transferred
+        date:
+          help: the day of the transfer
+        store:
+          help: the register written, when the call names one
+        to:
+          help: the new owner
+      fires: before an asset gets another owner (a cost centre, a department) — an attached activity that exits non-zero blocks it
+      id: aspm.transfer.asset.before
+      modes:
+      - sync
+      veto: true
   asrm:
     activities:
     - accept
@@ -585,6 +910,7 @@ families:
     - list
     - list bins
     - list counts
+    - list expiring
     - list held-receipts
     - list kits
     - list movements
@@ -654,6 +980,7 @@ families:
     - diff
     - export
     - export assets
+    - export models
     - import
     - import assets
     - import models
@@ -861,6 +1188,14 @@ families:
       - sync
       veto: false
     - context:
+        source:
+          help: the tree or endpoint to crawl
+      fires: before a crawl starts — an attached activity that exits non-zero blocks it (e.g. a change freeze on the filer, a source its owner has not cleared for a full walk)
+      id: crwl.files.before
+      modes:
+      - sync
+      veto: true
+    - context:
         code:
           help: the crawl's exit code
         source:
@@ -1062,6 +1397,7 @@ families:
     - define type
     - delete
     - delete policy
+    - delete search
     - doc
     - doc edit-url
     - doc history
@@ -1069,8 +1405,12 @@ families:
     - export doc
     - list
     - list docs
+    - list editors
     - list libraries
+    - list searches
     - list types
+    - probe
+    - probe editor
     - rebuild
     - rebuild index
     - reject
@@ -1154,6 +1494,8 @@ families:
     - apply
     - apply zone
     - check
+    - check dnssec
+    - check drift
     - check record
     - check zone
     - create
@@ -1222,8 +1564,58 @@ families:
     - list
     - package
     - write
-    files: []
-    points: []
+    files:
+    - op/emit/specs/exits/exits.yaml
+    points:
+    - context:
+        code:
+          help: the staging's exit code
+        outcome:
+          help: ok | failed | vetoed
+        source:
+          help: what was staged
+      fires: when a package has been staged for a write, ok or not
+      id: emit.package.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        code:
+          help: the write's exit code
+        outcome:
+          help: ok | failed | vetoed
+        source:
+          help: the file, package or chain written
+        target:
+          help: the target written to
+      fires: when a write has ended, ok or not — e.g. attach a check of the target or a note in the change record
+      id: emit.write.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        source:
+          help: the file, package or chain written
+        target:
+          help: the target written to
+      destructive: true
+      fires: before anything is written to a target — an attached activity that exits non-zero blocks the write (e.g. a change freeze, an approval check of the target's owner)
+      id: emit.write.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the write's exit code
+        source:
+          help: the file, package or chain written
+        target:
+          help: the target written to
+      fires: when a write has failed
+      id: emit.write.failed
+      modes:
+      - sync
+      veto: false
   estm:
     activities:
     - check
@@ -1232,6 +1624,7 @@ families:
     - collect node
     - delete
     - delete policy
+    - delete query
     - import
     - import findings
     - import registry
@@ -1241,12 +1634,19 @@ families:
     - list containers
     - list coverage
     - list platforms
+    - list queries
+    - list relations
+    - list resources
+    - list rules
     - list security
     - list vms
     - list workloads
+    - send
+    - send report
     - set
     - set label
     - set owner
+    - set query
     - show
     - show container
     - show history
@@ -1287,10 +1687,62 @@ families:
     activities:
     - delete
     - delete policy
+    - extract
     - hook
     - view
-    files: []
-    points: []
+    files:
+    - op/extr/specs/exits/exits.yaml
+    points:
+    - context:
+        code:
+          help: the extract's exit code
+        config:
+          help: the fabric's config file, if one was given
+        out:
+          help: where the stream was delivered; empty = stdout
+        outcome:
+          help: ok | failed | vetoed
+      fires: when an extract has ended, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed) — e.g. attach a pack of what it delivered
+      id: extr.extract.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        asset-id:
+          help: the asset the extract is recorded for, if given
+        by:
+          help: who runs the extract
+        config:
+          help: the fabric's config file, if one was given
+        out:
+          help: where the stream is delivered; empty = stdout
+      fires: before an extract reads its source — an attached activity that exits non-zero blocks it (nothing is read, nothing is delivered)
+      id: extr.extract.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the extract's exit code
+        config:
+          help: the fabric's config file, if one was given
+        out:
+          help: where the stream was to be delivered
+      fires: when an extract has failed — e.g. attach a ticket or a cleanup of what it left in out
+      id: extr.extract.failed
+      modes:
+      - sync
+      veto: false
+    - context:
+        source:
+          help: the application asset (app:<fabric>/<asset>)
+        view:
+          help: the directory the view is written into
+      fires: before an application asset is brought to its consistent point and written as a view — an attached activity that exits non-zero blocks it
+      id: extr.view.before
+      modes:
+      - sync
+      veto: true
   frze:
     activities:
     - delete
@@ -1528,6 +1980,182 @@ families:
     - show product
     - show service
     - stages
+    files:
+    - cl/icsm/specs/exits/exits.yaml
+    points:
+    - context:
+        note:
+          help: the note of the activation
+        store:
+          help: the catalogue's store, when the call names one
+        system:
+          help: the AI system id
+      fires: before an approved AI system is put into operation — an attached activity that exits non-zero blocks it, the system stays approved
+      id: icsm.activate.ai-system.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the command's exit code
+        outcome:
+          help: ok | failed | vetoed
+        system:
+          help: the AI system id
+      fires: when an approval has ended, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed)
+      id: icsm.approve.ai-system.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        by:
+          help: who approves, when the call names one
+        note:
+          help: the approver's note
+        review-by:
+          help: the day its next review is due, when the call names one
+        store:
+          help: the catalogue's store, when the call names one
+        system:
+          help: the AI system id
+      fires: before an assessed AI system is approved by another person — an attached activity that exits non-zero blocks it, the system stays assessed
+      id: icsm.approve.ai-system.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        portfolio:
+          help: the portfolio named; empty = unchanged
+        product:
+          help: the product id
+        services:
+          help: the services named; empty = unchanged
+        stage:
+          help: the lifecycle stage asked for; empty = unchanged
+        store:
+          help: the catalogue's store, when the call names one
+      fires: before a product is defined or changed (its stage, its portfolio, its services, its CIs) — an attached activity that exits non-zero blocks it, nothing is written
+      id: icsm.define.product.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the command's exit code
+        outcome:
+          help: ok | failed | vetoed
+        service:
+          help: the service id
+        stage:
+          help: the lifecycle stage asked for; empty = unchanged
+      fires: when a define service has ended, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed)
+      id: icsm.define.service.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        cis:
+          help: the CIs named; empty = unchanged
+        levels:
+          help: the service-level policies named; empty = unchanged
+        name:
+          help: its name, when the call gives one
+        owner:
+          help: the service owner, when the call gives one
+        service:
+          help: the service id
+        stage:
+          help: the lifecycle stage asked for; empty = unchanged
+        store:
+          help: the catalogue's store, when the call names one
+      fires: before a service is catalogued or changed (its fields, its stage, its service levels, its CIs) — an attached activity that exits non-zero blocks it, nothing is written
+      id: icsm.define.service.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the command's exit code
+        from:
+          help: 'where the answers come from: a file, or moni'
+        outcome:
+          help: ok | failed | vetoed
+        service:
+          help: the service the answers are for, when the call names one
+      fires: when an import of experience answers (a file, or moni's endpoint agent reports) has ended, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed)
+      id: icsm.import.experience.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        bus:
+          help: the bus the events go to
+        publish-from:
+          help: where a bus not written yet starts
+        store:
+          help: the catalogue's store, when the call names one
+      fires: before the record changes not yet published are sent as events to a bus of wfen (a trigger there may start workflows) — an attached activity that exits non-zero blocks it, nothing is sent and nothing counts as published
+      id: icsm.publish.changes.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        note:
+          help: why it is retired
+        portfolio:
+          help: the portfolio id
+        store:
+          help: the catalogue's store, when the call names one
+      fires: before a portfolio is retired — an attached activity that exits non-zero blocks it, the portfolio stays as it is
+      id: icsm.retire.portfolio.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        note:
+          help: why it is retired
+        product:
+          help: the product id
+        store:
+          help: the catalogue's store, when the call names one
+      fires: before a product is retired — an attached activity that exits non-zero blocks it, the product stays as it is
+      id: icsm.retire.product.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        by:
+          help: who retires it, when the call names one
+        note:
+          help: why it is retired
+        service:
+          help: the service id
+        store:
+          help: the catalogue's store, when the call names one
+      fires: before a service is retired (a retired service takes no change) — an attached activity that exits non-zero blocks it, the service stays as it is
+      id: icsm.retire.service.before
+      modes:
+      - sync
+      veto: true
+  idax:
+    activities:
+    - check
+    - check config
+    - check decision
+    - check routes
+    - delete
+    - delete policy
+    - list
+    - list routes
+    - list sessions
+    - revoke
+    - revoke session
+    - revoke user
+    - rotate
+    - rotate keys
+    - show
+    - show proxy
+    - show route
     files: []
     points: []
   idpr:
@@ -1571,6 +2199,8 @@ families:
     - add
     - add kerberos-service
     - add service-provider
+    - apply
+    - apply service-providers
     - backup
     - backup identity-provider
     - check
@@ -1586,11 +2216,20 @@ families:
     - delete
     - delete policy
     - docs
+    - end
+    - end sessions
+    - export
+    - export events
+    - export service-providers
+    - import
+    - import keycloak-realm
     - info
     - list
+    - list backups
     - list nodes
     - list passkeys
     - list service-providers
+    - list sessions
     - list users
     - refresh
     - refresh metadata
@@ -1602,15 +2241,19 @@ families:
     - replace
     - replace node
     - restore
+    - restore backup
     - restore identity-provider
     - revoke
     - revoke passkeys
     - rotate
     - rotate key
+    - send
+    - send password-reset
     - show
     - show assurance
     - show baseline
     - show identity-provider
+    - show keycloak-realm
     - show metadata
     - show passkey-policy
     - show raft
@@ -1648,6 +2291,8 @@ families:
     - list service-providers
     - remove
     - remove service-provider
+    - rotate
+    - rotate signing-key
     - set
     - set gateway
     - show
@@ -1666,6 +2311,7 @@ families:
     activities:
     - add
     - add lab-member
+    - add lab-simulator
     - approve
     - approve lab-request
     - create
@@ -1684,6 +2330,7 @@ families:
     - list
     - list lab-blueprints
     - list lab-requests
+    - list lab-simulators
     - list lab-snapshots
     - list labs
     - open
@@ -1692,6 +2339,7 @@ families:
     - reject lab-request
     - remove
     - remove lab-member
+    - remove lab-simulator
     - request
     - request lab
     - reset
@@ -1704,7 +2352,9 @@ families:
     - show usage
     - start
     - start lab
+    - start lab-simulators
     - stop
+    - stop lab-simulators
     - stop labs
     - update
     - update lab
@@ -1749,17 +2399,26 @@ families:
     activities:
     - apply
     - apply dns
+    - create
+    - create smarthost
     - delete
     - delete message
     - delete policy
+    - delete route
+    - delete smarthost
     - rerun
     - rerun message
+    - rotate
+    - rotate key
     - set
     - set delivery
+    - set route
     - show
     - show delivery
     - show dns
+    - show metrics
     - show queue
+    - show routes
     - show status
     - test
     - test delivery
@@ -1795,6 +2454,7 @@ families:
     - transfer
     - transfer audit
     - transfer audit export
+    - transfer audit forward
     - transfer audit query
     - transfer decrypt
     - transfer encrypt
@@ -1973,6 +2633,66 @@ families:
       modes:
       - sync
       veto: true
+    - context:
+        code:
+          help: the run's exit code
+        kind:
+          help: what was migrated
+        outcome:
+          help: ok | failed | vetoed
+        phase:
+          help: initial | delta | cutover | rollback
+        plan:
+          help: 'the migration plan the run consumed (empty: none)'
+        source:
+          help: the source of the migration
+        target:
+          help: the target it migrated into
+      fires: when a migration phase has run to its end (AO_EXIT_OUTCOME ok)
+      id: migr.run.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        entry:
+          help: 'the entry of the wave (empty: none)'
+        kind:
+          help: 'what is migrated: fs | db | stor | prot | virt | net | mftr | obsv | wf | wl'
+        phase:
+          help: initial | delta | cutover | rollback
+        plan:
+          help: 'the migration plan the run consumes (empty: none)'
+        policy:
+          help: 'the migration wave (a migr policy) the run belongs to (empty: none)'
+        source:
+          help: the source of the migration
+        target:
+          help: the target it migrates into
+      fires: before a migration phase runs (`aoex migr run`, and each phase of `aoex migr <kind>`), after the pair and the plan are checked and before the first step — an attached activity that exits non-zero blocks the phase (a change ticket not approved, a freeze window, a source not released)
+      id: migr.run.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the run's exit code
+        kind:
+          help: what was migrated
+        outcome:
+          help: failed | vetoed
+        phase:
+          help: initial | delta | cutover | rollback
+        plan:
+          help: 'the migration plan the run consumed (empty: none)'
+        source:
+          help: the source of the migration
+        target:
+          help: the target it migrated into
+      fires: when a migration phase failed or was vetoed (AO_EXIT_OUTCOME failed | vetoed) — the place of a rollback request, a ticket, a page
+      id: migr.run.failed
+      modes:
+      - sync
+      veto: false
   mntc:
     activities:
     - card
@@ -2023,8 +2743,85 @@ families:
     - update sensor
     - watch
     - watch sensors
-    files: []
-    points: []
+    files:
+    - cl/mntc/specs/exits/exits.yaml
+    points:
+    - context:
+        code:
+          help: the work card deleted
+        store:
+          help: the maintenance store written, when the call names one
+      fires: before a work card is deleted — an attached activity that exits non-zero blocks it (a card a procedure or an audit names)
+      id: mntc.delete.card.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        by:
+          help: who deletes it
+        plan:
+          help: the plan deleted
+        store:
+          help: the maintenance store written, when the call names one
+      fires: before a maintenance plan is deleted — an attached activity that exits non-zero blocks it (a statutory inspection's plan, a plan a contract names)
+      id: mntc.delete.plan.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the generation's exit code
+        date:
+          help: the day the plans were due by
+        outcome:
+          help: ok | failed | vetoed
+      fires: when a generation has ended, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed)
+      id: mntc.generate.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        by:
+          help: who raises the orders
+        date:
+          help: the day the plans are due by; empty = today
+        dry-run:
+          help: 'true: nothing would be raised'
+        store:
+          help: the maintenance store read, when the call names one
+      fires: before the orders of the plans that are due are raised through work — an attached activity that exits non-zero blocks the generation (a plant shutdown, a frozen maintenance calendar, a budget that is spent)
+      id: mntc.generate.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the call's exit code
+        meter:
+          help: the meter or measurement point read
+        outcome:
+          help: ok | failed | vetoed
+      fires: when a reading was recorded, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed)
+      id: mntc.record.reading.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        by:
+          help: who read it
+        meter:
+          help: the meter or measurement point read
+        read-at:
+          help: when it was read; empty = now
+        store:
+          help: the maintenance store written, when the call names one
+        value:
+          help: the value read
+      fires: before a meter reading is recorded (a condition plan it trips raises its order at once) — an attached activity that exits non-zero blocks it (a reading outside the plausible range, a meter under calibration)
+      id: mntc.record.reading.before
+      modes:
+      - sync
+      veto: true
   moni:
     activities:
     - accept
@@ -2166,6 +2963,19 @@ families:
       modes:
       - sync
       veto: true
+  msgh:
+    activities:
+    - delete
+    - delete policy
+    - follow
+    - follow messages
+    - list
+    - list journals
+    - list messages
+    - show
+    - show message
+    files: []
+    points: []
   netm:
     activities:
     - activate
@@ -2177,11 +2987,20 @@ families:
     - add relay
     - add server
     - add snooping
+    - add switch
+    - apply
+    - apply template
     - check
+    - check compliance
+    - check merge
     - check switch
+    - check template
     - check zoning
+    - compare
+    - compare config
     - create
     - create alias
+    - create backup
     - create checkpoint
     - create interface
     - create lag
@@ -2198,6 +3017,7 @@ families:
     - delete
     - delete acl
     - delete alias
+    - delete backup
     - delete interface
     - delete lag
     - delete mlag
@@ -2215,7 +3035,9 @@ families:
     - list
     - list acls
     - list aliases
+    - list backups
     - list bgp-neighbors
+    - list changes
     - list checkpoints
     - list components
     - list counters
@@ -2235,6 +3057,7 @@ families:
     - list providers
     - list relays
     - list routes
+    - list rule-packs
     - list servers
     - list snooping
     - list stack-members
@@ -2256,6 +3079,7 @@ families:
     - remove relay
     - remove server
     - remove snooping
+    - remove switch
     - restore
     - restore checkpoint
     - set
@@ -2272,6 +3096,7 @@ families:
     - set zoneset
     - set zoning
     - show
+    - show backup
     - show config
     - show fabric
     - show lag
@@ -2280,10 +3105,239 @@ families:
     - show port
     - show spanning-tree
     - show switch
+    - show topology
     - show zoneset
     - show zoning
-    files: []
-    points: []
+    files:
+    - cl/netm/specs/exits/exits.yaml
+    points:
+    - context:
+        code:
+          help: the command's exit code
+        name:
+          help: the zone set
+        outcome:
+          help: ok | failed | vetoed
+        switch:
+          help: the switch changed (its name in the switches file)
+      fires: when an activation of a zone set has ended, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed) — the moment to check what the fabric or the switch now does
+      id: netm.activate.zoneset.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        name:
+          help: the zone set
+        switch:
+          help: the switch changed (its name in the switches file)
+        vsan:
+          help: the virtual fabric (VSAN, vf-id) the call names; empty = the switch's own
+      destructive: true
+      fires: before a zone set is put in force in the fabric (the zoning every device of the fabric sees) — an attached activity that exits non-zero blocks it
+      id: netm.activate.zoneset.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        switch:
+          help: the switch changed (its name in the switches file)
+        vsan:
+          help: the virtual fabric (VSAN, vf-id) the call names; empty = the switch's own
+      destructive: true
+      fires: before the zone set in force is taken out of force (the default zone policy rules the fabric) — an attached activity that exits non-zero blocks it
+      id: netm.deactivate.zoneset.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        name:
+          help: the access list
+        switch:
+          help: the switch changed (its name in the switches file)
+      fires: before an access list is deleted — an attached activity that exits non-zero blocks it
+      id: netm.delete.acl.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        port:
+          help: the port of the interface, when it is a port's
+        switch:
+          help: the switch changed (its name in the switches file)
+        vlan:
+          help: the VLAN of the interface, when it is a VLAN's
+      fires: before a routed interface is deleted — an attached activity that exits non-zero blocks it
+      id: netm.delete.interface.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        lag:
+          help: the LAG's number
+        switch:
+          help: the switch changed (its name in the switches file)
+      fires: before a link aggregation group is deleted — an attached activity that exits non-zero blocks it
+      id: netm.delete.lag.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        switch:
+          help: the switch changed (its name in the switches file)
+      destructive: true
+      fires: before the switch leaves its multi-chassis LAG pair — an attached activity that exits non-zero blocks it
+      id: netm.delete.mlag.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        next-hop:
+          help: its next hop
+        prefix:
+          help: the route's prefix
+        switch:
+          help: the switch changed (its name in the switches file)
+        vrf:
+          help: its VRF
+      fires: before a static route is deleted — an attached activity that exits non-zero blocks it
+      id: netm.delete.route.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        id:
+          help: the VLAN
+        switch:
+          help: the switch changed (its name in the switches file)
+      fires: before a VLAN is deleted — an attached activity that exits non-zero blocks it
+      id: netm.delete.vlan.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        name:
+          help: the VRF
+        switch:
+          help: the switch changed (its name in the switches file)
+      fires: before a VRF is deleted — an attached activity that exits non-zero blocks it
+      id: netm.delete.vrf.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        id:
+          help: the VSAN
+        switch:
+          help: the switch changed (its name in the switches file)
+        vsan:
+          help: the virtual fabric (VSAN, vf-id) the call names; empty = the switch's own
+      destructive: true
+      fires: before a VSAN is deleted (its ports leave it) — an attached activity that exits non-zero blocks it
+      id: netm.delete.vsan.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        name:
+          help: the zone
+        switch:
+          help: the switch changed (its name in the switches file)
+        vsan:
+          help: the virtual fabric (VSAN, vf-id) the call names; empty = the switch's own
+      fires: before a zone is deleted — an attached activity that exits non-zero blocks it
+      id: netm.delete.zone.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        name:
+          help: the zone set
+        switch:
+          help: the switch changed (its name in the switches file)
+        vsan:
+          help: the virtual fabric (VSAN, vf-id) the call names; empty = the switch's own
+      fires: before a zone set is deleted — an attached activity that exits non-zero blocks it
+      id: netm.delete.zoneset.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        port:
+          help: the port
+        switch:
+          help: the switch changed (its name in the switches file)
+        vsan:
+          help: the virtual fabric (VSAN, vf-id) the call names; empty = the switch's own
+      fires: before a port is switched off (the devices on it lose the network) — an attached activity that exits non-zero blocks it
+      id: netm.disable.port.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        port:
+          help: the port
+        switch:
+          help: the switch changed (its name in the switches file)
+        to-vsan:
+          help: the VSAN it goes to
+        vsan:
+          help: the virtual fabric (VSAN, vf-id) the call names; empty = the switch's own
+      fires: before an FC port is moved into another VSAN (its devices leave the fabric they were in) — an attached activity that exits non-zero blocks it
+      id: netm.move.port.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the command's exit code
+        name:
+          help: the checkpoint
+        outcome:
+          help: ok | failed | vetoed
+        switch:
+          help: the switch changed (its name in the switches file)
+      fires: when a restore of a checkpoint has ended, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed) — the moment to check what the fabric or the switch now does
+      id: netm.restore.checkpoint.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        name:
+          help: the checkpoint
+        switch:
+          help: the switch changed (its name in the switches file)
+      destructive: true
+      fires: before the whole configuration of the switch is set back to a checkpoint — an attached activity that exits non-zero blocks it
+      id: netm.restore.checkpoint.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        map:
+          help: 'the parts: 4x25 …, none = one port'
+        port:
+          help: the whole port
+        switch:
+          help: the switch changed (its name in the switches file)
+      destructive: true
+      fires: before a port is split into several or made one again (its links go down) — an attached activity that exits non-zero blocks it
+      id: netm.set.breakout.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        default-zone:
+          help: permit | deny
+        switch:
+          help: the switch changed (its name in the switches file)
+        vsan:
+          help: the virtual fabric (VSAN, vf-id) the call names; empty = the switch's own
+      destructive: true
+      fires: before the default zone policy of the fabric is changed (permit | deny) — an attached activity that exits non-zero blocks it
+      id: netm.set.zoning.before
+      modes:
+      - sync
+      veto: true
   ntfr:
     activities:
     - acknowledge
@@ -2537,8 +3591,57 @@ families:
     - info
     - read
     - write
-    files: []
-    points: []
+    files:
+    - op/parq/specs/exits/exits.yaml
+    points:
+    - context:
+        code:
+          help: the read's exit code
+        file:
+          help: the Parquet file read
+        outcome:
+          help: ok | failed | vetoed
+      fires: when a read has ended, ok or not
+      id: parq.read.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        columns:
+          help: the columns asked for
+        file:
+          help: the Parquet file to read
+      fires: before rows of a file are read out — an attached activity that exits non-zero blocks it (e.g. the file holds personal data)
+      id: parq.read.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the write's exit code
+        file:
+          help: the Parquet file written
+        outcome:
+          help: ok | failed | vetoed
+      fires: when a write has ended, ok or not — the file is in its place (or the one before it still is)
+      id: parq.write.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        compression:
+          help: the compression asked for
+        dir:
+          help: the directory of files to merge, when one is named
+        file:
+          help: the Parquet file to write
+        from:
+          help: the JSON lines file the rows come from, when one is named
+      fires: before a file is written or rewritten — an attached activity that exits non-zero blocks it (e.g. the file is a published data set, the place is closed for changes)
+      id: parq.write.before
+      modes:
+      - sync
+      veto: true
   pkcm:
     activities:
     - add
@@ -2597,6 +3700,28 @@ families:
           help: the chain verified
       fires: when a chain verify has ended, ok or not — e.g. attach a ticket on a failed verify
       id: pkcm.verify.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        package-id:
+          help: the package to verify; empty = every package
+        source:
+          help: the chain to verify
+      fires: before a chain is verified — an attached activity that exits non-zero blocks it (exit code 4), e.g. no deep verify inside a backup window
+      id: pkcm.verify.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the verify's exit code
+        package-id:
+          help: the package verified; empty = every package
+        source:
+          help: the chain verified
+      fires: when a chain verify has failed — e.g. attach the copy job that rebuilds the chain from its copy set
+      id: pkcm.verify.failed
       modes:
       - sync
       veto: false
@@ -2822,6 +3947,105 @@ families:
     - update
     - update line
     - update object
+    files:
+    - op/plnt/specs/exits/exits.yaml
+    points:
+    - context:
+        code:
+          help: the code of the object linked
+        kind:
+          help: location | position | asset — what is linked
+        link:
+          help: parent | location | position — the link set
+        link-target:
+          help: the object it is linked to
+        store:
+          help: the plant store, when the call names one
+      fires: before an object is given its parent, its location or its position — an attached activity that exits non-zero blocks it (a move that needs a release, a location closed for changes)
+      id: plnt.assign.link.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the company type
+        outcome:
+          help: ok | failed | vetoed
+        site:
+          help: the code of the site
+      fires: when a site build has ended, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed)
+      id: plnt.company.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        by:
+          help: who builds it
+        code:
+          help: the company type the site is built from
+        site:
+          help: the code of the site built
+        store:
+          help: the plant store, when the call names one
+      fires: before a whole site is built from a company type — an attached activity that exits non-zero blocks it (a site code not released, a build outside the change window)
+      id: plnt.company.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the code of the object
+        kind:
+          help: location | position | asset — what was deleted
+        outcome:
+          help: ok | failed | vetoed
+      fires: when a delete has ended, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed)
+      id: plnt.remove.object.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        code:
+          help: the code of the object deleted
+        kind:
+          help: location | position | asset — what is deleted
+        store:
+          help: the plant store, when the call names one
+      destructive: true
+      fires: before a location, a position or an asset is deleted from the plant — an attached activity that exits non-zero blocks it (a site rule such as "no position deleted while a work order is open on it")
+      id: plnt.remove.object.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the code of the object unlinked
+        kind:
+          help: location | position | asset — what is unlinked
+        link:
+          help: parent | location | position — the link taken away
+        store:
+          help: the plant store, when the call names one
+      fires: before an object is taken from its parent, its location or its position — an attached activity that exits non-zero blocks it
+      id: plnt.unassign.link.before
+      modes:
+      - sync
+      veto: true
+  prbl:
+    activities:
+    - delete
+    - delete policy
+    - list
+    - list groups
+    - list occurrences
+    - list recurring
+    - raise
+    - raise occurrence
+    - raise occurrences
+    - show
+    - show group
+    - show ledger
+    - show occurrence
     files: []
     points: []
   proj:
@@ -2834,6 +4058,9 @@ families:
     - apply template
     - archive
     - archive project
+    - check
+    - check gate
+    - check task
     - close
     - close issue
     - close project
@@ -3163,6 +4390,7 @@ families:
     - list certifications
     - list connections
     - list instances
+    - list items
     - points
     - probe
     - provision
@@ -3171,6 +4399,8 @@ families:
     - resume
     - set
     - set instance
+    - share
+    - share connection
     - show
     - show connection
     - show instance
@@ -3180,6 +4410,7 @@ families:
     - suspend
     - test
     - test provider
+    - uninstall
     - update
     files: []
     points: []
@@ -3258,6 +4489,8 @@ families:
     - sign file
     - test
     - test ref
+    - trace
+    - trace secret
     files: []
     points: []
   sapi:
@@ -3328,8 +4561,153 @@ families:
     - variant
     - variant selscreen
     - variant values
-    files: []
-    points: []
+    files:
+    - cl/sapi/specs/exits/exits.yaml
+    points:
+    - context:
+        sap-destination:
+          help: the SAP system
+        sap-job-count:
+          help: the job's count
+        sap-job-name:
+          help: the job's name
+      fires: before a running job is aborted in the SAP system — an attached activity that exits non-zero blocks it
+      id: sapi.abort.job.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        sap-destination:
+          help: the SAP system
+        sap-job-count:
+          help: the job's count
+        sap-job-name:
+          help: the job's name
+      destructive: true
+      fires: before a job and its log are deleted in the SAP system — an attached activity that exits non-zero blocks it
+      id: sapi.delete.job.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        sap-destination:
+          help: the SAP system
+        sap-program:
+          help: the report
+        sap-variant:
+          help: the variant
+      destructive: true
+      fires: before a variant of a report is deleted in the SAP system — an attached activity that exits non-zero blocks it
+      id: sapi.delete.variant.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        sap-destination:
+          help: the SAP system
+        sap-interception:
+          help: the interception switch asked for
+        sap-parent-child:
+          help: the parent/child switch asked for
+      fires: before interception or parent/child is switched in the SAP system — an attached activity that exits non-zero blocks it
+      id: sapi.features.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        sap-destination:
+          help: the SAP system
+        sap-event-id:
+          help: the event
+        sap-event-param:
+          help: its parameter
+      fires: before a background event is raised in the SAP system (jobs waiting for it start) — an attached activity that exits non-zero blocks it
+      id: sapi.raise.event.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        sap-chain:
+          help: the chain's technical name
+        sap-chain-log-id:
+          help: the run restarted
+        sap-destination:
+          help: the BW system
+      fires: before a process chain's run is restarted from its failed processes — an attached activity that exits non-zero blocks it
+      id: sapi.restart.chain.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        sap-destination:
+          help: the cloud system
+        sap-template:
+          help: the job template
+      fires: before an application job is scheduled in S/4HANA Cloud — an attached activity that exits non-zero blocks it
+      id: sapi.run.appjob.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        sap-chain:
+          help: the chain's technical name
+        sap-destination:
+          help: the BW system
+      fires: before a BW process chain is started — an attached activity that exits non-zero blocks it
+      id: sapi.run.chain.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the run's exit code
+        sap-chain:
+          help: the chain's technical name
+        sap-destination:
+          help: the BW system
+      fires: when a process chain's run did not finish
+      id: sapi.run.chain.failed
+      modes:
+      - sync
+      veto: false
+    - context:
+        code:
+          help: 'the run''s exit code: 0 finished, 1 failed in SAP, 124 timed out, 130 cancelled'
+        input:
+          help: the job file
+        outcome:
+          help: ok | failed | vetoed
+        sap-destination:
+          help: the SAP system the job ran on
+      fires: when a job's run has ended, finished or not (AO_EXIT_OUTCOME ok | failed | vetoed)
+      id: sapi.run.job.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        input:
+          help: the job file
+        sap-destination:
+          help: the SAP system the job runs on
+        sap-job-name:
+          help: the job name given on the call, when it is
+      fires: before a background job is defined and released in the SAP system — an attached activity that exits non-zero blocks it
+      id: sapi.run.job.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the run's exit code
+        input:
+          help: the job file
+        sap-destination:
+          help: the SAP system the job ran on
+      fires: when a job's run did not finish (failed in SAP, timed out, cancelled, refused)
+      id: sapi.run.job.failed
+      modes:
+      - sync
+      veto: false
   sdlc:
     activities:
     - audit
@@ -3357,16 +4735,23 @@ families:
     - gate waiver add
     - gate waiver list
     - gate waiver remove
+    - history
+    - history test
     - install
     - install bootstrap-set
     - install licence
     - install on-demand
+    - install revocations
     - licence
     - licence keys
     - list
     - list audits
+    - list changes
     - list gates
     - list licences
+    - list tests
+    - lock
+    - lock licence
     - provider
     - provider install
     - provider start
@@ -3376,6 +4761,8 @@ families:
     - provider update
     - renew
     - renew licence
+    - revoke
+    - revoke licence
     - run
     - run audit
     - run example
@@ -3387,8 +4774,13 @@ families:
     - show gate
     - show licence
     - show part
+    - show test
+    - sign
+    - sign licence-key
     - uninstall
     - uninstall licence
+    - unlock
+    - unlock licence
     - verify
     - verify licence
     files: []
@@ -3397,20 +4789,54 @@ families:
     activities:
     - accept
     - accept finding
+    - add
+    - add sensor
+    - ask
     - check
     - check nodes
     - collect
+    - collect cloud
+    - collect cluster
+    - collect data
+    - collect directory
+    - collect guest
+    - collect hypervisor
+    - collect infra
     - collect node
+    - collect nodes
+    - collect private-cloud
+    - collect runtime
     - delete
     - delete policy
+    - draft
+    - draft fix
+    - explain
+    - explain combination
+    - explain finding
+    - import
+    - import findings
+    - link
+    - link code
     - list
+    - list ai
+    - list combinations
+    - list exposure
     - list findings
+    - list packages
+    - list paths
+    - remove
+    - remove sensor
+    - scan
+    - scan code
+    - scan malware
     - send
     - send notices
     - set
     - set baseline
     - show
     - show finding
+    - show graph
+    - show path
     files: []
     points: []
   sens:
@@ -3638,8 +5064,247 @@ families:
     - sync clone
     - sync replication-group
     - sync replication-pair
-    files: []
-    points: []
+    files:
+    - cl/stgm/specs/exits/exits.yaml
+    points:
+    - context:
+        code:
+          help: the exit code
+        host:
+          help: the host it is mapped to
+        host-group:
+          help: the host group it is mapped to
+        lun:
+          help: the LUN mapped
+        outcome:
+          help: ok | failed | vetoed
+        system:
+          help: the storage system
+      fires: when a LUN was mapped to a host or host group, ok or not — the place to rescan the host
+      id: stgm.add.mapping.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        code:
+          help: the create's exit code
+        name:
+          help: the LUN created
+        outcome:
+          help: ok | failed | vetoed
+        pool:
+          help: the pool asked for
+        size:
+          help: the size asked for
+        system:
+          help: the storage system the LUN is on
+      fires: when a create of a LUN has ended, ok or not — the place to register the new LUN (a backup plan, the asset register)
+      id: stgm.create.lun.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        name:
+          help: the bucket deleted
+        system:
+          help: the object storage system the bucket is on
+      destructive: true
+      fires: before a bucket is deleted — an attached activity that exits non-zero blocks it
+      id: stgm.delete.bucket.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        name:
+          help: the file system deleted
+        system:
+          help: the NAS system the file system is on
+      destructive: true
+      fires: before a file system is deleted — an attached activity that exits non-zero blocks it
+      id: stgm.delete.file-system.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        name:
+          help: the host deleted
+        system:
+          help: the storage system the host is on
+      destructive: true
+      fires: before a host is deleted from a storage system — an attached activity that exits non-zero blocks it
+      id: stgm.delete.host.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the delete's exit code
+        name:
+          help: the LUN deleted
+        outcome:
+          help: ok | failed | vetoed
+        system:
+          help: the storage system the LUN was on
+      fires: when a delete of a LUN has ended, ok or not
+      id: stgm.delete.lun.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        name:
+          help: the LUN deleted
+        system:
+          help: the storage system the LUN is on
+      destructive: true
+      fires: before a LUN is deleted, before the storage system is contacted — an attached activity that exits non-zero blocks the delete (the LUN is still in a backup plan, no approved change ticket)
+      id: stgm.delete.lun.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        name:
+          help: the pool deleted
+        system:
+          help: the storage system the pool is on
+      destructive: true
+      fires: before a storage pool is deleted — an attached activity that exits non-zero blocks it
+      id: stgm.delete.pool.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        name:
+          help: the replication group deleted
+        system:
+          help: the storage system the group is asked of
+      destructive: true
+      fires: before a replication group is deleted — an attached activity that exits non-zero blocks it
+      id: stgm.delete.replication-group.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        lun:
+          help: this system's LUN of the pair
+        system:
+          help: the storage system the pair is asked of
+      destructive: true
+      fires: before a replication pair is deleted — an attached activity that exits non-zero blocks it
+      id: stgm.delete.replication-pair.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        name:
+          help: the share deleted
+        system:
+          help: the NAS system the share is on
+      destructive: true
+      fires: before a share is deleted — an attached activity that exits non-zero blocks it
+      id: stgm.delete.share.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        lun:
+          help: the LUN it is a snapshot of
+        lun-group:
+          help: the LUN group it is a snapshot of
+        name:
+          help: the snapshot deleted
+        system:
+          help: the storage system the snapshot is on
+      destructive: true
+      fires: before a snapshot of a LUN or of a LUN group is deleted — an attached activity that exits non-zero blocks it (a legal hold)
+      id: stgm.delete.snapshot.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        name:
+          help: the replication group
+        system:
+          help: the secondary system asked
+      destructive: true
+      fires: before the secondary system takes a replication group over — an attached activity that exits non-zero blocks the failover
+      id: stgm.failover.replication-group.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        lun:
+          help: this system's LUN of the pair
+        system:
+          help: the secondary system asked
+      destructive: true
+      fires: before the secondary system takes a replication pair over — an attached activity that exits non-zero blocks the failover
+      id: stgm.failover.replication-pair.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        host:
+          help: the host
+        lun:
+          help: the LUN the host loses
+        system:
+          help: the storage system
+      destructive: true
+      fires: before a host's access to a LUN is removed on the array and on every fabric — an attached activity that exits non-zero blocks it
+      id: stgm.remove.access.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        host:
+          help: the host it is taken from
+        host-group:
+          help: the host group it is taken from
+        lun:
+          help: the LUN unmapped
+        system:
+          help: the storage system
+      destructive: true
+      fires: before a LUN is taken away from a host or host group — an attached activity that exits non-zero blocks it (the host still has the LUN mounted)
+      id: stgm.remove.mapping.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        name:
+          help: the LUN restored
+        snapshot:
+          help: the snapshot it is set back to
+        system:
+          help: the storage system
+      destructive: true
+      fires: before a LUN is set back to a snapshot's point in time — an attached activity that exits non-zero blocks it (the host has not stopped writing)
+      id: stgm.restore.lun.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        name:
+          help: the replication group
+        system:
+          help: the storage system asked
+      destructive: true
+      fires: before the roles of a replication group are swapped — an attached activity that exits non-zero blocks the switchover
+      id: stgm.switchover.replication-group.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        lun:
+          help: this system's LUN of the pair
+        system:
+          help: the storage system asked
+      destructive: true
+      fires: before the roles of a replication pair are swapped — an attached activity that exits non-zero blocks the switchover
+      id: stgm.switchover.replication-pair.before
+      modes:
+      - sync
+      veto: true
   stnd:
     activities:
     - check
@@ -3726,6 +5391,8 @@ families:
     - close access-review
     - compile
     - compile access
+    - complete
+    - complete password-reset
     - create
     - create access-review
     - create scim-group-mapping
@@ -3821,6 +5488,7 @@ families:
     - request access
     - request account-level
     - request approval
+    - request password-reset
     - reset
     - reset password
     - reset password global-account
@@ -4795,6 +6463,7 @@ families:
     - export datev
     - list
     - list change-requests
+    - list deadlines
     - list documents
     - list erp-profiles
     - list failures
@@ -4828,6 +6497,8 @@ families:
     - reject request
     - release
     - release order
+    - remind
+    - remind certificates
     - remove
     - remove document
     - remove performer

@@ -13,28 +13,28 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 | suite | where | tests |
 |---|---|---|
-| CLI scenarios | `specs/test/cli/scenarios.tab` | 15 cases in 15 scenario files |
+| CLI scenarios | `specs/test/cli/scenarios.tab` | 19 cases in 19 scenario files |
 | CLI scenarios, tier journey | `specs/test/cli/scenarios.tab` | 3 |
 | CLI scenarios, tier journey-fake | `specs/test/cli/scenarios.tab` | 2 |
-| CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 9 |
+| CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 13 |
 | CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 1 |
-| unit tests | `#[test]` in the crates' `src/` | 139 |
+| unit tests | `#[test]` in the crates' `src/` | 158 |
 | integration tests | `#[test]` in the crates' `tests/` | 50 |
 
 ### Rust tests per crate
 
 | crate | unit | integration | ignored |
 |---|---|---|---|
-| `aoex-prvd` | 39 | 38 | 0 |
+| `aoex-prvd` | 44 | 38 | 0 |
 | `prvd-conn` | 19 | 0 | 0 |
 | `prvd-lib-bmc-redfish` | 1 | 11 | 0 |
 | `prvd-lifecycle` | 16 | 0 | 0 |
-| `prvd-manifest` | 46 | 1 | 0 |
-| `prvd-protocol` | 18 | 0 | 0 |
+| `prvd-manifest` | 57 | 1 | 0 |
+| `prvd-protocol` | 21 | 0 | 0 |
 
 ## 2. The commands and their tests
 
-36 commands; 33 have every test kind their class requires.
+40 commands; 37 have every test kind their class requires.
 One row per command and test: the kind, the test, what it proves.
 A scenario with cases names them; `exit` in the check column means only the exit code is checked, `asserted` that the outcome is.
 `<family>:<scenario>` is a scenario of another family that calls the command.
@@ -69,17 +69,21 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `audit` | unit | `prvd-lifecycle` `the_transitions_and_their_refusals` | test | the transitions and their refusals |
 | `audit` | integration | `aoex-prvd` `a_local_provider_is_uninstalled_for_its_family_and_reads_uninstalled` | test | a local provider is uninstalled for its family and reads uninstalled |
 | `catalogue` | cli | `lifecycle-probe-catalogue` | asserted | prvd status, deactivate, activate, suspend, resume, admit and probe for one family's provider (with --family, as with the family word), the audit of it |
+| `catalogue` | unit | `prvd-manifest` `the_views_and_the_findings_of_a_catalogue` | test | the views and the findings of a catalogue |
 | `catalogue` | unit | `prvd-manifest` `the_committed_catalogue_is_current` | test | the committed catalogue is current |
 | `catalogue` | unit | `prvd-manifest` `the_catalogue_carries_the_class` | test | the catalogue carries the class |
 | `catalogue` | integration | `aoex-prvd` `the_catalogue_is_generated_and_checked` | test | the catalogue is generated and checked |
 | `check` | cli | `add-provider` | asserted | add provider — the dry run writes nothing, the real run writes the drop-in and its instance, show and check read it, it is inactive until activated, a second add is refused, a secret as credentials is refused and never… |
+| `check` | cli | `certifications` | asserted | the certification records of provider parts listed with their status today and the days left (by provider, by status, expiring within days), the certification block of show with product line and extproduct, check warnin… |
 | `check` | cli | `check-installation` | asserted | a scratch installation with one point and one provider — check passes, list and points show them, a part filling an unknown point fails the check by name. |
+| `check` | cli | `check-versions` | asserted | check versions judges requires.families against the estate's release — met at 1.1.72, outside at 1.1.60, a family not installed is missing, a constraint that does not parse fails check. |
 | `check` | cli | `delivery-instances` | asserted | a part's delivery forms checked (the recipe must be in the family), every provider external by default, set instance (a form not offered refused, a secret refused), connect an external system (its connection by referenc… |
 | `check` | cli | `delivery-provision` | asserted | aoex prvd provision a container (the recipe run by aoex sdlc provider install through aoex vcft run container, a stand-in podman |
 | `check` | cli | `external-probe-list` | asserted | probe calls the operation probe of an external contribution (a stand-in program) and reports a built-in one as not offered |
+| `check` | cli | `test-provider` | asserted | test provider calls an external provider's program with the protocol's verbs — a conforming one passes and gets its certification entry, one that takes a bad request fails by name |
 | `check` | cli | `uninstall-provider` | asserted | uninstall — the dry run removes nothing, the real run removes a local drop-in and keeps its connection, status reads uninstalled and the audit names the transition |
 | `check` | unit | `aoex-prvd` `the_other_order_is_the_command_in_both_forms` | test | the other order is the command in both forms |
-| `check` | unit | `prvd-manifest` `the_rules_of_one_part` | test | the rules of one part |
+| `check` | unit | `prvd-manifest` `the_limits_of_an_external_contribution` | test | the limits of an external contribution |
 | `check` | unit | `prvd-manifest` `check_wants_the_recipe_in_the_family` | test | check wants the recipe in the family |
 | `check` | unit | `prvd-manifest` `a_registered_provider_is_a_drop_in_without_a_contribution` | test | a registered provider is a drop in without a contribution |
 | `check` | unit | `prvd-manifest` `a_parts_tunables_are_keys_of_its_familys_settings_catalogue` | test | a parts tunables are keys of its familys settings catalogue |
@@ -108,6 +112,8 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `check secret` | integration | `aoex-prvd` `secret_references_check_and_read` | test | secret references check and read |
 | `check secret` | integration | `aoex-prvd` `vault_kv_v2_live_when_given` | test | vault kv v2 live when given |
 | `check secret` | cli, integration | `connect-vault-live` | live-unverified | Scenario (live): aoex prvd connect --provider an external provider with --credentials vault:<connection>/<path>#<field> against a real OpenBao (a dev server in a rootless podman container) — only the reference is writte… |
+| `check versions` | cli | `check-versions` | asserted | check versions judges requires.families against the estate's release — met at 1.1.72, outside at 1.1.60, a family not installed is missing, a constraint that does not parse fails check. |
+| `check versions` | unit | `prvd-manifest` `a_requirement_is_judged_in_five_ways` | test | a requirement is judged in five ways |
 | `connect` | cli | `delivery-instances` | asserted | a part's delivery forms checked (the recipe must be in the family), every provider external by default, set instance (a form not offered refused, a secret refused), connect an external system (its connection by referenc… |
 | `connect` | unit | `aoex-prvd` `an_endpoint_names_its_host_and_port` | test | an endpoint names its host and port |
 | `connect` | unit | `aoex-prvd` `credentials_are_a_reference_never_a_secret` | test | credentials are a reference never a secret |
@@ -120,6 +126,9 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `connections types` | unit | `aoex-prvd` `the_other_order_is_the_command_in_both_forms` | test | the other order is the command in both forms |
 | `connections types` | unit | `aoex-prvd` `the_built_in_connection_types_parse` | test | the built in connection types parse |
 | `connections types` | integration | `aoex-prvd` `connections_never_print_a_secret` | test | connections never print a secret |
+| `create part` | cli | `create-part` | asserted | create part scaffolds an external provider — the dry run writes nothing, the python program answers describe and invoke, a second scaffold is refused, an unknown language is refused. |
+| `create part` | unit | `aoex-prvd` `every_language_scaffolds_a_part_that_reads` | test | every language scaffolds a part that reads |
+| `create part` | unit | `aoex-prvd` `the_python_scaffold_answers_the_protocol` | test | the python scaffold answers the protocol |
 | `deactivate` | cli | `lifecycle-probe-catalogue` | asserted | prvd status, deactivate, activate, suspend, resume, admit and probe for one family's provider (with --family, as with the family word), the audit of it |
 | `deactivate` | cli | `share-connection` | exit | list shows where each part is installed, its owner and its users |
 | `deactivate` | cli | `uninstall-provider` | exit | uninstall — the dry run removes nothing, the real run removes a local drop-in and keeps its connection, status reads uninstalled and the audit names the transition |
@@ -144,14 +153,18 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list` | cli | `check-installation` | asserted | a scratch installation with one point and one provider — check passes, list and points show them, a part filling an unknown point fails the check by name. |
 | `list` | cli | `share-connection` | asserted | list shows where each part is installed, its owner and its users |
 | `list` | cli | `uninstall-provider` | asserted | uninstall — the dry run removes nothing, the real run removes a local drop-in and keeps its connection, status reads uninstalled and the audit names the transition |
+| `list` | cli | `snap:providers-manifest` (providers-manifest) | asserted | snap's providers listing is its manifest parts — the columns of `aoex prvd list`, the names the commands take, and the same rows as the fleet catalogue where it is installed. |
 | `list` | unit | `aoex-prvd` `both_forms_are_one_command` | test | both forms are one command |
 | `list` | unit | `aoex-prvd` `the_columns_say_where_a_part_is_installed_who_owns_it_and_who_uses_it` | test | the columns say where a part is installed who owns it and who uses it |
 | `list` | unit | `prvd-manifest` `the_class_list_is_the_shipped_file` | test | the class list is the shipped file |
 | `list` | unit | `prvd-manifest` `a_subclass_list_is_refused_when_malformed` | test | a subclass list is refused when malformed |
+| `list` | integration | `snap:providers-manifest` (providers-manifest) | asserted | snap's providers listing is its manifest parts — the columns of `aoex prvd list`, the names the commands take, and the same rows as the fleet catalogue where it is installed. |
 | `list` | integration | `aoex-prvd` `list_says_where_a_part_is_installed_its_owner_and_its_users` | test | list says where a part is installed its owner and its users |
 | `list` | integration | `aoex-prvd` `list_show_points_over_a_checkout` | test | list show points over a checkout |
 | `list` | integration | `aoex-prvd` `help_is_a_subcommand` | test | help is a subcommand |
 | `list` | integration | `prvd-lib-bmc-redfish` `a_reset_the_service_does_not_list_is_refused_and_a_listed_one_is_sent` | test | a reset the service does not list is refused and a listed one is sent |
+| `list certifications` | cli | `certifications` | asserted | the certification records of provider parts listed with their status today and the days left (by provider, by status, expiring within days), the certification block of show with product line and extproduct, check warnin… |
+| `list certifications` | unit | `aoex-prvd` `the_valid_until_column_says_how_far_the_date_is` | test | the valid until column says how far the date is |
 | `list connections` | cli | `lifecycle-probe-catalogue` | asserted | prvd status, deactivate, activate, suspend, resume, admit and probe for one family's provider (with --family, as with the family word), the audit of it |
 | `list connections` | cli | `share-connection` | asserted | list shows where each part is installed, its owner and its users |
 | `list connections` | unit | `aoex-prvd` `the_other_order_is_the_command_in_both_forms` | test | the other order is the command in both forms |
@@ -227,6 +240,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `share connection` | unit | `aoex-prvd` `a_secret_file_beside_the_familys_connection_refuses_the_move` | test | a secret file beside the familys connection refuses the move |
 | `share connection` | integration | `aoex-prvd` `a_familys_connection_is_shared_by_a_move` | test | a familys connection is shared by a move |
 | `show` | cli | `add-provider` | asserted | add provider — the dry run writes nothing, the real run writes the drop-in and its instance, show and check read it, it is inactive until activated, a second add is refused, a secret as credentials is refused and never… |
+| `show` | cli | `certifications` | asserted | the certification records of provider parts listed with their status today and the days left (by provider, by status, expiring within days), the certification block of show with product line and extproduct, check warnin… |
 | `show` | cli | `external-probe-list` | asserted | probe calls the operation probe of an external contribution (a stand-in program) and reports a built-in one as not offered |
 | `show` | cli | `lifecycle-probe-catalogue` | asserted | prvd status, deactivate, activate, suspend, resume, admit and probe for one family's provider (with --family, as with the family word), the audit of it |
 | `show` | unit | `aoex-prvd` `the_other_order_is_the_command_in_both_forms` | test | the other order is the command in both forms |
@@ -272,6 +286,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `status` | cli | `uninstall-provider` | asserted | uninstall — the dry run removes nothing, the real run removes a local drop-in and keeps its connection, status reads uninstalled and the audit names the transition |
 | `status` | unit | `aoex-prvd` `the_fleet_policy_is_a_prvd_command` | test | the fleet policy is a prvd command |
 | `status` | unit | `prvd-lifecycle` `an_uninstall_is_recorded_audited_and_read_as_uninstalled` | test | an uninstall is recorded audited and read as uninstalled |
+| `status` | unit | `prvd-manifest` `the_views_and_the_findings_of_a_catalogue` | test | the views and the findings of a catalogue |
 | `status` | integration | `aoex-prvd` `a_provider_is_added_read_and_inactive_until_activated` | test | a provider is added read and inactive until activated |
 | `status` | integration | `aoex-prvd` `a_local_provider_is_uninstalled_for_its_family_and_reads_uninstalled` | test | a local provider is uninstalled for its family and reads uninstalled |
 | `stop` | cli | `delivery-provision` | asserted | aoex prvd provision a container (the recipe run by aoex sdlc provider install through aoex vcft run container, a stand-in podman |
@@ -281,6 +296,9 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `stop` | cli, integration, failure | `delivery-unit-live` | live-unverified | Scenario (live): aoex prvd provision a Pebble container as a rootless Podman quadlet (a real systemd user unit) — active, its port answering |
 | `suspend` | cli | `lifecycle-probe-catalogue` | asserted | prvd status, deactivate, activate, suspend, resume, admit and probe for one family's provider (with --family, as with the family word), the audit of it |
 | `suspend` | unit | `prvd-lifecycle` `the_transitions_and_their_refusals` | test | the transitions and their refusals |
+| `test provider` | cli | `test-provider` | asserted | test provider calls an external provider's program with the protocol's verbs — a conforming one passes and gets its certification entry, one that takes a bad request fails by name |
+| `test provider` | unit | `aoex-prvd` `a_conforming_program_passes_every_case` | test | a conforming program passes every case |
+| `test provider` | unit | `aoex-prvd` `what_fails_the_kit` | test | what fails the kit |
 | `uninstall` | cli | `uninstall-provider` | asserted | uninstall — the dry run removes nothing, the real run removes a local drop-in and keeps its connection, status reads uninstalled and the audit names the transition |
 | `uninstall` | unit | `aoex-prvd` `a_built_in_part_is_refused_by_name_with_the_family_uninstall` | test | a built in part is refused by name with the family uninstall |
 | `uninstall` | unit | `aoex-prvd` `a_local_drop_in_goes_for_its_family_and_its_connections_stay` | test | a local drop in goes for its family and its connections stay |
