@@ -1,5 +1,5 @@
 ---
-translated_from: {source: ../README.md, sha256: 596ed6d1c916c70753d59b32abf0534fd81b2553f5f563637fbda33f21e23ddc, lang: de}
+translated_from: {source: ../README.md, sha256: b69b0e249d92c5c1178a8c1ce8eab3c6778b3a6d82fe119a5a00e87cfeaac7c6, lang: de}
 ---
 
 # prvd — Provider
@@ -11,9 +11,9 @@ dem Code, der es tut.**
 - Ein *Provider* — SAP, Slurm, Veeam, NetApp ONTAP — füllt sie mit *Beiträgen*, deklariert in *Manifestteilen*: eine `specs/providers/<provider>.yaml` in jeder Familie, die Code dafür hält.
 - prvd ist das Framework, das sie verbindet: das Manifestschema, die gemeinsamen Verbindungstypen und Secret-Referenzen, das Provider-Protokoll außerhalb des Prozesses, der Flottenkatalog und `aoex prvd`.
 - Die Provider bleiben, wo sie sind, damit das Framework nie ein großes Repo wird.
-- Das Design ist [ao-ao/docs/md/provider-concept.md](../ao/docs/md/provider-concept.md).
+- Das Design ist [ao/docs/md/provider-concept.md](../ao/docs/md/provider-concept.md).
 
-> **Substrat · gemeinsam** · Oberflächen: **CLI** (`aoex-prvd`) + **Bibliotheken** (`prvd-manifest`, `prvd-conn`, `prvd-protocol`)
+> **Substrat · gemeinsam** · Oberflächen: **CLI** (`aoex-prvd`) + **Bibliotheken** (`prvd-manifest`, `prvd-conn`, `prvd-protocol`, `prvd-lifecycle`, `prvd-lib-bmc-redfish`)
 
 ## Die Crates
 
@@ -22,6 +22,8 @@ dem Code, der es tut.**
 | `prvd-manifest` | ein Teil (`specs/providers/<p>.yaml`) und eine Host-Datei (`specs/extension-points.yaml`): parsen, validieren, in einem Checkout (`fleet`) oder einer Installation (`installed`) finden, nach Provider-ID verbinden (`Catalogue`) und die verbundenen Regeln prüfen |
 | `prvd-conn` | Verbindungstypen (`specs/connections/<type>.yaml`) und Verbindungen: wo eine liegt (zuerst familienlokal, dann gemeinsam, dann die alten Verzeichnisse des Typs), Secrets nur per Referenz (`<field>_file` 0600 · `<field>_env` · `<field>_ref`; inline mit Namen abgewiesen), `Secret` (genullt, nie ausgegeben), `SecretDir`; Ein-Wort-Referenzen `env:` · `file:` · `vault:<connection>/<path>#<field>` (`Reference`) und, mit dem Feature `vault`, Lesezugriffe auf HashiCorp Vault KV v2 (`vault::kv_read`) |
 | `prvd-protocol` | das Provider-Protokoll: eine JSON-Anfrage auf stdin, JSON-Lines-Ereignisse auf stdout, Exit-Codes 0 · 1 · 2 · 3 · 124 · 130; `call` (die Seite des Hosts, mit Frist, SIGTERM und Schonfrist) und `serve` (die Seite des Providers) |
+| `prvd-lifecycle` | der Zustand eines Providers je Familie (active · suspended · deactivated …), die Zulassung, nach der ein Host vor einem Lauf fragt, das Audit der Übergänge |
+| `prvd-lib-bmc-redfish` | der gemeinsame Client des Management-Controllers eines Servers (Redfish): disc liest damit, das Fencing von vvft ruft ihn auf; getestet gegen Mockups |
 | `aoex-prvd` | das Kommando |
 
 **Abhängigkeitsrichtung.**
@@ -38,18 +40,23 @@ dem Code, der es tut.**
 aoex prvd list [--point P] [--state S] [--class C]   the provider × extension-point matrix, by class
 aoex prvd show --provider <provider>                  one provider joined from its parts
 aoex prvd check [--provider <provider>] [--strict true]    the parts, each and joined; exit 1 on an error
-aoex prvd list connections · connections types · show|check connection T/N   never prints a secret
+aoex prvd test provider --provider P [--operation OP]    the conformance kit against the provider's program
+aoex prvd create part --provider P --point F.P … --dir D   the scaffold of an external provider (python, go or line)
+aoex prvd check versions [--provider P] [--release R]     the version gate: requires.families against the families' releases
+aoex prvd list connections · connections types · show|check connection --connection T/N   never prints a secret
 aoex prvd check secret --secret <ref>               env:N · file:/p · vault:<conn>/<path>#<field>
 aoex prvd read secret --secret <ref>                the value, only into a pipe (a step: no card)
 aoex prvd points                           the extension points the families host
 aoex prvd catalogue --fleet-root <dir> [--out F] [--check true]   the fleet catalogue
 aoex prvd catalogue --fleet-root <dir> --events true [--out F] [--check true]   the event-type catalogue (specs/catalogs/events.yaml)
-aoex prvd help [forms|manifest|points|connections|secrets|protocol|scope|versions|classes]
+aoex prvd status · activate · deactivate · suspend · resume · probe · admit · audit    a provider's lifecycle per family
+aoex prvd add provider · connect · provision · start · stop · update · deprovision · uninstall    a provider of this estate
+aoex prvd help [forms|manifest|points|connections|secrets|protocol|scope|delivery|versions|classes]
 ```
 
 Was es liest:
 
-- `--fleet-root <dir>`: einen Checkout (`ao-*/specs/providers/`);
+- `--fleet-root <dir>`: einen Checkout (`op/<family>/specs/providers/`, `cl/<family>/specs/providers/`);
 - sonst die Installation `$AO_HOME`: `<family>/specs/providers/`, die Drop-ins `<family>/providers/<p>/` und `prvd/providers/<p>/`.
 
 **Beide Kommandoformen (D17):**
@@ -65,17 +72,22 @@ gelesen werden kann) · 2 Bedienung · 3 kein solcher Provider, keine solche Fam
 ## Was hier liegt
 
 ```
-ao-prvd/
+prvd/
 ├── lib/manifest/       prvd-manifest
 ├── lib/conn/           prvd-conn
 ├── lib/protocol/       prvd-protocol
+├── lib/lifecycle/      prvd-lifecycle
+├── lib/bmc-redfish/    prvd-lib-bmc-redfish
+├── sdk/                the provider's side of the protocol in Python and Go
 ├── cli/                aoex-prvd (man/ generated)
 ├── specs/connections/  the connection types (sap, veeam, ssh, kubernetes,
-│                        servicenow, informatica, the five foreign WLA products)
+│                        servicenow, informatica, vault, the identity providers,
+│                        the five foreign workflow products …: 23)
 ├── specs/catalogs/provider-classes.yaml   the provider classes (workflow, workload, database …) — by hand
 ├── specs/catalogs/providers.yaml   the fleet catalogue — GENERATED, never edited
 ├── specs/catalogs/events.yaml      the event-type catalogue — GENERATED, never edited
-├── specs/configs/settings.yaml     prvd's settings (prvd.connections.dir)
+├── specs/catalogs/exits.yaml       the exit-point catalogue — GENERATED, never edited
+├── specs/configs/settings.yaml     prvd's five settings
 ├── specs/run/cli/cli.yaml          the CLI spec — GENERATED
 └── docs/md/prvd.md                 the reference
 ```
@@ -88,23 +100,18 @@ Nach einer Änderung neu erzeugen:
 
 ## Status
 
-Welle 1 des Provider-Konzepts ist gebaut:
+Gebaut:
 
-- die drei Crates und das Kommando;
-- die Verbindungstypen der Welle 1;
-- der Katalog-Generator;
-- die Teile von wfen für seine eingebauten Runner (`wfen/specs/providers/`);
-- der Hauptteil des SAP-Providers (sapi).
-
-Es wird außerhalb des Flottenverzeichnisses gebaut und zieht mit seinem GitHub-Repository ein.
+- die Bibliotheks-Crates und das Kommando;
+- 23 Verbindungstypen und die drei Katalog-Generatoren;
+- der Lebenszyklus je Familie, die Lieferformen (Container, VM, extern), das Konformitäts-Kit, das Gerüst, die Versionssperre (`check versions`, vom Gate der Flotte ausgeführt) und der Handshake `describe` (`check --describe true`);
+- die Teile von 42 Familien, darunter die Runner von wfen und der Hauptteil des SAP-Providers (sapi).
 
 Nicht gebaut:
 
-- `share` / `unshare` / `install`;
-- `connections add`;
-- der externe Handshake `describe` in `check`;
-- die Versionssperre `check-provider-versions`;
-- `ExternalRunner` von wfen und `aoex-sapi prvd`.
+- `share` und `unshare` eines Providers, `install` aus einem signierten Bundle (`share connection` ist gebaut);
+- `add connection`: `connect` schreibt die Verbindung eines externen Systems, jede andere wird von Hand geschrieben;
+- `ExternalRunner` von wfen und `aoex-sapi prvd`: Der eine Punkt, der externe Programme über das Protokoll aufruft, ist `secm.reader` von secm, getestet gegen Ersatz.
 
 ## Doku
 
