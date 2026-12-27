@@ -2484,13 +2484,13 @@ providers:
         - crate: cert-drv-acme
           load: builtin
           name: acme
-          note: 'RFC 8555 through the crate instant-acme (the requests over cert''s own https transport on the AO TLS provider): the account, the order, the challenges http-01 (a listener of the command for the time of the order, or a file under a web server''s root) and dns-01 (the record written by a DNS provider — cloudns, rfc2136 — waited for at the zone''s name servers, removed after; a wildcard name), the external account binding of an authority that makes accounts for its customers only, the order finalized with the CSR cert built; the issued chain checked against the spec, the policy, the request''s key and the trust store of its class before it is put in force. BUILT AND PROVEN WHERE: http-01, dns-01 and the external account binding live against Pebble (Let''s Encrypt''s test server; with pebble-challtestsrv as the DNS it asks, and an account refused without the binding) in containers — scenarios acme-pebble, acme-dns01 and acme-dns01-bind (Pebble asking a real BIND name server); the binding''s signature also by a unit test against RFC 8555 §7.3.4. The second authority (issuer.fallback) live against two Pebbles, the second with external account binding — scenario acme-fallback. NOT PROVEN: against Let''s Encrypt (staging or production) or any other real authority — no certificate of a real authority has been issued through it; that is what keeps this part `partial`. Not built: tls-alpn-01, ACME renewal information (ARI), a dns-01 record behind a CNAME into another zone, revocation from the command line. The Let''s Encrypt certificates others renew (a front proxy''s) are read from their TLS endpoints and watched for expiry (`aoex cert show expiry`)'
+          note: 'RFC 8555 through the crate instant-acme (the requests over cert''s own https transport on the AO TLS provider): the account, the order, the challenges http-01 (a listener of the command for the time of the order, or a file under a web server''s root), tls-alpn-01 and dns-01 (the record written by a DNS provider — cloudns, rfc2136 — waited for at the zone''s name servers, removed after; a wildcard name), the external account binding of an authority that makes accounts for its customers only, the order finalized with the CSR cert built; the issued chain checked against the spec, the policy, the request''s key and the trust store of its class before it is put in force. BUILT AND PROVEN WHERE: http-01, dns-01 and the external account binding live against Pebble (Let''s Encrypt''s test server; with pebble-challtestsrv as the DNS it asks, and an account refused without the binding) in containers — scenarios acme-pebble, acme-dns01 and acme-dns01-bind (Pebble asking a real BIND name server); the binding''s signature also by a unit test against RFC 8555 §7.3.4. The second authority (issuer.fallback) live against two Pebbles, the second with external account binding — scenario acme-fallback. LIVE against Let''s Encrypt, staging and production, by dns-01 at ClouDNS: the public certificates of AO''s own estate, wildcards among them (docs/md/public-certificates.md § 8). NOT PROVEN: http-01 and tls-alpn-01 against a real authority, Google Trust Services, a commercial CA. The Let''s Encrypt certificates others renew (a front proxy''s) are read from their TLS endpoints and watched for expiry (`aoex cert show expiry`)'
           operations:
           - issue
           - renew
           - revoke
           point: cert.issuer@1
-          state: partial
+          state: live
         delivery:
           container:
             recipe: specs/provision/acme.container.yaml
@@ -2499,7 +2499,7 @@ providers:
         - docs/md/providers.md
         - docs/md/crate-evaluation.md
         licence: MPL-2.0
-        state: partial
+        state: live
         version: 0.3.0
       source: family
     scope: local
@@ -4778,10 +4778,11 @@ providers:
           - logout
           - check
           point: usrm.identity@1
+          state: partial
         docs:
         - docs/md/external-identity.md
         licence: Proprietary
-        state: live
+        state: partial
         systems:
         - ontos-idp-auth0
         version: 1.0.0
@@ -4822,10 +4823,11 @@ providers:
           - logout
           - check
           point: usrm.identity@1
+          state: partial
         docs:
         - docs/md/external-identity.md
         licence: Proprietary
-        state: live
+        state: partial
         version: 1.0.0
       source: family
     scope: local
@@ -6870,7 +6872,7 @@ providers:
         - crate: dnsm-cloud
           load: builtin
           name: azure
-          note: 'lib/cloud/src/azure.rs: a bearer token for https://management.azure.com/.default by client credentials at Entra ID (<login>/<tenant>/oauth2/v2.0/token; client_id_ref, client_secret_ref by reference, struck from every message); api-version 2018-05-01: dnsZones and recordsets (nextLink followed only on the API''s own origin), one record set GET, PUT whole, DELETE; ARecords, AAAARecords, CNAMERecord, TXTRecords (strings of 255), MXRecords, caaRecords, SRVRecords, NSRecords, PTRRecords; SOA and alias sets (targetResource) left out; zone-updated cannot say (Azure DNS says nothing of its name servers). PROVEN WHERE: unit tests against a fake Entra ID and Resource Manager on the loopback; the CLI scenario cloud-providers against a stand-in of both. PARTIAL because NOT PROVEN: a run against Azure itself — it needs an Azure subscription and an app registration of the estate (a USER decision)'
+          note: 'lib/cloud/src/azure.rs: a bearer token for https://management.azure.com/.default by client credentials at Entra ID (<login>/<tenant>/oauth2/v2.0/token; client_id_ref, client_secret_ref by reference, struck from every message); api-version 2018-05-01: dnsZones and recordsets (nextLink followed only on the API''s own origin), one record set GET, PUT whole, DELETE; ARecords, AAAARecords, CNAMERecord, TXTRecords (strings of 255), MXRecords, caaRecords, SRVRecords, NSRecords, PTRRecords; SOA and alias sets (targetResource) left out; zone-updated cannot say (Azure DNS says nothing of its name servers). PROVEN WHERE: unit tests against a fake Entra ID and Resource Manager on the loopback; the CLI scenario cloud-providers against a stand-in of both. PARTIAL because NOT PROVEN: a run against Azure itself — it needs an Azure subscription and an app registration of the estate'
           operations:
           - list-zones
           - list-records
@@ -10674,7 +10676,7 @@ providers:
         - crate: dnsm-cloud
           load: builtin
           name: cloudflare
-          note: 'lib/cloud/src/cloudflare.rs: an API token by reference (api_token_ref) as bearer, struck from every message; API v4: zones (by name; a pinned zone_id checked), dns_records (paged), POST to add (MX priority, SRV and CAA data, TXT quoted strings of 255; proxied false for A, AAAA, CNAME — the proxy never turned on), PATCH ttl (a proxied record''s ttl is Cloudflare''s own: refused, the proxy left alone), DELETE by id; a ttl of 1 (automatic) or 60 to 86400 checked before any call; refusals 9109, 10000, 81057/81058, 971 and HTTP 429 with their meaning, the rate limit waited out. PROVEN WHERE: unit tests against a fake API on the loopback; the CLI scenario cloud-providers against a stand-in. PARTIAL because NOT PROVEN: a run against Cloudflare itself — it needs a Cloudflare account of the estate (a USER decision)'
+          note: 'lib/cloud/src/cloudflare.rs: an API token by reference (api_token_ref) as bearer, struck from every message; API v4: zones (by name; a pinned zone_id checked), dns_records (paged), POST to add (MX priority, SRV and CAA data, TXT quoted strings of 255; proxied false for A, AAAA, CNAME — the proxy never turned on), PATCH ttl (a proxied record''s ttl is Cloudflare''s own: refused, the proxy left alone), DELETE by id; a ttl of 1 (automatic) or 60 to 86400 checked before any call; refusals 9109, 10000, 81057/81058, 971 and HTTP 429 with their meaning, the rate limit waited out. PROVEN WHERE: unit tests against a fake API on the loopback; the CLI scenario cloud-providers against a stand-in. PARTIAL because NOT PROVEN: a run against Cloudflare itself — it needs a Cloudflare account of the estate'
           operations:
           - list-zones
           - list-records
@@ -10718,7 +10720,7 @@ providers:
         - crate: cert-drv-acme
           load: builtin
           name: cloudns
-          note: 'lib/acme/src/dns01/cloudns.rs: dns/add-record.json, dns/is-updated.json, dns/records.json and dns/delete-record.json of https://api.cloudns.net as POST forms; the login is an API sub-user''s sub-auth-user (its name) or sub-auth-id (or an API user''s auth-id) with its auth-password, both named by reference in the connection (safe://, file:, env:), never written into it, never part of a URL or a message. Calls paced (min_interval_ms 250; ClouDNS allows 20/s, 600/min, 36000/h per address), a rate-limited answer asked again (retries 3); refusals carry their meaning (login, IP whitelist, zone delegation, rate limit); every published record journalled and removed by the next order when an order did not end; every add and removal a hash-chained audit line. PROVEN WHERE: unit tests against the API''s documented answers (wiki articles 42 45 57-59 121) and stand-in words for what ClouDNS documents no words for (an address off the whitelist, the rate limit); live through a stand-in of that API in front of Pebble''s DNS with injected faults (scenarios acme-dns01, acme-cloudns). live against ClouDNS itself: the sub-user ao-acme, Let''s Encrypt staging issued a name of aomation.net by dns-01 from ao01 (docs/md/public-certificates.md § 8). NOT PROVEN: Let''s Encrypt production'
+          note: 'lib/acme/src/dns01/cloudns.rs: dns/add-record.json, dns/is-updated.json, dns/records.json and dns/delete-record.json of https://api.cloudns.net as POST forms; the login is an API sub-user''s sub-auth-user (its name) or sub-auth-id (or an API user''s auth-id) with its auth-password, both named by reference in the connection (safe://, file:, env:), never written into it, never part of a URL or a message. Calls paced (min_interval_ms 250; ClouDNS allows 20/s, 600/min, 36000/h per address), a rate-limited answer asked again (retries 3); refusals carry their meaning (login, IP whitelist, zone delegation, rate limit); every published record journalled and removed by the next order when an order did not end; every add and removal a hash-chained audit line. PROVEN WHERE: unit tests against the API''s documented answers (wiki articles 42 45 57-59 121) and stand-in words for what ClouDNS documents no words for (an address off the whitelist, the rate limit); live through a stand-in of that API in front of Pebble''s DNS with injected faults (scenarios acme-dns01, acme-cloudns). live against ClouDNS itself: Let''s Encrypt, staging and production, issued names of aomation.net by dns-01, wildcards among them (docs/md/public-certificates.md § 8)'
           operations:
           - set-txt
           - clear-txt
@@ -10741,7 +10743,7 @@ providers:
         - crate: dnsm-cloudns
           load: builtin
           name: cloudns
-          note: 'lib/cloudns/src/lib.rs (taken over from cert''s dns-01 driver and widened to every managed type): dns/list-zones.json, records.json, add-record.json, mod-record.json, delete-record.json and is-updated.json of https://api.cloudns.net as POST forms; MX priority, SRV priority/weight/port, CAA caa_flag/caa_type/caa_value; an empty MX/SRV host is the root (the null MX `0 .`); the TTLs ClouDNS takes checked before any call. The login is the API user''s auth-id or an API sub-user''s sub-auth-id or sub-auth-user (by name) with its auth-password, named by reference in dnsm.yaml (file:, env:, safe://, vault:, credential:), never written into it, never in a URL or a message. Paced (min_interval_ms 250), a rate-limited answer asked again (retries 3), refusals with their meaning (login, IP whitelist, zone delegation, rate limit). PROVEN WHERE: unit tests against a fake API on the loopback with ClouDNS''s documented answer shapes; CLI scenarios against a stateful stand-in of the API (read-zones-records, plan-apply-four-eyes, record-changes-check, import-export); LIVE READ-ONLY against ClouDNS itself from ao01 with the sub-user of the estate (list zones, list records of aomation.net: 21 records of A, CAA, CNAME, MX, NS, TXT; export, import into a scratch store, plan: nothing to change). PARTIAL because NOT PROVEN: a write against ClouDNS itself (add-record, mod-record, delete-record of dnsm: the cert lane''s dns-01 proved add-record and delete-record of TXT live)'
+          note: 'lib/cloudns/src/lib.rs (taken over from cert''s dns-01 driver and widened to every managed type): dns/list-zones.json, records.json, add-record.json, mod-record.json, delete-record.json and is-updated.json of https://api.cloudns.net as POST forms; MX priority, SRV priority/weight/port, CAA caa_flag/caa_type/caa_value; an empty MX/SRV host is the root (the null MX `0 .`); the TTLs ClouDNS takes checked before any call. The login is the API user''s auth-id or an API sub-user''s sub-auth-id or sub-auth-user (by name) with its auth-password, named by reference in dnsm.yaml (file:, env:, safe://, vault:, credential:), never written into it, never in a URL or a message. Paced (min_interval_ms 250), a rate-limited answer asked again (retries 3), refusals with their meaning (login, IP whitelist, zone delegation, rate limit). PROVEN WHERE: unit tests against a fake API on the loopback with ClouDNS''s documented answer shapes; CLI scenarios against a stateful stand-in of the API (read-zones-records, plan-apply-four-eyes, record-changes-check, import-export); LIVE READ-ONLY against ClouDNS itself from ao01 with the sub-user of the estate (list zones, list records of aomation.net: 21 records of A, CAA, CNAME, MX, NS, TXT; export, import into a scratch store, plan: nothing to change). PARTIAL because NOT PROVEN: a write against ClouDNS itself (add-record, mod-record, delete-record of dnsm: cert''s dns-01 driver proved add-record and delete-record of TXT live)'
           operations:
           - list-zones
           - list-records
@@ -14446,10 +14448,11 @@ providers:
           - logout
           - check
           point: usrm.identity@1
+          state: partial
         docs:
         - docs/md/external-identity.md
         licence: Proprietary
-        state: live
+        state: partial
         systems:
         - ontos-idp-microsoft-entra-id
         version: 1.0.0
@@ -15340,7 +15343,7 @@ providers:
           edition: tiny
           load: builtin
           name: jail
-          note: 'scheme jail://<[user@]host> (over ssh) | jail:///system (lib/types/src/jail.rs: `jls -n` gives the running jails with every parameter, `jail -e` the configured ones — one that does not run is listed stopped; start = jail -c <name>, stop = jail -r <name>, restart = jail -rc <name>; a session = jexec -l <name>; logs = the console log of its start; ?as=doas|sudo before the commands that need root). NOT run against FreeBSD: no such host in the lab — the parser and the calls are tested on answers written from the documented output of jls and jail on FreeBSD 14 (lib/types/fixtures/jail.json) and through the CLI with stand-in programs. Not built: creating a jail (its root, its jail.conf entry), resource limits (rctl), the managers on top (iocage, bastille, pot)'
+          note: 'scheme jail://<[user@]host> (over ssh) | jail:///system (lib/types/src/jail.rs: `jls -n` gives the running jails with every parameter, `jail -e` the configured ones — one that does not run is listed stopped; start = jail -c <name>, stop = jail -r <name>, restart = jail -rc <name>; a session = jexec -l <name>; logs = the console log of its start; ?as=doas|sudo before the commands that need root). LIVE against FreeBSD 14.5 (the scenario jail-live); the parser and the calls are also tested on answers written from the documented output of jls and jail on FreeBSD 14 (lib/types/fixtures/jail.json) and through the CLI with stand-in programs. Not built: creating a jail (its root, its jail.conf entry), resource limits (rctl), the managers on top (iocage, bastille, pot)'
           operations:
           - verify
           - list
@@ -15351,7 +15354,7 @@ providers:
           - logs
           - exec
           point: vcft.engine@1
-          state: partial
+          state: live
         docs:
         - docs/md/container-types.md
         - docs/md/providers.md
@@ -15401,14 +15404,29 @@ providers:
         - crate: cert-drv-freeipa
           load: builtin
           name: freeipa
-          note: 'phase 1: the driver is not built — a spec naming it is rendered (`aoex cert render csr`) and its result imported (`aoex cert import certificate`); asking for issuance answers CERT1001E'
+          note: 'cert_request for the principal <service>/<first DNS name>@<realm> under the profile''s map.freeipa.profile_id (the principal must exist: AO adds none), cert_revoke with the RFC 5280 reason; a session of login_password per command, its cookie in memory only. PROVEN: unit tests against a stand-in of IPA''s JSON-RPC API only. NOT PROVEN: against a real FreeIPA. Not built: a Kerberos login'
+          operations:
+          - issue
+          - renew
+          - revoke
           point: cert.issuer@1
-          state: planned
+          state: partial
+        - crate: cert-drv-freeipa
+          load: builtin
+          name: freeipa
+          note: 'the CA and its chain (ca_show), the CRL (/ipa/crl/MasterCRL.bin), the OCSP responder (/ca/ocsp), the issued certificates (cert_find); certificate profiles are made in IPA. PROVEN: unit tests against a stand-in only'
+          operations:
+          - info
+          - search
+          - crl
+          point: cert.authority@1
+          state: partial
         docs:
+        - docs/md/certificate-manager.md
         - docs/md/providers.md
         licence: MPL-2.0
-        state: planned
-        version: 0.1.0
+        state: partial
+        version: 0.2.0
       source: family
     - family: idra
       file: op/idra/specs/providers/freeipa.yaml
@@ -15463,7 +15481,7 @@ providers:
     supports: []
     title: FreeIPA
     vendor: the FreeIPA project (Red Hat)
-    what: the identity management server (389 Directory Server, MIT Kerberos, Dogtag CA) — its CA as the issuer of AO's internal certificates; declared, not built
+    what: the identity management server (389 Directory Server, MIT Kerberos, Dogtag CA) — its CA as a connected authority of cert's certificate manager, over IPA's JSON-RPC API
   fs-utilities:
     also: []
     class: filesystem
@@ -16248,10 +16266,11 @@ providers:
           - logout
           - check
           point: usrm.identity@1
+          state: partial
         docs:
         - docs/md/external-identity.md
         licence: Proprietary
-        state: live
+        state: partial
         version: 1.0.0
       source: family
     scope: shared
@@ -16624,7 +16643,7 @@ providers:
         - crate: dnsm-cloud
           load: builtin
           name: google
-          note: 'lib/cloud/src/google.rs: a service account''s JSON key by reference (credentials_ref) signs a JWT RS256 (aws-lc-rs; scope ndev.clouddns.readwrite) exchanged at its token_uri for a bearer token — or a token minted elsewhere (access_token_ref); Cloud DNS API v1: managedZones (by dnsName; a pinned managed_zone checked), rrsets (paged; one by name and type; routing-policy sets left out), changes.create with the set as it is among deletions and as it shall be among additions, changes.get done as zone-updated; the key, the JWT and the token struck from every message. PROVEN WHERE: unit tests against a fake API and token endpoint on the loopback (the JWT verified against the key''s public half); the CLI scenario cloud-providers against a stand-in that verifies the JWT with openssl. PARTIAL because NOT PROVEN: a run against Google Cloud itself — it needs a project and a service account of the estate (a USER decision)'
+          note: 'lib/cloud/src/google.rs: a service account''s JSON key by reference (credentials_ref) signs a JWT RS256 (aws-lc-rs; scope ndev.clouddns.readwrite) exchanged at its token_uri for a bearer token — or a token minted elsewhere (access_token_ref); Cloud DNS API v1: managedZones (by dnsName; a pinned managed_zone checked), rrsets (paged; one by name and type; routing-policy sets left out), changes.create with the set as it is among deletions and as it shall be among additions, changes.get done as zone-updated; the key, the JWT and the token struck from every message. PROVEN WHERE: unit tests against a fake API and token endpoint on the loopback (the JWT verified against the key''s public half); the CLI scenario cloud-providers against a stand-in that verifies the JWT with openssl. PARTIAL because NOT PROVEN: a run against Google Cloud itself — it needs a project and a service account of the estate'
           operations:
           - list-zones
           - list-records
@@ -16659,10 +16678,11 @@ providers:
           - logout
           - check
           point: usrm.identity@1
+          state: partial
         docs:
         - docs/md/external-identity.md
         licence: Proprietary
-        state: live
+        state: partial
         version: 1.0.0
       source: family
     scope: shared
@@ -20145,7 +20165,6 @@ providers:
           operations:
           - create
           - release
-          - diff
           point: snap.snapshot@1
           state: partial
         licence: Proprietary
@@ -21318,18 +21337,18 @@ providers:
       file: op/prot/specs/providers/ibm-tape-library.yaml
       part:
         contributes:
-        - crate: prot-lib-archive-tape-ibmts
-          edition: enterprise
+        - crate: prot-lib-tape
+          edition: tiny
           load: builtin
           name: ibm-ts
-          note: 'prot-lib-archive-tape-ibmts: the library driver over the vendor''s interface; lib/archive/tape (the Tape trait, the SQLite catalog, the library abstraction) exists and is tested with mocks; `archive tape` does not write to tape yet (no medium=tape) — unwired'
+          note: 'archive tape --library, restore tape, export | import | verify tape-media, check tape-library → lib/tape: the library as a standard SCSI medium changer through mtx, health through sg_logs; no code of its own for this vendor. Run on a virtual tape library only (mhVTL as an STK L700: docs/md/tape.md section 9). NOT run against this library'
           operations:
           - copy
           - verify
           point: prot.tier@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         supports:
         - IBM TS4300
         - IBM TS4500
@@ -21741,7 +21760,7 @@ providers:
         - crate: dnsm-infoblox
           load: builtin
           name: infoblox
-          note: 'lib/infoblox/src/lib.rs: WAPI GET zone_auth?view= (forward zones of the view), GET record:a, record:aaaa, record:cname, record:txt, record:mx, record:caa (none on a WAPI without it), record:srv, record:ns, record:ptr with zone= and view= (paged, _ref the record''s id; use_ttl false = the zone''s soa_default_ttl), POST record:<type> with ttl and use_ttl true (add), PUT <_ref> with ttl and use_ttl true (set-ttl), DELETE <_ref> (remove); basic auth username_ref and password_ref by reference over https with the system''s roots and the appliance''s CA (ca_file); 401, 403/Client.Ibap.Auth, Client.Ibap.Data.Conflict, Unknown object type said with their meaning, never the login. Proven against a WAPI stand-in (standins/infoblox-wapi.py, scenario infoblox-wapi) and unit tests only. NOT PROVEN: a NIOS appliance or vNIOS (needs a licence or trial: USER), extensible attributes, several views per provider'
+          note: 'lib/infoblox/src/lib.rs: WAPI GET zone_auth?view= (forward zones of the view), GET record:a, record:aaaa, record:cname, record:txt, record:mx, record:caa (none on a WAPI without it), record:srv, record:ns, record:ptr with zone= and view= (paged, _ref the record''s id; use_ttl false = the zone''s soa_default_ttl), POST record:<type> with ttl and use_ttl true (add), PUT <_ref> with ttl and use_ttl true (set-ttl), DELETE <_ref> (remove); basic auth username_ref and password_ref by reference over https with the system''s roots and the appliance''s CA (ca_file); 401, 403/Client.Ibap.Auth, Client.Ibap.Data.Conflict, Unknown object type said with their meaning, never the login. Proven against a WAPI stand-in (standins/infoblox-wapi.py, scenario infoblox-wapi) and unit tests only. NOT PROVEN: a NIOS appliance or vNIOS (needs a licence or a trial), extensible attributes, several views per provider'
           operations:
           - list-zones
           - list-records
@@ -24390,7 +24409,7 @@ providers:
           edition: enterprise
           load: builtin
           name: libvirt
-          note: 'schemes libvirt:// · libvirt+ssh:// · libvirt+tls:// · qemu:// · qemu+ssh:// … (lib/libvirt, virsh): the provider vvft''s whole surface is built on — platforms, VMs (create, power, migrate, snapshots, images, volumes, networks), the screen (the VM''s VNC on the host''s loopback) and the serial line (virsh console in a terminal of the GUI daemon). Live on qemu:///session and qemu:///system (specs/test/cli). migrate vm between two registered platforms of a cluster (pre-checks on the target''s libvirt, --copy-storage-all — against a stand-in virsh only, not between two real hosts) and snapshots with their owner (docs/md/protect-contract.md)'
+          note: 'schemes libvirt:// · libvirt+ssh:// · libvirt+tls:// · qemu:// · qemu+ssh:// … (lib/libvirt, virsh): the provider vvft''s whole surface is built on — platforms, VMs (create, power, migrate, snapshots, images, volumes, networks), the screen (the VM''s VNC on the host''s loopback) and the serial line (virsh console in a terminal of the GUI daemon). Live on qemu:///session and qemu:///system (specs/test/cli). migrate vm between two registered platforms of a cluster (pre-checks on the target''s libvirt, --copy-storage-all — tested against a stand-in virsh; run live between two nested KVM hypervisors, both ways) and snapshots with their owner (docs/md/protect-contract.md)'
           operations:
           - verify
           - list
@@ -24933,21 +24952,21 @@ providers:
       file: op/prot/specs/providers/ltfs.yaml
       part:
         contributes:
-        - crate: prot-lib-archive-tape
-          edition: enterprise
+        - crate: prot-lib-tape
+          edition: tiny
           load: builtin
           name: ltfs
-          note: lib/archive/tape ltfs.rs (multi-tape span, barcode chain); lib/archive/tape (the Tape trait, the SQLite catalog, the library abstraction) exists and is tested with mocks; `archive tape` does not write to tape yet (no medium=tape) — unwired; mhVTL tests planned (the tape bridge)
+          note: 'archive tape --library, restore tape, verify tape-media → lib/tape: a cartridge formatted with mkltfs and mounted with ltfs on the bridge node, the packages written as files, read back and compared; two copies on cartridges of their own. Run on a virtual tape library only (mhVTL, two emulated LTO-6 drives, LTFS 2.4: specs/test/e2e/tape-mhvtl-e2e.sh, docs/md/tape.md section 9). NOT run on a real drive'
           operations:
           - copy
           - verify
           point: prot.tier@1
-          state: stub
+          state: partial
         licence: Proprietary
         requires:
           tools:
           - ltfs
-        state: stub
+        state: partial
         supports:
         - LTFS format 2.4
         - LTO-7
@@ -29278,10 +29297,11 @@ providers:
           - logout
           - check
           point: usrm.identity@1
+          state: partial
         docs:
         - docs/md/external-identity.md
         licence: Proprietary
-        state: live
+        state: partial
         systems:
         - ontos-idp-okta
         version: 1.0.0
@@ -29554,7 +29574,7 @@ providers:
         - crate: safe-drv-bao
           load: builtin
           name: bao
-          note: 'lib/drv-bao/src/transit.rs: key-encryption keys of the transit engine (aes256-gcm96, not exportable, no plaintext backup) — data keys generated, unwrapped and wrapped anew, a new version, the versions before one ended (min_decryption_version, read back), ended versions trimmed. Live: specs/test/e2e/openbao-keys-e2e.sh (scenario openbao-keys-live) against OpenBao 2.7.3 in a container, under the OpenBao policy `aoex safe render manifest` writes. Not proven: a cluster and a leader change, HashiCorp Vault. No command calls the trim. Signing keys (ECDSA P-256 and P-384, Ed25519, RSA; not exportable) made, their public key read, signatures checked outside OpenBao. Not built: ML-DSA keys, RSA-PSS'
+          note: 'lib/drv-bao/src/transit.rs: key-encryption keys of the transit engine (aes256-gcm96, not exportable, no plaintext backup) — data keys generated, unwrapped and wrapped anew, a new version, the versions before one ended (min_decryption_version, read back), ended versions trimmed. Live: specs/test/e2e/openbao-keys-e2e.sh (scenario openbao-keys-live) against OpenBao 2.7.3 in a container, under the OpenBao policy `aoex safe render manifest` writes. Not proven: a cluster and a leader change, HashiCorp Vault. `aoex safe delete key` calls the trim. Signing keys (ECDSA P-256 and P-384, Ed25519, RSA; not exportable) made, their public key read, signatures checked outside OpenBao. Not built: ML-DSA keys, RSA-PSS'
           operations:
           - wrap
           - generate
@@ -31277,7 +31297,7 @@ providers:
           edition: enterprise
           load: builtin
           name: zfs
-          note: lib/systems/fs/zfs (SNAP_ZFS_BIN); the only provider `snapdiff` accepts; its snap-diff counts once its proof record exists (snapshot-lifecycle scenario); live with the recorded run of scenario fs-live (its record.json), not recorded yet
+          note: lib/systems/fs/zfs (SNAP_ZFS_BIN); the only provider `snapdiff` takes without a config; its snap-diff counts once its proof record exists (snapshot-lifecycle scenario); live with the recorded run of scenario fs-live (its record.json), not recorded yet
           operations:
           - create
           - release
@@ -31927,11 +31947,11 @@ providers:
           edition: enterprise
           load: builtin
           name: oracle
-          note: restore oracle-rman → lib/restore/db OracleRmanRestoreDriver (CATALOG START WITH, RESTORE, RECOVER [UNTIL TIME|SCN]); the script is pinned by tests, no run against an Oracle instance here
+          note: 'restore oracle-rman → lib/restore/db OracleRmanRestoreDriver (CATALOG START WITH, RESTORE, RECOVER [UNTIL TIME|SCN]); `aoex prot restore --target-type db/ora` and recover --type db take this way. LIVE on Oracle Database Free, release 23 (docker.io/gvenzl/oracle-free:23-faststart) in podman: restore-db-live-ora — RMAN level 0, level 1 and archived logs in one chain, restored into a second instance to a time, to an SCN, at the first package and at the head, the content compared; recover-db-live — a mounted database recovered, signed in by --connect and by OS authentication. NOT run: 19c, 21c, RAC, Exadata'
           operations:
           - restore
           point: prot.restore-target@1
-          state: partial
+          state: live
         licence: Proprietary
         product_licence:
           kinds:
@@ -31942,12 +31962,12 @@ providers:
         requires:
           tools:
           - rman
-        state: partial
+        state: live
         supports:
         - Oracle Database 19c
         - Oracle Database 21c
-        - Oracle Database 23ai
-        version: 0.1.0
+        - Oracle Database 23ai (tested)
+        version: 1.0.0
       source: family
     - family: wfen
       file: op/wfen/specs/providers/oracle-database.yaml
@@ -31984,7 +32004,7 @@ providers:
     - Oracle Database 23ai Free (tested)
     - Oracle Database 19c
     - Oracle Database 21c
-    - Oracle Database 23ai
+    - Oracle Database 23ai (tested)
     title: Oracle Database
     vendor: Oracle
     what: the relational database — the PL/SQL surface of its schemas (functions and procedures with source and table dependencies) discovered through SQL*Plus
@@ -32003,18 +32023,18 @@ providers:
       file: op/prot/specs/providers/oracle-storagetek.yaml
       part:
         contributes:
-        - crate: prot-lib-archive-tape-storagetek
-          edition: enterprise
+        - crate: prot-lib-tape
+          edition: tiny
           load: builtin
           name: storagetek
-          note: 'prot-lib-archive-tape-storagetek: the library driver over the vendor''s interface; lib/archive/tape (the Tape trait, the SQLite catalog, the library abstraction) exists and is tested with mocks; `archive tape` does not write to tape yet (no medium=tape) — unwired'
+          note: 'archive tape --library, restore tape, export | import | verify tape-media, check tape-library → lib/tape: the library as a standard SCSI medium changer through mtx, health through sg_logs; no code of its own for this vendor. Run on a virtual tape library only (mhVTL as an STK L700: docs/md/tape.md section 9). NOT run against this library'
           operations:
           - copy
           - verify
           point: prot.tier@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         supports:
         - StorageTek SL150
         - StorageTek SL4000
@@ -34979,11 +34999,10 @@ providers:
           edition: enterprise
           load: builtin
           name: pure-fb
-          note: 'REST 2.x (version listing, login by API token, file-system-snapshots create, destroy + eradicate, snapshot diff best effort); selectable in the enterprise edition''s aoex-snap (`--provider pure-fb`). Tested against a mock HTTP server only (12 crate tests): the REST paths are not verified against a blade. a live run needs a FlashBlade (Purity//FB with REST 2.x) reachable from an AO host with an API account for it and an NFS-mounted file system'
+          note: 'REST 2.x (version listing, login by API token, file-system-snapshots create, destroy + eradicate; REST 2.x has no snapshot diff); selectable in the enterprise edition''s aoex-snap (`--provider pure-fb`). Tested against a mock HTTP server only (12 crate tests): the REST paths are not verified against a blade. a live run needs a FlashBlade (Purity//FB with REST 2.x) reachable from an AO host with an API account for it and an NFS-mounted file system'
           operations:
           - create
           - release
-          - diff
           point: snap.snapshot@1
           state: partial
         licence: Proprietary
@@ -35057,18 +35076,18 @@ providers:
       file: op/prot/specs/providers/quantum-scalar.yaml
       part:
         contributes:
-        - crate: prot-lib-archive-tape-quantum
-          edition: enterprise
+        - crate: prot-lib-tape
+          edition: tiny
           load: builtin
           name: quantum
-          note: 'prot-lib-archive-tape-quantum: the library driver over the vendor''s interface; lib/archive/tape (the Tape trait, the SQLite catalog, the library abstraction) exists and is tested with mocks; `archive tape` does not write to tape yet (no medium=tape) — unwired'
+          note: 'archive tape --library, restore tape, export | import | verify tape-media, check tape-library → lib/tape: the library as a standard SCSI medium changer through mtx, health through sg_logs; no code of its own for this vendor. Run on a virtual tape library only (mhVTL as an STK L700: docs/md/tape.md section 9). NOT run against this library'
           operations:
           - copy
           - verify
           point: prot.tier@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         supports:
         - Quantum Scalar i3
         - Quantum Scalar i6
@@ -35995,7 +36014,7 @@ providers:
         - crate: dnsm-cloud
           load: builtin
           name: route53
-          note: 'lib/cloud/src/route53.rs: ListHostedZones (paged by marker; a pinned hosted_zone_id checked by GetHostedZone), ListResourceRecordSets (paged by name/type/identifier; alias sets and routing-policy sets left out), ChangeResourceRecordSets of one change per set (UPSERT of the whole set; DELETE of the set as it is when its last value goes), GetChange INSYNC as zone-updated; every request signed SigV4 by fndn_prim::sigv4 (service route53, region us-east-1, the session token signed); the access key by reference (access_key_id_ref, secret_access_key_ref, session_token_ref), struck from every message; Throttling and PriorRequestNotComplete waited out. PROVEN WHERE: unit tests against a fake API on the loopback with the API reference''s answer shapes (the signature recomputed from the request as received); the CLI scenario cloud-providers against a stand-in that checks every signature independently (Python hmac/hashlib). PARTIAL because NOT PROVEN: a run against Route 53 itself — it needs an AWS account of the estate (a USER decision)'
+          note: 'lib/cloud/src/route53.rs: ListHostedZones (paged by marker; a pinned hosted_zone_id checked by GetHostedZone), ListResourceRecordSets (paged by name/type/identifier; alias sets and routing-policy sets left out), ChangeResourceRecordSets of one change per set (UPSERT of the whole set; DELETE of the set as it is when its last value goes), GetChange INSYNC as zone-updated; every request signed SigV4 by fndn_prim::sigv4 (service route53, region us-east-1, the session token signed); the access key by reference (access_key_id_ref, secret_access_key_ref, session_token_ref), struck from every message; Throttling and PriorRequestNotComplete waited out. PROVEN WHERE: unit tests against a fake API on the loopback with the API reference''s answer shapes (the signature recomputed from the request as received); the CLI scenario cloud-providers against a stand-in that checks every signature independently (Python hmac/hashlib). PARTIAL because NOT PROVEN: a run against Route 53 itself — it needs an AWS account of the estate'
           operations:
           - list-zones
           - list-records
@@ -38823,18 +38842,18 @@ providers:
       file: op/prot/specs/providers/spectra-logic.yaml
       part:
         contributes:
-        - crate: prot-lib-archive-tape-spectra
-          edition: enterprise
+        - crate: prot-lib-tape
+          edition: tiny
           load: builtin
           name: spectra
-          note: 'prot-lib-archive-tape-spectra: the library driver over the vendor''s interface; lib/archive/tape (the Tape trait, the SQLite catalog, the library abstraction) exists and is tested with mocks; `archive tape` does not write to tape yet (no medium=tape) — unwired'
+          note: 'archive tape --library, restore tape, export | import | verify tape-media, check tape-library → lib/tape: the library as a standard SCSI medium changer through mtx, health through sg_logs; no code of its own for this vendor. Run on a virtual tape library only (mhVTL as an STK L700: docs/md/tape.md section 9). NOT run against this library'
           operations:
           - copy
           - verify
           point: prot.tier@1
-          state: stub
+          state: partial
         licence: Proprietary
-        state: stub
+        state: partial
         supports:
         - Spectra TFinity
         - Spectra T950
@@ -40965,14 +40984,28 @@ providers:
         - crate: cert-drv-venafi
           load: builtin
           name: venafi
-          note: 'phase 3: the driver is not built — a spec naming it is rendered (`aoex cert render csr`) and its result imported (`aoex cert import certificate`); asking for issuance answers CERT1001E'
+          note: 'certificates/request in the profile''s policy folder (map.venafi.policy_dn), then certificates/retrieve with the chain until the platform has it; certificates/revoke by thumbprint, which the platform may hold for its own approval; an access token by reference or an OAuth login of an API integration. PROVEN: unit tests against a stand-in of the WebSDK only. NOT PROVEN: against a real platform'
+          operations:
+          - issue
+          - renew
+          - revoke
           point: cert.issuer@1
-          state: planned
+          state: partial
+        - crate: cert-drv-venafi
+          load: builtin
+          name: venafi
+          note: 'the platform''s version (systemstatus/version) and the certificates it holds (certificates/); its CRL and OCSP responder are the issuing CA''s. PROVEN: unit tests against a stand-in only'
+          operations:
+          - info
+          - search
+          point: cert.authority@1
+          state: partial
         docs:
+        - docs/md/certificate-manager.md
         - docs/md/providers.md
         licence: MPL-2.0
-        state: planned
-        version: 0.1.0
+        state: partial
+        version: 0.2.0
       source: family
     scope: local
     shareable: true
@@ -40980,7 +41013,7 @@ providers:
     supports: []
     title: Venafi / CyberArk Certificate Manager
     vendor: CyberArk (Venafi)
-    what: the certificate governance platform — a request made through it where the customer's rules ask for that; declared, not built
+    what: the certificate governance platform — as a connected authority of cert's certificate manager, over the WebSDK of its self-hosted platform
   vergeos:
     also: []
     class: virtualization
@@ -41350,12 +41383,12 @@ providers:
           edition: tiny
           load: builtin
           name: vmware
-          note: 'backup (--source-type vm/vsphere --source-freeze-kind vadp) → lib/vmware: ReconfigVM_Task changeTrackingEnabled where it is off, CreateSnapshot_Task (memory false, quiesce through VMware Tools) by vvft''s snapshot contract where it answers, QueryChangedDiskAreas since the parent''s change id (`*`: the areas in use), the disks by range through VDDK (nbdkit''s vddk plugin; the library itself in a build with the feature vddk) or whole over ExportSnapshot''s HttpNfcLease, RemoveSnapshot_Task on every path, a janitor (housekeeping snapshots). Every task and the lease''s wait under a time ceiling (TASK_TIMEOUT, 3600 s): one that outlives it is given up by its id and the time it was followed, and goes on at vCenter. VDDK is Broadcom''s licensed SDK: the operator downloads and unpacks it (VDDK_LIBDIR; 7.0 U3 or 8.0) — AO neither ships nor downloads it; without it whole disks travel over the NFC lease. The chain holds each disk as 4 MiB segments; an incremental writes the changed ones and lists the rest unchanged. Over NFC an incremental''s READ is the whole disk — only its package is a delta, and the record says so. restore vm execute on such a chain → OvfManager.CreateImportSpec, ResourcePool.ImportVApp, each disk as a stream-optimized VMDK over the import lease (or an empty disk and its segments through VDDK); a VM of that name replaced only under four eyes. Not built: instant restore, single-disk rollback in place, file-level restore, vSAN/vVol specifics, encrypted VMs. PROOF: recorded SOAP answers written from VMware''s API reference + vcsim 0.56.2 live (session, ReconfigVM, snapshots, the export and import leases, the import spec; vcsim has no QueryChangedDiskAreas, no CreateDescriptor and keeps no disk bytes) + the stream-optimized VMDK against qemu-img + the NBD client against nbdkit + the VDDK binding against a stub library. NOT run against a real ESXi or vCenter, NOT against Broadcom''s VDDK, no quiesced snapshot of a real guest'
+          note: 'backup (--source-type vm/vsphere --source-freeze-kind vadp) → lib/vmware: ReconfigVM_Task changeTrackingEnabled where it is off, CreateSnapshot_Task (memory false, quiesce through VMware Tools) by vvft''s snapshot contract where it answers, QueryChangedDiskAreas since the parent''s change id (`*`: the areas in use), the disks by range through VDDK (nbdkit''s vddk plugin; the library itself in a build with the feature vddk) or whole over ExportSnapshot''s HttpNfcLease, RemoveSnapshot_Task on every path, a janitor (housekeeping snapshots). Every task and the lease''s wait under a time ceiling (TASK_TIMEOUT, 3600 s): one that outlives it is given up by its id and the time it was followed, and goes on at vCenter. VDDK is Broadcom''s licensed SDK: the operator downloads and unpacks it (VDDK_LIBDIR; 7.0 U3 or 8.0) — AO neither ships nor downloads it; without it whole disks travel over the NFC lease. The chain holds each disk as 4 MiB segments; an incremental writes the changed ones and lists the rest unchanged. Over NFC an incremental''s READ is the whole disk — only its package is a delta, and the record says so. restore vm execute on such a chain → OvfManager.CreateImportSpec, ResourcePool.ImportVApp, each disk as a stream-optimized VMDK over the import lease (or an empty disk and its segments through VDDK); a VM of that name replaced only under four eyes. Also: the VM rolled back in place to a point (--identity preserve: only the segments changed since, through VDDK), files out of a point (restore --guest-paths), verify vm (every segment, an isolated boot), instant recovery (start, migrate, stop instant-recovery: the point served as an NFS v3 datastore, moved by Storage vMotion). Not built: the rollback of one disk of several, vSAN and vVol specifics, encrypted VMs, NVRAM and vTPM state. LIVE on vCenter Server 8.0.3 and a nested ESXi 8.0.3 host with Broadcom''s VDDK 9.1.0 through nbdkit, an Ubuntu 24.04 guest with open-vm-tools (docs/md/vmware-backup.md section 11, scenarios vmware-vadp-live and vmware-ir-live): quiesced full and incremental over VDDK and NFC, restore as a new VM, rollback, verify vm, guest files, instant recovery. Also against recorded SOAP answers and vcsim. NOT run: vSphere 7.0, Windows guests and VSS, vSAN and vVol datastores, a vCenter with several hosts; the VDDK library loaded directly (feature vddk) ran against a stub only'
           operations:
           - backup
           - restore
           point: prot.restore-target@1
-          state: partial
+          state: live
         - crate: prot-lib-restore-virt
           edition: enterprise
           load: builtin
@@ -41374,15 +41407,15 @@ providers:
           - evaluation
           product: vmware-vsphere
           source: https://techdocs.broadcom.com/us/en/vmware-cis/vsphere/vsphere/8-0/esx-installation-and-setup/installing-and-setting-up-esxi/after-you-install-and-set-up-esxi/licensing-esxi-hosts.html
-        state: partial
+        state: live
         supports:
         - vSphere 7.0 U3
         - vSphere 8.0
         - ESXi 7.0
-        - ESXi 8.0
+        - ESXi 8.0 (tested)
         - vCenter Server Appliance 7.0
-        - vCenter Server Appliance 8.0
-        version: 0.2.1
+        - vCenter Server Appliance 8.0 (tested)
+        version: 1.0.0
       source: family
     - family: secm
       file: op/secm/specs/providers/vmware-vsphere.yaml
@@ -41485,9 +41518,9 @@ providers:
     - vSphere 7.0 U3
     - vSphere 8.0
     - ESXi 7.0
-    - ESXi 8.0
+    - ESXi 8.0 (tested)
     - vCenter Server Appliance 7.0
-    - vCenter Server Appliance 8.0
+    - vCenter Server Appliance 8.0 (tested)
     - vSphere 7.0
     title: VMware vSphere
     vendor: Broadcom (VMware)
@@ -42359,10 +42392,11 @@ providers:
           - logout
           - check
           point: usrm.identity@1
+          state: partial
         docs:
         - docs/md/external-identity.md
         licence: Proprietary
-        state: live
+        state: partial
         version: 1.0.0
       source: family
     scope: shared
