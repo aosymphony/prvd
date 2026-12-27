@@ -1098,6 +1098,21 @@ fn only_shows(cmd: &clap::Command, argv: &[String]) -> bool {
     matches!(cmd.clone().try_get_matches_from(argv), Err(e) if matches!(e.kind(), clap::error::ErrorKind::DisplayHelp | clap::error::ErrorKind::DisplayVersion))
 }
 
+/// A step token that names a call (the engine's, for one secret it reads for a
+/// step) is good for exactly that call: with any other, nothing runs.
+fn made_for_this_call(argv: &[String]) {
+    use command_spec::access_token as tok;
+    let env = |k: &str| std::env::var(k).ok();
+    if env(tok::TOKEN_ENV).is_none() {
+        return;
+    }
+    let key = tok::load_key(&tok::key_path(&tok::ao_data_here()));
+    if tok::step_verifies(key.as_deref(), &env, tok::now()).is_ok_and(|c| !c.argv.is_empty() && c.argv != tok::argv_hash(argv)) {
+        eprintln!("aoex: access refused: the engine's proof is for another call");
+        std::process::exit(3);
+    }
+}
+
 /// Set for the one time prvd runs itself again with the call's own form.
 const ONE_FORM_ENV: &str = "AO_PRVD_ONE_FORM";
 
@@ -1141,6 +1156,7 @@ fn main() -> ExitCode {
     // the new one, each old form named in a warning (refused from the
     // table's release)
     let argv = one_form(former_forms(&cmd, in_order(rewrite(in_order(argv)))));
+    made_for_this_call(&argv);
     // THE COMMAND LINE IS CHECKED (command_spec::access) — before anything of
     // it runs: the micro level, then the right the spec declares. prvd parses
     // by itself, so it asks by itself.

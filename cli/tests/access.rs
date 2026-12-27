@@ -175,3 +175,31 @@ fn without_accounts_everything_runs_as_before() {
     let o = bare(&["list"]);
     assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
 }
+
+// tests: read secret
+#[test]
+fn the_engines_proof_opens_the_one_secret_it_names() {
+    use command_spec::access_token as tok;
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    let (_, _) = call(d, &["--version"]); // the refusing account check
+    let key = tok::load_or_create_key(&tok::key_path(&d.join("data"))).unwrap();
+    let secret = |n: &str| {
+        let f = d.join(n);
+        std::fs::write(&f, format!("value-{n}")).unwrap();
+        std::fs::set_permissions(&f, std::fs::Permissions::from_mode(0o600)).unwrap();
+        ["read".to_string(), "secret".into(), "--secret".into(), format!("file:{}", f.display())]
+    };
+    let (one, other) = (secret("one"), secret("other"));
+    let token = |key: &[u8], argv: String| tok::sign(key, &tok::Claims { argv, ..tok::step_claims("r", "read-credential", "wfen", Some(60), tok::now()) });
+    let run = |args: &[String], token: &str| {
+        let o = Command::new(env!("CARGO_BIN_EXE_aoex-prvd")).args(args).env_clear().env("PATH", "/usr/bin:/bin").env("HOME", d).env("AO_HOME", d.join("home")).env("AO_DATA", d.join("data")).env("AO_PLUGIN_DIR", d.join("plug"))
+            .env("AO_ACCESS_CLI", "enforce").env(tok::TOKEN_ENV, token).env(tok::RUN_ENV, "r").env(tok::STEP_ENV, "read-credential").env("AO_WF_STEP", "read-credential").output().unwrap();
+        String::from_utf8_lossy(&o.stdout).into_owned()
+    };
+    let proof = token(&key, tok::argv_hash(&one));
+    assert_eq!(run(&one, &proof), "value-one");
+    assert_eq!(run(&other, &proof), "", "another secret");
+    assert_eq!(run(&["list".to_string()], &proof), "", "another command");
+    assert_eq!(run(&one, &token(b"not the key of this installation", tok::argv_hash(&one))), "", "another key");
+}
