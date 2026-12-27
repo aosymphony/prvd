@@ -9,7 +9,7 @@ topic: policies
 
 ## Parameter policies
 
-- The commands a policy may be set for: every command of `aoex prvd` (`list`, `show`, `check`, `connections`, `secret`, `points`, `catalogue`, `status`, the lifecycle commands, `probe`, `admit`, `audit`).
+- The commands a policy may be set for: every command of `aoex prvd` (`aoex prvd get policy --command "<command>"` shows one's).
 - Each command's default policy holds its parameters' defaults; the installer seeds it (`aoex-prvd policy seed`).
 
 ```sh

@@ -8,7 +8,7 @@ kind: reference
 
 *Consumers: family maintainers declaring a provider part, operators keeping connections, authors of an external provider*
 
-**aomation GmbH — October 2026**
+**aomation GmbH**
 
 *Reference*
 
@@ -39,7 +39,8 @@ file is named after the provider.
 | `title`, `vendor`, `what` | of the provider | display; one part of a provider carries them (`check` refuses a provider none of whose parts does) |
 | `class` | yes | the provider class — what kind of outside system it is, a key of the class list below; the parts of one provider name the same one |
 | `also` | | further classes it is of too, never the primary one (`kubernetes`: `class: container`, `also: [workload]`) |
-| `version` | yes | the provider's own semver for this part — never a crate version (crates stay at 1.0.0) |
+| `version` | yes | the provider's own semver for this part — never a crate version (crates stay at 1.0.0), never the product's |
+| `supports` | | the product versions the part is written for, as the vendor names them (`PostgreSQL 16`, `vSphere 7.0–8.0`); an entry ending in ` (tested)` was proven by a real run; a `live` part that names `supports` names at least one tested entry, a `planned` or `stub` part names none |
 | `state` | yes | `live` · `partial` · `planned` · `stub` |
 | `licence` | yes | the licence of the part's code, the family's own: an SPDX identifier — `MIT` · `MPL-2.0` · `Apache-2.0` · `AGPL-3.0-only` — or `Proprietary` |
 | `product_licence` | | the licence the VENDOR'S PRODUCT needs, whoever runs it — never the licence of the part's code: `product` (the product's key, lowercase kebab: an identifier, never a licence key), `kinds` (the ways the source names: `perpetual` · `subscription` · `evaluation` · `open-source` · `free`), `evaluation` `{possible, days, extensions, extension_days}`, `source` (the vendor's https address). What the source does not say is left out; one part of a provider records it. Without it the provider reads "not recorded", never "none needed". `aoex prvd show` prints it, `aoex prvd status --output json` carries it beside `connected`, and `aoex lics check providers` holds it against the licence register |
@@ -77,7 +78,7 @@ The class says what kind of outside system a provider is. The list is `specs/cat
 
 - The hierarchy is class › subclass › product: storage › object › netapp-storagegrid.
 - A part without a class, or with a key not in the list, is refused by `aoex prvd check`, by the fleet test and by `aoex prvd catalogue`.
-- A class with more than 4 products lists subclasses (key, title, what, fabrics). A class with 4 or fewer has none.
+- A class may list subclasses (key, title, what, fabrics); 14 of the 28 classes do.
 - A part of a class with subclasses says `subclass: <key>`. A missing subclass, an unknown one, or one on a class without subclasses is refused.
 - Two parts of one provider naming different classes or different subclasses are refused too. A provider with a second nature lists it in `also:`.
 - The generated catalogue carries `class`, `subclass` and `also` on each provider. Its `classes:` list holds every class in display order with its fabrics and its providers, and each class's subclasses with their fabrics and providers.
@@ -101,29 +102,29 @@ One record per class, in display order. The providers column shows the fleet as 
 | key | icon | title | what it is | fabrics | subclasses | providers |
 |---|---|---|---|---|---|---|
 | `workflow` | ⟳ | Workflow systems | a workflow manager a step is handed to and followed in | `wf`, `bpms`, `rpa` | — | 59 (`aoex prvd list --class workflow`) (also: azure-data-factory, gitlab) |
-| `workload` | ▤ | Workload systems | where a task runs | — | `hpc-batch`, `hosts`, `clusters` | 16, by subclass below (also: ibm-code-engine, kubernetes, rancher-rke2, red-hat-openshift) |
-| `container` | ⬡ | Container platforms | a container runtime or orchestrator managed as a platform | `ctr` | `oci`, `orchestrator`, `system`, `hpc`, `sandboxed`, `wasm`, `non-linux` | 23, by subclass below (also: firecracker, incus, kubevirt, lxd, openshift-virtualization, velero) |
-| `cloud` | ☁ | Cloud and serverless | a public cloud's compute services | `cloud` | `compute`, `functions` | 11, by subclass below (also: aws-s3-glacier, azure-blob-storage, azure-local, google-cloud-storage, morpheus, openstack, s3) |
+| `workload` | ▤ | Workload systems | where a task runs | — | `hpc-batch`, `hosts`, `clusters` | 16, by subclass below (also: docker-swarm, ibm-code-engine, kubernetes, nomad, rancher-rke2, red-hat-openshift) |
+| `container` | ⬡ | Container platforms | a container runtime or orchestrator managed as a platform | `ctr` | `oci`, `orchestrator`, `system`, `hpc`, `sandboxed`, `wasm`, `non-linux` | 28, by subclass below (also: firecracker, incus, kubevirt, lxd, openshift-virtualization, velero) |
+| `cloud` | ☁ | Cloud and serverless | a public cloud's compute services | `cloud` | `compute`, `functions` | 12, by subclass below (also: aws-s3-glacier, azure-blob-storage, azure-local, google-cloud-storage, morpheus, openstack, s3) |
 | `database` | ⛁ | Databases | a database a step runs SQL, a procedure or a command in | `db` | `relational`, `document`, `key-value`, `search`, `analytics`, `graph` | 41, by subclass below |
 | `data-integration` | ⇶ | Data integration | an ETL or data-integration platform whose tasks and workflows are started and followed, or a converter that carries a schema and its data from one engine into another | `ipaas` | — | azure-data-factory, azure-logic-apps, informatica, make, microsoft-power-automate, n8n, opentext-application-center, ora2pg, zapier |
 | `storage` | ▥ | Storage | a storage system | `stor` | `block`, `nas`, `object`, `tape`, `volume-manager` | 40, by subclass below |
 | `filesystem` | ◰ | Filesystems | a filesystem, local or shared | `fs`, `filesystem` | `local`, `network`, `distributed` | 18, by subclass below |
 | `backup` | ⛨ | Backup and protection | a backup or data-protection product whose jobs, copies and restores are driven | `prot` | `software`, `kubernetes` (default `software`) | 16, by subclass below |
-| `virtualization` | ▣ | Virtualization | a hypervisor or virtualization manager | `virt` | `hypervisors`, `managers`, `kubernetes-based` (default `hypervisors`) | 24, by subclass below |
-| `network` | ⇄ | Network | a network device | `net` | `switching`, `firewalls`, `load-balancers`, `fibre-channel` | 20, by subclass below |
-| `dns-ipam` | ◎ | DNS and IPAM | a DNS service whose zones and records are read and written, or a network source of truth for addresses, prefixes and devices | — | `dns`, `ipam` | 6, by subclass below |
+| `virtualization` | ▣ | Virtualization | a hypervisor or virtualization manager | `virt` | `hypervisors`, `managers`, `kubernetes-based` (default `hypervisors`) | 25, by subclass below |
+| `network` | ⇄ | Network | a network device | `net` | `switching`, `firewalls`, `load-balancers`, `fibre-channel` | 22, by subclass below |
+| `dns-ipam` | ◎ | DNS and IPAM | a DNS service whose zones and records are read and written, or a network source of truth for addresses, prefixes and devices | — | `dns`, `ipam` | 8, by subclass below (also: google) |
 | `facility` | ⏚ | Hardware and facility management | a server's management controller or a building's controller read out of band | `bmc`, `facility` | — | bacnet, modbus, redfish |
 | `erp` | ◫ | ERP | an enterprise application system reached through its own interfaces | `erp` | — | sap |
-| `itsm` | ☰ | ITSM and CMDB | an IT service management system | `itsm` | — | bmc-helix-itsm, jira-service-management, servicenow |
-| `identity` | ⚿ | Identity and login | an identity provider an account logs in through, or a directory its users and groups are read from | `idp` | — | auth0, authentik, entra, fido-mds, freeipa, gitlab, google, idra, keycloak, okta, pomerium, zitadel (also: vault-pki) |
+| `itsm` | ☰ | ITSM and CMDB | an IT service management system | `itsm` | — | bmc-helix-itsm, jira-service-management, servicenow (also: jira) |
+| `identity` | ⚿ | Identity and login | an identity provider an account logs in through, or a directory its users and groups are read from | `idp` | — | active-directory, auth0, authentik, entra, fido-mds, freeipa, gitlab, google, idra, keycloak, okta, openldap, pomerium, zitadel (also: vault-pki) |
 | `secrets` | ⚷ | Secrets and certificates | a secrets store, a certificate authority, or a cryptography tool that signs, encrypts and verifies with its keys | — | — | acme, azure-key-vault, cert-manager, cyberark-ccp, cyberark-conjur, ejbca, gnupg, hashicorp-vault, kmip, microsoft-adcs, openbao, openssl, pkcs11, systemd-creds, vault-pki, venafi (also: freeipa) |
 | `ai` | ✦ | AI and agents | a language-model API or an agent framework a step calls | — | — | anthropic, command, crewai, deepl, deepseek, google-gemini, langgraph, mistral, ollama, openai |
 | `messaging` | ✉ | Messaging and notification | a message bus or a notification destination | `msg` | — | 28 (`aoex prvd list --class messaging`) |
 | `monitoring` | ◔ | Monitoring and observability | a monitoring, metrics, logging or tracing system events and measurements are sent to or read from | `obsv` | — | checkmk, datadog, grafana, greptimedb, hitachi-ops-center-analyzer, influxdb-line-protocol, kibana, nagios-xi, opentelemetry-collector, perses, prometheus, prometheus-alertmanager, splunk, syslog, vector (also: elasticsearch, snmp) |
 | `file-transfer` | ⇅ | File transfer | a managed file transfer system | `mftr` | — | axway-securetransport, bmc-control-m-mft, cleo-harmony, coviant-diplomat, globalscape-eft, ibm-aspera, ibm-connect-direct, ibm-sterling-file-gateway, jscape-mft-server, solarwinds-serv-u, stonebranch-udm |
-| `security` | ☣ | Security scanning | a security scanner a package or a restore is checked by | — | `malware-scan` (default `malware-scan`) | 6, by subclass below |
-| `saas` | ✉ | SaaS applications | a business application its vendor runs as a service | `saas`, `app` | — | microsoft-365 (also: jira) |
-| `documents` | ✎ | Office and documents | an office suite, a document or OCR tool, a wiki, or a project planning tool whose documents are read, rendered or edited | — | `office`, `ocr-pdf`, `wiki`, `planning` | 9, by subclass below |
+| `security` | ☣ | Security scanning | a security scanner a package or a restore is checked by | — | `malware-scan` (default `malware-scan`) | 6, by subclass below (also: wiz) |
+| `saas` | ✉ | SaaS applications | a business application its vendor runs as a service | `saas`, `app` | — | microsoft-365, wiz (also: jira) |
+| `documents` | ✎ | Office and documents | an office suite, a document or OCR tool, a wiki, or a project planning tool whose documents are read, rendered or edited | — | `office`, `ocr-pdf`, `wiki`, `planning` | 9, by subclass below (also: microsoft-365) |
 | `config-as-code` | ⚙ | Configuration and infrastructure as code | a configuration-management or infrastructure-as-code product whose definitions, runs and states are read, written or started | — | `configuration-management`, `infrastructure-as-code` | 12, by subclass below |
 | `packages` | ⬚ | Packages and repositories | a package manager, a package repository or registry, or a content and subscription manager whose packages, repositories and entitlements are synced, served or read | — | `package-managers`, `repositories`, `content` | 7, by subclass below (also: helm) |
 | `source-control` | ⑂ | Source control | a version control system or a source forge | — | — | git, github |
@@ -136,14 +137,14 @@ One record per subclass, in display order.
 | `workload` › `hpc-batch` | HPC and batch schedulers | `wl` | altair-grid-engine, aws-batch, azure-batch, google-batch, htcondor, lsf, moab, openpbs, pbs-pro, slurm |
 | `workload` › `hosts` | Hosts | `host`, `inventory`, `connections` | linux, macos, microsoft-windows-server, openssh, solaris, windows |
 | `workload` › `clusters` | Clusters | — | — |
-| `container` › `oci` | OCI containers | `ctr-podman`, `ctr-docker` | containerd, cri-o, docker, podman |
-| `container` › `orchestrator` | Container orchestrators | `orc` | kubernetes, rancher-rke2, red-hat-openshift |
+| `container` › `oci` | OCI containers | `ctr-podman`, `ctr-docker` | containerd, cri-o, docker, oci-image, podman |
+| `container` › `orchestrator` | Container orchestrators | `orc` | docker-swarm, kubernetes, nomad, rancher-rke2, red-hat-openshift |
 | `container` › `system` | System containers | — | lxc, openvz, proxmox-lxc, systemd-nspawn |
-| `container` › `hpc` | HPC and scientific containers | — | apptainer, charliecloud, enroot, shifter |
+| `container` › `hpc` | HPC and scientific containers | — | apptainer, charliecloud, enroot, podman-hpc, sarus, shifter |
 | `container` › `sandboxed` | Sandboxed containers | — | gvisor, kata-containers |
 | `container` › `wasm` | WebAssembly | — | spin, wasmedge, wasmtime |
 | `container` › `non-linux` | Non-Linux containers | — | freebsd-jails, solaris-zones, windows-containers |
-| `cloud` › `compute` | Cloud compute | `cloud-aws`, `cloud-azure`, `cloud-gcp` | aws-cloudwatch, aws-ec2, aws-health, azure-monitor, azure-virtual-machines, gcp-monitoring, google-compute-engine |
+| `cloud` › `compute` | Cloud compute | `cloud-aws`, `cloud-azure`, `cloud-gcp` | aws, aws-cloudwatch, aws-ec2, aws-health, azure-monitor, azure-virtual-machines, gcp-monitoring, google-compute-engine |
 | `cloud` › `functions` | Functions and serverless | `cloud-functions`, `cloud-lambda`, `cloud-run` | aws-lambda, azure-functions, gcp-cloud-run, ibm-code-engine |
 | `database` › `relational` | Relational | `db-pg`, `db-edb`, `db-ora`, `db-db2`, `db-mysql`, `db-mariadb`, `db-mssql`, `db-informix`, `db-ase`, `db-sap-hana` | aws-aurora, aws-rds, azure-database-mysql, azure-database-postgresql, azure-sql, cockroachdb, edb-biganimal, edb-postgres-advanced-server, google-cloud-sql, ibm-db2, ibm-db2-zos, ibm-informix, mariadb, microsoft-sql-server, mysql, oracle-autonomous-database, oracle-database, postgresql, sap-ase, sap-hana, sap-maxdb |
 | `database` › `document` | Document | `db-mongodb` | couchbase, mongodb, mongodb-atlas |
@@ -161,14 +162,14 @@ One record per subclass, in display order.
 | `filesystem` › `distributed` | Distributed filesystems | `fs-cephfs`, `fs-lustre`, `fs-lnx-srv-ceph`, `stor-sys-hpe-clusterstor`, `stor-sys-ddn-lustre` | beegfs, cephfs, ddn-lustre, hpe-clusterstor, ibm-storage-scale, lustre, weka |
 | `backup` › `software` | Backup software | `stor-spectrum-protect` | acronis-cyber-protect, arcserve-udp, cohesity, commvault, datto, dell-avamar, dell-networker, druva, duplicacy, hpe-storeonce, ibm-storage-protect, rubrik, veeam, veritas-backup-exec, veritas-netbackup |
 | `backup` › `kubernetes` | Kubernetes backup | — | velero |
-| `virtualization` › `hypervisors` | Hypervisors | `virt-vsphere`, `virt-hyperv`, `virt-nutanix`, `virt-proxmox`, `virt-libvirt` | azure-local, citrix-xenserver, cloud-hypervisor, firecracker, huawei-fusioncompute, incus, libvirt, lxd, microsoft-hyper-v, nutanix-ahv, proxmox-ve, sangfor-hci, scale-hypercore, vergeos, vmware-vsphere, vmware-workstation, xcp-ng |
+| `virtualization` › `hypervisors` | Hypervisors | `virt-vsphere`, `virt-hyperv`, `virt-nutanix`, `virt-proxmox`, `virt-libvirt` | azure-local, citrix-xenserver, cloud-hypervisor, disk-image, firecracker, huawei-fusioncompute, incus, libvirt, lxd, microsoft-hyper-v, nutanix-ahv, proxmox-ve, sangfor-hci, scale-hypercore, vergeos, vmware-vsphere, vmware-workstation, xcp-ng |
 | `virtualization` › `managers` | Virtualization managers | `virt-opennebula` | morpheus, opennebula, openstack, ovirt |
 | `virtualization` › `kubernetes-based` | Kubernetes-based | `virt-kubevirt`, `virt-harvester`, `virt-openshift-virt`, `virt-ibm-ove` | harvester, kubevirt, openshift-virtualization |
-| `network` › `switching` | Switches and routers | `fabric`, `net-arista`, `net-cisco`, `net-cumulus`, `net-huawei`, `net-juniper`, `net-sonic` | arista, cisco, cumulus, huawei-network, infiniband, juniper, lldpd, nvidia-gpu, nvme-of, roce, snmp, sonic |
-| `network` › `firewalls` | Firewalls | `net-fortinet`, `net-palo-alto`, `net-sonicwall` | fortinet, palo-alto, sonicwall |
+| `network` › `switching` | Switches and routers | `fabric`, `net-arista`, `net-cisco`, `net-cumulus`, `net-huawei`, `net-juniper`, `net-sonic` | arista, cisco, cumulus, huawei-network, infiniband, juniper, lldpd, mikrotik, nvidia-gpu, nvme-of, roce, snmp, sonic |
+| `network` › `firewalls` | Firewalls | `net-fortinet`, `net-palo-alto`, `net-sonicwall` | fortinet, nftables, palo-alto, sonicwall |
 | `network` › `load-balancers` | Load balancers | `net-f5` | caddy, f5, haproxy |
 | `network` › `fibre-channel` | Fibre Channel SAN switches | `fc` | brocade, cisco-mds |
-| `dns-ipam` › `dns` | DNS services | — | cloudns, infoblox, powerdns, rfc2136, route53 |
+| `dns-ipam` › `dns` | DNS services | — | azure, cloudflare, cloudns, infoblox, powerdns, rfc2136, route53 |
 | `dns-ipam` › `ipam` | IPAM and DCIM | — | netbox |
 | `security` › `malware-scan` | Malware scanners | — | clamav, eset-endpoint-linux, microsoft-defender-endpoint, sophos-protection-linux, trellix-endpoint-linux, yara |
 | `documents` › `office` | Office suites and editors | — | collabora-online, libreoffice, onlyoffice-docs |
@@ -232,7 +233,7 @@ worklist planes — stay code.
 
 A connection type, `prvd/specs/connections/<type>.yaml`, holds the
 fields, the secret fields, variants (`sap`: `rfc`, `cloud`), the keys
-refused inline beyond the secrets, and legacy directories. The 22 types:
+refused inline beyond the secrets, and legacy directories. The 23 types:
 
 - `sap`, `veeam`, `ssh`, `kubernetes`, `servicenow`, `informatica`;
 - `stonebranch-uac`, `hcl-workload-automation`, `anow`, `automic`, `redwood`;
@@ -240,7 +241,8 @@ refused inline beyond the secrets, and legacy directories. The 22 types:
 - `keycloak` — a realm: the login client, the Admin REST API's service-account client, the claims; read by usrm;
 - the OpenID Connect presets `entra`, `okta`, `authentik`, `zitadel`, `auth0`, `google`, `gitlab`, the alternatives to keycloak — the login client, the product's address (tenant, domain, base URL, application) and its claims; read by usrm, lib/src/presets.rs;
 - `ibm-cloud` — an IBM Cloud account: the IAM API key (`api_key_file` · `api_key_env`), the region, IAM's token service; read by wlen's code-engine backend (`api_key = "connection:<name>"`);
-- `vault` — HashiCorp Vault (KV v2 and PKI secrets engines, HTTP API): the address, the KV and PKI mounts, the login (`auth: token` or `approle`); a secret reference `vault:<name>/<path>#<field>` is read through it (wfen's credential objects, disc's probe credentials); the PKI side is planned with usrm's vault-pki part.
+- `obsv-api` — a system obsv polls through its API: the address and the login its product spec asks for; read by obsv's API collector;
+- `vault` — HashiCorp Vault (KV v2 and PKI secrets engines, HTTP API): the address, the KV and PKI mounts, the login (`auth: token` or `approle`); a secret reference `vault:<name>/<path>#<field>` is read through it (wfen's credential objects, disc's probe credentials); usrm's vault-pki part uses its PKI side (tested against a stand-in, not against a real Vault or OpenBao).
 
 Where a connection `<type>/<name>` is found, first match wins:
 
@@ -258,7 +260,7 @@ family's legacy key), else `AO_CONNECTION_<TYPE>`, else `default`.
 | `password_file: /appl/ao/secrets/sap/PRD.password` | mode 0600 or stricter; a looser file is refused (`chmod 600`); a relative file (`password_file: sap/PRD.password`) is read from the connection's own directory when it is there, else from the secrets directory (the setting `prvd.secrets.dir`, empty = `$AO_HOME/secrets`) |
 | `password_env: AO_SAP_PRD_PASSWORD` | the engine's or service's environment, never a card step's |
 | `password_ref: vault:<connection>/<path>#<field>` | one field of a KV v2 secret in HashiCorp Vault or OpenBao, read through the `vault` connection `<connection>` of the installation when the secret is needed (the one-word reference below; the reference safe's `vault-kv` backend reads as `safe://<connection>/<path>#<field>`); the vault connection's own token is never a `vault:` reference |
-| `password_ref: safe://bao/kv/ao/connections/<type>/<name>#password` | the estate's secret store (OpenBao on ao01–ao03), read when the secret is needed through safe's resolver: `aoex-safe resolve ref --reference <reference> --family prvd` (`AO_SAFE_BIN`, else `aoex-safe` in `AO_PLUGIN_DIR`, beside this program, on PATH) — the store from `$AO_HOME/config/safe/backends.yaml`, AO's policy (`get`) for the account this runs as, safe's audit line, the value over a pipe; `aoex safe move secrets` writes it in place of a `password_file:` line; inside safe's resolver no `safe://` reference is followed again |
+| `password_ref: safe://bao/kv/ao/connections/<type>/<name>#password` | the estate's secret store (OpenBao; on AO's own nodes it is installed but not initialised, so no secret of theirs is read this way yet), read when the secret is needed through safe's resolver: `aoex-safe resolve ref --reference <reference> --family prvd` (`AO_SAFE_BIN`, else `aoex-safe` in `AO_PLUGIN_DIR`, beside this program, on PATH) — the store from `$AO_HOME/config/safe/backends.yaml`, AO's policy (`get`) for the account this runs as, safe's audit line, the value over a pipe; `aoex safe move secrets` writes it in place of a `password_file:` line; inside safe's resolver no `safe://` reference is followed again |
 | `password_ref: keyfile:/path` · `vault-kv:addr=…;path=…;field=…` | a secret store: `keyfile:` a 0600 file; `vault-kv:` one field of a KV v2 secret at `addr` (optional `mount=` — default `secret` —, `namespace=`, the token by `token_env=` — default `VAULT_TOKEN` — or `token_file=`), the same read as the `vault:` reference below; `vault-transit:` has no resolver |
 | `password: …` | **refused**, naming the field |
 
@@ -276,7 +278,7 @@ references its secret as one word:
 |---|---|
 | `env:NAME` | a variable of the engine's or service's environment |
 | `file:/path` | a file of mode 0600 or stricter (looser: refused) |
-| `vault:<connection>/<path>#<field>` | one field of the latest version of a HashiCorp Vault **KV v2** secret, `GET /v1/<kv_mount>/data/<path>`, through the `vault` connection `<connection>` (`$AO_HOME/config/connections/vault/<connection>.yaml`: `address`, `namespace`, `kv_mount` default `secret`, `auth: token` with `token_env`/`token_file`, or `auth: approle` with `role_id` and `secret_id_*`); plain http only on the loopback; `ca_file` not read yet |
+| `vault:<connection>/<path>#<field>` | one field of the latest version of a HashiCorp Vault **KV v2** secret, `GET /v1/<kv_mount>/data/<path>`, through the `vault` connection `<connection>` (`$AO_HOME/config/connections/vault/<connection>.yaml`: `address`, `namespace`, `kv_mount` default `secret`, `auth: token` with `token_env`/`token_file`, or `auth: approle` with `role_id` and `secret_id_*`); plain http only on the loopback; a private CA goes into the system trust store: `ca_file` is refused, it has no reader yet |
 
 - `prvd-conn` parses it (`Reference`) and, with the feature `vault`, reads a KV v2 field (`vault::kv_read`, `vault::check`).
 - `aoex prvd check secret --secret <ref>` says whether it can be read now (the value dropped unseen).
@@ -333,7 +335,7 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 - **Line mode** (`protocol: line`): the exit code plus `X_JOB=` / `X_STATUS=` / `X_OUTCOME=` lines, so a plain script can be a provider.
 - `prvd-protocol` has both sides: `call` for the host, `serve` for the provider.
 - THE LIMITS OF A CALL (`call_limited`, the contribution's `limits`): the program runs in a transient systemd scope of the caller's manager (`systemd-run --scope`, `--user` for an account) with `CPUQuota`, `MemoryMax` (no swap) and `TasksMax`, in the slice wlen governs when the host names one (`aoload-<class>.slice`, so wlen's caps apply above the call's own), and in a network namespace of its own (`unshare --net --map-root-user`: only a loopback that is down) unless `network: true`. Both wrappers exec the program: the host's SIGTERM and SIGKILL reach it. Limits that cannot be enforced (no `systemd-run` or `unshare` on the PATH) refuse the call — it never runs unlimited. Unit test `the_kernel_enforces_them_where_systemd_runs` reads the scope's `memory.max` and the namespace's interfaces from inside the program.
-- The provider side in other languages: `sdk/python/ao_provider.py` (`serve(describe, handlers)`, the emitter `log` · `progress` · `output`, the answers `ok` · `warn` · `failed`; standard library only) and `sdk/go/aoprovider` (`Serve`, `Handlers`, `Emitter`, `OK` · `Warn` · `Failed`; standard library only); both answer a verb without a handler `refused` with exit 3, a request that is not the protocol's `refused` with exit 2 (PRVD0002E), a handler that raises or panics `failed` with exit 1 (PRVD0006E); unit tests `sdk/python/test_ao_provider.py`, `sdk/go/aoprovider/provider_test.go`.
+- The provider side in other languages: `sdk/python/ao_provider.py` (`serve(describe, handlers)`, the emitter `log` · `progress` · `output`, the answers `ok` · `warn` · `failed`; standard library only) and `sdk/go/aoprovider` (`Serve`, `Handlers`, `Emitter`, `OK` · `Warn` · `Failed`; standard library only); both answer a request without a handler `refused` with exit 3, a request that is not the protocol's `refused` with exit 2 (PRVD0002E), a handler that raises or panics `failed` with exit 1 (PRVD0006E); unit tests `sdk/python/test_ao_provider.py`, `sdk/go/aoprovider/provider_test.go`.
 - `aoex prvd create part` scaffolds an external provider with either helper or as a line-mode script (§7).
 
 **The uniform list path.** `list` asks a provider for its objects of one kind:
@@ -410,7 +412,7 @@ are JSON Lines on stdout; stderr carries free diagnostics.
 - `--dry-run true` says what would be removed, what kept and the transitions, and changes nothing;
 - the right is `provider-admin`.
 
-A provider that `aoex prvd install` puts into the same two directories from a signed bundle is removed the same way; the families its install record counts as users are then the users a shared uninstall asks (install is planned, §8).
+A provider that `aoex prvd install` puts into the same two directories from a signed bundle is removed the same way; the families its install record counts as users are then the users a shared uninstall asks (that install is not built, §8).
 
 **Share a connection.** `aoex prvd share connection --connection <type>/<name> --family <family> [--dry-run true]` makes a family's own connection the estate's:
 
@@ -428,11 +430,11 @@ A provider that `aoex prvd install` puts into the same two directories from a si
 | `aoex prvd show --provider <provider>` | the provider joined from its parts, its class (and `also`), its connections, its settings (§4a), its certification records with the status each has today, the product line, the EXTPRODUCT, valid until and the days left |
 | `aoex prvd list certifications [--provider <provider>] [--status S] [--expiring-within DAYS]` | one row per certification record of the parts: provider, family, certifier, scenario or catalogue, version, the status it has today, valid until with the days left, product line; `--status` filters by today's status, `--expiring-within` keeps the certified records whose `valid_until` lies within the days |
 | `aoex prvd check [--provider <provider>] [--strict true] [--describe true] [--expiring-within DAYS]` | `--describe true`: THE DESCRIBE HANDSHAKE too — every external contribution's program (not a line-mode script) is asked `describe` and held against its part: a protocol in common with `requires.protocol` and the host, the provider's id, every point the part contributes to among the program's `points`; a program that does not start or answer is an error of its part. Each part's rules (a class from the list among them) and the joined ones — one class, one title, certified parts share one version, points that exist, contracts that match, a selection key claimed by one provider, connection types that exist, no family named like a prvd command; exit 1 on an error (`--strict`: on a warning too); the certification records on today's date: a certificate that expires within `--expiring-within DAYS` (default 90, setting `prvd.certification.expiring-days`) and a certificate for another version than the part's are warnings, an expired one is a warning and an error with `--strict` |
-| `aoex prvd list connections [--type T]` · `connections types` · `show connection T/N` · `check connection T/N` | the connections; `check connection` reads every secret reference now and drops the value unseen (a `vault` connection: it also logs on) |
+| `aoex prvd list connections [--type T]` · `connections types` · `show connection --connection T/N` · `check connection --connection T/N` | the connections; `check connection` reads every secret reference now and drops the value unseen (a `vault` connection: it also logs on) |
 | `aoex prvd test provider --provider P [--program PATH] [--connection T/N] [--operation OP] [--point F.P] [--timeout S]` | THE CONFORMANCE KIT: the provider's program (its external contribution's `exec.program`, relative to its part's root, or `--program`) called with the protocol's verbs — describe (ok, a protocol the host speaks, the provider's id), a request of protocol 999 (refused, exit 2), a handle no call made (a result, never ok), check (with `--connection`), invoke (with `--operation`, against the stand-in the connection names), the framing of every answer; kept as `$AO_DATA/state/prvd/conformance/<P>.json`; every case passed: the part's certification entry (`status: in-test`) is printed; exit 1 when a case fails |
 | `aoex prvd create part --provider P --point <family.point> --title T --vendor V --what TEXT --class C [--subclass S] [--operations a,b] [--language python\|go\|line] --dir DIR [--dry-run true]` | THE SCAFFOLD of an external provider in a family checkout or an author's directory: `specs/providers/<P>.yaml` (state planned, `requires.protocol: [1]`, one external contribution whose `exec.program` is relative to DIR) and `providers/<P>/` — `provider.py` with `ao_provider.py`, `main.go` with `go.mod` and `aoprovider/`, or `provider.sh` (line mode); a file that exists refuses the whole scaffold (exit 4); `--dry-run true` names the files and writes none |
 | `aoex prvd check versions [--provider <provider>] [--release <release>] [--strict true]` | THE VERSION GATE: every part's `requires.families` judged against the family's release — in a checkout its cohort tag, in an installation the estate's release (`--release`, default this binary's); per requirement ok · outside · missing · unknown · bad-constraint; exit 1 when one is not ok (`unknown` only with `--strict`); `check` reports the same as findings; the fleet gate `check-provider-versions` (op/ao) runs it |
-| `aoex prvd check secret --secret <ref>` · `read secret <ref>` | a one-word secret reference (`env:` · `file:` · `vault:`): can it be read now (the value dropped unseen) · the value into a pipe, never a terminal (a step: no card) |
+| `aoex prvd check secret --secret <ref>` · `read secret --secret <ref>` | a one-word secret reference (`env:` · `file:` · `vault:`): can it be read now (the value dropped unseen) · the value into a pipe, never a terminal (a step: no card) |
 | `aoex prvd points [--exits true]` | the points the families host: id, contract, external adapter, what it is; `--exits`: the exit points of the families' activities instead (before · after · failed of every activity, and the declared stage points); a family with a flat surface names the activity of a call that names no command in its exits file (`flat_activity: extract` — `extr.extract.before`) |
 | `aoex prvd catalogue --fleet-root <dir> [--out F] [--check true]` | the fleet catalogue, `specs/catalogs/providers.yaml` — generated, never edited; `--check` fails when it is stale |
 | `aoex prvd catalogue --fleet-root <dir> --exits true [--out F] [--check true]` | the exit-point catalogue, `specs/catalogs/exits.yaml` |
@@ -450,7 +452,7 @@ A provider that `aoex prvd install` puts into the same two directories from a si
 | `aoex prvd audit [--provider <provider>]` | the lifecycle's transitions: when, who, family, provider, from → to, why |
 | `aoex prvd list instances [--all true]` · `show instance --provider <provider> [--probe true]` | the form this estate uses per provider (§9): the instances recorded, or one with what its parts offer and its health |
 | `aoex prvd set instance --provider <provider> --form container\|vm\|external …` | record the form by hand; a form no part offers is refused |
-| `aoex prvd provision --provider <provider> --form container\|vm --platform P` · `deprovision <provider>` | AO runs it from the family's recipe (sdlc executes it through vcft or vvft) and records the instance · stops and removes it |
+| `aoex prvd provision --provider <provider> --form container\|vm --platform P` · `deprovision --provider <provider>` | AO runs it from the family's recipe (sdlc executes it through vcft or vvft) and records the instance · stops and removes it |
 | `aoex prvd connect --provider <provider> --endpoint E --credentials <reference>` | an external system: its connection written, the secret by reference, the instance recorded |
 | `aoex prvd add provider --id ID --title T --vendor V --class C [--subclass S] --what TEXT --endpoint URL [--credentials <reference>] [--dry-run true]` | register an outside system no family ships: the shared drop-in `prvd/providers/<id>/provider.yaml` and its instance (external, the endpoint, the credentials by reference) are written; inactive until `activate --provider <id> --family prvd`; an id that is taken is refused (exit 4), `--dry-run true` prints both files and writes nothing; with `--family <family>` the drop-in names the family it was added in (`added_in`) and that family's providers table lists it too |
 | `aoex prvd discover provider --id <provider> [--product P] [--dry-run true]` | a provider added by hand (§7a): a product family disc has a discoverer for is discovered with its endpoint and its credentials reference; an unknown one is identified by disc, or only reached |
@@ -460,7 +462,7 @@ Every command takes `--output text|json` (default json when `AO_MODE=agent`), `-
 
 Both command forms (D17):
 
-- `aoex prvd <family> <verb>` and `aoex <family> prvd <verb>` are one command; the dispatcher rewrites the second form.
+- `aoex prvd <family> <command>` and `aoex <family> prvd <command>` are one command; the dispatcher rewrites the second form.
 - `--package <family>` is the third form.
 - Each two-word command may be typed in the other order (`connections list` is `list connections`), in every form (clap `command_spec::syntax_order`).
 - With a family, `list` shows the parts it holds and the providers of the points it hosts, and connections are found in its local directory first.
@@ -496,23 +498,23 @@ Both command forms (D17):
 
 | | |
 |---|---|
-| prvd | four crates (`manifest`, `conn`, `protocol`, `lifecycle`), `aoex-prvd`, twenty-one connection types (keycloak and the seven OpenID Connect presets among them), the catalogue |
+| prvd | five library crates (`manifest`, `conn`, `protocol`, `lifecycle`, `bmc-redfish`), `aoex-prvd`, 23 connection types (keycloak and the seven OpenID Connect presets among them), the three catalogues, the conformance kit, the scaffold and the version gate |
 | aoex | the D17 rewrite and the command gate |
-| wfen | `specs/extension-points.yaml` (`wfen.runner`, `wfen.foreign-product`, `wfen.event-source`, `wfen.trigger`, `wfen.secret-backend`, `wfen.obsv-exporter`); 22 parts for the built-in runners and the foreign products (stub where the shipped binary cannot reach the runner); D14 — an unknown runner refused (WFEN4004E) |
-| wlen | `specs/extension-points.yaml` (`wlen.backend`); the slurm, htcondor, openssh and linux parts (live); the ibm-code-engine part (planned: built, tested against a local mock of the Code Engine API only) |
-| usrm | `specs/extension-points.yaml` (`usrm.identity`, `usrm.directory`, `usrm.token`, `usrm.certificate`); the keycloak part; the entra, okta, authentik, zitadel, auth0, google and gitlab parts; the vault-pki part (planned) |
-| snap | `specs/extension-points.yaml` (`snap.snapshot`, `snap.catalogue`); 28 parts — the storage arrays, the file systems and volume managers, the hypervisors and the backup products |
-| prot | `specs/extension-points.yaml` (`prot.scanner`, `prot.drill-sandbox`, `prot.restore-target`, `prot.tier`, `prot.fs-check`); 17 parts — the scanner clamav, the databases, the hypervisors and container platforms, S3, NetApp ONTAP, the file-system utilities |
-| sapi | `specs/extension-points.yaml` (`sapi.cli`); the sap provider's main part (version 1.0.0, state partial, certification planned) |
+| wfen | `specs/extension-points.yaml` (`wfen.runner`, `wfen.foreign-product`, `wfen.event-source`, `wfen.trigger`, `wfen.secret-backend`, `wfen.obsv-exporter`); 25 parts for the built-in runners and the foreign products (4 live, 6 partial, 15 stub: a stub is a runner the shipped program cannot reach); D14 — an unknown runner refused (WFEN4004E) |
+| wlen | `specs/extension-points.yaml` (`wlen.backend`); the slurm, htcondor, openpbs, openssh and linux parts (live); the ibm-code-engine part (partial: built, tested against a local mock of the Code Engine API only) |
+| usrm | `specs/extension-points.yaml` (`usrm.identity`, `usrm.directory`, `usrm.token`, `usrm.certificate`); the keycloak part; the entra, okta, authentik, zitadel, auth0, google and gitlab parts; the vault-pki part (partial: tested against a stand-in only) |
+| snap | `specs/extension-points.yaml` (`snap.snapshot`, `snap.catalogue`); 33 parts — the storage arrays, the file systems and volume managers, the hypervisors and the backup products |
+| prot | `specs/extension-points.yaml` (`prot.scanner`, `prot.drill-sandbox`, `prot.restore-target`, `prot.tier`, `prot.fs-check`); 82 parts — the malware scanners, the databases, the hypervisors and container platforms, the storage arrays, object storage and tape, the file-system utilities |
+| secm | `specs/extension-points.yaml` (`secm.reader`, `secm.guest-source`); 22 parts; `secm.reader` is the one point that takes external contributions through the provider protocol |
+| sapi | `specs/extension-points.yaml` (`sapi.cli`); the sap provider's main part (version 1.0.0, state partial, certification planned, not applied for) |
+| every other family | its parts and their count: [`providers.md`](providers.md) |
 
 Not built:
 
 - `share` and `unshare` of a provider, `install` from a signed bundle;
 - a family program that serves `list` and the operation `probe` (the stand-in program is the only one);
-- `connections add`;
-- the gate `check-provider-versions`;
-- the external `describe` handshake in `check`;
-- wfen's `ExternalRunner` with `aoex-sapi prvd`;
+- `add connection`: `connect` writes the connection of an external system, every other connection file is written by hand;
+- wfen's `ExternalRunner` with `aoex-sapi prvd`, and the external adapter of every other point but `secm.reader`;
 - the parts of the families that hold none yet.
 
 ## 9. The delivery forms

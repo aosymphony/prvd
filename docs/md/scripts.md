@@ -15,16 +15,8 @@ topic: scripts
 
 - `scripts/wf/atomic/<command>.sh` — the standalone shell form of a generated card of `specs/run/wf/atomic/`, the compiled command as plain shell, for a host without the workflow engine.
 - They are written from the cards by `ao/scripts/build/gen-wf-scripts.py` and are never edited by hand; the card is the source.
-- 12 of the 20 cards have one:
-
-| Script | Card |
-|---|---|
-| `atomic/help.sh`, `list.sh`, `show.sh`, `check.sh`, `points.sh` | the catalogue's readers |
-| `atomic/connections.list.sh`, `connections.types.sh`, `connections.show.sh`, `connections.check.sh` | `connections …` |
-| `atomic/secret.check.sh`, `secret.read.sh` | `secret …` |
-| `atomic/catalogue.sh` | `catalogue` |
-
-- The lifecycle cards (`status`, `activate`, `deactivate`, `suspend`, `resume`, `probe`, `admit`, `audit`) have no shell form yet; regenerating the scripts writes them.
+- Every one of the 40 cards has one, named like the card (`list.connections.yaml` → `list.connections.sh`).
+- `read secret` is a step and has neither a card nor a script.
 
 ## The generators are commands
 
