@@ -4897,6 +4897,7 @@ families:
     - list findings
     - list packages
     - list paths
+    - list ports
     - remove
     - remove sensor
     - scan

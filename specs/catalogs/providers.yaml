@@ -10330,9 +10330,6 @@ providers:
         - docs/md/console.md
         - docs/md/protect-contract.md
         licence: Proprietary
-        requires:
-          tools:
-          - curl
         state: partial
         supports:
         - Citrix Hypervisor 8.2 CU1 LTSR
@@ -13596,7 +13593,7 @@ providers:
           edition: tiny
           load: builtin
           name: docker
-          note: 'lib/docker speaks the Engine API (HTTP/1.1 over lib/wire''s stream: a unix socket; TLS through openssl s_client with CA and client certificate; ssh with `docker system dial-stdio`): /version, /containers/json, /images/json, the power acts, /logs demultiplexed, exec with the connection upgraded to the terminal (the console). Not built here: create, delete, update, commit, the image changes, volumes, networks, pods, snapshots (VCFT1077E). LIVE (ao01, 2026-12-17) against Docker Engine 29.10.2 itself (the official docker:29.10.2-dind image under rootless podman, its socket in a directory of the run; cli/tests/engines_real.rs a_docker_engine_over_its_socket): verify, list containers and images, start, logs, exec a command, restart, stop over the unix socket — TLS and ssh were not run against Docker. Earlier live against the same API as Podman 6.1.4 serves it (`podman system service`, its Docker-compatible API 1.44): over the unix socket and over TLS with a client certificate (a TLS front of that socket) — verify, list containers and images, start, stop, restart, logs, exec a command and an interactive shell with resize and hang-up. ssh: the endpoint is built and an unreachable host is named; no engine was reached over ssh. Unit and integration tests run against a recorded engine on a unix socket (lib/docker, cli/tests/platform_api.rs, scenario platforms)'
+          note: 'lib/docker speaks the Engine API (HTTP/1.1 over lib/wire''s stream: a unix socket; TLS with CA and client certificate; ssh with `docker system dial-stdio`): /version, /containers/json, /images/json, the power acts, /logs demultiplexed, exec with the connection upgraded to the terminal (the console). Not built here: create, delete, update, commit, the image changes, volumes, networks, pods, snapshots (VCFT1077E). LIVE (ao01, 2026-12-17) against Docker Engine 29.10.2 itself (the official docker:29.10.2-dind image under rootless podman, its socket in a directory of the run; cli/tests/engines_real.rs a_docker_engine_over_its_socket): verify, list containers and images, start, logs, exec a command, restart, stop over the unix socket — TLS and ssh were not run against Docker. Earlier live against the same API as Podman 6.1.4 serves it (`podman system service`, its Docker-compatible API 1.44): over the unix socket and over TLS with a client certificate (a TLS front of that socket) — verify, list containers and images, start, stop, restart, logs, exec a command and an interactive shell with resize and hang-up. ssh: the endpoint is built and an unreachable host is named; no engine was reached over ssh. Unit and integration tests run against a recorded engine on a unix socket (lib/docker, cli/tests/platform_api.rs, scenario platforms)'
           operations:
           - verify
           - list
@@ -13615,7 +13612,6 @@ providers:
         licence: Proprietary
         requires:
           tools:
-          - openssl
           - ssh
         state: live
         supports:
@@ -17820,9 +17816,6 @@ providers:
         - docs/md/console.md
         - docs/md/protect-contract.md
         licence: Proprietary
-        requires:
-          tools:
-          - curl
         state: partial
         supports:
         - Harvester 1.3
@@ -19699,9 +19692,6 @@ providers:
         - docs/md/providers.md
         - docs/md/console.md
         licence: Proprietary
-        requires:
-          tools:
-          - curl
         state: partial
         supports:
         - FusionCompute 8.x (DCS)
@@ -21482,9 +21472,6 @@ providers:
         - docs/md/console.md
         - docs/md/protect-contract.md
         licence: Proprietary
-        requires:
-          tools:
-          - curl
         state: partial
         supports:
         - Incus 6.0 LTS (tested)
@@ -23732,7 +23719,7 @@ providers:
           edition: tiny
           load: builtin
           name: kubernetes
-          note: 'scheme kubernetes:// (also k8s://). lib/kube speaks the cluster''s API with a bearer token (TOKEN, TOKEN_FILE) or a kubeconfig (its token or client certificate) and the cluster''s CA — curl for the calls (the request read from its standard input: no secret on a command line), a websocket of its own over `openssl s_client` for the terminal (v5.channel.k8s.io, else v4, channel.k8s.io): /version, the namespaces, the pods with the containers inside, Deployments, StatefulSets and DaemonSets; the rollout restart (the restartedAt annotation), the scale subresource, a pod''s delete; a container''s log (also followed); exec — a command with its exit code, and the console''s terminal with resize and hang-up; `verify engine` asks a SelfSubjectAccessReview for each of the 16 rights vcft uses and names the Role rule of every missing one. Not done on a cluster through vcft: create, start, stop, pause, kill, commit, images, volumes, networks, snapshots (refused, VCFT1029E). Live: kind (Kubernetes v1.37.0, rootless podman, ao01) — read and changed in a namespace of the test''s own with an operator service account''s token, an admin kubeconfig''s client certificate and a reader''s token: verify (16/16, and the reader''s 8 missing grants named), list containers, pods and workloads, show, status, logs and logs --follow, exec a command (exit code) and an interactive shell (resize, hang-up: no shell left), restart workload (the pods replaced), scale 2→3→2, delete pod (replaced by its Deployment). Recorded answers of that cluster drive the unit and integration tests (lib/kube/tests, cli/tests/kube_recorded.rs); the scenario kubernetes-live repeats the live run'
+          note: 'scheme kubernetes:// (also k8s://). lib/kube speaks the cluster''s API with a bearer token (TOKEN, TOKEN_FILE) or a kubeconfig (its token or client certificate) and the cluster''s CA — in its own process (no secret on a command line), a websocket of its own over TLS for the terminal (v5.channel.k8s.io, else v4, channel.k8s.io): /version, the namespaces, the pods with the containers inside, Deployments, StatefulSets and DaemonSets; the rollout restart (the restartedAt annotation), the scale subresource, a pod''s delete; a container''s log (also followed); exec — a command with its exit code, and the console''s terminal with resize and hang-up; `verify engine` asks a SelfSubjectAccessReview for each of the 16 rights vcft uses and names the Role rule of every missing one. Not done on a cluster through vcft: create, start, stop, pause, kill, commit, images, volumes, networks, snapshots (refused, VCFT1029E). Live: kind (Kubernetes v1.37.0, rootless podman, ao01) — read and changed in a namespace of the test''s own with an operator service account''s token, an admin kubeconfig''s client certificate and a reader''s token: verify (16/16, and the reader''s 8 missing grants named), list containers, pods and workloads, show, status, logs and logs --follow, exec a command (exit code) and an interactive shell (resize, hang-up: no shell left), restart workload (the pods replaced), scale 2→3→2, delete pod (replaced by its Deployment). Recorded answers of that cluster drive the unit and integration tests (lib/kube/tests, cli/tests/kube_recorded.rs); the scenario kubernetes-live repeats the live run'
           operations:
           - verify
           - list
@@ -23747,10 +23734,6 @@ providers:
         - docs/md/providers.md
         - docs/md/console.md
         licence: Proprietary
-        requires:
-          tools:
-          - curl
-          - openssl
         state: live
         supports:
         - Kubernetes 1.37 (tested)
@@ -24035,9 +24018,6 @@ providers:
         - docs/md/console.md
         - docs/md/protect-contract.md
         licence: Proprietary
-        requires:
-          tools:
-          - curl
         state: partial
         supports:
         - KubeVirt 1.10 on Kubernetes 1.36 (tested)
@@ -25178,9 +25158,6 @@ providers:
         - docs/md/console.md
         - docs/md/protect-contract.md
         licence: Proprietary
-        requires:
-          tools:
-          - curl
         state: partial
         supports:
         - LXD 5.21 LTS
@@ -27406,9 +27383,6 @@ providers:
         - docs/md/providers.md
         - docs/md/console.md
         licence: Proprietary
-        requires:
-          tools:
-          - curl
         state: partial
         supports:
         - Morpheus 7.x
@@ -28975,9 +28949,6 @@ providers:
         - docs/md/console.md
         - docs/md/protect-contract.md
         licence: Proprietary
-        requires:
-          tools:
-          - curl
         state: partial
         supports:
         - 'Prism Central pc.2024.x (v3 API; the console, the live move and the recovery points need the v4 APIs: pc.2024.3 and later)'
@@ -29831,9 +29802,6 @@ providers:
         - docs/md/console.md
         - docs/md/protect-contract.md
         licence: Proprietary
-        requires:
-          tools:
-          - curl
         state: partial
         supports:
         - OpenNebula 7.4 (KVM) (tested)
@@ -32112,9 +32080,6 @@ providers:
         - docs/md/console.md
         - docs/md/protect-contract.md
         licence: Proprietary
-        requires:
-          tools:
-          - curl
         state: partial
         supports:
         - oVirt 4.5
@@ -33983,7 +33948,7 @@ providers:
           edition: tiny
           load: builtin
           name: proxmox-lxc
-          note: 'lib/proxmox over vvft''s Proxmox transport and login (vvft-remote: curl, the request on its standard input; an API token, or a user''s ticket): /cluster/resources (type lxc), /nodes/{node}/lxc/{vmid}/status/current, status/start · shutdown · stop · reboot as tasks waited for, and the console (termproxy + the vncwebsocket, Proxmox''s terminal protocol) — exec is that console, a session, not a command. vcft never creates, changes or deletes a Proxmox container; no log, no images (VCFT1077E). Live: Proxmox VE 8.4.0 (the nested lab on ao01), container 200 — verify platform (1 node, 1 container), list, show, status, stop (shutdown), start, restart (reboot), the console to its login prompt with keys, resize and detach; Proxmox VE 8 refuses API tokens at the terminal''s websocket, the console used the user''s ticket. Proxmox VE 9 not run'
+          note: 'lib/proxmox over vvft''s Proxmox transport and login (vvft-remote, in this process; an API token, or a user''s ticket): /cluster/resources (type lxc), /nodes/{node}/lxc/{vmid}/status/current, status/start · shutdown · stop · reboot as tasks waited for, and the console (termproxy + the vncwebsocket, Proxmox''s terminal protocol) — exec is that console, a session, not a command. vcft never creates, changes or deletes a Proxmox container; no log, no images (VCFT1077E). Live: Proxmox VE 8.4.0 (the nested lab on ao01), container 200 — verify platform (1 node, 1 container), list, show, status, stop (shutdown), start, restart (reboot), the console to its login prompt with keys, resize and detach; Proxmox VE 8 refuses API tokens at the terminal''s websocket, the console used the user''s ticket. Proxmox VE 9 not run'
           operations:
           - verify
           - list
@@ -33996,10 +33961,6 @@ providers:
           point: vcft.engine@1
           state: partial
         licence: Proprietary
-        requires:
-          tools:
-          - curl
-          - openssl
         state: partial
         supports:
         - Proxmox VE 8.4 (tested)
@@ -34273,9 +34234,6 @@ providers:
         - docs/md/console.md
         - docs/md/protect-contract.md
         licence: Proprietary
-        requires:
-          tools:
-          - curl
         state: partial
         supports:
         - Proxmox VE 8.4 (tested)
@@ -35277,7 +35235,7 @@ providers:
           edition: tiny
           load: builtin
           name: k3s
-          note: 'scheme k3s:// (an RKE2 cluster: kubernetes://). lib/kube speaks the cluster''s API with a bearer token (TOKEN, TOKEN_FILE) or a kubeconfig (its token or client certificate) and the cluster''s CA — curl for the calls (the request read from its standard input: no secret on a command line), a websocket of its own over `openssl s_client` for the terminal (v5.channel.k8s.io, else v4, channel.k8s.io): /version, the namespaces, the pods with the containers inside, Deployments, StatefulSets and DaemonSets; the rollout restart (the restartedAt annotation), the scale subresource, a pod''s delete; a container''s log (also followed); exec — a command with its exit code, and the console''s terminal with resize and hang-up; `verify engine` asks a SelfSubjectAccessReview for each of the 16 rights vcft uses and names the Role rule of every missing one. Not done on a cluster through vcft: create, start, stop, pause, kill, commit, images, volumes, networks, snapshots (refused, VCFT1029E). The same client as for Kubernetes (the provider kubernetes), which is proved live read and write on kind. Live READ ONLY against the lab''s K3s v1.36.6+k3s1 with its KubeVirt reader token and the cluster''s CA: the cluster reached and named K3s, its node and namespaces counted, all 16 rights asked — that token holds none of vcft''s read level beyond namespaces and nodes, so the 14 missing grants are named and the pods are refused (HTTP 403) and reported as not reached, nothing made up; nothing was changed in that cluster. Rancher''s own API (the cluster manager) is not used'
+          note: 'scheme k3s:// (an RKE2 cluster: kubernetes://). lib/kube speaks the cluster''s API with a bearer token (TOKEN, TOKEN_FILE) or a kubeconfig (its token or client certificate) and the cluster''s CA — in its own process (no secret on a command line), a websocket of its own over TLS for the terminal (v5.channel.k8s.io, else v4, channel.k8s.io): /version, the namespaces, the pods with the containers inside, Deployments, StatefulSets and DaemonSets; the rollout restart (the restartedAt annotation), the scale subresource, a pod''s delete; a container''s log (also followed); exec — a command with its exit code, and the console''s terminal with resize and hang-up; `verify engine` asks a SelfSubjectAccessReview for each of the 16 rights vcft uses and names the Role rule of every missing one. Not done on a cluster through vcft: create, start, stop, pause, kill, commit, images, volumes, networks, snapshots (refused, VCFT1029E). The same client as for Kubernetes (the provider kubernetes), which is proved live read and write on kind. Live READ ONLY against the lab''s K3s v1.36.6+k3s1 with its KubeVirt reader token and the cluster''s CA: the cluster reached and named K3s, its node and namespaces counted, all 16 rights asked — that token holds none of vcft''s read level beyond namespaces and nodes, so the 14 missing grants are named and the pods are refused (HTTP 403) and reported as not reached, nothing made up; nothing was changed in that cluster. Rancher''s own API (the cluster manager) is not used'
           operations:
           - verify
           - list
@@ -35292,10 +35250,6 @@ providers:
         - docs/md/providers.md
         - docs/md/console.md
         licence: Proprietary
-        requires:
-          tools:
-          - curl
-          - openssl
         state: partial
         supports:
         - K3s 1.36 (tested)
@@ -35373,7 +35327,7 @@ providers:
           edition: tiny
           load: builtin
           name: red-hat-openshift
-          note: 'scheme openshift:// (also okd://). lib/kube speaks the cluster''s API with a bearer token (TOKEN, TOKEN_FILE) or a kubeconfig (its token or client certificate) and the cluster''s CA — curl for the calls (the request read from its standard input: no secret on a command line), a websocket of its own over `openssl s_client` for the terminal (v5.channel.k8s.io, else v4, channel.k8s.io): /version, the namespaces, the pods with the containers inside, Deployments, StatefulSets and DaemonSets; the rollout restart (the restartedAt annotation), the scale subresource, a pod''s delete; a container''s log (also followed); exec — a command with its exit code, and the console''s terminal with resize and hang-up; `verify engine` asks a SelfSubjectAccessReview for each of the 16 rights vcft uses and names the Role rule of every missing one. Not done on a cluster through vcft: create, start, stop, pause, kill, commit, images, volumes, networks, snapshots (refused, VCFT1029E). The same client as for Kubernetes (the provider kubernetes), which is proved live on kind; NOT run against an OpenShift or OKD cluster — no such cluster in the lab. DeploymentConfigs, Routes and projects'' own API (project.openshift.io) are not read: a project is its namespace'
+          note: 'scheme openshift:// (also okd://). lib/kube speaks the cluster''s API with a bearer token (TOKEN, TOKEN_FILE) or a kubeconfig (its token or client certificate) and the cluster''s CA — in its own process (no secret on a command line), a websocket of its own over TLS for the terminal (v5.channel.k8s.io, else v4, channel.k8s.io): /version, the namespaces, the pods with the containers inside, Deployments, StatefulSets and DaemonSets; the rollout restart (the restartedAt annotation), the scale subresource, a pod''s delete; a container''s log (also followed); exec — a command with its exit code, and the console''s terminal with resize and hang-up; `verify engine` asks a SelfSubjectAccessReview for each of the 16 rights vcft uses and names the Role rule of every missing one. Not done on a cluster through vcft: create, start, stop, pause, kill, commit, images, volumes, networks, snapshots (refused, VCFT1029E). The same client as for Kubernetes (the provider kubernetes), which is proved live on kind; NOT run against an OpenShift or OKD cluster — no such cluster in the lab. DeploymentConfigs, Routes and projects'' own API (project.openshift.io) are not read: a project is its namespace'
           operations:
           - verify
           - list
@@ -35388,10 +35342,6 @@ providers:
         - docs/md/providers.md
         - docs/md/console.md
         licence: Proprietary
-        requires:
-          tools:
-          - curl
-          - openssl
         state: partial
         supports:
         - OpenShift 4.14
@@ -36763,9 +36713,6 @@ providers:
         - docs/md/providers.md
         - docs/md/console.md
         licence: Proprietary
-        requires:
-          tools:
-          - curl
         state: partial
         supports:
         - Sangfor Cloud Platform 6.3–6.10 (Open API 20180725) over HCI 5.8.8R6 and later
@@ -37363,9 +37310,6 @@ providers:
         - docs/md/providers.md
         - docs/md/console.md
         licence: Proprietary
-        requires:
-          tools:
-          - curl
         state: partial
         supports:
         - HyperCore 9.x (REST API v1)
@@ -41046,9 +40990,6 @@ providers:
         - docs/md/providers.md
         - docs/md/console.md
         licence: Proprietary
-        requires:
-          tools:
-          - curl
         state: partial
         supports:
         - VergeOS 4.12–4.13 (API v4)
@@ -41494,9 +41435,6 @@ providers:
         - docs/md/console.md
         - docs/md/protect-contract.md
         licence: Proprietary
-        requires:
-          tools:
-          - curl
         state: partial
         supports:
         - vSphere 7.0
@@ -42096,9 +42034,6 @@ providers:
         - docs/md/console.md
         - docs/md/protect-contract.md
         licence: Proprietary
-        requires:
-          tools:
-          - curl
         state: partial
         supports:
         - XCP-ng 8.2 LTS
