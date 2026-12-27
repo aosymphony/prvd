@@ -772,11 +772,14 @@ families:
     activities:
     - acquire
     - acquire asset
+    - approve
+    - approve request
     - book
     - close
     - close audit
     - create
     - create audit
+    - create request
     - delete
     - delete policy
     - dispose
@@ -790,6 +793,7 @@ families:
     - list assets
     - list audits
     - list changes
+    - list requests
     - migrate
     - migrate assets
     - move
@@ -799,6 +803,8 @@ families:
     - record
     - record sighting
     - record sightings
+    - reject
+    - reject request
     - remind
     - remind warranties
     - remove
@@ -817,6 +823,7 @@ families:
     - show asset
     - show audit
     - show place
+    - show request
     - state
     - state asset
     - transfer
@@ -2778,6 +2785,8 @@ families:
     - delete policy
     - delete sensor
     - generate
+    - import
+    - import readings
     - inspection
     - list
     - list cards
