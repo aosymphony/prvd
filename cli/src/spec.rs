@@ -42,6 +42,18 @@ fn permission_of_pair(verb: &str, object: &str) -> Option<&'static str> {
     }
 }
 
+/// The right a call needs, for the access check: the one the spec declares
+/// (the same two tables). A command they do not name keeps the check's default.
+pub fn access_card(verbs: &[String], _: &[String]) -> Option<String> {
+    let verb = verbs.first()?;
+    // a micro command: who may call it directly is who may run it
+    if crate::MICRO.contains(&verbs.join(" ").as_str()) {
+        return Some(format!("permission: {}\n", command_spec::micro::PERMISSION));
+    }
+    let right = verbs.get(1).and_then(|object| permission_of_pair(verb, object)).or_else(|| permission_of(verb))?;
+    Some(format!("permission: {right}\n"))
+}
+
 /// What the generator of the man pages and the CLI spec knows of prvd
 /// (`AO_GENERATE`, command_spec::generate): the micro commands, the rights.
 pub const GENERATE: command_spec::generate::Family = command_spec::generate::Family {
