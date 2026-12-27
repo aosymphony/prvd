@@ -1083,6 +1083,60 @@ fn former_forms(cmd: &clap::Command, argv: Vec<String>) -> Vec<String> {
     }
 }
 
+/// The call shows a help or the version, as the parser itself reads it (a
+/// `--help` that is another option's value is none). The micro commands stay
+/// with the check: their help is not everyone's.
+fn only_shows(cmd: &clap::Command, argv: &[String]) -> bool {
+    let words: Vec<&str> = argv[command_start(argv)..].iter().map(String::as_str).take_while(|a| !a.starts_with('-')).collect();
+    if words.first() == Some(&"help") {
+        return true;
+    }
+    if words.first().is_some_and(|w| MICRO.contains(w)) {
+        return false;
+    }
+    let argv = command_spec::clap_bridge::hyphen_values(cmd, argv.to_vec());
+    matches!(cmd.clone().try_get_matches_from(argv), Err(e) if matches!(e.kind(), clap::error::ErrorKind::DisplayHelp | clap::error::ErrorKind::DisplayVersion))
+}
+
+/// A step token that names a call (the engine's, for one secret it reads for a
+/// step) is good for exactly that call: with any other, nothing runs.
+fn made_for_this_call(argv: &[String]) {
+    use command_spec::access_token as tok;
+    let env = |k: &str| std::env::var(k).ok();
+    if env(tok::TOKEN_ENV).is_none() {
+        return;
+    }
+    let key = tok::load_key(&tok::key_path(&tok::ao_data_here()));
+    if tok::step_verifies(key.as_deref(), &env, tok::now()).is_ok_and(|c| !c.argv.is_empty() && c.argv != tok::argv_hash(argv)) {
+        eprintln!("aoex: access refused: the engine's proof is for another call");
+        std::process::exit(3);
+    }
+}
+
+/// Set for the one time prvd runs itself again with the call's own form.
+const ONE_FORM_ENV: &str = "AO_PRVD_ONE_FORM";
+
+/// THE CALL IN ONE FORM FOR EVERY READER: the access check reads the process's
+/// own arguments, so a call typed family first or in a former form is run
+/// again with the words the parser takes — what is checked is what runs.
+/// Still another form then: refused, never run unchecked.
+fn one_form(argv: Vec<String>) -> Vec<String> {
+    let again = std::env::var_os(ONE_FORM_ENV).is_some();
+    std::env::remove_var(ONE_FORM_ENV);
+    if argv.iter().map(String::as_str).eq(std::env::args().skip(1).collect::<Vec<_>>().iter().map(String::as_str)) {
+        return argv;
+    }
+    if again {
+        eprintln!("aoex prvd: the call has no single form — name the command first (`aoex prvd <command> [options]`)");
+        std::process::exit(2);
+    }
+    use std::os::unix::process::CommandExt;
+    let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("aoex-prvd"));
+    let e = std::process::Command::new(&exe).args(&argv).env(ONE_FORM_ENV, "1").exec();
+    eprintln!("aoex prvd: {}: {e}", exe.display());
+    std::process::exit(1)
+}
+
 fn main() -> ExitCode {
     if let Some(code) = command_spec::generate::answer(&spec::GENERATE, Cli::command) {
         return ExitCode::from(code);
@@ -1101,7 +1155,17 @@ fn main() -> ExitCode {
     // family-first form, once its family word is --family — is rewritten to
     // the new one, each old form named in a warning (refused from the
     // table's release)
-    let argv = former_forms(&cmd, in_order(rewrite(in_order(argv))));
+    let argv = one_form(former_forms(&cmd, in_order(rewrite(in_order(argv)))));
+    made_for_this_call(&argv);
+    // THE COMMAND LINE IS CHECKED (command_spec::access) — before anything of
+    // it runs: the micro level, then the right the spec declares. prvd parses
+    // by itself, so it asks by itself.
+    // A help or the version runs nothing and is shown to everyone, as before.
+    let argv = if !only_shows(&cmd, &argv) && command_spec::access::gate_shaped("prvd", &spec::access_card, &command_spec::command_path::ClapShape(&cmd)) {
+        std::env::args().skip(1).collect() // `--approval` taken off
+    } else {
+        argv
+    };
     let argv = command_spec::clap_bridge::policy_args(&cmd, argv);
     // THE DRY RUN'S LATCH (AO_DRY_RUN, command_spec::dry_run): a change
     // with no dry run of its own is reported, not run — even told
