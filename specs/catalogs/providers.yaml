@@ -2949,14 +2949,16 @@ providers:
           edition: enterprise
           load: builtin
           name: bpms/activiti
-          note: 'registry coordinate `bpms/activiti` (`aoex disc bpms activiti`) — the crate''s own words: Adapter for the Activiti (open-source) BPMN engine and Alfresco Process Services (commercial); tested against recordings/stand-in: unit tests over a mocked transport, no run against a real Activiti is recorded'
+          note: 'registry coordinate `bpms/activiti` (`aoex disc bpms activiti`) — the crate''s own words: Adapter for the Activiti (open-source) BPMN engine and Alfresco Process Services (commercial); live-proven: scenario wf-activiti-roundtrip-live of cl/migr (specs/test/cli/wf/wf-activiti-roundtrip-live.yaml), ao01 2026-12-28 — Activiti 6.0.0 (the publisher''s own release zip, its REST application on Tomcat 9 with Java 8, built by fixtures/activiti-live/build.sh — the project''s published images are Activiti 7 cloud services, which have another API) in podman: every definition the engine counts discovered over two answer pages (113 definitions), Basic auth with the password by reference (password_env); a wrong password and a stopped engine are errors, not an empty engine; `base_url` is the server root (the discoverer adds /activiti-rest/service)'
           operations:
           - discover
           point: disc.discoverer@1
-          state: partial
+          state: live
         licence: Proprietary
-        state: partial
-        version: 0.1.0
+        state: live
+        supports:
+        - Activiti 6.0 (tested)
+        version: 1.0.0
       source: family
     - family: emit
       file: op/emit/specs/providers/activiti.yaml
@@ -2966,14 +2968,16 @@ providers:
           edition: enterprise
           load: builtin
           name: bpms/activiti
-          note: BPMN 2.0 process definitions deployed through the REST API (/repository/deployments); wired (emit-lib-registry); tested against a mock HTTP runner only (unit tests) — no run against a real Activiti engine
+          note: 'BPMN 2.0 process definitions deployed through the REST API (/repository/deployments); `base_url` is the REST application''s service root (`…/activiti-rest/service`); wired (emit-lib-registry); LIVE (ao01, 2026-12-28): cl/migr scenario wf-activiti-roundtrip-live ran it against Activiti 6.0.0 (the publisher''s own release zip, its REST application on Tomcat 9 with Java 8, built by fixtures/activiti-live/build.sh — the project''s published images are Activiti 7 cloud services, which have another API) in podman — the dry run names the one call and deploys nothing, a wrong password deploys nothing, the BPMN trfm lifted from the engine and lowered again is deployed and an instance of it runs (its expression sets its variable, the user task waits); the engine names the deployment after its file, and every deployment is a new version: nothing is recognised as already there'
           operations:
           - emit
           - plan
           point: emit.emitter@1
-          state: partial
+          state: live
         licence: Proprietary
-        state: partial
+        state: live
+        supports:
+        - Activiti 6.0 (tested)
         version: 0.1.0
       source: family
     - family: migr
@@ -2986,18 +2990,18 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/activiti
-          note: '`aoex migr wf --source activiti`: its BPMN process definitions are translated into the engine''s Petri form (run.rs BPMN_SOURCES) — from exported definition files, no live product; the preset resolves in a dry run (scenario preset-commands)'
+          note: '`aoex migr wf --source activiti`: its BPMN process definitions are translated into the engine''s Petri form (run.rs BPMN_SOURCES) — from exported definition files. Live: Activiti 6.0.0 (the publisher''s own release zip, built by fixtures/activiti-live/build.sh — the project''s published images are Activiti 7 cloud services, which have another API) in rootless podman — scenario wf-activiti-roundtrip-live: the definition the engine returns migrates into the Petri form (five places, four transitions, the activiti:expression named as what wfen does not run); the preset resolves in a dry run (scenario preset-commands)'
           operations:
           - initial
           - delta
           - cutover
           point: migr.source@1
-          state: partial
+          state: live
         docs:
         - docs/md/providers.md
         licence: Proprietary
-        state: partial
-        version: 0.1.0
+        state: live
+        version: 1.0.0
       source: family
     - family: obsv
       file: op/obsv/specs/providers/activiti.yaml
@@ -3009,13 +3013,15 @@ providers:
           edition: enterprise
           load: builtin
           name: bpms/activiti
-          note: '`aoex obsv poll system --spec bpms/activiti --connection <obsv-api connection>` — the engine, process instances active and suspended, jobs with an exception, dead-letter jobs (6.x); the spec is written against the Activiti REST API (5.x / 6.x); polled from recorded answers written from that contract only; the scenario poll-automation also polls it over HTTP from a stand-in API written from the same contract'
+          note: '`aoex obsv poll system --spec bpms/activiti --connection <obsv-api connection>` — the engine, process instances active and suspended, jobs with an exception, waiting for their next try, dead-letter jobs (6.x); the spec is written against the Activiti REST API (5.x / 6.x); live-proven: Activiti 6.0.0 (the publisher''s own release zip, its REST application on Tomcat 9 with Java 8, built by fixtures/activiti-live/build.sh — the project''s published images are Activiti 7 cloud services, which have another API): process instances active and suspended, a job that failed and waits for its next try, the same job out of retries — each equal to the engine''s own counts; a wrong password and a stopped engine read nothing (up 0, no count) — scenario wf-activiti-roundtrip-live of cl/migr, a throw-away container on a loopback port, removed after the run'
           operations:
           - poll
           point: obsv.collector@1
-          state: partial
+          state: live
         licence: Proprietary
-        state: partial
+        state: live
+        supports:
+        - Activiti 6.0 (tested)
         version: 0.1.0
       source: family
     - family: trfm
@@ -3028,30 +3034,31 @@ providers:
           edition: enterprise
           load: builtin
           name: bpms/activiti
-          note: '`aoex trfm transform --kind bpms --source activiti` lifts the product''s native body into the bpms IR. Proven on sample definitions by the crate''s unit tests — files only, no product is contacted'
+          note: '`aoex trfm transform --kind bpms --source activiti` lifts the product''s native body into the bpms IR; LIVE (ao01, 2026-12-28): the definition a running Activiti 6.0.0 returns lifts into the IR with its activiti:expression and activiti:assignee, is lowered again, deployed into the engine by emit, and an instance of it runs (cl/migr scenario wf-activiti-roundtrip-live); the definition''s targetNamespace is not carried'
           operations:
           - transform
           point: trfm.lift@1
-          state: partial
+          state: live
         - crate: trfm-lib-lower-bpms-activiti
           edition: enterprise
           load: builtin
           name: bpms/activiti
-          note: '`aoex trfm transform --kind bpms --target activiti` lowers the bpms IR into the product''s native body. Proven on sample definitions by the crate''s unit tests — files only, no product is contacted'
+          note: '`aoex trfm transform --kind bpms --target activiti` lowers the bpms IR into the product''s native body; LIVE (ao01, 2026-12-28): the definition a running Activiti 6.0.0 returns lifts into the IR with its activiti:expression and activiti:assignee, is lowered again, deployed into the engine by emit, and an instance of it runs (cl/migr scenario wf-activiti-roundtrip-live); the definition''s targetNamespace is not carried'
           operations:
           - transform
           point: trfm.lower@1
-          state: partial
+          state: live
         docs:
         - docs/md/providers.md
         licence: Proprietary
-        state: partial
-        version: 0.1.0
+        state: live
+        version: 1.0.0
       source: family
     scope: shared
     shareable: true
     subclass: null
-    supports: []
+    supports:
+    - Activiti 6.0 (tested)
     title: Activiti
     vendor: Alfresco (Hyland)
     what: the BPMN engine — the latest version of each process definition discovered over the Activiti REST API
@@ -3879,7 +3886,7 @@ providers:
           edition: enterprise
           load: builtin
           name: airflow
-          note: 'a step runs on it with `runner: <name>` of a configured `[runners.foreign.<name>]` (product = airflow · apache-airflow); credentials only by reference (*_env / *_file 0600); live scenario specs/test/cli/wf/foreign-runners-live.yaml'
+          note: 'a step runs on it with `runner: <name>` of a configured `[runners.foreign.<name>]` (product = airflow · apache-airflow); credentials only by reference (*_env / *_file 0600); live scenario specs/test/cli/wf/airflow-live.yaml'
           operations:
           - submit
           - status
@@ -4056,14 +4063,16 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/dolphinscheduler
-          note: 'process instances started and the process-definition state (online, offline) set through its REST API; wired (emit-lib-registry) by the driver''s record contract: object_type `process-instance` (the default), `process-definition`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
+          note: 'process instances started (the id reported is the trigger code DolphinScheduler answers with) and the process-definition state (online, offline) set through its REST API; object_type `process-instance` (the default), `process-definition`; wired (emit-lib-registry); LIVE (ao01, 2026-12-28): cl/migr scenario wf-dolphinscheduler-roundtrip-live ran it against Apache DolphinScheduler 3.2.2 (the standalone server) in podman with an access token — the dry run and a wrong token change nothing, a workflow is taken offline (a start is refused then) and online, a started instance runs to SUCCESS, a stopped server is an error; later releases that call the paths workflow-definition are not proven'
           operations:
           - emit
           - plan
           point: emit.emitter@1
-          state: partial
+          state: live
         licence: Proprietary
-        state: partial
+        state: live
+        supports:
+        - DolphinScheduler 3.2.2 (tested)
         version: 0.1.0
       source: family
     - family: migr
@@ -8713,14 +8722,16 @@ providers:
           edition: enterprise
           load: builtin
           name: bpms/bonita
-          note: 'registry coordinate `bpms/bonita` (`aoex disc bpms bonita`) — the crate''s own words: Bonita exposes its REST surface under `<base>/bonita/API/` with per-resource paths (`bpm/process`, `bpm/case`, `bpm/humanTask`, `identity/user`, ...); tested against recordings/stand-in: unit tests over a mocked transport, no run against a real Bonita is recorded'
+          note: 'registry coordinate `bpms/bonita` (`aoex disc bpms bonita`) — the crate''s own words: Bonita exposes its REST surface under `<base>/bonita/API/` with per-resource paths (`bpm/process`, `bpm/case`, `bpm/humanTask`, `identity/user`, ...); live-proven: scenario wf-bonita-live of cl/migr (specs/test/cli/wf/wf-bonita-live.yaml), ao01 2026-12-28 — Bonita Community 2026.2-u6 (engine 11.1.6, docker.io/library/bonita) in podman, its technical user: the session login (`basic`; the REST API takes no HTTP Basic), every process with its name, version and activation state discovered over two answer pages, equal to Bonita''s own list; a wrong password and a stopped Bonita are errors, not an empty engine; `base_url` is the server root (the discoverer adds /bonita/API). Bearer (OpenID Connect) is Bonita Enterprise''s: from recordings only'
           operations:
           - discover
           point: disc.discoverer@1
-          state: partial
+          state: live
         licence: Proprietary
-        state: partial
-        version: 0.1.0
+        state: live
+        supports:
+        - Bonita 2026.2 (tested)
+        version: 1.0.0
       source: family
     - family: emit
       file: op/emit/specs/providers/bonita.yaml
@@ -8730,14 +8741,16 @@ providers:
           edition: enterprise
           load: builtin
           name: bpms/bonita
-          note: a process bundle (.bar archive) deployed to the Bonita Engine through its REST API (/bonita/API); wired (emit-lib-registry); tested against a mock HTTP runner only (unit tests) — no run against a real Bonita engine
+          note: 'a process bundle (.bar archive) deployed to the Bonita Engine through its REST API (/bonita/API); it keeps the name and version the archive carries and is DISABLED until someone enables it, as Bonita leaves every new process; wired (emit-lib-registry); LIVE (ao01, 2026-12-28): cl/migr scenario wf-bonita-live ran it against Bonita Community 2026.2-u6 (engine 11.1.6, docker.io/library/bonita) in podman, its technical user — the dry run names the calls without the password and deploys nothing, a wrong password deploys nothing, a .bar written by the publisher''s own client library is deployed and a case of it runs once it is enabled, the same archive again is refused as already there'
           operations:
           - emit
           - plan
           point: emit.emitter@1
-          state: partial
+          state: live
         licence: Proprietary
-        state: partial
+        state: live
+        supports:
+        - Bonita 2026.2 (tested)
         version: 0.1.0
       source: family
     - family: obsv
@@ -8759,7 +8772,7 @@ providers:
           edition: enterprise
           load: builtin
           name: bpms/bonita-community
-          note: '`aoex obsv poll system --spec bpms/bonita-community --connection <obsv-api connection>` — flow nodes failed, human tasks ready, cases by state, processes disabled or unresolved, maintenance mode — Bonita''s own session login (loginservice, JSESSIONID + X-Bonita-API-Token); the spec is written against the Bonita REST API (2026.2, reference 1.0.9); live-proven: a scratch Bonita Community 10.2.0 with the platform''s technical user (the session login, the CSRF token, logout); a wrong password is refused — scenario poll-platform-live, a scratch instance on the lab host, removed after the run'
+          note: '`aoex obsv poll system --spec bpms/bonita-community --connection <obsv-api connection>` — flow nodes failed, human tasks ready, cases by state, processes disabled or unresolved, maintenance mode — Bonita''s own session login (loginservice, JSESSIONID + X-Bonita-API-Token); the spec is written against the Bonita REST API (2026.2, reference 1.0.9); live-proven: Bonita Community 2026.2-u6 (engine 11.1.6, docker.io/library/bonita) in cl/migr scenario wf-bonita-live: a failed flow node, a task that waits, the cases and the disabled process each equal to Bonita''s own lists; a wrong password is sent once and reads nothing, a stopped Bonita reads nothing (up 0, no count); before it a scratch Bonita Community 10.2.0 with the platform''s technical user (the session login, the CSRF token, logout); a wrong password is refused — scenario poll-platform-live, a scratch instance on the lab host, removed after the run'
           operations:
           - poll
           point: obsv.collector@1
@@ -8767,7 +8780,7 @@ providers:
         licence: Proprietary
         state: live
         supports:
-        - Bonita 2024.3 — 10.2 (tested)
+        - Bonita 2026.2 — 11.1 (tested)
         version: 0.1.0
       source: family
     - family: trfm
@@ -8780,7 +8793,7 @@ providers:
           edition: enterprise
           load: builtin
           name: bpms/bonita
-          note: '`aoex trfm transform --kind bpms --source bonita` lifts the product''s native body into the bpms IR. Proven on sample definitions by the crate''s unit tests — files only, no product is contacted'
+          note: '`aoex trfm transform --kind bpms --source bonita` lifts the product''s native body into the bpms IR. Proven on sample definitions by the crate''s unit tests — files only, no product is contacted; Bonita''s engine takes no BPMN — only Bonita Studio, a desktop application, imports and exports it (tried on Bonita Community 2026.2-u6), so no run through the product is recorded'
           operations:
           - transform
           point: trfm.lift@1
@@ -8789,7 +8802,7 @@ providers:
           edition: enterprise
           load: builtin
           name: bpms/bonita
-          note: '`aoex trfm transform --kind bpms --target bonita` lowers the bpms IR into the product''s native body. Proven on sample definitions by the crate''s unit tests — files only, no product is contacted'
+          note: '`aoex trfm transform --kind bpms --target bonita` lowers the bpms IR into the product''s native body. Proven on sample definitions by the crate''s unit tests — files only, no product is contacted; Bonita''s engine takes no BPMN — only Bonita Studio, a desktop application, imports and exports it (tried on Bonita Community 2026.2-u6), so no run through the product is recorded'
           operations:
           - transform
           point: trfm.lower@1
@@ -8804,7 +8817,8 @@ providers:
     shareable: true
     subclass: null
     supports:
-    - Bonita 2024.3 — 10.2 (tested)
+    - Bonita 2026.2 (tested)
+    - Bonita 2026.2 — 11.1 (tested)
     title: Bonita
     vendor: Bonitasoft
     what: the BPM platform — its processes, cases, tasks, users, roles and groups discovered over the Bonita REST API
@@ -9175,7 +9189,7 @@ providers:
           edition: enterprise
           load: builtin
           name: bpms/camunda
-          note: 'registry coordinate `bpms/camunda` (`aoex disc bpms camunda`) — the crate''s own words: Adapter for Camunda Platform 7 (REST API) and Camunda 8 / Zeebe (gRPC + REST); live-proven: scenario live-registry-camunda7 (specs/test/cli/wf/live-registry.yaml) — Camunda 7 Run 7.24.0 (the Community Edition, localhost/ao-live-camunda7 built from the publisher''s own Run zip by cl/migr fixtures/bpms-live/camunda7/build.sh — Docker Hub no longer serves camunda/camunda-bpm-platform) in podman, the engine with its version told from a Camunda 8 and a process deployed over its REST API; the Camunda 8 paths are tested against mocked answers only (no Camunda 8 read)'
+          note: 'registry coordinate `bpms/camunda` (`aoex disc bpms camunda`) — the crate''s own words: Adapter for Camunda Platform 7 (REST API) and Camunda 8 / Zeebe (gRPC + REST); live-proven: scenario live-registry-camunda7 (specs/test/cli/wf/live-registry.yaml) — Camunda 7 Run 7.24.0 (the Community Edition, localhost/ao-live-camunda7 built from the publisher''s own Run zip by cl/migr fixtures/bpms-live/camunda7/build.sh — Docker Hub no longer serves camunda/camunda-bpm-platform) in podman, the engine with its version told from a Camunda 8 and a process deployed over its REST API; Camunda 8: scenarios wf-camunda8-roundtrip-live and wf-camunda8-oidc-live (cl/migr) against Camunda 8.10.16 (docker.io/camunda/camunda:8.10.16, its data in the embedded H2; run for tests under the Camunda License 1.0, which allows non-production use without a key) — the cluster with its version, the latest version of each process definition over more than one page, a wrong password and a stopped cluster reported as errors; the sign-in as a client of a real Keycloak 26.4.7 (quay.io/keycloak/keycloak:26.4) with its access token, a wrong client secret and a stopped provider reported as errors'
           operations:
           - discover
           point: disc.discoverer@1
@@ -9192,7 +9206,17 @@ providers:
           edition: enterprise
           load: builtin
           name: bpms/camunda
-          note: 'a lowered BPMN 2.0 process deployed to the engine (POST /engine-rest/deployment/create, duplicate filtering); wired (emit-lib-registry); migr''s live scenario `wf-camunda7-carry-live-camunda` (cl/migr `specs/test/cli/live.sh bpms`) ran it against Camunda 7 Run 7.24.0 (the Community Edition, built from the publisher''s own Run zip — Docker Hub no longer serves camunda/camunda-bpm-platform) in podman — LIVE (ao01, 2026-12-17): the dry run names the one call and deploys nothing, the deployment is read back and an instance started, and the definition trfm lifted from the engine and lowered again is deployed and runs; the gate hosts SKIP it (the image is not on them); Camunda 8 is not a target of this driver'
+          note: 'a lowered BPMN 2.0 process deployed to the engine (POST /engine-rest/deployment/create, duplicate filtering); wired (emit-lib-registry); migr''s live scenario `wf-camunda7-carry-live-camunda` (cl/migr `specs/test/cli/live.sh bpms`) ran it against Camunda 7 Run 7.24.0 (the Community Edition, built from the publisher''s own Run zip — Docker Hub no longer serves camunda/camunda-bpm-platform) in podman — LIVE (ao01, 2026-12-17): the dry run names the one call and deploys nothing, the deployment is read back and an instance started, and the definition trfm lifted from the engine and lowered again is deployed and runs; the gate hosts SKIP it (the image is not on them)'
+          operations:
+          - emit
+          - plan
+          point: emit.emitter@1
+          state: live
+        - crate: emit-lib-bpms-camunda
+          edition: enterprise
+          load: builtin
+          name: bpms/camunda8
+          note: 'a BPMN 2.0 process with zeebe: extensions deployed to a Camunda 8 cluster (POST /v2/deployments), an instance started (`--object-type process-instance`, POST /v2/process-instances); wired (emit-lib-registry); migr''s live scenarios `wf-camunda8-roundtrip-live` and `wf-camunda8-oidc-live` ran it against Camunda 8.10.16 (docker.io/camunda/camunda:8.10.16, its data in the embedded H2; run for tests under the Camunda License 1.0, which allows non-production use without a key) in podman — LIVE (ao01, 2026-12-28): the dry run deploys nothing, a Camunda 7 file is refused with the cluster''s own reason, a definition migr converted is deployed and its instance runs to the end, a wrong password and a stopped cluster are errors; behind a real Keycloak 26.4.7 (quay.io/keycloak/keycloak:26.4) it deploys with an access token given to it (auth.kind bearer; a made-up one is refused), it asks for none itself'
           operations:
           - emit
           - plan
@@ -9203,6 +9227,7 @@ providers:
         supports:
         - Camunda Platform 7
         - Camunda 7.24 (tested)
+        - Camunda 8.10 (tested)
         version: 0.1.0
       source: family
     - family: migr
@@ -9215,7 +9240,7 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/camunda
-          note: '`aoex migr wf --source camunda` (Camunda 7): its BPMN process definitions are translated into the engine''s Petri form (run.rs BPMN_SOURCES), carried unchanged into its forks (`--target operaton | cib-seven`) or written with an assessment for `--target camunda8` — from exported definition files. Live: Camunda 7 Run 7.24.0 (the Community Edition, built from the publisher''s own Run zip by fixtures/bpms-live/camunda7/build.sh — Docker Hub no longer serves camunda/camunda-bpm-platform) in rootless podman — `specs/test/cli/live.sh bpms` exports the definition from it and carries it into Operaton and CIB seven (scenarios wf-camunda7-carry-live-operaton, -cib-seven), and as a target it takes a definition carried from Operaton, which is migrated into the Petri form (scenario wf-camunda7-carry-live-camunda)'
+          note: '`aoex migr wf --source camunda` (Camunda 7): its BPMN process definitions are translated into the engine''s Petri form (run.rs BPMN_SOURCES), carried unchanged into its forks (`--target operaton | cib-seven`) or converted for `--target camunda8` — from exported definition files. Live: Camunda 7 Run 7.24.0 (the Community Edition, built from the publisher''s own Run zip by fixtures/bpms-live/camunda7/build.sh — Docker Hub no longer serves camunda/camunda-bpm-platform) in rootless podman — `specs/test/cli/live.sh bpms` exports the definition from it and carries it into Operaton and CIB seven (scenarios wf-camunda7-carry-live-operaton, -cib-seven), and as a target it takes a definition carried from Operaton, which is migrated into the Petri form (scenario wf-camunda7-carry-live-camunda)'
           operations:
           - initial
           - delta
@@ -9226,13 +9251,13 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/camunda8
-          note: '`aoex migr wf --source camunda --target camunda8` (Zeebe): the BPMN definition is written unchanged with AN ASSESSMENT — every camunda: construct it holds and what it becomes in Camunda 8 (job workers and zeebe:taskDefinition, FEEL, zeebe:ioMapping, Camunda Forms …); nothing is converted and nothing is deployed; not moved: running instances, history, users and authorizations, deployed Java code, external-task workers and API clients. No Camunda 8 runs here. To verify (the main session''s claim, not read from a vendor source here): since Camunda 8.6 a self-managed production installation needs a licence'
+          note: '`aoex migr wf --source camunda --target camunda8` (Zeebe): the BPMN definition is CONVERTED (cli/src/camunda8.rs) — camunda: extensions become zeebe: ones, JUEL becomes FEEL, external tasks, classes and expressions become job types with the workers they need named; what has no counterpart is listed in the report, never dropped in silence; not moved: running instances, history, users and authorizations, deployed Java code, external-task workers and API clients. Live: Camunda 8.10.16 (docker.io/camunda/camunda:8.10.16, its data in the embedded H2; run for tests under the Camunda License 1.0, which allows non-production use without a key) in rootless podman — scenario wf-camunda8-roundtrip-live: the unconverted file is refused by the cluster, the converted one is deployed by emit''s Camunda 8 driver and runs through (tasks, gateway, user task, loops, called process, timer, message) with the values the scenario expects. A production installation of Camunda 8 needs a licence of its vendor (Camunda License 1.0)'
           operations:
           - initial
           - delta
           - cutover
           point: migr.target@1
-          state: partial
+          state: live
         docs:
         - docs/md/providers.md
         licence: Proprietary
@@ -9249,7 +9274,16 @@ providers:
           edition: enterprise
           load: builtin
           name: bpms/camunda
-          note: '`aoex obsv poll system --spec bpms/camunda --connection <obsv-api connection>` — open incidents, jobs out of retries, failed external tasks, running process instances; the spec is written against the Camunda Platform 7 REST API; live-proven: a scratch Camunda 7 Run 7.24.0 (the Community Edition, built from the publisher''s own Run zip — Docker Hub no longer serves camunda/camunda-bpm-platform) with two process instances waiting at an external task, its REST API open (no authentication filter); Camunda 8 (Zeebe) has another API and is not read by this spec — scenario poll-platform-live, a scratch instance on the lab host, removed after the run'
+          note: '`aoex obsv poll system --spec bpms/camunda --connection <obsv-api connection>` — open incidents, jobs out of retries, failed external tasks, running process instances; the spec is written against the Camunda Platform 7 REST API; live-proven: a scratch Camunda 7 Run 7.24.0 (the Community Edition, built from the publisher''s own Run zip — Docker Hub no longer serves camunda/camunda-bpm-platform) with two process instances waiting at an external task, its REST API open (no authentication filter); Camunda 8 (Zeebe) has another API: bpms/camunda8 — scenario poll-platform-live, a scratch instance on the lab host, removed after the run'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: live
+        - crate: obsv-lib-systems-api
+          edition: enterprise
+          load: builtin
+          name: bpms/camunda8
+          note: '`aoex obsv poll system --spec bpms/camunda8 --connection <obsv-api connection>` — open incidents, jobs out of retries, running process instances, the definitions the account sees, the engine up; the spec is written against the Camunda 8 Orchestration Cluster REST API; live-proven: Camunda 8.10.16 (docker.io/camunda/camunda:8.10.16, its data in the embedded H2; run for tests under the Camunda License 1.0, which allows non-production use without a key): the broker up, the running instances, a job out of retries as an open incident and none after it was resolved, each equal to the cluster''s own lists; a wrong password and a stopped cluster read nothing (up 0, no count); an account without rights gets empty answers from the cluster, told by bpms.definitions.visible 0; signed in as a client of a real Keycloak 26.4.7 (quay.io/keycloak/keycloak:26.4) too, where a wrong client secret reads nothing — scenario wf-camunda8-roundtrip-live and wf-camunda8-oidc-live of cl/migr, throw-away containers on loopback ports, removed after the run'
           operations:
           - poll
           point: obsv.collector@1
@@ -9258,6 +9292,7 @@ providers:
         state: live
         supports:
         - Camunda 7.24 (tested)
+        - Camunda 8.10 (tested)
         version: 0.1.0
       source: family
     - family: trfm
@@ -9270,7 +9305,7 @@ providers:
           edition: enterprise
           load: builtin
           name: bpms/camunda
-          note: '`aoex trfm transform --kind bpms --source camunda` lifts the product''s native body into the bpms IR; LIVE (ao01, 2026-12-17): the definition a running Camunda 7 Run 7.24.0 (the Community Edition, built from the publisher''s own Run zip) returns lifts into the IR with its external task and user task, is lowered again (camunda:historyTimeToLive kept), deployed into the engine by emit, and an instance of it waits at the external task (cl/migr scenario wf-camunda7-carry-live-camunda)'
+          note: '`aoex trfm transform --kind bpms --source camunda` lifts the product''s native body into the bpms IR; LIVE (ao01, 2026-12-17): the definition a running Camunda 7 Run 7.24.0 (the Community Edition, built from the publisher''s own Run zip) returns lifts into the IR with its external task and user task, is lowered again (camunda:historyTimeToLive kept), deployed into the engine by emit, and an instance of it waits at the external task (cl/migr scenario wf-camunda7-carry-live-camunda); LIVE (ao01, 2026-12-28): a definition with zeebe: extensions read from a running Camunda 8.10.16 lifts, is lowered again with them, is deployed by emit and an instance of it runs to its end (cl/migr scenario wf-camunda8-roundtrip-live)'
           operations:
           - transform
           point: trfm.lift@1
@@ -9279,7 +9314,7 @@ providers:
           edition: enterprise
           load: builtin
           name: bpms/camunda
-          note: '`aoex trfm transform --kind bpms --target camunda` lowers the bpms IR into the product''s native body; LIVE (ao01, 2026-12-17): the definition a running Camunda 7 Run 7.24.0 (the Community Edition, built from the publisher''s own Run zip) returns lifts into the IR with its external task and user task, is lowered again (camunda:historyTimeToLive kept), deployed into the engine by emit, and an instance of it waits at the external task (cl/migr scenario wf-camunda7-carry-live-camunda)'
+          note: '`aoex trfm transform --kind bpms --target camunda` lowers the bpms IR into the product''s native body; LIVE (ao01, 2026-12-17): the definition a running Camunda 7 Run 7.24.0 (the Community Edition, built from the publisher''s own Run zip) returns lifts into the IR with its external task and user task, is lowered again (camunda:historyTimeToLive kept), deployed into the engine by emit, and an instance of it waits at the external task (cl/migr scenario wf-camunda7-carry-live-camunda); LIVE (ao01, 2026-12-28): a definition with zeebe: extensions read from a running Camunda 8.10.16 lifts, is lowered again with them, is deployed by emit and an instance of it runs to its end (cl/migr scenario wf-camunda8-roundtrip-live)'
           operations:
           - transform
           point: trfm.lower@1
@@ -9296,6 +9331,7 @@ providers:
     supports:
     - Camunda Platform 7
     - Camunda 7.24 (tested)
+    - Camunda 8.10 (tested)
     title: Camunda
     vendor: Camunda
     what: the process orchestration platform — the engine found (Camunda 7 over its engine REST API, or Camunda 8 / Zeebe over its REST API) with the version it states, and the latest version of each process definition
@@ -10044,7 +10080,7 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/cib-seven
-          note: '`aoex migr wf --source cib-seven`: the Camunda 7 code path — its BPMN process definitions (the same BPMN with the camunda: extensions) are translated into the engine''s Petri form (run.rs BPMN_SOURCES), or carried unchanged into another Camunda 7 engine (`--target camunda | operaton | cib-seven`) and assessed for `--target camunda8`; from exported definition files. Live: CIB seven 3.0.0 (cibseven/cibseven:run-3.0.0) in rootless podman — `specs/test/cli/live.sh bpms` runs the scenario wf-camunda7-carry-live-cib-seven: the definition the engine returns is migrated into the Petri form (five places, four transitions, the external task named as having no worker in wfen); the definition it takes is exported from Camunda 7 Run 7.24.0 (a fork stands in when no Camunda 7 image is on the host). by its image''s LICENSE and NOTICE: Apache License 2.0, "a fork of the Camunda 7 Community Edition", copyright 2024-2025 CIB Software GmbH'
+          note: '`aoex migr wf --source cib-seven`: the Camunda 7 code path — its BPMN process definitions (the same BPMN with the camunda: extensions) are translated into the engine''s Petri form (run.rs BPMN_SOURCES), or carried unchanged into another Camunda 7 engine (`--target camunda | operaton | cib-seven`) and converted for `--target camunda8`; from exported definition files. Live: CIB seven 3.0.0 (cibseven/cibseven:run-3.0.0) in rootless podman — `specs/test/cli/live.sh bpms` runs the scenario wf-camunda7-carry-live-cib-seven: the definition the engine returns is migrated into the Petri form (five places, four transitions, the external task named as having no worker in wfen); the definition it takes is exported from Camunda 7 Run 7.24.0 (a fork stands in when no Camunda 7 image is on the host). by its image''s LICENSE and NOTICE: Apache License 2.0, "a fork of the Camunda 7 Community Edition", copyright 2024-2025 CIB Software GmbH'
           operations:
           - initial
           - delta
@@ -12074,14 +12110,16 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/dagster
-          note: 'job runs launched and code locations reloaded through a Dagster deployment''s GraphQL endpoint; wired (emit-lib-registry) by the driver''s record contract: object_type `run` (the default), `repository-location`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
+          note: 'job runs launched (the job''s repository and code location looked up when the record names none) and code locations reloaded through a Dagster deployment''s GraphQL endpoint; object_type `run` (the default), `repository-location`; wired (emit-lib-registry); LIVE (ao01, 2026-12-28): scenario live-dagster ran it against Dagster 1.9.6 (dagster and dagster-webserver of PyPI, the image of cl/wffd''s live fixtures) in podman — the dry run starts nothing, a run launched by the job''s name succeeds, one whose op raises fails on the server, an unknown job and a refused run configuration start nothing, a code location whose code no longer loads is an error, a stopped server is one too; an open-source Dagster has no sign-in, so Dagster+ and its token are not proven'
           operations:
           - emit
           - plan
           point: emit.emitter@1
-          state: partial
+          state: live
         licence: Proprietary
-        state: partial
+        state: live
+        supports:
+        - Dagster 1.9 (tested)
         version: 0.1.0
       source: family
     - family: migr
@@ -15167,7 +15205,7 @@ providers:
           edition: enterprise
           load: builtin
           name: flyte
-          note: 'a site with `product = "flyte"` (aliases flyte · union) over the flyteadmin HTTP gateway /api/v1: delegate — submit, status, log, cancel — and check; sense reads the latest run the product ran on its own; no signal call — a signal is a job submitted there (signal_job). Driven through the CLI against a stand-in built from the vendor''s API documents (scenario standins) and by the adapter''s unit tests over lib/adapter/src/testkit.rs; inputs as string literals — no live instance.'
+          note: 'a site with `product = "flyte"` (aliases flyte · union) over the flyteadmin HTTP gateway /api/v1: delegate — submit, status, log (every node''s state and error, the run''s outputs), cancel — and check; sense reads the latest run the product ran on its own; no signal call — a signal is a job submitted there (signal_job); inputs as string literals. Live-proven against Flyte 1.16 (the project''s sandbox release on Kubernetes 1.37): every verb — scenario live-flyte; also against a stand-in (scenario standin-flyte). Not proven: a sign-in — the sandbox has none; bearer and oauth2 are tested against stubs only; Union.ai''s hosted edition.'
           operations:
           - check
           - submit
@@ -15176,17 +15214,20 @@ providers:
           - cancel
           - sense
           point: wffd.adapter@1
-          state: partial
+          state: live
         docs:
         - docs/md/products.md
         licence: Proprietary
-        state: partial
+        state: live
+        supports:
+        - Flyte 1.16 (tested)
         version: 0.1.0
       source: family
     scope: local
     shareable: true
     subclass: null
-    supports: []
+    supports:
+    - Flyte 1.16 (tested)
     title: Flyte
     vendor: the Flyte project (LF AI & Data) · Union.ai
     what: a workflow product of another vendor a federated workflow's steps run in — delegated, sensed and signalled over its API, one run record across the products
@@ -16394,14 +16435,16 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/cicd/gitlab
-          note: 'registry coordinate `wf/cicd/gitlab` (`aoex disc wf cicd gitlab`) — the crate''s own words: GitLab CI/CD discoverer adapter; tested against recordings/stand-in: unit tests over a mocked transport, no run against a real GitLab CI/CD is recorded'
+          note: 'registry coordinate `wf/cicd/gitlab` (`aoex disc wf cicd gitlab`) — the crate''s own words: GitLab CI/CD discoverer adapter; live-proven: scenario wf-gitlab-roundtrip-live of cl/migr (specs/test/cli/wf/wf-gitlab-roundtrip-live.yaml), ao01 2026-12-28 — GitLab CE 19.6.4 (gitlab/gitlab-ce:19.6.4-ce.0) in podman, a personal access token by reference (key_env): more than 100 projects over several answers with a page size over GitLab''s limit, the project of one subgroup alone, a wrong token refused (401), a stopped server an error. Projects only: groups, pipeline definitions, pipelines, jobs, schedules, variables, runners, environments and members are not built and are refused when asked for; without a group the projects the token''s account is a member of'
           operations:
           - discover
           point: disc.discoverer@1
-          state: partial
+          state: live
         licence: Proprietary
-        state: partial
-        version: 0.1.0
+        state: live
+        supports:
+        - GitLab CE 19.6 (tested)
+        version: 1.0.0
       source: family
     - family: migr
       file: cl/migr/specs/providers/gitlab-ci.yaml
@@ -16413,18 +16456,18 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/gitlab
-          note: '`aoex migr wf --source gitlab --input <file>`: its workflow definitions lift through ao-trfm''s registry into the AO workflow card — from exported definition files, no live product; the preset resolves in a dry run (scenario preset-commands)'
+          note: '`aoex migr wf --source gitlab --input <file>`: its workflow definitions lift through ao-trfm''s registry into the AO workflow card. Live: GitLab CE 19.6.4 with a GitLab Runner 19.6.0 in rootless podman — scenario wf-gitlab-roundtrip-live: a pipeline definition served by GitLab after its run migrates into the card with its jobs, their order and the variables they get; the preset resolves in a dry run (scenario preset-commands)'
           operations:
           - initial
           - delta
           - cutover
           point: migr.source@1
-          state: partial
+          state: live
         docs:
         - docs/md/providers.md
         licence: Proprietary
-        state: partial
-        version: 0.1.0
+        state: live
+        version: 1.0.0
       source: family
     - family: sens
       file: cl/sens/specs/providers/gitlab-ci.yaml
@@ -16436,16 +16479,16 @@ providers:
           edition: enterprise
           load: builtin
           name: workflow/gitlab
-          note: '`aoex sens workflow --input <card>` reads a workflow lifted from it by the same rules (`sense: provider:gitlab`, its vendor extensions). No fixture of this product''s lifted card is in the tests — nothing proves a claim for it yet; the product is never contacted'
+          note: '`aoex sens workflow --input <card>` on a workflow lifted from it: the claims carry `sense: provider:gitlab` — roles, placements from its queue / agent / workstation marks, what the lift lost. LIVE (ao01, 2026-12-28): the card migr made of a pipeline definition served by a running GitLab CE 19.6.4 and run there, sensed with `sense: provider:gitlab` and a claim per job (cl/migr scenario wf-gitlab-roundtrip-live)'
           operations:
           - sense
           point: sens.senser@1
-          state: partial
+          state: live
         docs:
         - docs/md/providers.md
         licence: Proprietary
-        state: partial
-        version: 0.1.0
+        state: live
+        version: 1.0.0
       source: family
     - family: trfm
       file: cl/trfm/specs/providers/gitlab-ci.yaml
@@ -16457,33 +16500,34 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/gitlab
-          note: '`aoex trfm transform --kind wf --source gitlab` lifts the product''s native body into the wf IR. Proven on sample definitions by the crate''s unit tests — files only, no product is contacted'
+          note: '`aoex trfm transform --kind wf --source gitlab` lifts the product''s native body into the wf IR; LIVE (ao01, 2026-12-28): two pipelines run on GitLab CE 19.6.4 with a GitLab Runner 19.6.0 (shell executor) lift into the IR — templates (`extends`), `!reference`, merge keys, an empty stage, `needs: []`, artifacts, a here-document, retry, allow_failure, `when: on_failure` / `manual` — and are lowered again; GitLab''s lint takes the result and runs it: every job ends in the same state, after the same number of tries, with the same output (cl/migr scenario wf-gitlab-roundtrip-live). Not proven: `include:` (its files are not fetched), `trigger:` jobs (refused), `rules:`, the docker executor''s `image:` / `services:`'
           operations:
           - transform
           point: trfm.lift@1
-          state: partial
+          state: live
         - crate: trfm-lib-lower-wf-gitlab
           edition: enterprise
           load: builtin
           name: wf/gitlab
-          note: '`aoex trfm transform --kind wf --target gitlab` lowers the wf IR into the product''s native body. Proven on sample definitions by the crate''s unit tests — files only, no product is contacted'
+          note: '`aoex trfm transform --kind wf --target gitlab` lowers the wf IR into the product''s native body; LIVE (ao01, 2026-12-28): two pipelines run on GitLab CE 19.6.4 with a GitLab Runner 19.6.0 (shell executor) lift into the IR — templates (`extends`), `!reference`, merge keys, an empty stage, `needs: []`, artifacts, a here-document, retry, allow_failure, `when: on_failure` / `manual` — and are lowered again; GitLab''s lint takes the result and runs it: every job ends in the same state, after the same number of tries, with the same output (cl/migr scenario wf-gitlab-roundtrip-live). Not proven: `include:` (its files are not fetched), `trigger:` jobs (refused), `rules:`, the docker executor''s `image:` / `services:`'
           operations:
           - transform
           point: trfm.lower@1
-          state: partial
+          state: live
         docs:
         - docs/md/providers.md
         licence: Proprietary
-        state: partial
-        version: 0.1.0
+        state: live
+        version: 1.0.0
       source: family
     scope: shared
     shareable: true
     subclass: null
-    supports: []
+    supports:
+    - GitLab CE 19.6 (tested)
     title: GitLab CI/CD
     vendor: GitLab Inc.
-    what: GitLab's pipelines — its groups, projects, pipelines, jobs, schedules, variables' names, runners and environments discovered over the GitLab REST API
+    what: GitLab's CI/CD — its projects, with default branch, visibility and address, discovered over the GitLab REST API
   globalscape-eft:
     also: []
     class: file-transfer
@@ -22262,7 +22306,7 @@ providers:
           edition: enterprise
           load: builtin
           name: jenkins
-          note: 'a step runs on it with `runner: <name>` of a configured `[runners.foreign.<name>]` (product = jenkins); credentials only by reference (*_env / *_file 0600); live scenario specs/test/cli/wf/foreign-runners-live.yaml'
+          note: 'a step runs on it with `runner: <name>` of a configured `[runners.foreign.<name>]` (product = jenkins); credentials only by reference (*_env / *_file 0600); live scenario specs/test/cli/wf/jenkins-live.yaml'
           operations:
           - submit
           - status
@@ -31558,7 +31602,7 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/operaton
-          note: '`aoex migr wf --source operaton`: the Camunda 7 code path — its BPMN process definitions (the same BPMN with the camunda: extensions) are translated into the engine''s Petri form (run.rs BPMN_SOURCES), or carried unchanged into another Camunda 7 engine (`--target camunda | operaton | cib-seven`) and assessed for `--target camunda8`; from exported definition files. Live: Operaton 2.2.2 (operaton/operaton:2.2.2) in rootless podman — `specs/test/cli/live.sh bpms` runs the scenario wf-camunda7-carry-live-operaton: the definition the engine returns is migrated into the Petri form (five places, four transitions, the external task named as having no worker in wfen); the definition it takes is exported from Camunda 7 Run 7.24.0 (a fork stands in when no Camunda 7 image is on the host). by its image''s LICENSE, NOTICE and README: Apache License 2.0, Camunda''s code with Camunda''s copyright to 2024. To verify (not read from a vendor source here): the project started in 2024 as a community fork of Camunda 7'
+          note: '`aoex migr wf --source operaton`: the Camunda 7 code path — its BPMN process definitions (the same BPMN with the camunda: extensions) are translated into the engine''s Petri form (run.rs BPMN_SOURCES), or carried unchanged into another Camunda 7 engine (`--target camunda | operaton | cib-seven`) and converted for `--target camunda8`; from exported definition files. Live: Operaton 2.2.2 (operaton/operaton:2.2.2) in rootless podman — `specs/test/cli/live.sh bpms` runs the scenario wf-camunda7-carry-live-operaton: the definition the engine returns is migrated into the Petri form (five places, four transitions, the external task named as having no worker in wfen); the definition it takes is exported from Camunda 7 Run 7.24.0 (a fork stands in when no Camunda 7 image is on the host). by its image''s LICENSE, NOTICE and README: Apache License 2.0, Camunda''s code with Camunda''s copyright to 2024. To verify (not read from a vendor source here): the project started in 2024 as a community fork of Camunda 7'
           operations:
           - initial
           - delta
@@ -33824,14 +33868,16 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/prefect
-          note: 'flow runs triggered and deployments paused or resumed through the Prefect REST API; wired (emit-lib-registry) by the driver''s record contract: object_type `flow-run` (the default), `deployment`; nothing is deleted, cancelled or stopped through emit; rendered and unit-tested against a mock HTTP runner and the registry''s dry run — no run against the real product'
+          note: 'flow runs triggered and deployments paused or resumed through the Prefect REST API; object_type `flow-run` (the default), `deployment`; wired (emit-lib-registry); LIVE (ao01, 2026-12-28): scenario live-prefect ran it against a self-hosted Prefect 3.9.9 (prefecthq/prefect:3-python3.12) in podman with the server''s own user and password — the dry run starts nothing, a triggered run completes, one whose flow raises fails on the server, a deployment is paused and resumed, a wrong password, an unknown deployment and a stopped server are errors; Prefect Cloud and its API key are not proven'
           operations:
           - emit
           - plan
           point: emit.emitter@1
-          state: partial
+          state: live
         licence: Proprietary
-        state: partial
+        state: live
+        supports:
+        - Prefect 3.9 (tested)
         version: 0.1.0
       source: family
     - family: migr
@@ -33872,7 +33918,7 @@ providers:
           edition: enterprise
           load: builtin
           name: wf/prefect
-          note: '`aoex obsv poll system --spec wf/prefect --connection <obsv-api connection>` — the health check, flow runs FAILED or CRASHED in the last 24 hours, Late, PENDING, RUNNING, the age of the newest COMPLETED, work pools NOT_READY; the spec is written against the Prefect REST API v3; live-proven: a scratch self-hosted Prefect 3 server, polled without a token — it has no auth of its own — scenario poll-platform-live, a scratch instance on the lab host, removed after the run'
+          note: '`aoex obsv poll system --spec wf/prefect --connection <obsv-api connection>` — the health check, flow runs FAILED or CRASHED in the last 24 hours, Late, PENDING, RUNNING, the age of the newest COMPLETED, work pools NOT_READY; the spec is written against the Prefect REST API v3; live-proven: a scratch self-hosted Prefect 3 server, polled without a token and, on 2026-12-28, Prefect 3.9.9 with its own user and password (PREFECT_SERVER_API_AUTH_STRING); a wrong password reads nothing (up 0) — scenario poll-platform-live, a scratch instance on the lab host, removed after the run'
           operations:
           - poll
           point: obsv.collector@1
@@ -33968,6 +34014,7 @@ providers:
     subclass: null
     supports:
     - Prefect 3.x (tested)
+    - Prefect 3.9 (tested)
     - Prefect 3 (tested)
     title: Prefect
     vendor: Prefect Technologies
@@ -36392,7 +36439,7 @@ providers:
           edition: enterprise
           load: builtin
           name: rundeck
-          note: 'a step runs on it with `runner: <name>` of a configured `[runners.foreign.<name>]` (product = rundeck); credentials only by reference (*_env / *_file 0600); live scenario specs/test/cli/wf/foreign-runners-live.yaml'
+          note: 'a step runs on it with `runner: <name>` of a configured `[runners.foreign.<name>]` (product = rundeck); credentials only by reference (*_env / *_file 0600); live scenario specs/test/cli/wf/rundeck-live.yaml'
           operations:
           - submit
           - status

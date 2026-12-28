@@ -1633,6 +1633,8 @@ families:
     - list objectives
     - list subscriptions
     - mapping
+    - move
+    - move store
     - products
     - profiles
     - remove
@@ -1646,6 +1648,7 @@ families:
     - show
     - show area
     - show correlation
+    - show store
     - show strategy
     files: []
     points: []
