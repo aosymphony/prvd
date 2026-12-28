@@ -82,6 +82,11 @@ pub struct ExitFile {
 pub struct Field {
     #[serde(skip_serializing_if = "String::is_empty")]
     pub help: String,
+    /// what the activity did, told by itself when it ends (how many assets a
+    /// discovery found) — a result, so no name of the parameter vocabulary;
+    /// only an `after` or `failed` point has one
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub result: bool,
 }
 
 /// One exit point.
@@ -335,9 +340,15 @@ impl FamilyExits {
                     f.push(Finding::error(at, format!("exit point `{}`: mode `{m}` — only sync is built (async exits come with the engine's firing)", p.id)));
                 }
             }
-            for k in p.context.keys() {
+            for (k, field) in &p.context {
                 if !is_kebab(k) {
                     f.push(Finding::error(at, format!("exit point `{}`: context field `{k}` is not lowercase kebab", p.id)));
+                    continue;
+                }
+                if field.result {
+                    if !matches!(pid.moment.as_str(), "after" | "failed") {
+                        f.push(Finding::error(at, format!("exit point `{}`: context field `{k}` is a result — before the activity there is none", p.id)));
+                    }
                     continue;
                 }
                 let upper = k.to_ascii_uppercase().replace('-', "_");
@@ -579,6 +590,9 @@ mod tests {
         for want in ["never does", "not an activity of prot", "not a point of prot", "`fires` is required", "parameter vocabulary", "only sync"] {
             assert!(msgs.iter().any(|m| m.contains(want)), "{want}: {msgs:#?}");
         }
+        let result = ExitFile::parse("family: prot\npoints:\n- id: prot.backup.after\n  fires: x\n  context: {written: {result: true}}\n- id: prot.backup.before\n  fires: x\n  context: {written: {result: true}}\n", "f").unwrap();
+        let msgs: Vec<String> = fx.validate(&result, "f", Some(&vocab)).into_iter().map(|f| f.message).collect();
+        assert!(msgs.len() == 1 && msgs[0].contains("prot.backup.before") && msgs[0].contains("is a result"), "{msgs:#?}");
         assert!(ExitFile::parse("family: prot\npoints:\n- id: x\n  vetoo: true\n", "f").is_err(), "an unknown key is refused");
     }
 
