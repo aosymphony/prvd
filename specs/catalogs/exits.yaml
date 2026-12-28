@@ -1843,6 +1843,8 @@ families:
     - delete
     - delete policy
     - explain
+    - list
+    - list service-groups
     - report
     - show
     - show hsm
@@ -2917,6 +2919,8 @@ families:
     - disable daemon
     - enable
     - enable daemon
+    - hold
+    - hold daemon
     - list
     - list agents
     - list ai-functions
@@ -4498,6 +4502,10 @@ families:
     - check majority
     - delete
     - delete policy
+    - disable
+    - disable cluster
+    - enable
+    - enable cluster
     - list
     - list clusters
     - list members
@@ -4505,10 +4513,17 @@ families:
     - remove cluster
     - replace
     - replace member
+    - restart
+    - restart cluster
     - restore
     - restore cluster
     - show
+    - show action
     - show cluster
+    - start
+    - start cluster
+    - stop
+    - stop cluster
     - transfer
     - transfer leadership
     files: []
@@ -6205,7 +6220,9 @@ families:
     - runner-step
     - schedule
     - schedule map
+    - schedule map accept
     - schedule map assign
+    - schedule map check
     - schedule map disable
     - schedule map enable
     - schedule map list
@@ -6313,7 +6330,9 @@ families:
     - close worklist
     - cluster
     - cluster config
+    - cluster export
     - cluster history
+    - cluster import
     - cluster leader
     - cluster members
     - cluster migrate
@@ -6322,6 +6341,7 @@ families:
     - cluster place
     - cluster prio
     - cluster queue
+    - cluster rescue
     - cluster usage
     - delete
     - delete policy
