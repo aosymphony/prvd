@@ -166,6 +166,7 @@ families:
     - backup
     - backup installation
     - backup node
+    - backup store
     - copy
     - copy store
     - delete
@@ -183,6 +184,7 @@ families:
     - restart node
     - restore
     - restore installation
+    - restore store
     - rollback
     - rollback installation
     - show
@@ -1459,6 +1461,7 @@ families:
     - list
     - list docs
     - list editors
+    - list events
     - list libraries
     - list searches
     - list types
@@ -4913,6 +4916,7 @@ families:
     - list packages
     - list paths
     - list ports
+    - list requirements
     - remove
     - remove sensor
     - scan

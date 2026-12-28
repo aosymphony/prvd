@@ -29574,7 +29574,7 @@ providers:
           edition: tiny
           load: builtin
           name: safe
-          note: 'import findings --format safe → secm_lib::safe_reads: the readers'' documents family safe writes of the store (`aoex safe check store --output findings`: safe-store-posture/1; `aoex safe trace secret --output findings`: safe-secret-reach/1), taken in secm''s fields as safe wrote them. secm reaches no OpenBao itself: safe does, with its own connection. Read from stand-in documents in the shape safe declares (scenario safe-readings); no document of a real store imported yet'
+          note: 'import findings --format safe → secm_lib::safe_reads: the readers'' documents family safe writes of the store (`aoex safe check store --output findings`: safe-store-posture/1; `aoex safe trace secret --output findings`: safe-secret-reach/1) and of a checkout (`aoex safe scan secrets --output findings`: safe-secret-scan/1), taken in secm''s fields as safe wrote them. secm reaches no OpenBao itself: safe does, with its own connection. Read from stand-in documents in the shape safe declares (scenario safe-readings); no document of a real store imported yet'
           operations:
           - import
           point: secm.reader@1
