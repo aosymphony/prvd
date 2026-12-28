@@ -1043,6 +1043,135 @@ types:
     shared: true
     source: /ao/{estate}/wfen/source/db-poll
     subject: the database
+  ao.disc.assets.changed:
+    data:
+      properties:
+        card:
+          type: string
+        count:
+          type: string
+        key:
+          type: string
+        run:
+          type: string
+        source:
+          type: string
+        text:
+          type: string
+      required:
+      - source
+      - count
+      type: object
+    description: facts of an asset are another value than the run before reported — an operating system, a kernel, a version, a serial number (the notifier's disc.assets.changed)
+    example:
+      aoestate: prod
+      aofamily: disc
+      aonode: ao01
+      data:
+        count: '1'
+        key: disc.assets.changed:inventory@web01/01234567:9f3c2b1a00d4e5f6
+        source: inventory@web01/01234567
+        text: 'web01: os RHEL 10.1 → RHEL 10.2'
+      datacontenttype: application/json
+      id: ao01-disc-3
+      source: /ao/prod/ao01/disc
+      specversion: '1.0'
+      subject: inventory@web01/01234567
+      type: ao.disc.assets.changed
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: disc
+    file: op/disc/specs/events/disc.yaml
+    source: /ao/{estate}/{host}/disc
+    subject: the source of the run (what was asked and where)
+  ao.disc.assets.gone:
+    data:
+      properties:
+        card:
+          type: string
+        count:
+          type: string
+        key:
+          type: string
+        run:
+          type: string
+        source:
+          type: string
+        text:
+          type: string
+      required:
+      - source
+      - count
+      type: object
+    description: assets every source of theirs misses, after a complete run (the notifier's disc.assets.gone)
+    example:
+      aoestate: prod
+      aofamily: disc
+      aonode: ao01
+      data:
+        count: '1'
+        key: disc.assets.gone:inventory@web01/01234567:9f3c2b1a00d4e5f6
+        source: inventory@web01/01234567
+        text: ksh-1.0.6-3.el10.x86_64
+      datacontenttype: application/json
+      id: ao01-disc-3
+      source: /ao/prod/ao01/disc
+      specversion: '1.0'
+      subject: inventory@web01/01234567
+      type: ao.disc.assets.gone
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: disc
+    file: op/disc/specs/events/disc.yaml
+    source: /ao/{estate}/{host}/disc
+    subject: the source of the run (what was asked and where)
+  ao.disc.assets.new:
+    data:
+      properties:
+        card:
+          type: string
+        count:
+          type: string
+        key:
+          type: string
+        run:
+          type: string
+        source:
+          type: string
+        text:
+          type: string
+      required:
+      - source
+      - count
+      type: object
+    description: a discovery run found assets no source had reported before (the notifier's disc.assets.new)
+    example:
+      aoestate: prod
+      aofamily: disc
+      aonode: ao01
+      data:
+        count: '1'
+        key: disc.assets.new:inventory@web01/01234567:9f3c2b1a00d4e5f6
+        source: inventory@web01/01234567
+        text: zsh-5.9-15.el10.x86_64
+      datacontenttype: application/json
+      id: ao01-disc-3
+      source: /ao/prod/ao01/disc
+      specversion: '1.0'
+      subject: inventory@web01/01234567
+      type: ao.disc.assets.new
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: disc
+    file: op/disc/specs/events/disc.yaml
+    source: /ao/{estate}/{host}/disc
+    subject: the source of the run (what was asked and where)
   ao.file.closed:
     data:
       properties:
@@ -1809,6 +1938,178 @@ types:
     file: op/pkcm/specs/events/pkcm.yaml
     source: /ao/{estate}/{host}/pkcm
     subject: the chain it is about
+  ao.pkgm.chain.expired:
+    data:
+      properties:
+        card:
+          type: string
+        chain:
+          type: string
+        head:
+          type: string
+        kept:
+          type: string
+        packages:
+          type: string
+        run:
+          type: string
+      required:
+      - chain
+      - packages
+      type: object
+    description: packages were deleted from a chain by an expiry (the notifier's pkgm.chain.expired)
+    example:
+      aoestate: prod
+      aofamily: pkgm
+      aonode: rh9-20
+      data:
+        chain: /srv/chains/home
+        head: '5'
+        kept: '3'
+        packages: 1, 2
+      datacontenttype: application/json
+      id: rh9-20-pkgm-1
+      source: /ao/prod/rh9-20/pkgm
+      specversion: '1.0'
+      subject: /srv/chains/home
+      time: 2026-11-02T08:00:00+01:00
+      type: ao.pkgm.chain.expired
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    - aorun
+    family: pkgm
+    file: op/pkgm/specs/events/pkgm.yaml
+    source: /ao/{estate}/{host}/pkgm
+    subject: the chain
+  ao.pkgm.expiry.refused:
+    data:
+      properties:
+        card:
+          type: string
+        chain:
+          type: string
+        expiry:
+          type: string
+        reason:
+          type: string
+        run:
+          type: string
+      required:
+      - chain
+      - reason
+      type: object
+    description: an expiry of packages was refused and nothing was deleted (a legal hold, a retention lock, an append-only chain, a later package that still reads from them) (the notifier's pkgm.expiry.refused)
+    example:
+      aoestate: prod
+      aofamily: pkgm
+      aonode: rh9-20
+      data:
+        chain: /srv/chains/home
+        expiry: until package 2
+        reason: legal-hold
+      datacontenttype: application/json
+      id: rh9-20-pkgm-1
+      source: /ao/prod/rh9-20/pkgm
+      specversion: '1.0'
+      subject: /srv/chains/home
+      time: 2026-11-02T08:00:00+01:00
+      type: ao.pkgm.expiry.refused
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    - aorun
+    family: pkgm
+    file: op/pkgm/specs/events/pkgm.yaml
+    source: /ao/{estate}/{host}/pkgm
+    subject: the chain
+  ao.pkgm.pack.refused:
+    data:
+      properties:
+        card:
+          type: string
+        reason:
+          type: string
+        run:
+          type: string
+      required:
+      - reason
+      type: object
+    description: a pack was refused by a rule of the estate before it wrote anything (encryption at rest required and no cipher named) (the notifier's pkgm.pack.refused)
+    example:
+      aoestate: prod
+      aofamily: pkgm
+      aonode: rh9-20
+      data:
+        reason: encryption-required
+      datacontenttype: application/json
+      id: rh9-20-pkgm-1
+      source: /ao/prod/rh9-20/pkgm
+      specversion: '1.0'
+      subject: /srv/chains/home
+      time: 2026-11-02T08:00:00+01:00
+      type: ao.pkgm.pack.refused
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    - aorun
+    family: pkgm
+    file: op/pkgm/specs/events/pkgm.yaml
+    source: /ao/{estate}/{host}/pkgm
+    subject: the rule that refused it
+  ao.pkgm.restore.differs:
+    data:
+      properties:
+        card:
+          type: string
+        chain:
+          type: string
+        mismatches:
+          type: string
+        package:
+          type: string
+        reference:
+          type: string
+        run:
+          type: string
+        target:
+          type: string
+        unread:
+          type: string
+      required:
+      - chain
+      - package
+      type: object
+    description: a verify found that a restore differs from its package, misses files of the source or is not the reference tree (the notifier's pkgm.restore.differs)
+    example:
+      aoestate: prod
+      aofamily: pkgm
+      aonode: rh9-20
+      data:
+        chain: /srv/chains/home
+        mismatches: '2'
+        package: '3'
+        target: /restore/home
+        unread: '0'
+      datacontenttype: application/json
+      id: rh9-20-pkgm-1
+      source: /ao/prod/rh9-20/pkgm
+      specversion: '1.0'
+      subject: /srv/chains/home
+      time: 2026-11-02T08:00:00+01:00
+      type: ao.pkgm.restore.differs
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    - aorun
+    family: pkgm
+    file: op/pkgm/specs/events/pkgm.yaml
+    source: /ao/{estate}/{host}/pkgm
+    subject: the chain the package is of
   ao.plnt.object.deleted:
     data:
       properties:
@@ -2142,6 +2443,40 @@ types:
       subject: /srv/chains/home
       time: 2026-11-02T08:00:00+01:00
       type: ao.prot.legal-hold.released
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    - aorun
+    family: prot
+    file: op/prot/specs/events/prot.yaml
+    source: /ao/{estate}/{host}/prot
+    subject: the chain, vault or runbook it is about
+  ao.prot.lock.tampered:
+    data:
+      properties:
+        chain:
+          type: string
+        objects:
+          type: string
+      required:
+      - chain
+      type: object
+    description: a lock prot set on a backup's objects is gone, or shorter, before its date — the store no longer holds what prot's lock ledger says (the notifier's prot.lock.tampered)
+    example:
+      aoestate: prod
+      aofamily: prot
+      aonode: rh9-20
+      data:
+        chain: …
+        objects: …
+      datacontenttype: application/json
+      id: rh9-20-prot-1
+      source: /ao/prod/rh9-20/prot
+      specversion: '1.0'
+      subject: s3://backups/web
+      time: 2026-11-02T08:00:00+01:00
+      type: ao.prot.lock.tampered
     extensions:
     - aoestate
     - aofamily

@@ -246,17 +246,22 @@ families:
     - allow
     - allow anonymous
     - allow curate
+    - allow replace
     - compat
     - define
     - define repo
     - define standard
     - delete
+    - delete crate
+    - delete file
     - delete image
     - delete policy
     - deny
     - deny anonymous
     - deny curate
+    - deny replace
     - export
+    - export sbom
     - export store
     - fetch
     - image
@@ -269,6 +274,7 @@ families:
     - list
     - list audits
     - list curates
+    - list deletions
     - list images
     - list owners
     - list repos
@@ -276,6 +282,9 @@ families:
     - list tokens
     - migrate
     - migrate store
+    - prune
+    - prune blobs
+    - prune images
     - publish
     - record
     - record provenance
@@ -1279,6 +1288,7 @@ families:
     - classify
     - completeness
     - delete
+    - delete application
     - delete asset
     - delete policy
     - discover
@@ -1296,6 +1306,7 @@ families:
     - discover cloud k8s
     - discover cloud k8s discover
     - discover connections
+    - discover connections flows
     - discover connections ssh
     - discover data
     - discover data db
@@ -1346,6 +1357,7 @@ families:
     - discover network scan run
     - discover network snmp
     - discover network snmp query
+    - discover network snmp topology
     - discover objstor
     - discover objstor bucket
     - discover objstor rgw
@@ -1382,6 +1394,7 @@ families:
     - prune assets
     - reachable
     - set
+    - set application
     - set review
     - show
     - show asset
@@ -1394,10 +1407,22 @@ families:
     - op/disc/specs/exits/exits.yaml
     points:
     - context:
+        changed:
+          help: how many facts of its assets are another value than before
+          result: true
         code:
           help: the discovery's exit code
+        found:
+          help: how many assets the run found (told when they went into a store)
+          result: true
+        gone:
+          help: how many assets the run missed that no other source reports
+          result: true
         kind:
           help: 'what was discovered: storage | fs | network | … | registry'
+        new:
+          help: how many of them no source had reported before
+          result: true
         outcome:
           help: ok | failed | vetoed
         product:
@@ -1406,7 +1431,7 @@ families:
           help: what was discovered (endpoint, path, CIDR, host)
         target:
           help: where the discovered assets went (empty = the ONE store)
-      fires: when a discovery has ended, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed) — the moment to act on what it found (a CMDB push, a monitoring derive)
+      fires: when a discovery of the card (aoex disc discover --kind …) has ended, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed) — the moment to act on what it found (a CMDB push, a monitoring derive); a step typed by its name has its own point (disc.discover.inventory.ssh.after) with the same counts
       id: disc.discover.after
       modes:
       - sync
@@ -2498,8 +2523,11 @@ families:
     points: []
   mftr:
     activities:
+    - approve
+    - approve partner
     - audit
     - audit scan
+    - audit sign
     - audit verify
     - delete
     - delete policy
@@ -2528,6 +2556,7 @@ families:
     - transfer audit export
     - transfer audit forward
     - transfer audit query
+    - transfer audit report
     - transfer decrypt
     - transfer encrypt
     - transfer list
@@ -2551,6 +2580,10 @@ families:
     - transfer route list
     - transfer route run
     - transfer route status
+    - transfer rule
+    - transfer rule create
+    - transfer rule delete
+    - transfer rule list
     - transfer self-service
     - transfer self-service describe
     - transfer self-service list
@@ -2702,6 +2735,106 @@ families:
           help: the target it is cut over to
       fires: before the cutover gate is checked, the first step of a cutover — an attached activity that exits non-zero blocks the cutover (a change ticket not approved, a freeze window)
       id: migr.check.cutover.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the command's exit code
+        outcome:
+          help: ok | failed | vetoed
+        target:
+          help: the given estate manifest
+      fires: when the estate has converged (AO_EXIT_OUTCOME ok)
+      id: migr.converge.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        actuator:
+          help: 'who applies the changes: echo (the rehearsal) | ao (the shipped actuators) | a command'
+        dry-run:
+          help: true = the diff and the plan only
+        max-rounds:
+          help: the observe, plan, apply rounds allowed
+        observed:
+          help: 'the observed estate manifest (empty: observed by the observe command)'
+        target:
+          help: the given estate manifest
+      fires: before an observed estate is brought to the given one — the diff is known, nothing is applied yet; an attached activity that exits non-zero blocks the convergence
+      id: migr.converge.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the command's exit code
+        outcome:
+          help: failed | vetoed
+        target:
+          help: the given estate manifest
+      fires: when the estate did not converge within its rounds or an actuator failed — the drift is still there
+      id: migr.converge.failed
+      modes:
+      - sync
+      veto: false
+    - context:
+        mode:
+          help: full | delta | log | reverse
+        schema:
+          help: 'the schema copied (empty: the source user''s own)'
+        source:
+          help: the source database (its URI; never a password)
+        target:
+          help: the target database (its URI; never a password)
+      fires: before a schema's data is copied into the target (full, delta, log or reverse) — an attached activity that exits non-zero blocks the copy
+      id: migr.copy.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the command's exit code
+        mode:
+          help: full | delta | log | reverse
+        outcome:
+          help: failed | vetoed
+        source:
+          help: the source database
+        target:
+          help: the target database
+      fires: when a copy failed or was vetoed — the target may hold a part of the data; the state file says where the copy stands
+      id: migr.copy.failed
+      modes:
+      - sync
+      veto: false
+    - context:
+        code:
+          help: the command's exit code
+        outcome:
+          help: ok | failed | vetoed
+        source:
+          help: the source endpoint of the migration
+        target:
+          help: the target endpoint
+      fires: when the surplus files have been removed (AO_EXIT_OUTCOME ok) or the removal failed
+      id: migr.prune.files.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        dry-run:
+          help: true = only listed, nothing removed
+        entry:
+          help: 'the entry of the wave (empty: every fs entry)'
+        policy:
+          help: 'the migration wave whose fs entries are pruned (empty: the two endpoints)'
+        source:
+          help: the source endpoint of the migration
+        target:
+          help: the target endpoint whose surplus files would be removed
+      fires: before the files the source no longer has are removed from the target of a file migration — an attached activity that exits non-zero blocks the removal (a retention hold, an open change)
+      id: migr.prune.files.before
       modes:
       - sync
       veto: true
@@ -2913,6 +3046,8 @@ families:
     - check list
     - check run
     - check watch
+    - close
+    - close problem
     - create
     - create maintenance-window
     - delete
@@ -3072,6 +3207,7 @@ families:
     - apply template
     - check
     - check compliance
+    - check drift
     - check merge
     - check switch
     - check template
@@ -3534,6 +3670,7 @@ families:
     - list rules
     - list series
     - list sessions
+    - list silences
     - list slos
     - list statements
     - list systems
@@ -3616,6 +3753,8 @@ families:
     - sync rules
     - tail
     - tail logs
+    - unack
+    - unack alert
     - verify
     - verify archive
     - verify instrumentation
@@ -3844,6 +3983,8 @@ families:
     activities:
     - add
     - add chain-store
+    - adopt
+    - adopt chunks
     - check
     - check chain
     - check chunks
@@ -4239,6 +4380,7 @@ families:
     - backup vmware
     - backup vmware execute
     - check
+    - check clean-room
     - check governance
     - check tape-library
     - check vms
@@ -4250,6 +4392,7 @@ families:
     - delete rule
     - export
     - export evidence
+    - export findings
     - export tape-media
     - failback
     - failback site
@@ -4275,6 +4418,7 @@ families:
     - list assignments
     - list database-backups
     - list history
+    - list immutable-targets
     - list instant-recoveries
     - list recoveries
     - list rules
@@ -4287,12 +4431,19 @@ families:
     - recover
     - release
     - release archive
+    - release clean-room
     - remove
     - remove tape-library
     - remove vault
     - restore
     - restore bucket
     - restore bucket execute
+    - restore clean-room
+    - restore clean-room anomaly
+    - restore clean-room report
+    - restore clean-room sandbox
+    - restore clean-room scan
+    - restore clean-room start
     - restore db
     - restore db execute
     - restore drill
@@ -4323,9 +4474,12 @@ families:
     - seal
     - seal archive
     - search
+    - set
+    - set lock
     - show
     - show dedup
     - show history
+    - show lock
     - show runbook
     - show site
     - show vault
@@ -4953,27 +5107,76 @@ families:
     points: []
   shpp:
     activities:
+    - approve
+    - approve campaign
+    - approve payment
+    - approve refund
+    - check
+    - check deliveries
+    - check payments
+    - check recommendations
+    - check renewals
     - create
+    - create account
+    - create campaign
+    - create invoice
     - create order
+    - create payment
     - create quote
+    - create refund
     - delete
+    - delete account
+    - delete campaign
     - delete order
     - delete policy
+    - export
+    - export account
+    - export download
+    - export invoice
+    - fetch
+    - fetch download
+    - import
+    - import download
     - list
+    - list accounts
+    - list campaigns
     - list contracts
+    - list deliveries
     - list documents
     - list events
+    - list invoices
     - list offerings
     - list orders
+    - list payment-methods
+    - list payments
+    - list recommendations
+    - list renewals
+    - reject
+    - reject campaign
+    - reject payment
+    - reject refund
     - show
+    - show account
+    - show campaign
     - show contract
+    - show delivery
     - show document
     - show download
+    - show invoice
     - show offering
     - show order
+    - show payment
+    - show payment-provider
+    - show price
     - show quote
     - update
+    - update account
+    - update campaign
     - update order
+    - update payment
+    - update renewal
+    - verify
+    - verify download
     files: []
     points: []
   snap:
@@ -5442,8 +5645,77 @@ families:
     - delete policy
     - list
     - transform
-    files: []
-    points: []
+    files:
+    - cl/trfm/specs/exits/exits.yaml
+    points:
+    - context:
+        code:
+          help: the transform's exit code (0 written; 1 a batch with failures; 2 refused; 4 vetoed)
+        input:
+          help: the input file
+        ir-file:
+          help: where the intermediate IR was kept, if asked for
+        kind:
+          help: the structure category converted
+        objects-dir:
+          help: where the calendars and resources were written as wfen define files, if asked for
+        outcome:
+          help: ok | failed | vetoed
+        output-dir:
+          help: 'a batch: where the results were written'
+        output-file:
+          help: the file the result was written to
+        source:
+          help: the product the input came from
+        target:
+          help: the product the output is for
+      fires: when a transform has ended, ok or not (AO_EXIT_OUTCOME ok | failed | vetoed) — the place to load the written definition with the target's own command
+      id: trfm.transform.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        input:
+          help: the input file; empty = stdin
+        input-dir:
+          help: 'a batch: the directory whose files are converted'
+        kind:
+          help: the structure category converted (wf, bpms, ipaas, rpa, iac, cm, obsv, mftr)
+        output-dir:
+          help: 'a batch: where the results are written'
+        output-file:
+          help: where the result is written — an existing file is overwritten; empty = stdout
+        policy:
+          help: the stored trfm policy the call names, if any
+        rules:
+          help: the mapping rules file applied between lift and lower, if any
+        source:
+          help: the product the input comes from; empty = the input is the IR
+        target:
+          help: the product the output is for; empty = the output is the IR
+      fires: before a transform reads its input or writes anything — an attached command that exits non-zero blocks it (a source not released for conversion, a target folder that is frozen)
+      id: trfm.transform.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: the transform's exit code
+        input:
+          help: the input file
+        input-dir:
+          help: 'a batch: the directory whose files were converted'
+        kind:
+          help: the structure category
+        source:
+          help: the product the input came from
+        target:
+          help: the product the output was for
+      fires: when a transform was refused or failed (after trfm.transform.after)
+      id: trfm.transform.failed
+      modes:
+      - sync
+      veto: false
   usrm:
     activities:
     - accept
@@ -5881,14 +6153,226 @@ families:
     - watch
     - watch events
     - watch failovers
-    files: []
-    points: []
+    files:
+    - op/vcft/specs/exits/exits.yaml
+    points:
+    - context:
+        source:
+          help: the compose file or directory
+      fires: before a stack is brought up from its file — an attached activity that exits non-zero blocks it
+      id: vcft.apply.stack.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        container:
+          help: 'the container: <engine-uri>/<name>'
+        image:
+          help: the image
+      fires: before a container is made — an attached activity that exits non-zero blocks it
+      id: vcft.create.container.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        container:
+          help: 'the container: <engine-uri>/<name>'
+        force:
+          help: true = the hard way
+      destructive: true
+      fires: before a container is deleted — an attached activity that exits non-zero blocks it
+      id: vcft.delete.container.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        force:
+          help: true = the hard way
+        image:
+          help: the image
+      destructive: true
+      fires: before an image is deleted — an attached activity that exits non-zero blocks it
+      id: vcft.delete.image.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        force:
+          help: true = the hard way
+        pod:
+          help: 'the pod: <engine-uri>/pod/<name>'
+      destructive: true
+      fires: before a pod and its containers are deleted — an attached activity that exits non-zero blocks it
+      id: vcft.delete.pod.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        stack:
+          help: the stack
+      destructive: true
+      fires: before a stack is deleted — an attached activity that exits non-zero blocks it
+      id: vcft.delete.stack.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        force:
+          help: true = the hard way
+        volume:
+          help: 'the volume: <engine-uri>/volume/<name>'
+      destructive: true
+      fires: before a volume and its data are deleted — an attached activity that exits non-zero blocks it
+      id: vcft.delete.volume.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        source:
+          help: the archive
+        volume:
+          help: 'the volume: <engine-uri>/volume/<name>'
+      destructive: true
+      fires: before an archive is written into a volume — an attached activity that exits non-zero blocks it
+      id: vcft.import.volume.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: its exit code
+        container:
+          help: 'the container: <engine-uri>/<name>'
+        host:
+          help: the host it went to
+        outcome:
+          help: ok | failed | vetoed
+      fires: when a move has ended, ok or not
+      id: vcft.migrate.container.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        container:
+          help: 'the container: <engine-uri>/<name>'
+        host:
+          help: the host it goes to
+      fires: before a container is moved to another host — an attached activity that exits non-zero blocks it
+      id: vcft.migrate.container.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        host:
+          help: the host it goes to
+        pod:
+          help: 'the pod: <engine-uri>/pod/<name>'
+      fires: before a pod is moved to another host — an attached activity that exits non-zero blocks it
+      id: vcft.migrate.pod.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        engine:
+          help: the engine they are on
+      destructive: true
+      fires: before the images no container uses are deleted — an attached activity that exits non-zero blocks it
+      id: vcft.prune.images.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        image:
+          help: the image
+        name:
+          help: where it is pushed
+      fires: before an image is pushed to a registry — an attached activity that exits non-zero blocks it
+      id: vcft.push.image.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        container:
+          help: 'the container: <engine-uri>/<name>'
+        image:
+          help: the image
+      fires: before a container is made and started — an attached activity that exits non-zero blocks it
+      id: vcft.run.container.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        container:
+          help: 'the container: <engine-uri>/<name>'
+      fires: before a container is stopped — an attached activity that exits non-zero blocks it
+      id: vcft.stop.container.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        pod:
+          help: 'the pod: <engine-uri>/pod/<name>'
+      fires: before a pod is stopped — an attached activity that exits non-zero blocks it
+      id: vcft.stop.pod.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        stack:
+          help: the stack
+      fires: before a stack is stopped — an attached activity that exits non-zero blocks it
+      id: vcft.stop.stack.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: its exit code
+        container:
+          help: 'the container: <engine-uri>/<name>'
+        image:
+          help: the image
+        outcome:
+          help: ok | failed | vetoed
+      fires: when an update has ended, ok or not
+      id: vcft.update.container.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        container:
+          help: 'the container: <engine-uri>/<name>'
+        image:
+          help: the image
+      fires: before a container is changed or given a new image — an attached activity that exits non-zero blocks it
+      id: vcft.update.container.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        pod:
+          help: 'the pod: <engine-uri>/pod/<name>'
+      fires: before a pod is given new images — an attached activity that exits non-zero blocks it
+      id: vcft.update.pod.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        stack:
+          help: the stack
+      fires: before a stack is given new images — an attached activity that exits non-zero blocks it
+      id: vcft.update.stack.before
+      modes:
+      - sync
+      veto: true
   vift:
     activities:
     - add
     - add host
     - advise
     - advise placement
+    - apply
+    - apply workloads
     - balance
     - balance hosts
     - capacity
@@ -5918,6 +6402,8 @@ families:
     - list placement-rules
     - list platforms
     - members
+    - onboard
+    - onboard host
     - remove
     - remove host
     - report
@@ -5933,8 +6419,90 @@ families:
     - undrain host
     - update
     - update host
-    files: []
-    points: []
+    - watch
+    - watch events
+    files:
+    - op/vift/specs/exits/exits.yaml
+    points:
+    - context:
+        dry-run:
+          help: true = the differences alone
+        file:
+          help: the file with the desired state
+      fires: before VMs and containers are brought to the state a file describes — an attached activity that exits non-zero blocks it
+      id: vift.apply.workloads.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        dry-run:
+          help: true = the plan alone
+      fires: before workloads are moved until the placement rules hold and no host is much more loaded — an attached activity that exits non-zero blocks it
+      id: vift.balance.hosts.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        host:
+          help: 'the host: host:<name>'
+      fires: before a container is handed to vcft to be made — an attached activity that exits non-zero blocks it
+      id: vift.create.container.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        host:
+          help: 'the host: host:<name>'
+      fires: before a VM is handed to vvft to be made — an attached activity that exits non-zero blocks it
+      id: vift.create.vm.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: its exit code
+        host:
+          help: 'the host: host:<name>'
+        outcome:
+          help: ok | failed | vetoed
+      fires: when a drain has ended, ok or not
+      id: vift.drain.host.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        host:
+          help: 'the host: host:<name>'
+      fires: before every workload of a host is moved away and it takes no new one — an attached activity that exits non-zero blocks it
+      id: vift.drain.host.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        host:
+          help: 'the host: host:<name>'
+      fires: before a host is taken in (its platforms, its nodes, its watches) — an attached activity that exits non-zero blocks it
+      id: vift.onboard.host.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        host:
+          help: 'the host: host:<name>'
+      fires: before a host is taken off the list — an attached activity that exits non-zero blocks it
+      id: vift.remove.host.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        host:
+          help: 'the host: host:<name>'
+      destructive: true
+      fires: before a host is drained and taken out for good — an attached activity that exits non-zero blocks it
+      id: vift.retire.host.before
+      modes:
+      - sync
+      veto: true
   vvft:
     activities:
     - abort
@@ -5958,6 +6526,8 @@ families:
     - config
     - convert
     - convert image
+    - copy
+    - copy file
     - create
     - create image
     - create network
@@ -5984,8 +6554,11 @@ families:
     - eject iso
     - evacuate
     - evacuate host
+    - exec
+    - exec vm
     - export
     - export image
+    - export screenshot
     - export vm
     - import
     - import image
@@ -6047,6 +6620,8 @@ families:
     - resume vm
     - revert
     - revert snapshot
+    - send
+    - send keys
     - show
     - show cluster
     - show host
@@ -6083,8 +6658,164 @@ families:
     - watch
     - watch events
     - watch hosts
-    files: []
-    points: []
+    files:
+    - op/vvft/specs/exits/exits.yaml
+    points:
+    - context:
+        target:
+          help: the file in the guest
+        vm:
+          help: 'the VM: its endpoint URI'
+      fires: before a file is written into a guest — an attached activity that exits non-zero blocks it
+      id: vvft.copy.file.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: its exit code
+        outcome:
+          help: ok | failed | vetoed
+        vm:
+          help: 'the VM: its endpoint URI'
+      fires: when a VM has been made, ok or not
+      id: vvft.create.vm.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        image:
+          help: the image it is made from
+        label:
+          help: its labels
+        vm:
+          help: 'the VM: its endpoint URI'
+      fires: before a VM is made — an attached activity that exits non-zero blocks it
+      id: vvft.create.vm.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        name:
+          help: the snapshot
+        vm:
+          help: 'the VM: its endpoint URI'
+      destructive: true
+      fires: before a snapshot is deleted — an attached activity that exits non-zero blocks it
+      id: vvft.delete.snapshot.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: its exit code
+        outcome:
+          help: ok | failed | vetoed
+        vm:
+          help: 'the VM: its endpoint URI'
+      fires: when a VM has been deleted, ok or not
+      id: vvft.delete.vm.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        force:
+          help: true = the hard way
+        vm:
+          help: 'the VM: its endpoint URI'
+      destructive: true
+      fires: before a VM and its disks are deleted — an attached activity that exits non-zero blocks it
+      id: vvft.delete.vm.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        volume:
+          help: 'the volume: <platform-uri>/<pool>/<volume>'
+      destructive: true
+      fires: before a volume is deleted — an attached activity that exits non-zero blocks it
+      id: vvft.delete.volume.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        host:
+          help: the host that is emptied
+      fires: before the VMs of a host are moved away — an attached activity that exits non-zero blocks it
+      id: vvft.evacuate.host.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        vm:
+          help: 'the VM: its endpoint URI'
+      fires: before a command is run in a guest — an attached activity that exits non-zero blocks it
+      id: vvft.exec.vm.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        code:
+          help: its exit code
+        host:
+          help: the host it went to
+        outcome:
+          help: ok | failed | vetoed
+        vm:
+          help: 'the VM: its endpoint URI'
+      fires: when a move has ended, ok or not
+      id: vvft.migrate.vm.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        host:
+          help: the host it goes to
+        vm:
+          help: 'the VM: its endpoint URI'
+      fires: before a VM is moved to another host — an attached activity that exits non-zero blocks it
+      id: vvft.migrate.vm.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        vm:
+          help: 'the VM: its endpoint URI'
+      destructive: true
+      fires: before a VM is reset hard — an attached activity that exits non-zero blocks it
+      id: vvft.reset.vm.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        name:
+          help: the snapshot
+        vm:
+          help: 'the VM: its endpoint URI'
+      destructive: true
+      fires: before a VM goes back to a snapshot — an attached activity that exits non-zero blocks it
+      id: vvft.revert.snapshot.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        force:
+          help: true = the hard way
+        vm:
+          help: 'the VM: its endpoint URI'
+      fires: before a VM is shut down, powered off or hibernated — an attached activity that exits non-zero blocks it
+      id: vvft.stop.vm.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        vm:
+          help: 'the VM: its endpoint URI'
+      fires: before a VM is changed — an attached activity that exits non-zero blocks it
+      id: vvft.update.vm.before
+      modes:
+      - sync
+      veto: true
   wfen:
     activities:
     - activate

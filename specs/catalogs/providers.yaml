@@ -2070,7 +2070,7 @@ points:
         - check
         - stop
       rust: aoex_prot::drill
-      selection: '`restore drill sandbox --runtime podman`'
+      selection: '`restore drill sandbox --runtime podman`; the clean room''s isolated network: `restore clean-room --platform <libvirt URI>` (vvft create network --forward isolated)'
       what: an isolated runtime a restore drill starts the recovered data in, to prove it comes up
     - contract: 1
       external: false
@@ -2101,6 +2101,19 @@ points:
       rust: aoex_prot::fscheck
       selection: '`recover --type fs --target-fs <ext4|xfs|btrfs|vfat|ntfs>`'
       what: checks (and where asked repairs) a recovered filesystem offline or online before it is handed back
+    - contract: 1
+      external: false
+      id: prot.immutable-target
+      protocol:
+        operations:
+        - set
+        - extend
+        - shorten
+        - lift
+        - read
+      rust: prot_lib_lock::Driver
+      selection: 'the target''s scheme: `s3://` → s3-object-lock, a directory → posix-flag, `ontap://…` → ontap-snaplock (`&lock=snapshot` → ontap-snapshot-lock), `tape://` → tape-worm; `aoex prot list immutable-targets` lists them'
+      what: a store that refuses to delete — it holds a lock on a backup's objects (S3 Object Lock, an inode flag, SnapLock retention, a locked snapshot, WORM media); prot sets the lock at the write, extends it, shortens a governance lock only with four eyes and never a compliance one, and reads it back beside its own lock ledger
   safe:
     file: op/safe/specs/extension-points.yaml
     points:
@@ -6360,6 +6373,19 @@ providers:
           - copy
           point: prot.tier@1
           state: partial
+        - crate: prot-lib-lock
+          edition: tiny
+          load: builtin
+          name: glacier-vault-lock
+          note: 'declared only: S3 Glacier vault lock policies — no driver yet (objects in S3 Glacier storage classes keep S3 Object Lock through the S3 driver)'
+          operations:
+          - set
+          - extend
+          - shorten
+          - lift
+          - read
+          point: prot.immutable-target@1
+          state: planned
         licence: Proprietary
         state: partial
         supports:
@@ -7148,6 +7174,19 @@ providers:
           - verify
           point: prot.tier@1
           state: stub
+        - crate: prot-lib-lock
+          edition: tiny
+          load: builtin
+          name: azure-immutability
+          note: 'declared only: Azure Blob version-level immutability policies (time-based retention locked or unlocked, legal hold) — no driver yet'
+          operations:
+          - set
+          - extend
+          - shorten
+          - lift
+          - read
+          point: prot.immutable-target@1
+          state: planned
         licence: Proprietary
         state: stub
         supports:
@@ -9543,6 +9582,19 @@ providers:
           operations:
           - restore
           point: prot.restore-target@1
+          state: partial
+        - crate: prot-lib-lock
+          edition: tiny
+          load: builtin
+          name: ceph-rgw-object-lock
+          note: the s3-object-lock driver — Ceph RGW's S3 Object Lock through the S3 driver (the bucket made with object lock); run against Ceph RGW 19 in a podman lab (scenario lock-object-store-live), not yet against the estate's Ceph clusters
+          operations:
+          - set
+          - extend
+          - shorten
+          - lift
+          - read
+          point: prot.immutable-target@1
           state: partial
         licence: Proprietary
         state: partial
@@ -12842,6 +12894,19 @@ providers:
           - restore
           point: prot.restore-target@1
           state: partial
+        - crate: prot-lib-lock
+          edition: tiny
+          load: builtin
+          name: ecs-object-lock
+          note: the s3-object-lock driver — ECS's S3 Object Lock through the S3 driver; written from the S3 API, not run against ECS
+          operations:
+          - set
+          - extend
+          - shorten
+          - lift
+          - read
+          point: prot.immutable-target@1
+          state: planned
         licence: Proprietary
         state: partial
         supports:
@@ -13163,6 +13228,19 @@ providers:
           - restore
           point: prot.restore-target@1
           state: partial
+        - crate: prot-lib-lock
+          edition: tiny
+          load: builtin
+          name: powerscale-smartlock
+          note: 'declared only: SmartLock WORM directories (compliance or enterprise mode) on OneFS — no driver yet'
+          operations:
+          - set
+          - extend
+          - shorten
+          - lift
+          - read
+          point: prot.immutable-target@1
+          state: planned
         licence: Proprietary
         state: partial
         supports:
@@ -15503,6 +15581,19 @@ providers:
           - repair
           point: prot.fs-check@1
           state: live
+        - crate: prot-lib-lock
+          edition: tiny
+          load: builtin
+          name: posix-flag
+          note: the Linux immutable and append-only inode flags (chattr +i / +a semantics, FS_IOC_SETFLAGS) on a chain directory; the date is kept in prot's lock ledger; setting or clearing needs CAP_LINUX_IMMUTABLE — the refusal without it is tested, the set itself needs a run with the capability
+          operations:
+          - set
+          - extend
+          - shorten
+          - lift
+          - read
+          point: prot.immutable-target@1
+          state: partial
         licence: Proprietary
         requires:
           tools:
@@ -17031,6 +17122,19 @@ providers:
           - verify
           point: prot.tier@1
           state: stub
+        - crate: prot-lib-lock
+          edition: tiny
+          load: builtin
+          name: gcs-retention
+          note: 'declared only: Cloud Storage object retention (Locked / Unlocked mode) and bucket lock — no driver yet'
+          operations:
+          - set
+          - extend
+          - shorten
+          - lift
+          - read
+          point: prot.immutable-target@1
+          state: planned
         licence: Proprietary
         state: stub
         supports:
@@ -20136,6 +20240,19 @@ providers:
           - restore
           point: prot.restore-target@1
           state: partial
+        - crate: prot-lib-lock
+          edition: tiny
+          load: builtin
+          name: pacific-worm
+          note: 'declared only: OceanStor Pacific WORM file systems and S3 Object Lock buckets (the S3 driver reaches the latter) — no driver of its own yet'
+          operations:
+          - set
+          - extend
+          - shorten
+          - lift
+          - read
+          point: prot.immutable-target@1
+          state: planned
         licence: Proprietary
         state: partial
         supports:
@@ -21336,6 +21453,15 @@ providers:
           - copy
           - verify
           point: prot.tier@1
+          state: partial
+        - crate: prot-lib-lock
+          edition: tiny
+          load: builtin
+          name: ibm-tape-worm
+          note: the tape-worm driver — WORM cartridges read from the LTO label of each copy in prot's tape catalogue (LT…LZ); a lock cannot be set after the write — WORM media is chosen for the pool
+          operations:
+          - read
+          point: prot.immutable-target@1
           state: partial
         licence: Proprietary
         state: partial
@@ -24314,6 +24440,17 @@ providers:
           - restore
           point: prot.restore-target@1
           state: live
+        - crate: aoex-prot
+          edition: enterprise
+          load: builtin
+          name: libvirt-isolated-network
+          note: 'the clean room''s isolated network (restore clean-room, cli/src/cleanroom.rs + specs/run/wf/base/restore.clean-room.yaml): aoex vvft create network --forward isolated --address <cidr> on the libvirt platform (start), the point''s VM restored onto it with a new identity and every network card mapped onto it — restore vm --network-map ''*=<network>'' (check), vvft delete vm + delete network (stop). Partial: proven on stand-ins only (scenario restore-clean-room-standin: the files kind end to end with stand-in scanners, the VM kind as the dry run''s plan); no recorded run against a real libvirt isolated network — a user''s session libvirt makes no bridge'
+          operations:
+          - start
+          - check
+          - stop
+          point: prot.drill-sandbox@1
+          state: partial
         licence: Proprietary
         requires:
           tools:
@@ -24941,6 +25078,15 @@ providers:
           - copy
           - verify
           point: prot.tier@1
+          state: partial
+        - crate: prot-lib-lock
+          edition: tiny
+          load: builtin
+          name: ltfs-worm
+          note: the tape-worm driver — an LTFS volume on a WORM cartridge, read from its LTO label; WORM media is chosen before the volume is formatted
+          operations:
+          - read
+          point: prot.immutable-target@1
           state: partial
         licence: Proprietary
         requires:
@@ -28133,6 +28279,32 @@ providers:
           - restore
           point: prot.restore-target@1
           state: partial
+        - crate: prot-lib-lock
+          edition: tiny
+          load: builtin
+          name: ontap-snaplock
+          note: 'SnapLock file retention (GET/PATCH /api/storage/snaplock/file/{volume.uuid}/{path}, expiry_time): set and extended, never shortened; checked against a recorded exchange, the ONTAP Simulator run is next'
+          operations:
+          - set
+          - extend
+          - shorten
+          - lift
+          - read
+          point: prot.immutable-target@1
+          state: partial
+        - crate: prot-lib-lock
+          edition: tiny
+          load: builtin
+          name: ontap-snapshot-lock
+          note: 'snapshot locking — tamperproof snapshots (PATCH /api/storage/volumes/{uuid}/snapshots/{uuid}, snaplock_expiry_time; ONTAP 9.12.1+, SnapLock licence): set and extended, never shortened; checked against a recorded exchange, the ONTAP Simulator run is next'
+          operations:
+          - set
+          - extend
+          - shorten
+          - lift
+          - read
+          point: prot.immutable-target@1
+          state: partial
         licence: Proprietary
         product_licence:
           evaluation:
@@ -28295,6 +28467,19 @@ providers:
           - restore
           point: prot.restore-target@1
           state: partial
+        - crate: prot-lib-lock
+          edition: tiny
+          load: builtin
+          name: storagegrid-object-lock
+          note: the s3-object-lock driver — StorageGRID's S3 Object Lock through the S3 driver; written from the S3 API, not run against a grid
+          operations:
+          - set
+          - extend
+          - shorten
+          - lift
+          - read
+          point: prot.immutable-target@1
+          state: planned
         licence: Proprietary
         state: partial
         supports:
@@ -29073,6 +29258,19 @@ providers:
           - verify
           point: prot.tier@1
           state: stub
+        - crate: prot-lib-lock
+          edition: tiny
+          load: builtin
+          name: aistore-object-lock
+          note: the s3-object-lock driver — through AIStore's S3 endpoint where it carries Object Lock — not confirmed for AIStore; declared, not run
+          operations:
+          - set
+          - extend
+          - shorten
+          - lift
+          - read
+          point: prot.immutable-target@1
+          state: planned
         licence: Proprietary
         state: stub
         supports:
@@ -29184,7 +29382,7 @@ providers:
           edition: tiny
           load: builtin
           name: oci-image
-          note: 'collect guest → secm_lib::guest_image: the layers (tar, gzip) unpacked into a scratch tree with their whiteouts, no link created, no container runtime; the tree read like a node (packages, advisories, safe''s secret scan). Built and tested on stand-ins made at the test (an OCI layout, a Docker archive, a zstd layer said as not read; scenario guests); no recorded run against a real registry image'
+          note: 'collect guest → secm_lib::guest_image: the layers (tar, gzip, zstd) unpacked into a scratch tree with their whiteouts, no link created, no container runtime; the tree read like a node (packages, advisories, safe''s secret scan). Built and tested on stand-ins made at the test (an OCI layout, a Docker archive, a zstd layer, a cut layer said as not read; scenario guests); no recorded run against a real registry image'
           operations:
           - open
           point: secm.guest-source@1
@@ -31915,7 +32113,7 @@ providers:
           edition: enterprise
           load: builtin
           name: oracle
-          note: 'restore oracle-rman → lib/restore/db OracleRmanRestoreDriver (CATALOG START WITH, RESTORE, RECOVER [UNTIL TIME|SCN]); `aoex prot restore --target-type db/ora` and recover --type db take this way. LIVE on Oracle Database Free, release 23 (docker.io/gvenzl/oracle-free:23-faststart) in podman: restore-db-live-ora — RMAN level 0, level 1 and archived logs in one chain, restored into a second instance to a time, to an SCN, at the first package and at the head, the content compared; recover-db-live — a mounted database recovered, signed in by --connect and by OS authentication. NOT run: 19c, 21c, RAC, Exadata'
+          note: 'restore oracle-rman → lib/restore/db OracleRmanRestoreDriver (CATALOG START WITH, RESTORE, RECOVER [UNTIL TIME|SCN]); `aoex prot restore --target-type db/ora` and recover --type db take this way. LIVE on Oracle Database Free, release 23 (docker.io/gvenzl/oracle-free:23-faststart) in podman: restore-db-live-ora — RMAN level 0, level 1 and archived logs in one chain, restored into a second instance to a time, to an SCN, at the first package and at the head, the content compared; restore-db-live-ora-pump — a schema through Data Pump (expdp, impdp), by OS authentication and by a sign-in by name; recover-db-live — a mounted database recovered, signed in by --connect and by OS authentication. NOT run: 19c, 21c, RAC, Exadata'
           operations:
           - restore
           point: prot.restore-target@1
@@ -32000,6 +32198,15 @@ providers:
           - copy
           - verify
           point: prot.tier@1
+          state: partial
+        - crate: prot-lib-lock
+          edition: tiny
+          load: builtin
+          name: storagetek-tape-worm
+          note: the tape-worm driver — WORM cartridges read from the LTO label of each copy in prot's tape catalogue (T10000 VolSafe labels are not read); WORM media is chosen for the pool
+          operations:
+          - read
+          point: prot.immutable-target@1
           state: partial
         licence: Proprietary
         state: partial
@@ -34941,6 +35148,19 @@ providers:
           - restore
           point: prot.restore-target@1
           state: partial
+        - crate: prot-lib-lock
+          edition: tiny
+          load: builtin
+          name: flashblade-object-lock
+          note: the s3-object-lock driver — FlashBlade's S3 Object Lock through the S3 driver; written from the S3 API, not run against a FlashBlade (its SafeMode snapshots are not driven)
+          operations:
+          - set
+          - extend
+          - shorten
+          - lift
+          - read
+          point: prot.immutable-target@1
+          state: planned
         licence: Proprietary
         state: partial
         supports:
@@ -35043,6 +35263,15 @@ providers:
           - copy
           - verify
           point: prot.tier@1
+          state: partial
+        - crate: prot-lib-lock
+          edition: tiny
+          load: builtin
+          name: scalar-tape-worm
+          note: the tape-worm driver — WORM cartridges read from the LTO label of each copy in prot's tape catalogue; WORM media is chosen for the pool
+          operations:
+          - read
+          point: prot.immutable-target@1
           state: partial
         licence: Proprietary
         state: partial
@@ -36480,6 +36709,19 @@ providers:
           - restore
           point: prot.restore-target@1
           state: live
+        - crate: prot-lib-lock
+          edition: tiny
+          load: builtin
+          name: s3-object-lock
+          note: 'S3 Object Lock (compliance, governance, legal hold): `aoex prot set lock` sets, extends, shortens a governance lock with four eyes (bypass header), never a compliance one; `show lock` reads it beside prot''s lock ledger. Scenario lock-object-store-live on RustFS and Ceph RGW (podman stand-ins); no recorded run against a production store yet'
+          operations:
+          - set
+          - extend
+          - shorten
+          - lift
+          - read
+          point: prot.immutable-target@1
+          state: partial
         licence: Proprietary
         state: live
         supports:
@@ -38795,6 +39037,15 @@ providers:
           - copy
           - verify
           point: prot.tier@1
+          state: partial
+        - crate: prot-lib-lock
+          edition: tiny
+          load: builtin
+          name: spectra-tape-worm
+          note: the tape-worm driver — WORM cartridges read from the LTO label of each copy in prot's tape catalogue; WORM media is chosen for the pool
+          operations:
+          - read
+          point: prot.immutable-target@1
           state: partial
         licence: Proprietary
         state: partial
