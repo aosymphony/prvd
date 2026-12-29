@@ -5826,6 +5826,8 @@ families:
     - invite candidate
     - issue
     - issue cert
+    - join
+    - join accounts
     - list
     - list access-approvers
     - list access-requests
@@ -5851,6 +5853,8 @@ families:
     - list sessions
     - login
     - logout
+    - move
+    - move accounts
     - open
     - open account-document
     - reject
@@ -5904,6 +5908,7 @@ families:
     - show account-document
     - show account-level-request
     - show account-record
+    - show accounts-store
     - show approval
     - show break-glass
     - show candidate
@@ -6961,6 +6966,7 @@ families:
     - report history
     - rerun
     - rerun run
+    - rerun step
     - reset
     - reset project
     - restore
@@ -7091,8 +7097,10 @@ families:
     - cluster export
     - cluster history
     - cluster import
+    - cluster import-history
     - cluster interrupted
     - cluster leader
+    - cluster licences
     - cluster members
     - cluster migrate
     - cluster nodes
@@ -7133,6 +7141,8 @@ families:
     - sched
     - seed
     - seed worklist
+    - set
+    - set member
     - show
     - show output
     - show raft
