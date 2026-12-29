@@ -1398,6 +1398,7 @@ families:
     - set review
     - show
     - show asset
+    - show graph
     - show history
     - start
     - watch
@@ -1877,9 +1878,15 @@ families:
     - list
     - list service-groups
     - report
+    - restart
+    - restart service
     - show
     - show hsm
+    - start
+    - start service
     - status
+    - stop
+    - stop service
     files: []
     points: []
   iclm:
@@ -2671,6 +2678,7 @@ families:
     - actuate
     - assess
     - automic
+    - automic apply
     - automic serve
     - check
     - check catalog
@@ -2691,9 +2699,12 @@ families:
     - delete plan
     - delete policy
     - estate
+    - get
+    - get variable
     - list
     - list catalogs
     - list plans
+    - list variables
     - plan
     - plan risk
     - prepare
@@ -2707,10 +2718,13 @@ families:
     - run
     - run ansible
     - run automic
+    - run job
     - set
     - set plan
+    - set variable
     - show
     - show catalog
+    - show date
     - show plan
     - verify
     - verify slurm
@@ -3091,6 +3105,7 @@ families:
     - show agent
     - show cluster-access
     - show forwarding
+    - show graph
     - show probe-access
     - show problem
     - show proposal
@@ -3318,6 +3333,7 @@ families:
     - show backup
     - show config
     - show fabric
+    - show graph
     - show lag
     - show log
     - show mlag
@@ -6964,6 +6980,9 @@ families:
     - schedule map disable
     - schedule map enable
     - schedule map list
+    - schedule map missed
+    - schedule map skip-missed
+    - schedule map start-missed
     - schedule map unassign
     - scrub
     - scrub history
@@ -6981,6 +7000,7 @@ families:
     - show promotion
     - show queue
     - show recycle
+    - show run
     - show trigger
     - show variable
     - show workflow
@@ -7071,6 +7091,7 @@ families:
     - cluster export
     - cluster history
     - cluster import
+    - cluster interrupted
     - cluster leader
     - cluster members
     - cluster migrate
@@ -7263,6 +7284,7 @@ families:
     - cancel order
     - cancel purchase
     - cancel requisition
+    - cancel robot-task
     - close
     - close change-request
     - close incident
@@ -7281,6 +7303,7 @@ families:
     - create report-link
     - create request
     - create requisition
+    - create robot-connection
     - define
     - define instrument
     - define part
@@ -7292,6 +7315,7 @@ families:
     - delete part
     - delete policy
     - delete report-link
+    - delete robot-connection
     - dispatch
     - dispatch order
     - export
@@ -7315,6 +7339,8 @@ families:
     - list report-links
     - list requests
     - list requisitions
+    - list robot-connections
+    - list robot-tasks
     - list shift-entries
     - list storerooms
     - order
@@ -7356,6 +7382,7 @@ families:
     - show purchase
     - show request
     - show requisition
+    - show robot-connection
     - stop
     - stop order
     - sync
@@ -7369,6 +7396,7 @@ families:
     - update incident
     - update order
     - update performer
+    - update robot-connection
     files:
     - cl/work/specs/exits/exits.yaml
     points:
