@@ -5,6 +5,7 @@
 name: list certifications
 kind: atomic
 group: execute
+after_loss: repeatable
 permission: read
 description: |-
   The certification records of the provider parts, as they stand today

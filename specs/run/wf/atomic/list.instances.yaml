@@ -5,6 +5,7 @@
 name: list instances
 kind: atomic
 group: survey
+after_loss: repeatable
 permission: read
 description: |-
   The provider instances: the form this estate uses per provider

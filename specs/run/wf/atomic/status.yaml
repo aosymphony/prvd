@@ -5,6 +5,7 @@
 name: status
 kind: atomic
 group: survey
+after_loss: repeatable
 permission: read
 description: |-
   Each provider's state at this installation, per family

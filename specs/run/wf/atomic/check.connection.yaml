@@ -5,6 +5,7 @@
 name: check connection
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   Check that one connection can be read and its secrets resolved
 runner: shell

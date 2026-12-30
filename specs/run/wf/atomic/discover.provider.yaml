@@ -5,6 +5,7 @@
 name: discover provider
 kind: atomic
 group: execute
+after_loss: repeatable
 permission: provider-operator
 description: |-
   Discover what a provider added by hand holds, or say what answers at its endpoint

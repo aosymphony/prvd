@@ -5,6 +5,7 @@
 name: list items
 kind: atomic
 group: execute
+after_loss: repeatable
 permission: provider-operator
 description: |-
   A provider's objects of a kind, asked of its external programs

@@ -5,6 +5,7 @@
 name: audit
 kind: atomic
 group: survey
+after_loss: repeatable
 permission: read
 description: |-
   The lifecycle's transitions: when, who, family, provider, from → to, why

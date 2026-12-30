@@ -5,6 +5,7 @@
 name: check versions
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   The version gate: every part's `requires.families` against the families' releases
 runner: shell

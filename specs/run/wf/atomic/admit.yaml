@@ -5,6 +5,7 @@
 name: admit
 kind: atomic
 group: survey
+after_loss: repeatable
 permission: read
 description: |-
   May the family use the provider this word selects now? Exit 0 yes, 4 refused

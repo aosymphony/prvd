@@ -5,6 +5,7 @@
 name: check
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   Check the provider parts and the rules that join them
 runner: shell

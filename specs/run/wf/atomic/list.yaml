@@ -5,6 +5,7 @@
 name: list
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   List the provider contributions to each extension point; `list connections`: the connections of the installation
 runner: shell

@@ -5,6 +5,7 @@
 name: list connections
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   The connections: type, name, scope (local · shared · legacy), file
 runner: shell

@@ -5,6 +5,7 @@
 name: probe
 kind: atomic
 group: prove
+after_loss: repeatable
 permission: provider-operator
 description: |-
   Probe a family's providers: their tools on PATH, their connections

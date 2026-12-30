@@ -5,6 +5,7 @@
 name: show
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   Show one provider with its connections, contributions and certification; `show connection`: one connection
 runner: shell

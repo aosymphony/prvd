@@ -5,6 +5,7 @@
 name: show connection
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   One connection: its fields and how each secret is referenced (a file, a variable, a store) — never the secret
 runner: shell

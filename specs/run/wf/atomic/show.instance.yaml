@@ -5,6 +5,7 @@
 name: show instance
 kind: atomic
 group: survey
+after_loss: repeatable
 permission: read
 description: |-
   The form this estate uses for one provider, and what it offers
