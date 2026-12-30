@@ -6987,6 +6987,8 @@ families:
     - schedule map enable
     - schedule map list
     - schedule map missed
+    - schedule map set-parameters
+    - schedule map set-project
     - schedule map skip-missed
     - schedule map start-missed
     - schedule map unassign
