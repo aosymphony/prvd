@@ -230,7 +230,7 @@ classes:
   # dashboards show their service health beside the estate; `app` is disc's
   # SaaS discovery family (`app-m365`)
   - {key: saas, title: SaaS applications, icon: "✉", fabrics: [saas, app], what: "a business application its vendor runs as a service — Microsoft 365 and Entra ID, Jira, Confluence, Salesforce, Slack"}
-  # OFFICE AND DOCUMENTS (user 2026-12-07): the tools dmsp, guip and hlth
+  # OFFICE AND DOCUMENTS (user 2026-12-07): the tools docp, guip and hlth
   # hand a document to — office suites, OCR and PDF tools, wikis — and the
   # project plans proj reads (Jira's issues, Microsoft Project's XML): a plan
   # read from its saved file is a document, not a service whose health a
@@ -270,7 +270,7 @@ classes:
       - {key: repositories, title: Package repositories, fabrics: [], what: "a repository or registry packages are published to and synced from — Pulp, crates.io"}
       - {key: content, title: Content and subscription management, fabrics: [cm-foreman, cm-satellite, cm-orcharhino], what: "a host and content lifecycle manager, its remote content sites and its entitlements — Satellite, Foreman with Katello, orcharhino, Foreman Smart Proxy, Candlepin"}
   # SOURCE CONTROL (user 2026-12-07): the version control the fleet's repos
-  # and dmsp's libraries are kept in, and the forge they live at
+  # and docp's libraries are kept in, and the forge they live at
   - {key: source-control, title: Source control, icon: "⑂", fabrics: [], what: "a version control system or a source forge — Git, GitHub"}
   # ao: AO's own configuration and workspace (ao-config, ao-workspace); no
   # provider is of this class — a new part takes the class that describes

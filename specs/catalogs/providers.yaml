@@ -1467,48 +1467,48 @@ points:
       rust: aoex_disc::ext::Registry::set_cmdb
       selection: '`aoex disc export cmdb --apply true --instance <url>`'
       what: an outside CMDB the discovered assets are exported to — identified by correlation id, reconciled by the sync mode
-  dmsp:
-    file: cl/dmsp/specs/extension-points.yaml
+  docp:
+    file: cl/docp/specs/extension-points.yaml
     points:
     - contract: 1
       external: false
-      id: dmsp.editor
+      id: docp.editor
       protocol:
         operations:
         - edit-url
         - lock
         - get-file
         - put-file
-      rust: dmsp_lib_wopi (discovery, the WOPI routes of `aoex dmsp serve`)
-      selection: '`AO_DMSP_EDITOR=collabora | onlyoffice | m365`, `AO_DMSP_EDITOR_URL` (or AO_DMSP_COLLABORA_URL / AO_DMSP_ONLYOFFICE_URL / AO_DMSP_M365_URL), `AO_DMSP_PUBLIC_URL`, `AO_DMSP_WOPI_PROOF`'
-      what: the browser office editor a document is opened in — dmsp reads the editor's WOPI discovery, builds the editor's URL with a token, and the editor calls back dmsp's WOPI routes (lock = check-out, PutFile = check-in)
+      rust: docp_lib_wopi (discovery, the WOPI routes of `aoex docp serve`)
+      selection: '`AO_DOCP_EDITOR=collabora | onlyoffice | m365`, `AO_DOCP_EDITOR_URL` (or AO_DOCP_COLLABORA_URL / AO_DOCP_ONLYOFFICE_URL / AO_DOCP_M365_URL), `AO_DOCP_PUBLIC_URL`, `AO_DOCP_WOPI_PROOF`'
+      what: the browser office editor a document is opened in — docp reads the editor's WOPI discovery, builds the editor's URL with a token, and the editor calls back docp's WOPI routes (lock = check-out, PutFile = check-in)
     - contract: 1
       external: false
-      id: dmsp.text-tool
+      id: docp.text-tool
       protocol:
         operations:
         - extract
         - render
-      rust: aoex_dmsp::engine, aoex_dmsp (text extraction in cli/src/main.rs)
-      selection: on PATH — a missing tool leaves the document indexed without its text (DMSP1043I)
+      rust: aoex_docp::engine, aoex_docp (text extraction in cli/src/main.rs)
+      selection: on PATH — a missing tool leaves the document indexed without its text (DOCP1043I)
       what: the program that extracts a document's text for the search index, or renders it to PDF or HTML
     - contract: 1
       external: false
-      id: dmsp.ocr
+      id: docp.ocr
       protocol:
         operations:
         - ocr
-      rust: aoex_dmsp::capture
-      selection: 'in this order: `AO_DMSP_OCR_CMD` (a site''s own command), `ocrmypdf`, `tesseract`, the podman image `AO_DMSP_OCR_IMAGE`'
+      rust: aoex_docp::capture
+      selection: 'in this order: `AO_DOCP_OCR_CMD` (a site''s own command), `ocrmypdf`, `tesseract`, the podman image `AO_DOCP_OCR_IMAGE`'
       what: the OCR engine a scan goes through at capture, so a scanned PDF or image is stored with its text
     - contract: 1
       external: false
-      id: dmsp.library-backend
+      id: docp.library-backend
       protocol:
         operations:
         - commit
         - read
-      rust: aoex_dmsp::gitlib
+      rust: aoex_docp::gitlib
       selection: a library defined over a git checkout (`--git-root`)
       what: the version control behind a library that is a git checkout — an edit is also a commit on the branch dmsp/edits
   dnsm:
@@ -1625,8 +1625,8 @@ points:
         operations:
         - probe
         - edit
-      selection: '`--doc-engine` or the setting guip.docs.engine (pdf · dmsp · collabora · onlyoffice); the editor''s address by `--collabora-url` / `--onlyoffice-url` or the settings guip.docs.collabora-url / guip.docs.onlyoffice-url'
-      what: 'a browser office editor embedded in the documents window, its WOPI host family dmsp: the editor''s discovery is read, a document is opened in it for editing'
+      selection: '`--doc-engine` or the setting guip.docs.engine (pdf · docp · collabora · onlyoffice); the editor''s address by `--collabora-url` / `--onlyoffice-url` or the settings guip.docs.collabora-url / guip.docs.onlyoffice-url'
+      what: 'a browser office editor embedded in the documents window, its WOPI host family docp: the editor''s discovery is read, a document is opened in it for editing'
     - contract: 1
       external: false
       id: guip.login
@@ -11063,26 +11063,26 @@ providers:
     delivery:
     - external
     families:
-    - dmsp
+    - docp
     - guip
     hosts:
-    - dmsp
+    - docp
     - guip
     parts:
-    - family: dmsp
-      file: cl/dmsp/specs/providers/collabora-online.yaml
+    - family: docp
+      file: cl/docp/specs/providers/collabora-online.yaml
       part:
         contributes:
-        - crate: dmsp-lib-wopi
+        - crate: docp-lib-wopi
           load: builtin
           name: collabora
-          note: '`AO_DMSP_EDITOR=collabora`: the token rides in the editor URL (cool.html). Live: the rehearsal with the real editor in a container — a docx, a pptx and an xlsx opened (the WOPI lock), typed into and saved (a new version) through dmsp''s WOPI routes (ao-ao scripts, office-editor-rehearsal; results 2026-11-24). LIVE (ao01, 2026-12-23, rootless podman): Collabora Online Development Edition 26.04.4.1 (image docker.io/collabora/code:26.04.4.1.1) — three documents opened, typed into and saved; two accounts with two access tokens edited one document at the same time and the saved version carries both edits; this editor publishes no proof key unless one is generated, so the proof check was not exercised with it. Its discovery is unit-tested from a recorded discovery document (lib/wopi/tests/fixtures, cli/tests/phase2_local.rs). Save-as (PutRelativeFile) and presentation mode are proven on stand-ins only (cli/tests/serve.rs); `doc edit-url --mode present` answered the editor''s own action for a deck in that run, the slide show itself was not recorded'
+          note: '`AO_DOCP_EDITOR=collabora`: the token rides in the editor URL (cool.html). Live: the rehearsal with the real editor in a container — a docx, a pptx and an xlsx opened (the WOPI lock), typed into and saved (a new version) through docp''s WOPI routes (ao-ao scripts, office-editor-rehearsal; results 2026-11-24). LIVE (ao01, 2026-12-23, rootless podman): Collabora Online Development Edition 26.04.4.1 (image docker.io/collabora/code:26.04.4.1.1) — three documents opened, typed into and saved; two accounts with two access tokens edited one document at the same time and the saved version carries both edits; this editor publishes no proof key unless one is generated, so the proof check was not exercised with it. Its discovery is unit-tested from a recorded discovery document (lib/wopi/tests/fixtures, cli/tests/phase2_local.rs). Save-as (PutRelativeFile) and presentation mode are proven on stand-ins only (cli/tests/serve.rs); `doc edit-url --mode present` answered the editor''s own action for a deck in that run, the slide show itself was not recorded'
           operations:
           - edit-url
           - lock
           - get-file
           - put-file
-          point: dmsp.editor@1
+          point: docp.editor@1
           state: live
         docs:
         - docs/md/providers.md
@@ -11097,7 +11097,7 @@ providers:
         - crate: ao-guip
           load: builtin
           name: collabora
-          note: 'daemon/src/lib.rs: the document engine `collabora` — the editor''s /hosting/discovery read, the editor URL per document kind, the document served by family dmsp as WOPI host; available only while the server answers. The server is the estate''s container ao-collabora (`scripts/estate.sh collabora start`, default image docker.io/collabora/code:latest), probed as the engine collabora of specs/engines/engines.yaml. No test here runs against a Collabora server'
+          note: 'daemon/src/lib.rs: the document engine `collabora` — the editor''s /hosting/discovery read, the editor URL per document kind, the document served by family docp as WOPI host; available only while the server answers. The server is the estate''s container ao-collabora (`scripts/estate.sh collabora start`, default image docker.io/collabora/code:latest), probed as the engine collabora of specs/engines/engines.yaml. No test here runs against a Collabora server'
           operations:
           - probe
           - edit
@@ -16033,24 +16033,24 @@ providers:
     delivery:
     - external
     families:
-    - dmsp
+    - docp
     - sdlc
     hosts:
-    - dmsp
+    - docp
     - sdlc
     parts:
-    - family: dmsp
-      file: cl/dmsp/specs/providers/git.yaml
+    - family: docp
+      file: cl/docp/specs/providers/git.yaml
       part:
         contributes:
-        - crate: aoex-dmsp
+        - crate: aoex-docp
           load: builtin
           name: git
           note: 'the host''s `git` (cli/src/gitlib.rs): a command-line edit of a document in a git-backed library is a commit on dmsp/edits; a browser editor''s save of a docs/office/ source lands in the working copy, uncommitted. Live: the unit tests build real repositories with git and read the commits back (cli/src/verb_tests.rs, cli/tests/phase2_local.rs), and the editor rehearsal checks the marker on dmsp/edits'
           operations:
           - commit
           - read
-          point: dmsp.library-backend@1
+          point: docp.library-backend@1
           state: live
         docs:
         - docs/md/providers.md
@@ -24362,22 +24362,22 @@ providers:
     delivery:
     - external
     families:
-    - dmsp
+    - docp
     hosts:
-    - dmsp
+    - docp
     parts:
-    - family: dmsp
-      file: cl/dmsp/specs/providers/libreoffice.yaml
+    - family: docp
+      file: cl/docp/specs/providers/libreoffice.yaml
       part:
         contributes:
-        - crate: aoex-dmsp
+        - crate: aoex-docp
           load: builtin
           name: soffice
-          note: '`soffice --headless` is called when it is on PATH (cli/src/engine.rs); without it `render` is refused by name and the document is indexed without its text. The tests render with the real soffice and assert a PDF where it is installed (cli/tests/phase2_local.rs, phase2_accounts.rs — guarded by `soffice --version`), skipped where it is not installed). LIVE (ao01, 2026-12-17): LibreOffice 26.2.7.3 (The Document Foundation''s build) on PATH — cargo test -p aoex-dmsp --test phase2_local --test phase2_accounts -- --include-ignored with soffice on PATH: documents rendered to PDF by the write REST and cached, the account flow''s rendering, and the scan fixture made from a text document'
+          note: '`soffice --headless` is called when it is on PATH (cli/src/engine.rs); without it `render` is refused by name and the document is indexed without its text. The tests render with the real soffice and assert a PDF where it is installed (cli/tests/phase2_local.rs, phase2_accounts.rs — guarded by `soffice --version`), skipped where it is not installed). LIVE (ao01, 2026-12-17): LibreOffice 26.2.7.3 (The Document Foundation''s build) on PATH — cargo test -p aoex-docp --test phase2_local --test phase2_accounts -- --include-ignored with soffice on PATH: documents rendered to PDF by the write REST and cached, the account flow''s rendering, and the scan fixture made from a text document'
           operations:
           - extract
           - render
-          point: dmsp.text-tool@1
+          point: docp.text-tool@1
           state: live
         docs:
         - docs/md/providers.md
@@ -26008,12 +26008,12 @@ providers:
     - external
     families:
     - disc
-    - dmsp
+    - docp
     - extr
     - obsv
     hosts:
     - disc
-    - dmsp
+    - docp
     - extr
     - obsv
     parts:
@@ -26034,20 +26034,20 @@ providers:
         state: partial
         version: 0.1.0
       source: family
-    - family: dmsp
-      file: cl/dmsp/specs/providers/microsoft-365.yaml
+    - family: docp
+      file: cl/docp/specs/providers/microsoft-365.yaml
       part:
         contributes:
-        - crate: dmsp-lib-wopi
+        - crate: docp-lib-wopi
           load: builtin
           name: m365
-          note: '`AO_DMSP_EDITOR=m365` (also `office-online`, `oos`), `AO_DMSP_M365_URL` = Microsoft''s discovery URL: Microsoft''s urlsrc placeholders filled (ui, rs, wopisrc, BUSINESS_USER; unknown ones dropped), the token as the host-page form, every WOPI request verified against the discovery''s proof keys (`AO_DMSP_WOPI_PROOF=require`). Partial: NO test ran against Microsoft''s service — the discovery fixture is written by hand in Microsoft''s documented shape (not recorded), and the proof check is tested with keys the tests generate. Using it needs what dmsp cannot provide: admission to the Cloud Storage Partner Program, a WOPI host reachable from Microsoft over HTTPS, and Microsoft 365 licences of the users. The partner programme offers no `present` action: a slide deck is shown with `embedview`, else `view`. Office Online Server (the on-premises product, name `oos`) answers the same protocol but is out of Microsoft''s support from 2027 — nothing was run against it either'
+          note: '`AO_DOCP_EDITOR=m365` (also `office-online`, `oos`), `AO_DOCP_M365_URL` = Microsoft''s discovery URL: Microsoft''s urlsrc placeholders filled (ui, rs, wopisrc, BUSINESS_USER; unknown ones dropped), the token as the host-page form, every WOPI request verified against the discovery''s proof keys (`AO_DOCP_WOPI_PROOF=require`). Partial: NO test ran against Microsoft''s service — the discovery fixture is written by hand in Microsoft''s documented shape (not recorded), and the proof check is tested with keys the tests generate. Using it needs what docp cannot provide: admission to the Cloud Storage Partner Program, a WOPI host reachable from Microsoft over HTTPS, and Microsoft 365 licences of the users. The partner programme offers no `present` action: a slide deck is shown with `embedview`, else `view`. Office Online Server (the on-premises product, name `oos`) answers the same protocol but is out of Microsoft''s support from 2027 — nothing was run against it either'
           operations:
           - edit-url
           - lock
           - get-file
           - put-file
-          point: dmsp.editor@1
+          point: docp.editor@1
           state: partial
         docs:
         - docs/md/providers.md
@@ -29493,21 +29493,21 @@ providers:
     delivery:
     - external
     families:
-    - dmsp
+    - docp
     hosts:
-    - dmsp
+    - docp
     parts:
-    - family: dmsp
-      file: cl/dmsp/specs/providers/ocrmypdf.yaml
+    - family: docp
+      file: cl/docp/specs/providers/ocrmypdf.yaml
       part:
         contributes:
-        - crate: aoex-dmsp
+        - crate: aoex-docp
           load: builtin
           name: ocrmypdf
-          note: '`ocrmypdf --skip-text --output-type pdfa --sidecar` when it is on PATH, else its podman image when present locally (AO_DMSP_OCR_IMAGE). The capture flow is proven with a stand-in engine (AO_DMSP_OCR_CMD, scenario specs/test/cli/wf/capture-scans.yaml, journey-fake); the real engine runs in a test of its own. LIVE (ao01, 2026-12-17): OCRmyPDF 17.15.1 (docker.io/jbarlow83/ocrmypdf-alpine, the publisher''s image, id c5fa6429dee3, run without network; tesseract 5.5.2 inside) — the test a_real_scan_is_ocred_through_the_podman_image: an image-only scan PDF captured from a watched folder, OCRed, classified as an invoice by the recognised number, stored with its text layer'
+          note: '`ocrmypdf --skip-text --output-type pdfa --sidecar` when it is on PATH, else its podman image when present locally (AO_DOCP_OCR_IMAGE). The capture flow is proven with a stand-in engine (AO_DOCP_OCR_CMD, scenario specs/test/cli/wf/capture-scans.yaml, journey-fake); the real engine runs in a test of its own. LIVE (ao01, 2026-12-17): OCRmyPDF 17.15.1 (docker.io/jbarlow83/ocrmypdf-alpine, the publisher''s image, id c5fa6429dee3, run without network; tesseract 5.5.2 inside) — the test a_real_scan_is_ocred_through_the_podman_image: an image-only scan PDF captured from a watched folder, OCRed, classified as an invoice by the recognised number, stored with its text layer'
           operations:
           - ocr
-          point: dmsp.ocr@1
+          point: docp.ocr@1
           state: live
         docs:
         - docs/md/providers.md
@@ -29635,26 +29635,26 @@ providers:
     delivery:
     - external
     families:
-    - dmsp
+    - docp
     - guip
     hosts:
-    - dmsp
+    - docp
     - guip
     parts:
-    - family: dmsp
-      file: cl/dmsp/specs/providers/onlyoffice-docs.yaml
+    - family: docp
+      file: cl/docp/specs/providers/onlyoffice-docs.yaml
       part:
         contributes:
-        - crate: dmsp-lib-wopi
+        - crate: docp-lib-wopi
           load: builtin
           name: onlyoffice
-          note: '`AO_DMSP_EDITOR=onlyoffice`: the discovery''s action per extension, the token as the host-page form (method post). Live: the rehearsal with the real editor in a container — a docx, a pptx and an xlsx opened (the WOPI lock), typed into and saved (a new version) through dmsp''s WOPI routes (ao-ao scripts, office-editor-rehearsal; results 2026-11-24). LIVE (ao01, 2026-12-23, rootless podman): ONLYOFFICE Docs Community 9.4.0-129 (image docker.io/onlyoffice/documentserver:9.4.0.1) — three documents opened, typed into and saved; two accounts with two access tokens edited one document at the same time and the saved version carries both edits; its proofs verified with `AO_DMSP_WOPI_PROOF=require` (a session opened and saved; a request without a proof refused 500), and its periodic save (auto assembly, 1m) arrived as a new version while the document stayed open. Its discovery is unit-tested from a recorded discovery document (lib/wopi/tests/fixtures, cli/tests/phase2_local.rs). Save-as (PutRelativeFile) and presentation mode are proven on stand-ins only (cli/tests/serve.rs); `doc edit-url --mode present` answered the editor''s own action for a deck in that run, the slide show itself was not recorded'
+          note: '`AO_DOCP_EDITOR=onlyoffice`: the discovery''s action per extension, the token as the host-page form (method post). Live: the rehearsal with the real editor in a container — a docx, a pptx and an xlsx opened (the WOPI lock), typed into and saved (a new version) through docp''s WOPI routes (ao-ao scripts, office-editor-rehearsal; results 2026-11-24). LIVE (ao01, 2026-12-23, rootless podman): ONLYOFFICE Docs Community 9.4.0-129 (image docker.io/onlyoffice/documentserver:9.4.0.1) — three documents opened, typed into and saved; two accounts with two access tokens edited one document at the same time and the saved version carries both edits; its proofs verified with `AO_DOCP_WOPI_PROOF=require` (a session opened and saved; a request without a proof refused 500), and its periodic save (auto assembly, 1m) arrived as a new version while the document stayed open. Its discovery is unit-tested from a recorded discovery document (lib/wopi/tests/fixtures, cli/tests/phase2_local.rs). Save-as (PutRelativeFile) and presentation mode are proven on stand-ins only (cli/tests/serve.rs); `doc edit-url --mode present` answered the editor''s own action for a deck in that run, the slide show itself was not recorded'
           operations:
           - edit-url
           - lock
           - get-file
           - put-file
-          point: dmsp.editor@1
+          point: docp.editor@1
           state: live
         docs:
         - docs/md/providers.md
@@ -33395,21 +33395,21 @@ providers:
     delivery:
     - external
     families:
-    - dmsp
+    - docp
     hosts:
-    - dmsp
+    - docp
     parts:
-    - family: dmsp
-      file: cl/dmsp/specs/providers/poppler.yaml
+    - family: docp
+      file: cl/docp/specs/providers/poppler.yaml
       part:
         contributes:
-        - crate: aoex-dmsp
+        - crate: aoex-docp
           load: builtin
           name: pdftotext
-          note: '`pdftotext` is called when it is on PATH (cli/src/main.rs, cli/src/capture.rs); a missing tool leaves the PDF indexed by title and metadata only (DMSP1043I). A test reads a rendered PDF back with the real pdftotext, but only inside the soffice-guarded block (cli/tests/phase2_local.rs). LIVE (ao01, 2026-12-17): pdftotext 24.02.0 (poppler, RHEL 10) — cargo test -p aoex-dmsp --test phase2_local --test phase2_accounts -- --include-ignored with soffice on PATH: the rendered PDF read back, and the PDF stored after OCR read with its recognised text (Invoice No. 4711)'
+          note: '`pdftotext` is called when it is on PATH (cli/src/main.rs, cli/src/capture.rs); a missing tool leaves the PDF indexed by title and metadata only (DOCP1043I). A test reads a rendered PDF back with the real pdftotext, but only inside the soffice-guarded block (cli/tests/phase2_local.rs). LIVE (ao01, 2026-12-17): pdftotext 24.02.0 (poppler, RHEL 10) — cargo test -p aoex-docp --test phase2_local --test phase2_accounts -- --include-ignored with soffice on PATH: the rendered PDF read back, and the PDF stored after OCR read with its recognised text (Invoice No. 4711)'
           operations:
           - extract
-          point: dmsp.text-tool@1
+          point: docp.text-tool@1
           state: live
         docs:
         - docs/md/providers.md
@@ -40232,21 +40232,21 @@ providers:
     delivery:
     - external
     families:
-    - dmsp
+    - docp
     hosts:
-    - dmsp
+    - docp
     parts:
-    - family: dmsp
-      file: cl/dmsp/specs/providers/tesseract.yaml
+    - family: docp
+      file: cl/docp/specs/providers/tesseract.yaml
       part:
         contributes:
-        - crate: aoex-dmsp
+        - crate: aoex-docp
           load: builtin
           name: tesseract
           note: '`tesseract` when it is on PATH and ocrmypdf is not (cli/src/capture.rs). The capture flow is proven with a stand-in engine (scenario capture-scans, journey-fake); no scenario of specs/test/cli/scenarios.tab runs the real engine'
           operations:
           - ocr
-          point: dmsp.ocr@1
+          point: docp.ocr@1
           state: partial
         docs:
         - docs/md/providers.md
