@@ -400,20 +400,19 @@ fn actor() -> String {
 /// and one line per run in the trail beside it (`discover.jsonl`).
 fn record(answer: &Value, id: &str) {
     let dir = lc::data_dir().join("state").join("prvd");
-    if std::fs::create_dir_all(dir.join("discover")).is_err() {
+    if let Err(e) = std::fs::create_dir_all(dir.join("discover")) {
+        eprintln!("warning: {}: {e} — the answer is not kept", dir.display());
         return;
     }
     if let Ok(t) = serde_json::to_string_pretty(answer) {
         let tmp = dir.join("discover").join(format!(".{id}.{}", std::process::id()));
-        if std::fs::write(&tmp, t).is_ok() {
-            let _ = std::fs::rename(&tmp, dir.join("discover").join(format!("{id}.json")));
+        let to = dir.join("discover").join(format!("{id}.json"));
+        if let Err(e) = std::fs::write(&tmp, t).and_then(|_| std::fs::rename(&tmp, &to)) {
+            eprintln!("warning: {}: {e} — the last answer is not kept", to.display());
         }
     }
     let line = json!({ "at": answer["at"], "by": answer["by"], "provider": id, "state": answer["state"], "message": answer["message"] });
-    use std::io::Write;
-    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("discover.jsonl")) {
-        let _ = f.write_all(format!("{line}\n").as_bytes());
-    }
+    crate::deliver::append(&dir.join("discover.jsonl"), &line);
 }
 
 /// The last lines of what a program said, for the answer.

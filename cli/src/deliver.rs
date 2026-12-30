@@ -104,14 +104,22 @@ fn scope_of(cli: &Cli, scope: Option<ScopeArg>) -> Result<(InstanceScope, Option
 /// The audit trail of the instances: one JSON line per change, beside the
 /// lifecycle's (`$AO_DATA/state/prvd/instances.jsonl`).
 pub(crate) fn audit(verb: &str, provider: &str, from: &str, to: &str, detail: &str) {
-    let dir = lc::data_dir().join("state").join("prvd");
-    if std::fs::create_dir_all(&dir).is_err() {
-        return;
-    }
     let line = json!({ "at": lc::iso(lc::now()), "by": actor(), "verb": verb, "provider": provider, "from": from, "to": to, "detail": detail });
+    append(&lc::data_dir().join("state").join("prvd").join("instances.jsonl"), &line);
+}
+
+/// One line to a trail. The change it records is done, so the command goes on;
+/// that the trail misses it is said.
+pub(crate) fn append(trail: &Path, line: &Value) {
     use std::io::Write;
-    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("instances.jsonl")) {
-        let _ = f.write_all(format!("{line}\n").as_bytes());
+    let write = || -> std::io::Result<()> {
+        if let Some(d) = trail.parent() {
+            std::fs::create_dir_all(d)?;
+        }
+        std::fs::OpenOptions::new().create(true).append(true).open(trail)?.write_all(format!("{line}\n").as_bytes())
+    };
+    if let Err(e) = write() {
+        eprintln!("warning: {}: {e} — the change is done, the trail does not have it: {line}", trail.display());
     }
 }
 
