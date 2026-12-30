@@ -105,6 +105,19 @@ async fn the_graceful_way_first_and_the_forced_one_when_the_host_does_not_follow
     assert_eq!(s.posts().len(), 2);
 }
 
+/// A long grace period asks more often than a walk may: the forced
+/// switch-off after it is still sent.
+#[tokio::test(flavor = "multi_thread")]
+async fn asking_until_the_time_is_over_does_not_spend_the_budget() {
+    let s = start(fixtures().join("ao-rackmount1"), Behaviour { graceful_ignored: true, ..Behaviour::default() }).await;
+    let mut c = client(&s);
+    c.max_requests = 20;
+    let how = PowerOff { graceful: Some(Duration::from_millis(600)), ..fast() };
+    let proof = power::power_off(&mut c, Which::Only, &how, &mut power::no_audit).await.unwrap();
+    assert!(proof.off());
+    assert!(s.calls().len() > 20, "the test asked too seldom to show it");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn of_an_enclosures_blades_only_the_named_one_is_switched() {
     let s = start(fixtures().join("ao-enclosure2"), Behaviour::default()).await;
