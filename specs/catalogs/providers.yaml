@@ -20634,14 +20634,24 @@ providers:
           - discover
           point: disc.fabric@1
           state: live
+        - crate: disc-lib-systems-db-db2-purescale
+          edition: enterprise
+          load: builtin
+          name: db-db2-purescale
+          note: 'fabric `db-db2-purescale` (`aoex disc db db2-purescale --config …`) — the crate''s own words: A Db2 PURESCALE CLUSTER; a pureScale cluster: the routines of the database, and the instance''s members, cluster caching facilities, hosts and shared file systems with their states — written against IBM''s documentation and replayed from made-up answers; not run against a real pureScale cluster yet'
+          operations:
+          - discover
+          point: disc.fabric@1
+          state: partial
         licence: Proprietary
         requires:
           tools:
           - db2
-        state: live
+          - db2cluster
+        state: partial
         supports:
         - IBM Db2 12.1 Community Edition (tested)
-        version: 1.0.0
+        version: 0.1.0
       source: family
     - family: emit
       file: op/emit/specs/providers/ibm-db2.yaml
@@ -20678,10 +20688,22 @@ providers:
           - hook
           point: extr.extractor@1
           state: live
+        - crate: extr-lib-db-db2-purescale
+          edition: enterprise
+          load: builtin
+          name: db-db2-purescale
+          note: 'a pureScale cluster: the instance looked at first (db2instance -list), one BACKUP DATABASE from one member for the whole cluster, the archived logs of every member''s log stream as a run of their own — wired in `aoex extr`; the `extract-dispatch` scenario proves its config reaches this driver and the crate''s unit tests prove its command lines and parsing — not run against a real Db2 pureScale cluster yet. `aoex extr hook` runs the kind''s declared pre and post statements.'
+          operations:
+          - extract
+          - view
+          - hook
+          point: extr.extractor@1
+          state: partial
         licence: Proprietary
         requires:
           tools:
           - db2
+          - db2instance
         state: live
         version: 0.1.0
       source: family
@@ -20689,7 +20711,7 @@ providers:
       file: cl/migr/specs/providers/ibm-db2.yaml
       part:
         aliases:
-          migr: db2
+          migr: db2 | db2-purescale
         contributes:
         - crate: aoex-migr
           edition: enterprise
@@ -20702,6 +20724,17 @@ providers:
           - cutover
           point: migr.source@1
           state: live
+        - crate: aoex-migr
+          edition: enterprise
+          load: builtin
+          name: db/db2-purescale
+          note: '`aoex migr db --source db2-purescale`: disc discovers and extr extracts it; the same-engine pair writes through emit''s writer, a cross-engine pair is refused by name (conversion_missing). The preset resolves in a dry run (scenario preset-commands); no run against the product here'
+          operations:
+          - initial
+          - delta
+          - cutover
+          point: migr.source@1
+          state: partial
         - crate: aoex-migr
           edition: enterprise
           load: builtin
@@ -20738,7 +20771,7 @@ providers:
           edition: enterprise
           load: builtin
           name: ibm-db2
-          note: 'its own gauges — connections, long-running activities, lock waits, deadlocks, tablespace use, HADR state and log gap, backup age, diag-log errors — through the db2 command line: obsv''s live collector (`aoex obsv poll system --kind db-db2`), bound in moni''s collectors file as `kind: poll`; live-proven: scratch Db2 Community through its CLP (obsv scenario poll-data-live)'
+          note: 'its own gauges — connections, long-running activities, lock waits, deadlocks, tablespace use, HADR state and log gap, backup age, diag-log errors — through the db2 command line: obsv''s live collector (`aoex obsv poll system --kind db-db2`), bound in moni''s collectors file as `kind: poll`; live-proven: scratch Db2 Community through its CLP (obsv scenario poll-data-live); a pureScale cluster (db-db2-purescale, pack db-db2-purescale: members, caching facilities, hosts, alerts, global locks, member logs) is written for IBM''s documentation and not yet run against a real one'
           operations:
           - poll
           point: moni.collector@1
@@ -20760,6 +20793,15 @@ providers:
           - poll
           point: obsv.collector@1
           state: live
+        - crate: obsv-lib-systems-live
+          edition: enterprise
+          load: builtin
+          name: db-db2-purescale
+          note: '`aoex obsv poll system --kind db-db2-purescale` — as db-db2, and the cluster: members serving, down and in restart light, primary and peer caching facility, hosts, instance alerts, group buffer pool hits, lock waits between members, the fullest member log, failed log archiving; written for IBM''s documentation and tried with recorded answers of our own; no pureScale cluster was polled'
+          operations:
+          - poll
+          point: obsv.collector@1
+          state: partial
         licence: Proprietary
         state: live
         supports:
@@ -20774,7 +20816,7 @@ providers:
           edition: enterprise
           load: builtin
           name: db2
-          note: 'restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): db2 RESTORE DATABASE … TAKEN AT … REPLACE EXISTING WITHOUT ROLLING FORWARD; no rollforward; `aoex prot restore --target-type db/db2` takes this way. Live: Db2 Community (icr.io/db2_community/db2) in podman — an offline BACKUP DATABASE through extr | pkgm pack, the database dropped, restored, content compared (specs/test/cli/wf/restore-db-live-db2.yaml). LIVE (ao01, 2026-12-17): Db2 Community Edition 12.1.6.0 (icr.io/db2_community/db2:12.1.6.0 pinned, the licence accepted by its variable, 4 GB) — restore-db-live-db2: restored into the dropped database, again signed in by name (--connect), and the backup listed and verified through the connection'
+          note: 'Db2 pureScale (`db/db2-purescale`), online images and archived logs: written from the vendor''s documentation and tried with stand-ins (backup-restore-purescale-standin), NOT run against a real cluster. restore db → `restore db execute --view` (lib/restore/db/src/from_view.rs): db2 RESTORE DATABASE … TAKEN AT … REPLACE EXISTING; an offline image WITHOUT ROLLING FORWARD, else ROLLFORWARD DATABASE to the end of the backup, the end of the logs or --until-time; `aoex prot restore --target-type db/db2` takes this way. Live: Db2 Community (icr.io/db2_community/db2) in podman — an offline BACKUP DATABASE through extr | pkgm pack, the database dropped, restored, content compared (specs/test/cli/wf/restore-db-live-db2.yaml). LIVE (ao01, 2026-12-17): Db2 Community Edition 12.1.6.0 (icr.io/db2_community/db2:12.1.6.0 pinned, the licence accepted by its variable, 4 GB) — restore-db-live-db2: restored into the dropped database, again signed in by name (--connect), and the backup listed and verified through the connection'
           operations:
           - restore
           point: prot.restore-target@1
@@ -20792,6 +20834,7 @@ providers:
         state: live
         supports:
         - Db2 11.5 for Linux, UNIX and Windows
+        - Db2 pureScale 11.5
         - Db2 12.1 for Linux, UNIX and Windows (tested)
         version: 1.0.0
       source: family
@@ -20830,6 +20873,7 @@ providers:
     - IBM Db2 12.1 (tested)
     - Db2 Community 12 (tested)
     - Db2 11.5 for Linux, UNIX and Windows
+    - Db2 pureScale 11.5
     - Db2 12.1 for Linux, UNIX and Windows (tested)
     title: IBM Db2
     vendor: IBM
