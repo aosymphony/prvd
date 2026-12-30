@@ -260,12 +260,30 @@ pub(crate) fn change(cli: &Cli, verb: lc::Verb, provider: &str, reason: Option<&
         return Err(usage("--until belongs to suspend"));
     }
     let by = actor();
+    // the programs it brings, as they are now: what is activated is what may run
+    let programs: Vec<String> = l.part.contributes.iter().filter(|c| c.load == prvd_manifest::Load::External).filter_map(|c| crate::external::program_of(l, c)).map(|(p, _)| p).collect();
+    if verb == lc::Verb::Activate && !programs.is_empty() {
+        let st = lc::Store::load(&data(cli)).map_err(Fail::from)?;
+        let active = st.get(family, &l.part.provider).is_some_and(|r| r.decision_now(now) == Some(lc::Decision::Active));
+        // already active, but not with this program: activating it again accepts the new one
+        if active && lc::programs::record(&data(cli), family, &l.part.provider, &programs).map_err(Fail::from)? {
+            let line = lc::accept(&data(cli), family, &l.part.provider, &by, now).map_err(Fail::from)?;
+            if json {
+                return emit(&serde_json::to_value(&line).map_err(|e| e.to_string())?);
+            }
+            println!("{} in {family}: active — {}", l.part.provider, line.reason);
+            return Ok(());
+        }
+    }
     let line = lc::apply(
         &data(cli),
         verb,
         &lc::Change { family, provider: &l.part.provider, default: default_of(l), names: names_of(l), reason: reason.unwrap_or(""), until, by: &by, now },
     )
     .map_err(|m| Fail { code: 4, error: "refused", message: m })?;
+    if verb == lc::Verb::Activate && !programs.is_empty() {
+        lc::programs::record(&data(cli), family, &l.part.provider, &programs).map_err(Fail::from)?;
+    }
     if json {
         return emit(&serde_json::to_value(&line).map_err(|e| e.to_string())?);
     }
@@ -324,7 +342,7 @@ pub(crate) fn probe(cli: &Cli, provider: Option<&str>, json: bool) -> Result<(),
 }
 
 /// `admit <NAME>`: may the family use the provider selected by NAME now?
-/// Exit 0 yes, 4 refused (suspended or deactivated), the reason on stderr —
+/// Exit 0 yes, 4 refused (suspended, deactivated, or its program changed), the reason on stderr —
 /// for hosts that are scripts and cards; the Rust hosts call prvd-lifecycle
 pub(crate) fn admit(cli: &Cli, name: &str, json: bool) -> Result<(), Fail> {
     let family = family_of(cli)?;

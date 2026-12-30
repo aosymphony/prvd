@@ -28,7 +28,7 @@ aoex prvd get policy --command list --name storage-live
 
 | Command | Permission | Decision |
 |---|---|---|
-| `aoex prvd activate --provider <provider> --family F` | provider-admin | active |
+| `aoex prvd activate --provider <provider> --family F` | provider-admin | active; the checksums of an external provider's programs are recorded, and activating it again accepts changed ones |
 | `aoex prvd deactivate --provider <provider> --family F [--reason R]` | provider-admin | deactivated |
 | `aoex prvd suspend --provider <provider> --family F --reason R [--until T]` | provider-admin | suspended, until resumed or until `T` |
 | `aoex prvd resume --provider <provider> --family F` | provider-operator | active again |

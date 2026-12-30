@@ -37,6 +37,12 @@ messages:
   3101:
     severity: E
     text: "provider {provider} is deactivated in {family}: {reason} — by {by}; `aoex prvd {family} activate {provider}` allows it again"
+  3102:
+    severity: E
+    text: "provider {provider} is changed in {family}: its program {file} is not the one that was activated; `aoex prvd activate --provider {provider} --family {family}` accepts it"
+  3103:
+    severity: W
+    text: "provider {provider} in {family}: its program {file} is not the one that was activated"
   # ── uninstall (cli: `aoex prvd uninstall`) and the connections'
   # scope (`aoex prvd share connection`) ────────────────────────────
   3110:
