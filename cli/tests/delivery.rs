@@ -463,3 +463,15 @@ fn connect_takes_a_vault_reference_and_the_secret_stays_in_the_vault() {
     assert!(std::fs::read_to_string(e.instance("postgresql")).unwrap().contains("credentials: vault:main/ao/sso#client_secret"));
     drop(l);
 }
+
+/// The change is done, but the trail does not have it: that is said.
+#[test]
+fn a_change_the_trail_misses_is_said() {
+    let e = estate();
+    // a folder stands where the trail belongs
+    std::fs::create_dir_all(e.data.join("state/prvd/instances.jsonl")).unwrap();
+    let o = e.cmd(&["set", "instance", "--provider", "postgresql", "--form", "external", "--endpoint", "db1:5432"]).output().unwrap();
+    let err = String::from_utf8_lossy(&o.stderr);
+    assert!(o.status.success(), "{err}");
+    assert!(err.contains("warning:") && err.contains("instances.jsonl") && err.contains("set instance"), "{err}");
+}
