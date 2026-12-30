@@ -108,7 +108,29 @@ pub(crate) fn run_kit(program: &str, a: &Args, point: &str) -> Result<Vec<Case>,
             .and_then(|mut c| {
                 use std::io::Write;
                 let _ = c.stdin.take().map(|mut s| s.write_all(br#"{"protocol":999,"verb":"describe"}"#));
-                c.wait_with_output()
+                // the time the other cases have
+                let (tx, rx) = std::sync::mpsc::channel();
+                let mut so = c.stdout.take();
+                std::thread::spawn(move || {
+                    let mut b = Vec::new();
+                    let r = so.as_mut().map_or(Ok(0), |s| std::io::Read::read_to_end(s, &mut b));
+                    let _ = tx.send(r.map(|_| b));
+                });
+                let within = Duration::from_secs(a.timeout.max(1));
+                let end = started + within;
+                loop {
+                    if let Some(status) = c.try_wait()? {
+                        // a child of the program may hold its output open
+                        let stdout = rx.recv_timeout(Duration::from_secs(2)).unwrap_or(Ok(Vec::new()))?;
+                        return Ok(std::process::Output { status, stdout, stderr: Vec::new() });
+                    }
+                    if std::time::Instant::now() >= end {
+                        c.kill()?;
+                        c.wait()?;
+                        return Err(std::io::Error::new(std::io::ErrorKind::TimedOut, format!("no answer to a bad request within {} s", within.as_secs())));
+                    }
+                    std::thread::sleep(Duration::from_millis(20));
+                }
             });
         let (pass, said) = match out {
             Ok(o) => {
@@ -123,7 +145,6 @@ pub(crate) fn run_kit(program: &str, a: &Args, point: &str) -> Result<Vec<Case>,
             }
             Err(e) => (false, format!("{program}: {e}")),
         };
-        let _ = started;
         cases.push(Case { case: "bad-request".into(), pass, skipped: false, said });
     }
     // a handle no call made
@@ -327,5 +348,22 @@ res("refused", 3, error={"id": "PRVD0002E", "message": v + " unsupported"})
         let p = script(d.path(), "good", GOOD);
         let cases = run_kit(&p, &none, "").unwrap();
         assert_eq!(cases.iter().filter(|c| c.skipped).count(), 2);
+    }
+
+    /// A program that answers nothing is a failed case, not a test that
+    /// never ends.
+    #[test]
+    fn a_program_that_never_answers_fails_in_time() {
+        use std::os::unix::fs::PermissionsExt;
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("mute");
+        std::fs::write(&p, "#!/bin/sh\nexec sleep 30\n").unwrap();
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let t = std::time::Instant::now();
+        let a = Args { provider: "acme", program: None, connection: None, operation: None, point: None, timeout: 1 };
+        let cases = run_kit(&p.display().to_string(), &a, "x").unwrap_or_else(|_| panic!("the kit runs"));
+        let bad = cases.iter().find(|c| c.case == "bad-request").unwrap();
+        assert!(!bad.pass && bad.said.contains("within 1 s"), "{}", bad.said);
+        assert!(t.elapsed() < Duration::from_secs(20), "{:?}", t.elapsed());
     }
 }

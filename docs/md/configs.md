@@ -15,6 +15,7 @@ topic: configs
 | `prvd.secrets.dir` | `AO_PRVD_SECRETS_DIR` | empty = `$AO_HOME/secrets` | the estate's secrets directory: where a connection's relative `<field>_file` is read from when it is not beside the connection |
 | `prvd.external.cancel-grace-secs` | `AO_PRVD_EXTERNAL_CANCEL_GRACE_SECS` | 30 | the seconds an external provider's program has after SIGTERM before SIGKILL (1 to 3600) |
 | `prvd.external.allow` | `AO_PRVD_EXTERNAL_ALLOW` | `all` | which external providers may run: `all` · `enterprise` · `certified-only` |
+| `prvd.external.changed` | `AO_PRVD_EXTERNAL_CHANGED` | `warn` | a program that is not the one that was activated: `warn` · `refuse` (until the provider is activated again) |
 | `prvd.certification.expiring-days` | `AO_PRVD_CERTIFICATION_EXPIRING_DAYS` | 90 | the days before a certificate's `valid_until` from which `aoex prvd check` reports it as expiring; `--expiring-within DAYS` sets it for one call |
 
 - Declared in `specs/configs/settings.yaml` (groups `connections`, `runs`, `security`, `certification`; scope estate, store `ao-env`).
@@ -30,7 +31,7 @@ topic: configs
 | `AO_DATA` | where the lifecycle is kept: the variable, else `$AO_HOME/config/ao.env`, else `/dat/ao` |
 | `AO_CONNECTIONS_DIR` | the shared connections directory |
 | `AO_PRVD_SECRETS_DIR` | the estate's secrets directory |
-| `AO_PRVD_EXTERNAL_CANCEL_GRACE_SECS`, `AO_PRVD_EXTERNAL_ALLOW` | the settings of external providers |
+| `AO_PRVD_EXTERNAL_CANCEL_GRACE_SECS`, `AO_PRVD_EXTERNAL_ALLOW`, `AO_PRVD_EXTERNAL_CHANGED` | the settings of external providers |
 | `AO_EDITION` | the installation's edition, read when `prvd.external.allow` is `enterprise` |
 | `AO_PRVD_CERTIFICATION_EXPIRING_DAYS` | the days before a certificate's end from which `check` reports it |
 | `AO_CONNECTION_<TYPE>` | the connection name of a type when no flag or step names one, else `default` |

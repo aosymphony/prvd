@@ -26,11 +26,15 @@
 //! (one line per transition: when, who, family, provider, from, to, why).
 //! No file: every built-in provider is active — nothing to read.
 //!
+//! THE PROGRAMS of an external provider ([`programs`]): activating it records
+//! their checksums; a program that differs later is said or refused.
+//!
 //! UNINSTALLED ([`removal`]): `aoex prvd uninstall` removed the provider's
 //! internal components; the record keeps when and by whom, its decision and
 //! probe are dropped, and the transition is one audit line.
 
 pub mod notify;
+pub mod programs;
 pub mod removal;
 
 use serde::{Deserialize, Serialize};
@@ -92,11 +96,15 @@ pub struct Record {
     /// uninstall`, epoch seconds); a later decision or probe clears it
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub uninstalled: Option<i64>,
+    /// its external programs as they were when it was activated, by the name
+    /// the part gives them
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub programs: BTreeMap<String, programs::Program>,
 }
 
 impl Record {
     pub fn new(family: &str, provider: &str) -> Record {
-        Record { family: family.into(), provider: provider.into(), decision: None, reason: String::new(), until: None, by: String::new(), at: 0, names: Vec::new(), probe: None, uninstalled: None }
+        Record { family: family.into(), provider: provider.into(), decision: None, reason: String::new(), until: None, by: String::new(), at: 0, names: Vec::new(), probe: None, uninstalled: None, programs: BTreeMap::new() }
     }
     /// the decision as it holds now: a suspension past its `until` is over
     pub fn decision_now(&self, now: i64) -> Option<Decision> {
@@ -260,6 +268,27 @@ pub fn apply(data: &Path, verb: Verb, c: &Change) -> Result<AuditLine, String> {
     Ok(line)
 }
 
+/// The programs of an active provider were replaced and are accepted: one
+/// line of the audit trail.
+pub fn accept(data: &Path, family: &str, provider: &str, by: &str, now: i64) -> Result<AuditLine, String> {
+    let line = AuditLine {
+        at: now,
+        by: by.into(),
+        family: family.into(),
+        provider: provider.into(),
+        verb: Verb::Activate.as_str().into(),
+        from: Decision::Active.as_str().into(),
+        to: Decision::Active.as_str().into(),
+        reason: "its programs as they are now are recorded".into(),
+        until: None,
+    };
+    audit(data, &line)?;
+    if let Some(warn) = notify::send(&line) {
+        eprintln!("{warn}");
+    }
+    Ok(line)
+}
+
 /// record a probe's result (and the names, so a later admission finds it)
 pub fn record_probe(data: &Path, family: &str, provider: &str, names: Vec<String>, probe: Probe, by: &str) -> Result<(), String> {
     let mut st = Store::load(data)?;
@@ -323,10 +352,12 @@ pub struct Refusal {
 impl Refusal {
     /// The refusal's id in prvd's message catalogue
     /// (`specs/msgs/messages.yaml`): `PRVD3100E` suspended, `PRVD3101E`
-    /// deactivated.
+    /// deactivated, `PRVD3102E` its program changed.
     pub fn id(&self) -> &'static str {
         if self.state == "deactivated" {
             "PRVD3101E"
+        } else if self.state == "changed" {
+            "PRVD3102E"
         } else {
             "PRVD3100E"
         }
@@ -369,8 +400,17 @@ pub fn admit_in(data: &Path, family: &str, name: &str, now: i64) -> Result<(), R
     }
 }
 
-/// [`admit`], the decision file's own error kept apart
+/// [`admit`], the decision file's own error (or a wrong setting) kept apart
 pub fn admit_checked(data: &Path, family: &str, name: &str, now: i64) -> Result<Result<(), Refusal>, String> {
+    // a setting nobody can read must not open the door
+    match programs::OnChange::from_env() {
+        Ok(on) => admit_with(data, family, name, now, on),
+        Err(m) => admit_with(data, family, name, now, programs::OnChange::Refuse).inspect(|_| eprintln!("prvd: {m}; read as refuse")),
+    }
+}
+
+/// [`admit_checked`] with what a changed program means.
+pub fn admit_with(data: &Path, family: &str, name: &str, now: i64, on: programs::OnChange) -> Result<Result<(), Refusal>, String> {
     let f = dir(data).join("lifecycle.json");
     if !f.is_file() {
         return Ok(Ok(()));
@@ -380,6 +420,21 @@ pub fn admit_checked(data: &Path, family: &str, name: &str, now: i64) -> Result<
         if let Some(d @ (Decision::Suspended | Decision::Deactivated)) = r.decision_now(now) {
             return Ok(Err(Refusal { family: family.into(), provider: r.provider.clone(), state: d.as_str().into(), reason: r.reason.clone(), until: if d == Decision::Suspended { r.until } else { None }, by: r.by.clone() }));
         }
+        let changed = programs::changes(r);
+        if changed.is_empty() {
+            continue;
+        }
+        if on == programs::OnChange::Refuse {
+            return Ok(Err(Refusal {
+                family: family.into(),
+                provider: r.provider.clone(),
+                state: "changed".into(),
+                reason: format!("{}; `aoex prvd activate --provider {} --family {family}` accepts it", changed.join("; "), r.provider),
+                until: None,
+                by: String::new(),
+            }));
+        }
+        eprintln!("PRVD3103W provider {} in {family}: {}", r.provider, changed.join("; "));
     }
     Ok(Ok(()))
 }

@@ -24,6 +24,8 @@
 //! recorded, the credentials no reference); 3 no such provider; 4 refused —
 //! the discoverer needs a config that is not written yet.
 
+use fndn_prim::call::{Call, Exit, Outcome};
+use std::time::Duration;
 use super::*;
 use prvd_lifecycle as lc;
 use prvd_manifest::{Instance, Source};
@@ -221,26 +223,42 @@ pub(crate) fn address_of(endpoint: &str) -> Option<String> {
 fn disc_identify(home: &Path, endpoint: &str, reference: Option<&str>) -> Option<Verdict> {
     let prog = disc_program().ok()?;
     let address = address_of(endpoint)?;
-    let has = std::process::Command::new(&prog[0])
-        .args(&prog[1..])
-        .args(["identify", "--help"])
-        .env("AO_HOME", home)
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success());
-    if !has {
+    if !disc_call(&prog, home).args(["identify", "--help"]).timeout(IDENTIFY_LIMIT).run().success() {
         return None;
     }
-    let mut c = std::process::Command::new(&prog[0]);
-    c.args(&prog[1..]).args(["identify", "address", "--address", &address]);
+    let mut c = disc_call(&prog, home).args(["identify", "address", "--address", &address]);
     if let Some(r) = reference {
-        c.args(["--credentials", r]);
+        c = c.args(["--credentials", r]);
     }
-    c.args(["--output", "json"]).env("AO_HOME", home).env_remove("AO_OUTPUT").env_remove("AO_MODE");
-    let o = c.output().ok()?;
-    let v: Value = serde_json::from_str(String::from_utf8_lossy(&o.stdout).trim()).ok()?;
-    verdict_of(&v, o.status.success(), &address)
+    let c = c.args(["--output", "json"]).env_remove("AO_OUTPUT").env_remove("AO_MODE");
+    let o = ended(c, "disc's identify", IDENTIFY_LIMIT).ok()?;
+    let v: Value = serde_json::from_str(o.stdout_text().trim()).ok()?;
+    verdict_of(&v, o.success(), &address)
+}
+
+/// The longest one question to disc may take: a discoverer of a large
+/// estate is slow, one that hangs must not hold the caller for ever.
+const IDENTIFY_LIMIT: Duration = Duration::from_secs(300);
+const DISCOVER_LIMIT: Duration = Duration::from_secs(4 * 3600);
+/// What is kept of a discoverer's answer.
+const ANSWER_MAX: usize = 256 << 20;
+
+fn disc_call(prog: &[String], home: &Path) -> Call {
+    Call::program(&prog[0]).args(&prog[1..]).env("AO_HOME", home).capture(ANSWER_MAX)
+}
+
+/// The call's end, or why there is none: past `limit` it is stopped with
+/// everything it started.
+fn ended(c: Call, what: &str, limit: Duration) -> Result<Exit, String> {
+    match c.timeout(limit).run() {
+        Outcome::Exited(e) if e.stdout_truncated => Err(format!("{what} answered more than {} MiB", ANSWER_MAX >> 20)),
+        Outcome::Exited(e) => Ok(e),
+        Outcome::TimedOut { stderr_tail, .. } => {
+            let last = String::from_utf8_lossy(&stderr_tail);
+            Err(format!("{what} gave no answer within {} seconds and was stopped{}", limit.as_secs(), if last.trim().is_empty() { String::new() } else { format!(": {}", tail(&last, 5)) }))
+        }
+        Outcome::Absent(m) | Outcome::Failed(m) => Err(m),
+    }
 }
 
 /// disc's answer as a verdict: kind, vendor, product, version, confidence,
@@ -400,20 +418,19 @@ fn actor() -> String {
 /// and one line per run in the trail beside it (`discover.jsonl`).
 fn record(answer: &Value, id: &str) {
     let dir = lc::data_dir().join("state").join("prvd");
-    if std::fs::create_dir_all(dir.join("discover")).is_err() {
+    if let Err(e) = std::fs::create_dir_all(dir.join("discover")) {
+        eprintln!("warning: {}: {e} — the answer is not kept", dir.display());
         return;
     }
     if let Ok(t) = serde_json::to_string_pretty(answer) {
         let tmp = dir.join("discover").join(format!(".{id}.{}", std::process::id()));
-        if std::fs::write(&tmp, t).is_ok() {
-            let _ = std::fs::rename(&tmp, dir.join("discover").join(format!("{id}.json")));
+        let to = dir.join("discover").join(format!("{id}.json"));
+        if let Err(e) = std::fs::write(&tmp, t).and_then(|_| std::fs::rename(&tmp, &to)) {
+            eprintln!("warning: {}: {e} — the last answer is not kept", to.display());
         }
     }
     let line = json!({ "at": answer["at"], "by": answer["by"], "provider": id, "state": answer["state"], "message": answer["message"] });
-    use std::io::Write;
-    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("discover.jsonl")) {
-        let _ = f.write_all(format!("{line}\n").as_bytes());
-    }
+    crate::deliver::append(&dir.join("discover.jsonl"), &line);
 }
 
 /// The last lines of what a program said, for the answer.
@@ -525,26 +542,34 @@ fn run_known(cli: &Cli, home: &Path, d: &Discoverer, call: &[String], endpoint: 
         Ok(p) => p,
         Err(f) => return ("failed", f.message, 1),
     };
-    let mut c = std::process::Command::new(&prog[0]);
-    c.args(&prog[1..]).args(call).env("AO_HOME", home);
-    let o = match c.output() {
+    let o = match ended(disc_call(&prog, home).args(call), &format!("disc's {}", d.name), DISCOVER_LIMIT) {
         Ok(o) => o,
-        Err(e) => return ("failed", format!("{}: {e}", prog[0]), 1),
+        Err(e) => return ("failed", e, 1),
     };
-    let (out, err) = (String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+    let (out, err) = (o.stdout_text(), o.stderr_text());
     answer["call"] = json!(call);
     answer["result"] = serde_json::from_str::<Value>(out.trim()).unwrap_or_else(|_| json!(tail(&out, 20)));
-    if o.status.success() {
+    if o.success() {
         ("discovered", format!("discovered with disc's {} ({})", d.name, d.provider), 0)
     } else {
         let why = tail(if err.trim().is_empty() { &out } else { &err }, 5);
-        ("failed", format!("disc's {} failed (exit {}): {why}", d.name, o.status.code().unwrap_or(1)), 1)
+        ("failed", format!("disc's {} failed (exit {}): {why}", d.name, o.code().unwrap_or(1)), 1)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A discoverer that hangs is stopped with its children, and said.
+    #[test]
+    fn a_program_that_does_not_end_is_stopped() {
+        let t = std::time::Instant::now();
+        let e = ended(Call::program("/bin/sh").args(["-c", "echo reading the array >&2; sleep 600 & wait"]), "disc's stor-x", Duration::from_secs(1)).unwrap_err();
+        assert!(e.contains("disc's stor-x gave no answer within 1 seconds and was stopped: reading the array"), "{e}");
+        assert!(t.elapsed() < Duration::from_secs(60));
+        assert_eq!(ended(Call::program("/bin/sh").args(["-c", "echo x; exit 3"]), "it", Duration::from_secs(60)).unwrap().code(), Some(3));
+    }
 
     // tests: discover provider
     fn write(p: &Path, t: &str) {

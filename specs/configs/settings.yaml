@@ -104,3 +104,24 @@ settings:
     examples:
       - { value: certified-only, gives: "a drop-in without a certified part is listed and checked, its program is never run" }
     applies: [next-command]
+  - key: prvd.external.changed
+    group: security
+    scope: estate
+    store: ao-env
+    env: AO_PRVD_EXTERNAL_CHANGED
+    label: an external provider's program changed
+    type: enum
+    values:
+      - { value: warn, meaning: "the call goes on and says that the program is not the one that was activated" }
+      - { value: refuse, meaning: "the call is refused until the provider is activated again" }
+    default: warn
+    help: >-
+      Activating an external provider records the SHA-256 checksum of its
+      programs. A program that differs later was updated or replaced. With
+      refuse, a family does not use the provider (PRVD3102E) until someone
+      activates it again; do that after every update of the provider. A
+      provider activated before the checksums were recorded is compared
+      from its next activation on.
+    examples:
+      - { value: refuse, gives: "an updated or replaced program runs only after someone has activated it" }
+    applies: [next-command]

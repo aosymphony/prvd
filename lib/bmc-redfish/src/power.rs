@@ -316,7 +316,11 @@ impl Proof {
 async fn until_off(c: &mut Client, uri: &str, within: Duration, poll: Duration, audit: Audit<'_>) -> Result<PowerState, String> {
     let end = tokio::time::Instant::now() + within;
     loop {
+        // the budget guards a walk through linked resources; this is one
+        // resource, asked until the time is over
+        let spent = c.requests;
         let r = power_state(c, uri, audit).await;
+        c.requests = spent;
         if matches!(r, Ok(PowerState::Off)) || tokio::time::Instant::now() >= end {
             return r;
         }

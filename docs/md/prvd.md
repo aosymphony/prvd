@@ -296,6 +296,7 @@ prvd's own settings, declared in `specs/configs/settings.yaml` and changed with 
 | `prvd.secrets.dir` | `AO_PRVD_SECRETS_DIR` | empty = `$AO_HOME/secrets` | the connection resolver: where a relative `<field>_file` is looked for when it is not beside the connection |
 | `prvd.external.cancel-grace-secs` | `AO_PRVD_EXTERNAL_CANCEL_GRACE_SECS` | 30 (1 to 3600) | every call to an external program: the seconds between SIGTERM and SIGKILL |
 | `prvd.external.allow` | `AO_PRVD_EXTERNAL_ALLOW` | `all` | every call to an external program: `all` · `enterprise` (only when the installation's edition, `AO_EDITION`, is enterprise) · `certified-only` (only a provider whose part carries a certification with the status `certified`); a program it does not admit is refused by name before it starts (PRVD3130E) |
+| `prvd.external.changed` | `AO_PRVD_EXTERNAL_CHANGED` | `warn` | every admission of a provider and every call to an external program: `aoex prvd activate` records the SHA-256 checksum of the provider's programs; one that differs later is said (`warn`, PRVD3103W) or refused (`refuse`, PRVD3102E) until the provider is activated again |
 
 - `prvd-conn` reads the first two (`secrets_dir`, `relative_secret_file`), `prvd-protocol` the last two (`policy::cancel_grace`, `policy::admit_external`).
 - `aoex prvd probe` and `aoex prvd list items` read the external settings before they start a program; a host that calls an external contribution itself reads them through the same two functions.

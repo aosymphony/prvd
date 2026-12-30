@@ -53,9 +53,16 @@ fn certified(l: &Located) -> bool {
     l.part.certification.iter().any(|c| c.status == "certified")
 }
 
-/// `prvd.external.allow`: may this part's programs run here?
+/// `prvd.external.allow` and the family's decision, with the checksums of
+/// its programs (`prvd.external.changed`): may this part's programs run here?
 pub(crate) fn admitted(l: &Located) -> Result<(), String> {
-    policy::admit_external(&l.part.provider, certified(l)).map_err(|m| format!("PRVD3130E {m}"))
+    policy::admit_external(&l.part.provider, certified(l)).map_err(|m| format!("PRVD3130E {m}"))?;
+    use prvd_lifecycle as lc;
+    match lc::admit_checked(&lc::data_dir(), &l.family, &l.part.provider, lc::now())? {
+        // a probe or a list of a suspended provider starts nothing at it
+        Err(r) if r.state == "changed" => Err(format!("{} {r}", r.id())),
+        _ => Ok(()),
+    }
 }
 
 /// `<type>/<name>` of a flag.
