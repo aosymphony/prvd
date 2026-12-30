@@ -299,10 +299,11 @@ mod tests {
     use super::*;
 
     fn script(dir: &Path, name: &str, body: &str) -> String {
-        let p = dir.join(name);
-        std::fs::write(&p, body).unwrap();
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
+        // written by another process: a child that another test starts while
+        // this one writes would hold the file open, and it could not be run
+        let (text, p) = (dir.join(format!("{name}.txt")), dir.join(name));
+        std::fs::write(&text, body).unwrap();
+        assert!(std::process::Command::new("install").args(["-m", "755"]).arg(&text).arg(&p).status().unwrap().success());
         p.display().to_string()
     }
 
