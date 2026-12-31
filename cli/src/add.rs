@@ -150,10 +150,8 @@ pub(crate) fn write(p: &Plan) -> Result<(), String> {
             let _ = std::fs::remove_dir(dir);
         }
     };
-    let tmp = dir.join(format!(".provider.yaml.{}", std::process::id()));
-    let written = std::fs::write(&tmp, &p.part_text).map_err(|e| format!("{}: {e}", tmp.display())).and_then(|()| std::fs::rename(&tmp, &p.part_file).map_err(|e| format!("{}: {e}", p.part_file.display())));
+    let written = fndn_prim::durable::atomic_write(&p.part_file, p.part_text.as_bytes(), 0o666).map_err(|e| format!("{}: {e}", p.part_file.display()));
     if let Err(e) = written {
-        let _ = std::fs::remove_file(&tmp);
         undo(dir);
         return Err(e);
     }

@@ -229,9 +229,7 @@ impl Instance {
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
         let body = serde_yaml::to_string(self).map_err(|e| e.to_string())?;
         let text = format!("# The form this estate uses for provider {} — written by `aoex prvd set instance | provision | connect | add provider`.\n# A secret is never here: credentials are a reference.\n{body}", self.provider);
-        let tmp = dir.join(format!(".{INSTANCE_FILE}.{}", std::process::id()));
-        std::fs::write(&tmp, text).map_err(|e| format!("{}: {e}", tmp.display()))?;
-        std::fs::rename(&tmp, file).map_err(|e| format!("{}: {e}", file.display()))
+        fndn_prim::durable::atomic_write(file, text.as_ref(), 0o666).map_err(|e| format!("{}: {e}", file.display()))
     }
 }
 
