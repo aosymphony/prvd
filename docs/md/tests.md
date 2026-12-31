@@ -18,17 +18,17 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | CLI scenarios, tier journey-fake | `specs/test/cli/scenarios.tab` | 2 |
 | CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 13 |
 | CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 1 |
-| unit tests | `#[test]` in the crates' `src/` | 158 |
-| integration tests | `#[test]` in the crates' `tests/` | 59 |
+| unit tests | `#[test]` in the crates' `src/` | 163 |
+| integration tests | `#[test]` in the crates' `tests/` | 61 |
 
 ### Rust tests per crate
 
 | crate | unit | integration | ignored |
 |---|---|---|---|
-| `aoex-prvd` | 44 | 47 | 0 |
+| `aoex-prvd` | 46 | 48 | 0 |
 | `prvd-conn` | 19 | 0 | 0 |
-| `prvd-lib-bmc-redfish` | 1 | 11 | 0 |
-| `prvd-lifecycle` | 16 | 0 | 0 |
+| `prvd-lib-bmc-redfish` | 1 | 12 | 0 |
+| `prvd-lifecycle` | 19 | 0 | 0 |
 | `prvd-manifest` | 57 | 1 | 0 |
 | `prvd-protocol` | 21 | 0 | 0 |
 
@@ -43,6 +43,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | command | kind | test | check | what it proves |
 |---|---|---|---|---|
 | `activate` | cli | `add-provider` | asserted | add provider — the dry run writes nothing, the real run writes the drop-in and its instance, show and check read it, it is inactive until activated, a second add is refused, a secret as credentials is refused and never… |
+| `activate` | cli | `external-probe-list` | asserted | probe calls the operation probe of an external contribution (a stand-in program) and reports a built-in one as not offered |
 | `activate` | cli | `lifecycle-probe-catalogue` | asserted | prvd status, deactivate, activate, suspend, resume, admit and probe for one family's provider (with --family, as with the family word), the audit of it |
 | `activate` | cli | `share-connection` | exit | list shows where each part is installed, its owner and its users |
 | `activate` | cli | `uninstall-provider` | exit | uninstall — the dry run removes nothing, the real run removes a local drop-in and keeps its connection, status reads uninstalled and the audit names the transition |
@@ -61,6 +62,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `add provider` | integration | `aoex-prvd` `a_provider_is_added_read_and_inactive_until_activated` | test | a provider is added read and inactive until activated |
 | `add provider` | integration | `aoex-prvd` `the_refusals_write_nothing_and_never_repeat_a_secret` | test | the refusals write nothing and never repeat a secret |
 | `add provider` | integration | `aoex-prvd` `a_provider_added_in_a_family_names_it_in_its_one_record` | test | a provider added in a family names it in its one record |
+| `admit` | cli | `external-probe-list` | asserted | probe calls the operation probe of an external contribution (a stand-in program) and reports a built-in one as not offered |
 | `admit` | cli | `lifecycle-probe-catalogue` | asserted | prvd status, deactivate, activate, suspend, resume, admit and probe for one family's provider (with --family, as with the family word), the audit of it |
 | `admit` | unit | `prvd-lifecycle` `no_file_admits_everything` | test | no file admits everything |
 | `audit` | cli | `external-probe-list` | asserted | probe calls the operation probe of an external contribution (a stand-in program) and reports a built-in one as not offered |
@@ -147,6 +149,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `deprovision` | cli, integration | `delivery-provision-live` | live-unverified | Scenario (live): aoex prvd provision a Pebble container on the real rootless podman through sdlc and vcft — started, its port answering (health ok), the instance recorded and probed, deprovisioned |
 | `deprovision` | cli, integration, failure | `delivery-unit-live` | live-unverified | Scenario (live): aoex prvd provision a Pebble container as a rootless Podman quadlet (a real systemd user unit) — active, its port answering |
 | `discover provider` | cli | `discover-provider` | asserted | discover provider — a known product discovered by disc's discoverer with the endpoint and the credentials reference (dry run first, an unreadable reference refused, the secret's value in no answer), an unknown product r… |
+| `discover provider` | unit | `aoex-prvd` `a_program_that_does_not_end_is_stopped` | test | a program that does not end is stopped |
 | `discover provider` | unit | `aoex-prvd` `the_known_product_is_found_by_id_product_or_title` | test | the known product is found by id product or title |
 | `discover provider` | unit | `aoex-prvd` `discs_answer_is_the_verdict` | test | discs answer is the verdict |
 | `discover provider` | unit | `aoex-prvd` `the_unknown_product_is_reached_or_not_when_disc_does_not_identify` | test | the unknown product is reached or not when disc does not identify |
@@ -248,6 +251,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `set instance` | integration | `aoex-prvd` `help_and_version_are_shown_to_everyone` | test | help and version are shown to everyone |
 | `set instance` | integration | `aoex-prvd` `set_instance_records_the_form_and_refuses_one_not_offered` | test | set instance records the form and refuses one not offered |
 | `set instance` | integration | `aoex-prvd` `under_the_latch_nothing_is_provided_connected_or_recorded` | test | under the latch nothing is provided connected or recorded |
+| `set instance` | integration | `aoex-prvd` `a_change_the_trail_misses_is_said` | test | a change the trail misses is said |
 | `set policy` | unit | `aoex-prvd` `the_fleet_policy_is_a_prvd_command` | test | the fleet policy is a prvd command |
 | `share connection` | cli | `share-connection` | asserted | list shows where each part is installed, its owner and its users |
 | `share connection` | unit | `aoex-prvd` `a_familys_connection_is_moved_to_the_shared_tree_never_copied` | test | a familys connection is moved to the shared tree never copied |
