@@ -1741,7 +1741,7 @@ points:
         - lookup
         - sync
       rust: idra_ldap::Directory
-      selection: the `ldap:` part of idra's configuration (the servers in failover order, ldaps:// or ldap:// with StartTLS only); `aoex idra check ldap`, `aoex idra sync users`, `aoex idra show user` (phase P1)
+      selection: the `ldap:` part of idra's configuration (the servers in failover order, ldaps:// or ldap:// with StartTLS only); `aoex idra check ldap`, `aoex idra sync users`, `aoex idra show user`
       what: 'the directory idra takes its users and groups from: the service account''s lookups over LDAPS, the linkage of an entry to a shadow user (lock state, groups), the sync of the shadow users'
     - contract: 1
       external: false
@@ -15550,7 +15550,7 @@ providers:
         - crate: idra-ldap
           load: builtin
           name: freeipa
-          note: 'lib/ldap: the RFC 4515 filter escaping (`aoex idra render filter`, built), the LDAPS-only configuration (plain LDAP refused), the linkage rules of an entry (IpaEntry → Linked or Refused) and the Directory seam — unit tests and tests/injection.rs. The LDAPS client (ldap3 over rustls) is phase P1: `check ldap`, `sync users`, `show user`, `list users` answer IDRA1001E not built yet (exit 2). No FreeIPA server was asked'
+          note: 'lib/ldap: the RFC 4515 filter escaping (`aoex idra render filter`, built), the LDAPS-only configuration (plain LDAP refused), the linkage rules of an entry (IpaEntry → Linked or Refused) and the Directory seam — unit tests and tests/injection.rs. The source of users and groups reads the JSON-RPC API (lib/sync, crate idra-sync: `sync users --source freeipa`, `check ldap`), built and tested against a stand-in, not against a FreeIPA; an LDAPS client is not built'
           operations:
           - check
           - lookup

@@ -1807,6 +1807,8 @@ families:
     points: []
   evid:
     activities:
+    - approve
+    - approve step
     - archive
     - archive evidence
     - check
@@ -5947,6 +5949,7 @@ families:
     - list scim-groups
     - list service-accounts
     - list sessions
+    - list unused-grants
     - login
     - logout
     - move
