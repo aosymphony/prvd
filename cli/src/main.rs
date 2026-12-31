@@ -393,13 +393,15 @@ enum Top {
     /// settings (--set tag=…); the recorded settings, secrets and volumes
     /// stay. Its health check decides: when the new container does not
     /// start or is not healthy, the image before is put back and checked
-    /// (the ROLLBACK) and the exit code is 1. Exit 2 an image that is not
+    /// (the ROLLBACK) and the exit code is 1. The images it ran are kept (the
+    /// last ten, `show instance` lists them) and --image previous goes back. Exit 2 an image that is not
     /// pinned, 3 no instance, 4 refused (a VM, an external system).
     Update {
         #[arg(long, value_name = "PROVIDER")]
         provider: String,
         /// The new image, pinned: a tag that is not `latest`, or a digest
-        /// (…@sha256:…); empty = the recipe's image with --set.
+        /// (…@sha256:…); `previous` = the one that ran before the one that
+        /// runs now; empty = the recipe's image with --set.
         #[arg(long, value_name = "IMAGE")]
         image: Option<String>,
         /// A setting of the recipe that changes, <setting>=<value>

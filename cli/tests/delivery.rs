@@ -475,3 +475,47 @@ fn a_change_the_trail_misses_is_said() {
     assert!(o.status.success(), "{err}");
     assert!(err.contains("warning:") && err.contains("instances.jsonl") && err.contains("set instance"), "{err}");
 }
+
+/// sdlc as [`SDLC`], but it says of an update what it was asked for.
+fn sdlc_that_keeps_the_image(e: &Estate) {
+    let state = e.data.join("image-now");
+    let text = SDLC.replacen("case \"$*\" in\n", &format!(
+        "case \"$*\" in\n  *\"provider update\"*\"--image\"*\"--dry-run\"*) : ;;\n  *\"provider update\"*\"--image\"*) from=$(cat '{0}' 2>/dev/null || echo pg:1.0); a=\"$*\"; to=${{a##*--image }}; case $to in *broken*) echo \"{{\\\"updated\\\":false,\\\"rolled_back\\\":true,\\\"from\\\":\\\"$from\\\",\\\"to\\\":\\\"$to\\\",\\\"error\\\":\\\"rolled back\\\"}}\"; exit 1 ;; esac; echo \"$to\" > '{0}'; echo \"{{\\\"updated\\\":true,\\\"rolled_back\\\":false,\\\"from\\\":\\\"$from\\\",\\\"to\\\":\\\"$to\\\",\\\"health\\\":{{\\\"status\\\":\\\"ok\\\"}}}}\"; exit 0 ;;\n", state.display()), 1);
+    write(&e.sdlc, &text, 0o755);
+}
+
+// tests: update, show instance
+#[test]
+fn the_images_an_instance_ran_are_kept_and_the_one_before_comes_back() {
+    let e = estate();
+    sdlc_that_keeps_the_image(&e);
+    let ok = |a: &[&str]| {
+        let o = e.run(a);
+        assert!(o.status.success(), "{a:?}: {}{}", out(&o), err(&o));
+        out(&o)
+    };
+    ok(&["provision", "--provider", "postgresql", "--form", "container", "--platform", "podman:///user"]);
+    // nothing before it is known: refused, and sdlc is not asked
+    let o = e.run(&["update", "--provider", "postgresql", "--image", "previous"]);
+    assert!(o.status.code() == Some(4) && err(&o).contains("no image before"), "{}", err(&o));
+    assert!(!e.calls().contains("provider update"), "{}", e.calls());
+    ok(&["update", "--provider", "postgresql", "--image", "pg:1.1"]);
+    ok(&["update", "--provider", "postgresql", "--image", "pg:1.2"]);
+    // one that is not healthy never ran
+    assert_eq!(e.run(&["update", "--provider", "postgresql", "--image", "pg:broken"]).status.code(), Some(1));
+    let v = e.json(&["show", "instance", "--provider", "postgresql"]);
+    let images = |v: &serde_json::Value| v["images"].as_array().unwrap().iter().map(|i| i["image"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    assert_eq!((images(&v), v["previous_image"].as_str()), (vec!["pg:1.0".into(), "pg:1.1".into(), "pg:1.2".to_string()], Some("pg:1.1")));
+    // back to the one before; described again, the instance keeps them
+    assert!(ok(&["update", "--provider", "postgresql", "--image", "previous"]).contains("pg:1.2 → pg:1.1"));
+    assert_eq!(e.calls().lines().last().unwrap(), "provider update --provider postgresql --output json --image pg:1.1");
+    let shown = ok(&["show", "instance", "--provider", "postgresql"]);
+    let at = |t: &str| shown.find(t).unwrap_or_else(|| panic!("{t}: {shown}"));
+    assert!(at("  image               pg:1.1") < at("  image before        pg:1.2"), "{shown}");
+    // never more than ten
+    for n in 0..12 {
+        ok(&["update", "--provider", "postgresql", "--image", &format!("pg:2.{n}")]);
+    }
+    let v = e.json(&["show", "instance", "--provider", "postgresql"]);
+    assert_eq!((images(&v).len(), v["previous_image"].as_str()), (10, Some("pg:2.10")));
+}

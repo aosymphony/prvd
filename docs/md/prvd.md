@@ -561,7 +561,7 @@ What AO runs, it also keeps running and current:
 |---|---|---|
 | `provision --persist auto\|true\|false` | `true`: the container is installed as a Podman quadlet — a systemd unit that starts it again after a reboot; `auto` (default): the estate's instance gets a unit where one can be installed — a container, this host's Podman (`podman:///user` a user unit, `podman:///system` a system unit), a unit directory the account writes — and the reason is said where not; a family's own instance gets none | `aoex sdlc provider install --persist` |
 | `start` · `stop` | the container or VM started (health-checked) or stopped; a unit through systemd, another container through vcft, a VM through vvft | `aoex sdlc provider start \| --provider stop` |
-| `update --image I` · `update --set tag=T` | the container made again from its recipe with a new pinned image, health-checked; not healthy: the image before is put back and checked, exit 1 | `aoex sdlc provider update` |
+| `update --image I` · `update --image previous` · `update --set tag=T` | the container made again from its recipe with a new pinned image, health-checked; not healthy: the image before is put back and checked, exit 1; the last 10 images an instance ran are kept (`aoex prvd show instance`), `previous` is the one before | `aoex sdlc provider update` |
 | `deprovision` | the unit stopped and removed with the container | `aoex sdlc provider uninstall` |
 
 - A stopped unit starts again with the next boot; `deprovision` removes it.
