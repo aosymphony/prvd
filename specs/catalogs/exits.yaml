@@ -162,6 +162,7 @@ families:
   ao:
     activities:
     - add
+    - add node
     - add release
     - backup
     - backup installation
@@ -171,13 +172,22 @@ families:
     - copy store
     - delete
     - delete policy
+    - deploy
+    - deploy release
+    - export
+    - export release
+    - import
+    - import release
     - list
     - list installation-backups
+    - list os-updates
     - list switchover-tests
     - move
     - move store
     - name
     - name plane
+    - patch
+    - patch node
     - prune
     - prune installation-backups
     - purge
@@ -190,6 +200,7 @@ families:
     - rollback
     - rollback installation
     - show
+    - show bmc
     - show nodes
     - show notice
     - show release
@@ -266,6 +277,8 @@ families:
     - export sbom
     - export store
     - fetch
+    - forward
+    - forward audit
     - image
     - image tags
     - import
@@ -286,7 +299,9 @@ families:
     - migrate store
     - prune
     - prune blobs
+    - prune files
     - prune images
+    - prune snapshots
     - publish
     - record
     - record provenance
@@ -535,6 +550,7 @@ families:
     - dc ci-sync
     - dc device
     - dc device define
+    - dc device install
     - dc device list
     - dc device move
     - dc device place
@@ -636,6 +652,7 @@ families:
     - report
     - report dc
     - report eol
+    - report replacements
     - report value
     - request
     - request disposal
@@ -790,6 +807,7 @@ families:
     - book
     - close
     - close audit
+    - close period
     - create
     - create audit
     - create request
@@ -813,6 +831,8 @@ families:
     - move asset
     - plan
     - plan investment
+    - post
+    - post ledger
     - record
     - record sighting
     - record sightings
@@ -1104,6 +1124,7 @@ families:
     - create
     - create certificate
     - create csr
+    - create enrolment
     - create key
     - delete
     - delete policy
@@ -1122,6 +1143,7 @@ families:
     - list authorities
     - list certificates
     - list discovered
+    - list enrolments
     - list inventory
     - list profiles
     - list requests
@@ -1138,6 +1160,7 @@ families:
     - renew inventory
     - revoke
     - revoke certificate
+    - revoke enrolment
     - show
     - show algorithms
     - show authority
@@ -1150,6 +1173,8 @@ families:
     - show profile
     - show record
     - show request
+    - start
+    - start enrolment-service
     - submit
     - submit request
     files: []
@@ -1191,6 +1216,8 @@ families:
     - accept finding
     - analyze
     - analyze estate
+    - apply
+    - apply finding
     - delete
     - delete policy
     - done
@@ -1268,14 +1295,26 @@ families:
       veto: false
   ctpl:
     activities:
+    - approve
+    - approve request
     - audit-export
     - check
     - check jwt-secret
     - delete
     - delete policy
+    - list
+    - list items
+    - list requests
     - migrate-users
     - new-totp
+    - reject
+    - reject request
+    - show
+    - show item
+    - show request
     - status
+    - submit
+    - submit request
     - totp-code
     files: []
     points: []
@@ -1475,13 +1514,17 @@ families:
     - list audit
     - list providers
     - list records
+    - list steering
     - list zones
     - plan
     - plan zone
     - set
+    - set signing
     - set ttl
+    - set weight
     - show
     - show record
+    - show signing
     files: []
     points: []
   docp:
@@ -1497,6 +1540,7 @@ families:
     - cancel-checkout doc
     - capture
     - capture folder
+    - capture mail
     - capture share
     - checkin
     - checkin doc
@@ -1517,6 +1561,10 @@ families:
     - doc history
     - export
     - export doc
+    - hold
+    - hold doc
+    - link
+    - link doc
     - list
     - list docs
     - list editors
@@ -1526,10 +1574,14 @@ families:
     - list types
     - probe
     - probe editor
+    - prune
+    - prune docs
     - rebuild
     - rebuild index
     - reject
     - reject doc
+    - release
+    - release doc
     - render
     - restore
     - restore doc
@@ -1540,6 +1592,8 @@ families:
     - status index
     - submit
     - submit doc
+    - unlink
+    - unlink doc
     - withdraw
     - withdraw doc
     files:
@@ -1878,6 +1932,7 @@ families:
     - delete policy
     - explain
     - list
+    - list estates
     - list service-groups
     - report
     - restart
@@ -1907,12 +1962,15 @@ families:
     - delete
     - delete policy
     - export
+    - export content
     - export provider
     - host
     - host applicability
     - host compliance
     - host inventory
+    - host scan
     - import
+    - import content
     - import provider
     - list
     - list access
@@ -1923,6 +1981,7 @@ families:
     - list errata
     - list installations
     - list patches
+    - list scans
     - list sites
     - plan
     - plan patch
@@ -2524,6 +2583,7 @@ families:
     - set route
     - show
     - show delivery
+    - show dmarc-reports
     - show dns
     - show metrics
     - show queue
@@ -2546,6 +2606,7 @@ families:
     - issue-token
     - issue-token partner
     - list
+    - list certificates
     - list partners
     - offboard
     - offboard partner
@@ -2574,6 +2635,7 @@ families:
     - transfer list
     - transfer list ftps
     - transfer list https
+    - transfer list s3
     - transfer list sftp
     - transfer recv
     - transfer recv as2
@@ -2584,6 +2646,7 @@ families:
     - transfer recv oftp2
     - transfer recv pesit
     - transfer recv quic
+    - transfer recv s3
     - transfer recv sftp
     - transfer recv tcp
     - transfer route
@@ -2610,10 +2673,13 @@ families:
     - transfer send oftp2
     - transfer send pesit
     - transfer send quic
+    - transfer send s3
     - transfer send sftp
     - transfer send tcp
     - update
     - update partner
+    - verify
+    - verify arrival
     files: []
     points: []
   micv:
@@ -2950,6 +3016,7 @@ families:
     - list codes
     - list due-plans
     - list failure-analyses
+    - list failure-predictions
     - list meters
     - list plans
     - list readings
@@ -2961,6 +3028,7 @@ families:
     - show
     - show card
     - show failure-analysis
+    - show failure-prediction
     - show meter
     - show plan
     - show sensor
@@ -3060,6 +3128,8 @@ families:
     - apply
     - apply agent
     - apply forwarding
+    - change
+    - change problem
     - check
     - check derive
     - check list
@@ -3206,6 +3276,7 @@ families:
     - follow messages
     - list
     - list journals
+    - list message-ids
     - list messages
     - show
     - show message
@@ -3218,7 +3289,9 @@ families:
     - add
     - add acl-rule
     - add address
+    - add gateway
     - add member
+    - add ospf
     - add relay
     - add server
     - add snooping
@@ -3237,6 +3310,7 @@ families:
     - create
     - create alias
     - create backup
+    - create bgp-neighbor
     - create checkpoint
     - create interface
     - create lag
@@ -3254,6 +3328,7 @@ families:
     - delete acl
     - delete alias
     - delete backup
+    - delete bgp-neighbor
     - delete interface
     - delete lag
     - delete mlag
@@ -3311,13 +3386,16 @@ families:
     - remove
     - remove acl-rule
     - remove address
+    - remove gateway
     - remove member
+    - remove ospf
     - remove relay
     - remove server
     - remove snooping
     - remove switch
     - restore
     - restore checkpoint
+    - restore config
     - set
     - set alias
     - set breakout
@@ -5215,6 +5293,7 @@ families:
     - delete policy
     - hold
     - holds
+    - leftovers
     - probe
     - providers
     - release
@@ -5263,6 +5342,7 @@ families:
     - check access
     - check change
     - check system
+    - check wanted
     - create
     - create access-key
     - create account
@@ -5317,6 +5397,8 @@ families:
     - list clients
     - list clones
     - list directories
+    - list directory-services
+    - list file-replications
     - list file-systems
     - list host-groups
     - list hosts
@@ -5324,7 +5406,9 @@ families:
     - list lun-groups
     - list luns
     - list mappings
+    - list parts
     - list paths
+    - list performance
     - list permissions
     - list pools
     - list ports
@@ -5774,6 +5858,7 @@ families:
     - change global-account
     - check
     - check access
+    - check account-profiles
     - check accounts
     - check break-glass
     - check cert
@@ -5820,6 +5905,7 @@ families:
     - export
     - export access-evidence
     - export accounts
+    - export sign-in-events
     - grant
     - grant approval
     - handover
@@ -6094,6 +6180,7 @@ families:
     - migrate
     - migrate container
     - migrate pod
+    - migrate stack
     - pause
     - pause container
     - probe
@@ -6565,6 +6652,7 @@ families:
     - create
     - create image
     - create network
+    - create security-group
     - create snapshot
     - create template
     - create vm
@@ -6573,6 +6661,7 @@ families:
     - delete image
     - delete network
     - delete policy
+    - delete security-group
     - delete snapshot
     - delete template
     - delete vm
@@ -6613,6 +6702,7 @@ families:
     - list networks
     - list nodes
     - list platforms
+    - list security-groups
     - list sign-ins
     - list snapshots
     - list software
@@ -6663,6 +6753,7 @@ families:
     - show migration
     - show network
     - show platform
+    - show security-group
     - show sign-in
     - show snapshot
     - show template
@@ -6681,6 +6772,7 @@ families:
     - update host
     - update network
     - update platform
+    - update security-group
     - update sign-in
     - update template
     - update vm
@@ -6898,6 +6990,7 @@ families:
     - define trigger
     - delete
     - delete history
+    - delete integration
     - delete policy
     - delete results
     - delete service-account
@@ -6918,6 +7011,8 @@ families:
     - hold
     - hold resource
     - hold run
+    - import
+    - import integration
     - inspect
     - inspect workflow
     - lift
@@ -6954,6 +7049,8 @@ families:
     - open
     - open timeframe
     - optimize
+    - pack
+    - pack integration
     - plan
     - prune
     - prune queue
@@ -7121,6 +7218,7 @@ families:
     - cluster prio
     - cluster queue
     - cluster rescue
+    - cluster reservations
     - cluster usage
     - delete
     - delete policy
@@ -7176,8 +7274,81 @@ families:
     - submit
     - update
     - update job
-    files: []
-    points: []
+    files:
+    - op/wlen/specs/exits/exits.yaml
+    points:
+    - context:
+        job:
+          help: the job
+      fires: before a waiting or running job is ended — an attached activity that exits non-zero keeps it
+      id: wlen.cancel.job.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        file:
+          help: the file with the new declaration
+      fires: before the partitions, limits and accounts of the cluster are replaced — an attached activity that exits non-zero keeps the ones in force
+      id: wlen.cluster.config.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        node:
+          help: the node
+        reason:
+          help: why, in words
+      fires: before a node takes no new jobs any more — an attached activity that exits non-zero prevents it
+      id: wlen.drain.cluster.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        job:
+          help: the job
+        reason:
+          help: why, in words
+      fires: before an ended or running job is put back in the queue — an attached activity that exits non-zero prevents a second run
+      id: wlen.requeue.job.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        account:
+          help: the account it is charged to
+        outcome:
+          help: ok | failed | vetoed
+        partition:
+          help: the partition the job goes to
+      fires: when the submission has ended, taken or refused (AO_EXIT_OUTCOME ok | failed | vetoed)
+      id: wlen.submit.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        account:
+          help: the account it is charged to (cluster scheduler)
+        job:
+          help: its id (local manager)
+        name:
+          help: its name, when it is given
+        partition:
+          help: the partition the job goes to (cluster scheduler)
+      fires: before a job is taken into the queue — an attached activity that exits non-zero refuses it, and no job exists
+      id: wlen.submit.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        account:
+          help: the account it was to be charged to
+        partition:
+          help: the partition the job was to go to
+      fires: when no job came of it (refused, or the call was wrong)
+      id: wlen.submit.failed
+      modes:
+      - sync
+      veto: false
   wlfd:
     activities:
     - cancel
@@ -7342,6 +7513,8 @@ families:
     - dispatch order
     - export
     - export datev
+    - import
+    - import sap-objects
     - list
     - list change-requests
     - list deadlines
@@ -7377,6 +7550,7 @@ families:
     - record
     - record failure
     - reject
+    - reject order
     - reject request
     - release
     - release order
