@@ -468,6 +468,47 @@ types:
     file: op/asfm/specs/events/asfm.yaml
     source: /ao/{estate}/{host}/asfm/register
     subject: the asset's id
+  ao.asim.asset.not-seen:
+    data:
+      properties:
+        assets:
+          type: string
+        count:
+          type: integer
+        days:
+          type: integer
+        record:
+          type: string
+      required:
+      - count
+      - days
+      - assets
+      type: object
+    description: assets in use that neither discovery nor a person has seen within the days of the audit (raised by `aoex asim audit assets`)
+    example:
+      aoestate: prod
+      aofamily: asim
+      aonode: ao01
+      data:
+        assets: db-01,web-01
+        count: 2
+        days: 30
+        record: audit
+      datacontenttype: application/json
+      id: ao01-asim-5
+      source: /ao/prod/ao01/asim/register
+      specversion: '1.0'
+      subject: audit
+      time: 2026-12-22T07:00:00+01:00
+      type: ao.asim.asset.not-seen
+    extensions:
+    - aoestate
+    - aofamily
+    - aonode
+    family: asim
+    file: cl/asim/specs/events/asim.yaml
+    source: /ao/{estate}/{host}/asim/register
+    subject: audit
   ao.asim.contract.expiring:
     data:
       properties:
@@ -3060,6 +3101,56 @@ types:
     shared: true
     source: /ao/{estate}/wfen/source/pubsub
     subject: the subscription
+  ao.sap.event:
+    data:
+      properties:
+        destination:
+          type: string
+        event:
+          type: string
+        guid:
+          type: string
+        parameter:
+          type: string
+        raised_at:
+          type: string
+        server:
+          type: string
+      required:
+      - destination
+      - event
+      - guid
+      type: object
+    description: an event raised in a watched SAP system
+    example:
+      aoestate: prod
+      aofamily: wfen
+      aofeed: 1b3e5f7092a4c6e84f2d8a6c
+      aoseq: 42
+      data:
+        destination: PRD
+        event: Z_ORDERS_DONE
+        guid: 0A1B2C3D4E5F60718293A4B5C6D7E8F9
+        parameter: EUR
+        raised_at: '20261102070000'
+        server: prd_PRD_00
+      datacontenttype: application/json
+      id: 4f2d8a6c1b3e5f7092a4c6e8
+      source: /ao/prod/wfen/source/sap-event
+      specversion: '1.0'
+      subject: Z_ORDERS_DONE
+      time: 2026-11-02T08:00:00+01:00
+      type: ao.sap.event
+    extensions:
+    - aoestate
+    - aofamily
+    - aofeed
+    - aoseq
+    family: wfen
+    file: op/wfen/specs/events/wfen.yaml
+    shared: true
+    source: /ao/{estate}/wfen/source/sap-event
+    subject: the SAP event
   ao.sdlc.gate-run.blocked:
     data:
       properties:
