@@ -61,6 +61,20 @@ pub struct InstanceHealth {
     pub detail: String,
 }
 
+/// An image an instance ran healthy, and since when.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ImageRun {
+    pub image: String,
+    /// empty: it ran before images were kept
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub at: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub by: String,
+}
+
+/// The images an instance keeps in mind.
+pub const IMAGES_KEPT: usize = 10;
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Instance {
     pub provider: String,
@@ -93,6 +107,9 @@ pub struct Instance {
     /// provisioned (container · vm) or connected (external): when, by whom
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provisioned: Option<Stamp>,
+    /// container: the images it ran, the oldest first; the last one runs now
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub images: Vec<ImageRun>,
     /// the last `set instance`: when, by whom
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub changed: Option<Stamp>,
@@ -112,8 +129,27 @@ impl Instance {
             credentials: None,
             health: None,
             provisioned: None,
+            images: Vec::new(),
             changed: None,
         }
+    }
+
+    /// The image that ran before the one that runs now.
+    pub fn previous_image(&self) -> Option<&str> {
+        let now = &self.images.last()?.image;
+        self.images.iter().rev().map(|r| &r.image).find(|i| *i != now).map(String::as_str)
+    }
+
+    /// Keep that `to` runs now, after `from`.
+    pub fn runs(&mut self, from: &str, to: &str, stamp: &Stamp) {
+        if !from.is_empty() && self.images.last().is_none_or(|l| l.image != from) {
+            self.images.push(ImageRun { image: from.into(), at: String::new(), by: String::new() });
+        }
+        if !to.is_empty() && self.images.last().is_none_or(|l| l.image != to) {
+            self.images.push(ImageRun { image: to.into(), at: stamp.at.clone(), by: stamp.by.clone() });
+        }
+        let over = self.images.len().saturating_sub(IMAGES_KEPT);
+        self.images.drain(..over);
     }
 
     /// What the form needs and refuses, as messages (empty = sound).

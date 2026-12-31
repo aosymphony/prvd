@@ -165,6 +165,8 @@ fn row(p: Option<&prvd_manifest::Provider<'_>>, provider: &str, found: Option<(&
             v["credentials"] = json!(i.credentials);
             v["health"] = json!(i.health);
             v["provisioned"] = json!(i.provisioned);
+            v["images"] = json!(i.images);
+            v["previous_image"] = json!(i.previous_image());
             v["changed"] = json!(i.changed);
             v["file"] = json!(file.display().to_string());
             v["offered_form"] = json!(offered.contains(&i.form));
@@ -411,6 +413,12 @@ pub(crate) fn show(cli: &Cli, provider: &str, probe: bool, json: bool) -> Result
             if let Some(p) = v["provisioned"].as_object() {
                 println!("  provided            {} by {}", p.get("at").and_then(|x| x.as_str()).unwrap_or(""), p.get("by").and_then(|x| x.as_str()).unwrap_or(""));
             }
+            for r in v["images"].as_array().into_iter().flatten().rev() {
+                let since = r["at"].as_str().filter(|a| !a.is_empty()).map(|a| format!(" (since {a} by {})", r["by"].as_str().unwrap_or(""))).unwrap_or_default();
+                let image = r["image"].as_str().unwrap_or("");
+                let label = if v["images"].as_array().and_then(|a| a.last()) == Some(r) { "image" } else { "image before" };
+                println!("  {label:<19} {image}{since}");
+            }
             println!("  file                {}", s("file"));
         } else {
             println!("  provided as         external (the default — no instance is recorded)");
@@ -471,6 +479,7 @@ pub(crate) fn set(cli: &Cli, a: &SetArgs, json: bool) -> Result<(), Fail> {
             i.recipe = o.recipe.clone();
             i.health = o.health.clone();
             i.provisioned = o.provisioned.clone();
+            i.images = o.images.clone();
             i.endpoint = i.endpoint.or(o.endpoint.clone());
         }
     }
@@ -812,6 +821,10 @@ pub(crate) fn power(cli: &Cli, provider: &str, start: bool, dry_run: bool, json:
     Ok(())
 }
 
+/// `--image previous`: the image that ran before the one that runs now. No
+/// image is named so: a pinned one has a tag or a digest.
+const PREVIOUS: &str = "previous";
+
 /// `update <provider> --image I | --set tag=…`: the container made again
 /// from its recipe with a new pinned image; rolled back when not healthy
 pub(crate) fn update(cli: &Cli, provider: &str, image: Option<&str>, set: &[String], dry_run: bool, json: bool) -> Result<(), Fail> {
@@ -819,7 +832,11 @@ pub(crate) fn update(cli: &Cli, provider: &str, image: Option<&str>, set: &[Stri
     if i.form != Form::Container {
         return Err(Fail { code: 4, error: "refused", message: format!("{provider}: AO runs it as a {} — an update by a new image is a container's; a VM is updated inside its guest", i.form.as_str()) });
     }
-    let image = given(image);
+    let mut image = given(image);
+    if image.as_deref() == Some(PREVIOUS) {
+        let before = i.previous_image().map(str::to_string);
+        image = Some(before.ok_or_else(|| Fail { code: 4, error: "refused", message: format!("{provider}: no image before the one that runs is known — it was not updated since images are kept; name the image") })?);
+    }
     let sets: Vec<&String> = set.iter().filter(|s| !s.trim().is_empty()).collect();
     if image.is_none() && sets.is_empty() {
         return Err(usage("what changes? --image <pinned image> (a tag that is not `latest`, or a digest), or --set <setting>=<value> (the recipe's image with a new tag)"));
@@ -860,6 +877,7 @@ pub(crate) fn update(cli: &Cli, provider: &str, image: Option<&str>, set: &[Stri
         if let Some(e) = v["endpoint"].as_str().filter(|e| !e.is_empty()) {
             i.endpoint = Some(e.to_string());
         }
+        i.runs(&s("from"), &s("to"), &stamp());
     }
     i.write(&file).map_err(Fail::from)?;
     audit("update", provider, &s("from"), &s("to"), update_outcome(&v));
