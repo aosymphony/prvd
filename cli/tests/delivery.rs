@@ -479,8 +479,8 @@ fn a_change_the_trail_misses_is_said() {
 /// sdlc as [`SDLC`], but it says of an update what it was asked for.
 fn sdlc_that_keeps_the_image(e: &Estate) {
     let state = e.data.join("image-now");
-    let text = SDLC.replace("case \"$*\" in\n", &format!(
-        "case \"$*\" in\n  *\"provider update\"*\"--image\"*\"--dry-run\"*) : ;;\n  *\"provider update\"*\"--image\"*) from=$(cat '{0}' 2>/dev/null || echo pg:1.0); to=${{*##*--image }}; case $to in *broken*) echo \"{{\\\"updated\\\":false,\\\"rolled_back\\\":true,\\\"from\\\":\\\"$from\\\",\\\"to\\\":\\\"$to\\\",\\\"error\\\":\\\"rolled back\\\"}}\"; exit 1 ;; esac; echo \"$to\" > '{0}'; echo \"{{\\\"updated\\\":true,\\\"rolled_back\\\":false,\\\"from\\\":\\\"$from\\\",\\\"to\\\":\\\"$to\\\",\\\"health\\\":{{\\\"status\\\":\\\"ok\\\"}}}}\"; exit 0 ;;\n", state.display()), 1);
+    let text = SDLC.replacen("case \"$*\" in\n", &format!(
+        "case \"$*\" in\n  *\"provider update\"*\"--image\"*\"--dry-run\"*) : ;;\n  *\"provider update\"*\"--image\"*) from=$(cat '{0}' 2>/dev/null || echo pg:1.0); a=\"$*\"; to=${{a##*--image }}; case $to in *broken*) echo \"{{\\\"updated\\\":false,\\\"rolled_back\\\":true,\\\"from\\\":\\\"$from\\\",\\\"to\\\":\\\"$to\\\",\\\"error\\\":\\\"rolled back\\\"}}\"; exit 1 ;; esac; echo \"$to\" > '{0}'; echo \"{{\\\"updated\\\":true,\\\"rolled_back\\\":false,\\\"from\\\":\\\"$from\\\",\\\"to\\\":\\\"$to\\\",\\\"health\\\":{{\\\"status\\\":\\\"ok\\\"}}}}\"; exit 0 ;;\n", state.display()), 1);
     write(&e.sdlc, &text, 0o755);
 }
 
