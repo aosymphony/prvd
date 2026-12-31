@@ -1827,9 +1827,10 @@ commands:
       new settings (--set tag=…); the recorded settings, secrets and
       volumes stay. Its health check decides: when the new container
       does not start or is not healthy, the image before is put back
-      and checked (the ROLLBACK) and the exit code is 1. Exit 2 an
-      image that is not pinned, 3 no instance, 4 refused (a VM, an
-      external system).
+      and checked (the ROLLBACK) and the exit code is 1. The images it
+      ran are kept (the last ten, `show instance` lists them) and
+      --image previous goes back. Exit 2 an image that is not pinned,
+      3 no instance, 4 refused (a VM, an external system).
     permission: provider-admin
     parameters:
       provider:
@@ -1839,8 +1840,9 @@ commands:
       image:
         help: |-
           The new image, pinned: a tag that is not `latest`, or a
-          digest (…@sha256:…); empty = the recipe's image with
-          --set
+          digest (…@sha256:…); `previous` = the one that ran
+          before the one that runs now; empty = the recipe's image
+          with --set
         type: string
         value: IMAGE
       set:

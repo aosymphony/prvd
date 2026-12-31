@@ -9793,14 +9793,27 @@ providers:
         - crate: cert-drv-certmanager
           load: builtin
           name: cert-manager
-          note: 'phase 3: the driver is not built — a spec naming it is rendered (`aoex cert render csr`) and its result imported (`aoex cert import certificate`); asking for issuance answers CERT1001E'
+          note: 'a CertificateRequest for the issuer of the profile''s map.cert-manager, its answer, and the request deleted; the token of a service account by reference. PROVEN: unit tests against a stand-in of the Kubernetes API only. NOT PROVEN: against a real cert-manager. Not offered by cert-manager: a revocation'
+          operations:
+          - issue
+          - renew
           point: cert.issuer@1
-          state: planned
+          state: partial
+        - crate: cert-drv-certmanager
+          load: builtin
+          name: cert-manager
+          note: 'the issuers and whether they are ready, the answered requests of the namespace; no chain, no revocation list and no profiles: cert-manager has none. PROVEN: unit tests against a stand-in only'
+          operations:
+          - info
+          - search
+          point: cert.authority@1
+          state: partial
         docs:
+        - docs/md/certificate-manager.md
         - docs/md/providers.md
         licence: MPL-2.0
-        state: planned
-        version: 0.1.0
+        state: partial
+        version: 0.2.0
       source: family
     scope: local
     shareable: true
@@ -9808,7 +9821,7 @@ providers:
     supports: []
     title: cert-manager
     vendor: the cert-manager project (CNCF)
-    what: the Kubernetes certificate controller — on Kubernetes cert would create its Certificate resources instead of issuing itself; declared, not built
+    what: the Kubernetes certificate controller — its issuers as a connected authority of cert's certificate manager, over the Kubernetes API; the key stays where the certificate is used
   charliecloud:
     also: []
     class: container
@@ -24593,7 +24606,7 @@ providers:
           edition: enterprise
           load: builtin
           name: libvirt
-          note: '`aoex snap create|release --provider libvirt`: virsh snapshot-create-as / snapshot-delete (domain, optional connect URI); tests check the command lines. LIVE (ao01, 2026-12-17) against libvirt 12.5.0 with QEMU 10.1.0 (the user''s session, qemu:///session; scenario libvirt-live): a KVM domain of the scenario snapshotted shut off and running, both listed by libvirt, both deleted by release, a second release refused by name'
+          note: '`aoex snap create|release --provider libvirt`: virsh snapshot-create-as / snapshot-delete (domain, optional connect URI); tests check the command lines. LIVE (ao01, 2026-12-17) against libvirt 12.5.0 with QEMU 10.1.0 (the user''s session, qemu:///session; scenario libvirt-live): a KVM domain of the scenario snapshotted shut off and running, both listed by libvirt, both deleted by release, a second release refused by name. With `disk` the named disk of a running VM is a source that stands still: snapshot-create-as --disk-only, released by blockcommit --active --pivot; run against the same libvirt with a VM of the test (lib/systems/virt/libvirt/tests/live.rs)'
           operations:
           - create
           - release

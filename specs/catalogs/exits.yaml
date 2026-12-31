@@ -291,6 +291,7 @@ families:
     - list curates
     - list deletions
     - list images
+    - list licenses
     - list owners
     - list repos
     - list snapshots
@@ -2635,6 +2636,7 @@ families:
     - transfer decrypt
     - transfer encrypt
     - transfer list
+    - transfer list azure-blob
     - transfer list ftps
     - transfer list https
     - transfer list s3
@@ -2642,6 +2644,7 @@ families:
     - transfer recv
     - transfer recv as2
     - transfer recv aspera
+    - transfer recv azure-blob
     - transfer recv connect-direct
     - transfer recv ftps
     - transfer recv https
@@ -2669,6 +2672,7 @@ families:
     - transfer send
     - transfer send as2
     - transfer send aspera
+    - transfer send azure-blob
     - transfer send connect-direct
     - transfer send ftps
     - transfer send https
@@ -4380,6 +4384,8 @@ families:
     - apply template
     - archive
     - archive project
+    - book
+    - book time
     - check
     - check gate
     - check task
@@ -4388,6 +4394,7 @@ families:
     - close project
     - compile
     - define
+    - define person
     - define project
     - delete
     - delete policy
@@ -4395,7 +4402,9 @@ families:
     - link
     - link task
     - list
+    - list bookings
     - list issues
+    - list people
     - list phases
     - list projects
     - list templates
@@ -4405,6 +4414,8 @@ families:
     - remove task
     - report
     - show
+    - show load
+    - show portfolio
     - show project
     - show template
     - start
@@ -5846,7 +5857,9 @@ families:
     - adopt
     - adopt candidate
     - apply
+    - apply account-profiles
     - apply lifecycle-rules
+    - apply scim-target
     - approve
     - approve access-request
     - approve account-document
@@ -5867,6 +5880,7 @@ families:
     - check global-accounts
     - check identity
     - check keys
+    - check scim-target
     - check service-account
     - close
     - close access-review
@@ -5947,6 +5961,7 @@ families:
     - list roles
     - list scim-accounts
     - list scim-groups
+    - list scim-targets
     - list service-accounts
     - list sessions
     - list unused-grants
