@@ -176,6 +176,8 @@ families:
     - list switchover-tests
     - move
     - move store
+    - name
+    - name plane
     - prune
     - prune installation-backups
     - purge
@@ -1451,7 +1453,38 @@ families:
       modes:
       - sync
       veto: true
-  dmsp:
+  dnsm:
+    activities:
+    - apply
+    - apply zone
+    - check
+    - check dnssec
+    - check drift
+    - check record
+    - check zone
+    - create
+    - create record
+    - delete
+    - delete policy
+    - delete record
+    - export
+    - export zone
+    - import
+    - import zone
+    - list
+    - list audit
+    - list providers
+    - list records
+    - list zones
+    - plan
+    - plan zone
+    - set
+    - set ttl
+    - show
+    - show record
+    files: []
+    points: []
+  docp:
     activities:
     - add
     - add doc
@@ -1510,15 +1543,15 @@ families:
     - withdraw
     - withdraw doc
     files:
-    - cl/dmsp/specs/exits/exits.yaml
+    - cl/docp/specs/exits/exits.yaml
     points:
     - context:
         document:
           help: the document released
         store:
-          help: the dmsp store
+          help: the docp store
       fires: when a document was released (AO_EXIT_OUTCOME ok | failed | vetoed)
-      id: dmsp.approve.doc.after
+      id: docp.approve.doc.after
       modes:
       - sync
       veto: false
@@ -1528,9 +1561,9 @@ families:
         document:
           help: the document released
         store:
-          help: the dmsp store
+          help: the docp store
       fires: before a document under review is released as its next major version — an attached activity that exits non-zero blocks it
-      id: dmsp.approve.doc.before
+      id: docp.approve.doc.before
       modes:
       - sync
       veto: true
@@ -1542,9 +1575,9 @@ families:
         file:
           help: the file that becomes the new version
         store:
-          help: the dmsp store
+          help: the docp store
       fires: before a checked-out document is checked in as a new version — an attached activity that exits non-zero blocks it
-      id: dmsp.checkin.doc.before
+      id: docp.checkin.doc.before
       modes:
       - sync
       veto: true
@@ -1554,9 +1587,9 @@ families:
         document:
           help: the document rejected
         store:
-          help: the dmsp store
+          help: the docp store
       fires: when a document under review was rejected back to draft (AO_EXIT_OUTCOME ok | failed | vetoed)
-      id: dmsp.reject.doc.after
+      id: docp.reject.doc.after
       modes:
       - sync
       veto: false
@@ -1564,45 +1597,14 @@ families:
         document:
           help: the document withdrawn
         store:
-          help: the dmsp store
+          help: the docp store
       destructive: true
       fires: before a document is withdrawn (no longer effective) — an attached activity that exits non-zero blocks it
-      id: dmsp.withdraw.doc.before
+      id: docp.withdraw.doc.before
       modes:
       - sync
       veto: true
-  dnsm:
-    activities:
-    - apply
-    - apply zone
-    - check
-    - check dnssec
-    - check drift
-    - check record
-    - check zone
-    - create
-    - create record
-    - delete
-    - delete policy
-    - delete record
-    - export
-    - export zone
-    - import
-    - import zone
-    - list
-    - list audit
-    - list providers
-    - list records
-    - list zones
-    - plan
-    - plan zone
-    - set
-    - set ttl
-    - show
-    - show record
-    files: []
-    points: []
-  docs:
+  docu:
     activities:
     - audit
     - build
@@ -4982,9 +4984,12 @@ families:
     - audit triage
     - check
     - check admission
+    - copy
+    - copy package
     - create
     - create licence
     - create licence-key
+    - create package
     - delete
     - delete policy
     - families
@@ -5013,6 +5018,7 @@ families:
     - list changes
     - list gates
     - list licences
+    - list packages
     - list tests
     - lock
     - lock licence
@@ -5023,6 +5029,8 @@ families:
     - provider stop
     - provider uninstall
     - provider update
+    - publish
+    - publish package
     - renew
     - renew licence
     - revoke
@@ -5041,12 +5049,14 @@ families:
     - show test
     - sign
     - sign licence-key
+    - sign package
     - uninstall
     - uninstall licence
     - unlock
     - unlock licence
     - verify
     - verify licence
+    - verify repository
     files: []
     points: []
   secm:

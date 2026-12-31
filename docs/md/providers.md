@@ -26,7 +26,7 @@ The families that hold parts in the checkout:
 | crwl | 3 |
 | ctpl | 1 |
 | disc | 203 |
-| dmsp | 8 |
+| docp | 8 |
 | dnsm | 8 |
 | emit | 102 |
 | extr | 83 |
