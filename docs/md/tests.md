@@ -19,13 +19,13 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 13 |
 | CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 1 |
 | unit tests | `#[test]` in the crates' `src/` | 163 |
-| integration tests | `#[test]` in the crates' `tests/` | 61 |
+| integration tests | `#[test]` in the crates' `tests/` | 62 |
 
 ### Rust tests per crate
 
 | crate | unit | integration | ignored |
 |---|---|---|---|
-| `aoex-prvd` | 46 | 48 | 0 |
+| `aoex-prvd` | 46 | 49 | 0 |
 | `prvd-conn` | 19 | 0 | 0 |
 | `prvd-lib-bmc-redfish` | 1 | 12 | 0 |
 | `prvd-lifecycle` | 19 | 0 | 0 |
@@ -290,7 +290,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `show instance` | integration | `aoex-prvd` `provision_hands_the_recipe_to_sdlc_and_records_the_instance` | test | provision hands the recipe to sdlc and records the instance |
 | `show instance` | integration | `aoex-prvd` `connect_writes_the_connection_by_reference_and_records_external` | test | connect writes the connection by reference and records external |
 | `show instance` | integration | `aoex-prvd` `under_the_latch_nothing_is_provided_connected_or_recorded` | test | under the latch nothing is provided connected or recorded |
-| `show instance` | integration | 1 more in `aoex-prvd` | test | |
+| `show instance` | integration | 2 more in `aoex-prvd` | test | |
 | `show instance` | cli, integration | `connect-vault-live` | live-unverified | Scenario (live): aoex prvd connect --provider an external provider with --credentials vault:<connection>/<path>#<field> against a real OpenBao (a dev server in a rootless podman container) — only the reference is writte… |
 | `show instance` | cli, integration | `delivery-provision-live` | live-unverified | Scenario (live): aoex prvd provision a Pebble container on the real rootless podman through sdlc and vcft — started, its port answering (health ok), the instance recorded and probed, deprovisioned |
 | `show instance` | cli, integration, failure | `delivery-unit-live` | live-unverified | Scenario (live): aoex prvd provision a Pebble container as a rootless Podman quadlet (a real systemd user unit) — active, its port answering |
@@ -342,6 +342,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `update` | unit | `aoex-prvd` `an_update_is_audited_as_updated_rolled_back_or_failed` | test | an update is audited as updated rolled back or failed |
 | `update` | integration | `aoex-prvd` `every_command_that_declares_a_right_asks_for_it` | test | every command that declares a right asks for it |
 | `update` | integration | `aoex-prvd` `start_stop_and_update_go_through_sdlc_and_the_instance_keeps_the_health` | test | start stop and update go through sdlc and the instance keeps the health |
+| `update` | integration | `aoex-prvd` `the_images_an_instance_ran_are_kept_and_the_one_before_comes_back` | test | the images an instance ran are kept and the one before comes back |
 | `update` | cli, integration, failure | `delivery-unit-live` | live-unverified | Scenario (live): aoex prvd provision a Pebble container as a rootless Podman quadlet (a real systemd user unit) — active, its port answering |
 
 ## 3. Not tested yet
