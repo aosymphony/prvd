@@ -7168,8 +7168,204 @@ families:
     - work
     - work done
     - work failed
-    files: []
-    points: []
+    files:
+    - op/wfen/specs/exits/exits.yaml
+    points:
+    - context:
+        command:
+          help: the command
+        from:
+          help: the first day
+        to:
+          help: the last day
+      fires: before the runs a schedule missed are made up for — an attached activity that exits non-zero prevents it
+      id: wfen.backfill.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        id:
+          help: the request
+        queue:
+          help: the queue, when it is given
+      fires: before a waiting request is taken out of its queue — an attached activity that exits non-zero keeps it
+      id: wfen.cancel.queue.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        file:
+          help: the file with its declaration, when it is given
+        schedule:
+          help: the schedule
+      fires: before a schedule is stored or replaced — an attached activity that exits non-zero keeps the one in force
+      id: wfen.define.schedule.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        id:
+          help: the run, when it is given
+      fires: before the records of runs are deleted — an attached activity that exits non-zero keeps them
+      id: wfen.delete.history.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        trigger:
+          help: the trigger
+      fires: before a trigger is fired by hand — an attached activity that exits non-zero prevents it
+      id: wfen.fire.trigger.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        reason:
+          help: why, in words
+        run-id:
+          help: the run
+        step:
+          help: the step
+      fires: before a failed step is taken for done — an attached activity that exits non-zero prevents it
+      id: wfen.force-ok.step.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        reason:
+          help: why, in words
+        run-id:
+          help: the run
+      fires: before a run is held — an attached activity that exits non-zero lets it go on
+      id: wfen.hold.run.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        reason:
+          help: why, in words
+        run-id:
+          help: the run
+      fires: before a held run goes on — an attached activity that exits non-zero keeps it held
+      id: wfen.release.run.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        run-id:
+          help: the run
+        step:
+          help: the step
+      fires: before a run is started anew from one of its steps — an attached activity that exits non-zero prevents it
+      id: wfen.rerun.run.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        reason:
+          help: why, in words
+        run-id:
+          help: the run
+        step:
+          help: the step
+      fires: before ended steps of a run are run again — an attached activity that exits non-zero prevents it
+      id: wfen.rerun.step.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        id:
+          help: the run
+      fires: before a failed or stopped run goes on — an attached activity that exits non-zero prevents it
+      id: wfen.resume.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        command:
+          help: the command
+        schedule:
+          help: the schedule
+      fires: before a command is given a schedule — an attached activity that exits non-zero prevents it
+      id: wfen.schedule.map.assign.before
+      modes:
+      - sync
+      veto: true
+    - fires: before an assignment is switched off — an attached activity that exits non-zero prevents it
+      id: wfen.schedule.map.disable.before
+      modes:
+      - sync
+      veto: true
+    - fires: before an assignment is switched on — an attached activity that exits non-zero prevents it
+      id: wfen.schedule.map.enable.before
+      modes:
+      - sync
+      veto: true
+    - fires: before a command loses its schedule — an attached activity that exits non-zero prevents it
+      id: wfen.schedule.map.unassign.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        reason:
+          help: why, in words
+        run-id:
+          help: the run
+        step:
+          help: the step
+      fires: before a step is passed over — an attached activity that exits non-zero prevents it
+      id: wfen.skip.step.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        reason:
+          help: why, in words
+        run-id:
+          help: the run
+      fires: before a run is stopped — an attached activity that exits non-zero lets it go on
+      id: wfen.stop.run.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        name:
+          help: the workflow
+        schedule:
+          help: its schedule, when it is given
+      fires: before a workflow is stored or replaced, with its schedule — an attached activity that exits non-zero keeps the one stored
+      id: wfen.store.workflow.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        outcome:
+          help: ok | failed | vetoed
+        queue:
+          help: the queue, when it is given
+      fires: when the submission has ended, taken or refused (AO_EXIT_OUTCOME ok | failed | vetoed)
+      id: wfen.submit.queue.after
+      modes:
+      - sync
+      veto: false
+    - context:
+        file:
+          help: the workflow file
+        queue:
+          help: the queue, when it is given
+      fires: before a workflow is put into a queue — an attached activity that exits non-zero refuses it, and nothing is queued
+      id: wfen.submit.queue.before
+      modes:
+      - sync
+      veto: true
+    - context:
+        queue:
+          help: the queue, when it is given
+      fires: when nothing was queued (refused, or the call was wrong)
+      id: wfen.submit.queue.failed
+      modes:
+      - sync
+      veto: false
   wffd:
     activities:
     - cancel
