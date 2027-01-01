@@ -473,22 +473,17 @@ commands:
     scenario: delivery-unit
   status:
   - title: 'Each provider''s state at this installation, per family'
-    call: 'aoex prvd status'
-    shows: 'the shortest call'
+    call: 'aoex prvd status --family wfen'
+    shows: '`--family`'
     result: 'JSON; its fields include `providers[].state`, `providers[].load`, `providers[].decision`'
-    proof: parsed
+    proof: run
+    scenario: lifecycle-probe-catalogue
   - title: 'The answer as JSON, for a script; Only this provider'
     call: 'aoex prvd status --provider acme-s3 --output json'
     shows: '`--provider`, `--output json`'
     result: 'JSON with `providers.0.family` = `prvd`, `providers.0.state` = `configured`, `providers.0.load` = `external`'
     proof: run
     scenario: add-provider
-  - title: 'Only one family'
-    call: 'aoex prvd status --family wfen'
-    shows: '`--family`'
-    result: 'JSON; its fields include `providers[].state`, `providers[].load`, `providers[].decision`'
-    proof: run
-    scenario: lifecycle-probe-catalogue
   stop:
   - title: 'Stop the container or VM AO runs for a provider'
     call: 'aoex prvd stop --provider acme'

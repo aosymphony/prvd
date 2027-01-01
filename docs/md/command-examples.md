@@ -5,7 +5,7 @@ title: PRVD — examples of every command
 
 # PRVD: examples of every command
 
-36 commands, 93 examples. Find the task in the list, copy the call, change the names.
+36 commands, 92 examples. Find the task in the list, copy the call, change the names.
 
 Names, paths and addresses are examples (`example.com`, `192.0.2.x`, `/srv/demo`). A secret is always a reference (`safe://…`, `file:…`, `env:…`), never a value.
 
@@ -327,10 +327,10 @@ Shows: `--fleet-root`. Result: The text `slurm` and `wfen.runner`. Tested in [`l
 **Each provider's state at this installation, per family**
 
 ```sh
-aoex prvd status
+aoex prvd status --family wfen
 ```
 
-Result: JSON; its fields include `providers[].state`, `providers[].load`, `providers[].decision`. Checked against the command's parameters.
+Shows: `--family`. Result: JSON; its fields include `providers[].state`, `providers[].load`, `providers[].decision`. Tested in [`lifecycle-probe-catalogue`](../../specs/test/cli/wf/lifecycle-probe-catalogue.yaml).
 
 **The answer as JSON, for a script; Only this provider**
 
@@ -339,14 +339,6 @@ aoex prvd status --provider acme-s3 --output json
 ```
 
 Shows: `--provider`, `--output json`. Result: JSON with `providers.0.family` = `prvd`, `providers.0.state` = `configured`, `providers.0.load` = `external`. Tested in [`add-provider`](../../specs/test/cli/wf/add-provider.yaml).
-
-**Only one family**
-
-```sh
-aoex prvd status --family wfen
-```
-
-Shows: `--family`. Result: JSON; its fields include `providers[].state`, `providers[].load`, `providers[].decision`. Tested in [`lifecycle-probe-catalogue`](../../specs/test/cli/wf/lifecycle-probe-catalogue.yaml).
 
 ### prvd catalogue
 
