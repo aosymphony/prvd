@@ -122,7 +122,7 @@ aoex prvd list certifications --expiring-within 7
 
 Shows: `--expiring-within`. Result: The text `no certification record matches`. Tested in [`certifications`](../../specs/test/cli/wf/certifications.yaml).
 
-**The answer as JSON, for a script; Only this provider's records**
+**The answer as JSON, for a script; only this provider's records**
 
 ```sh
 aoex prvd list certifications --provider alpha --output json
@@ -254,13 +254,13 @@ aoex prvd list items --provider acme --family wfen --kind jobs
 
 Shows: `--family`. Tested in [`external-probe-list`](../../specs/test/cli/wf/external-probe-list.yaml).
 
-**A call that is refused**
+**A call that ends with an error**
 
 ```sh
 aoex prvd list items --provider acme --kind jobs
 ```
 
-Shows: a call the command does not accept. Result: The text `certified-only`. Tested in [`external-probe-list`](../../specs/test/cli/wf/external-probe-list.yaml).
+Shows: a call that fails. Result: The text `certified-only`. Tested in [`external-probe-list`](../../specs/test/cli/wf/external-probe-list.yaml).
 
 ### prvd list
 
@@ -332,7 +332,7 @@ aoex prvd status --family wfen
 
 Shows: `--family`. Result: JSON; its fields include `providers[].state`, `providers[].load`, `providers[].decision`. Tested in [`lifecycle-probe-catalogue`](../../specs/test/cli/wf/lifecycle-probe-catalogue.yaml).
 
-**The answer as JSON, for a script; Only this provider**
+**The answer as JSON, for a script; only this provider**
 
 ```sh
 aoex prvd status --provider acme-s3 --output json
@@ -350,7 +350,7 @@ aoex prvd catalogue
 
 Checked against the command's parameters.
 
-**Compare with --out instead of writing; Read a checkout of the fleet**
+**Compare with --out instead of writing; write the result to a file or directory**
 
 ```sh
 aoex prvd catalogue --fleet-root /srv/demo/fleet --out /srv/demo/providers.yaml --check true
@@ -390,7 +390,7 @@ aoex prvd test provider --provider acme
 
 Result: The result is kept as `$AO_DATA/state/prvd/conformance/<provider>.json`; when every case passes it prints the part's certification entry (status in-test). Checked against the command's parameters.
 
-**The program instead of the part's `exec.program`**
+**With the program instead of the part's `exec.program`**
 
 ```sh
 aoex prvd test provider --provider acme --program /srv/demo/program
@@ -398,7 +398,7 @@ aoex prvd test provider --provider acme --program /srv/demo/program
 
 Shows: `--program`. Checked against the command's parameters.
 
-**The connection `check` and `invoke` name**
+**With the connection `check` and `invoke` name**
 
 ```sh
 aoex prvd test provider --provider acme --connection demo
@@ -432,7 +432,7 @@ aoex prvd discover provider --id filer-lab --dry-run true
 
 Shows: `--dry-run true`. Result: The text `would discover with disc's stor-ontap (netapp-ontap)`. Tested in [`discover-provider`](../../specs/test/cli/wf/discover-provider.yaml).
 
-**The product to discover it as**
+**With the product to discover it as**
 
 ```sh
 aoex prvd discover provider --id acme-box --product netapp-ontap
@@ -448,15 +448,15 @@ Shows: `--product`. Result: The text `acme-box: discovered with disc's stor-onta
 aoex prvd check secret --secret safe://demo/secret
 ```
 
-Result: The text `ok, it can be read`. Tested in [`connect-vault-live`](../../specs/test/cli/wf/connect-vault-live.yaml) (needs the real system).
+Tested in [`connections-secret-refs`](../../specs/test/cli/wf/connections-secret-refs.yaml).
 
-**A call that is refused**
+**A call that ends with an error**
 
 ```sh
 aoex prvd check secret --secret env:PRVD_SCENARIO_UNSET_X
 ```
 
-Shows: a call the command does not accept. Result: The text `PRVD_SCENARIO_UNSET_X is not set`. Tested in [`connections-secret-refs`](../../specs/test/cli/wf/connections-secret-refs.yaml).
+Shows: a call that fails. Result: The text `PRVD_SCENARIO_UNSET_X is not set`. Tested in [`connections-secret-refs`](../../specs/test/cli/wf/connections-secret-refs.yaml).
 
 ### prvd check versions
 
@@ -476,13 +476,13 @@ aoex prvd check versions --provider acme
 
 Shows: `--provider`. Checked against the command's parameters.
 
-**A call that is refused**
+**A call that ends with an error**
 
 ```sh
 aoex prvd check versions --release latest
 ```
 
-Shows: a call the command does not accept. Result: The text `no release`. Tested in [`check-versions`](../../specs/test/cli/wf/check-versions.yaml).
+Shows: a call that fails. Result: The text `no release`. Tested in [`check-versions`](../../specs/test/cli/wf/check-versions.yaml).
 
 ### prvd check
 
@@ -494,7 +494,7 @@ aoex prvd check
 
 Result: Exit 1 on an error. Tested in [`add-provider`](../../specs/test/cli/wf/add-provider.yaml).
 
-**The answer as JSON, for a script; Only this provider's findings**
+**The answer as JSON, for a script; only this provider's findings**
 
 ```sh
 aoex prvd check --provider acme-s3 --output json
@@ -512,7 +512,7 @@ aoex prvd probe --family wfen
 
 Shows: `--family`. Result: Exit 1 when one failed. Tested in [`lifecycle-probe-catalogue`](../../specs/test/cli/wf/lifecycle-probe-catalogue.yaml).
 
-**The provider; empty = every part of the family (no --family: of the installation)**
+**With the provider; empty = every part of the family (no --family: of the installation)**
 
 ```sh
 aoex prvd probe --provider acme --family wfen
@@ -586,7 +586,7 @@ aoex prvd resume --provider slurm
 
 Checked against the command's parameters.
 
-**Only one family**
+**Only this family**
 
 ```sh
 aoex prvd resume --provider slurm --family wfen
@@ -604,7 +604,7 @@ aoex prvd suspend --provider slurm --reason 'planned maintenance'
 
 Checked against the command's parameters.
 
-**Only one family**
+**Only this family**
 
 ```sh
 aoex prvd suspend --provider slurm --family wfen --reason 'cluster maintenance'
@@ -683,7 +683,7 @@ aoex prvd create part \
 
 Shows: `--language line`. Checked against the command's parameters.
 
-**A call that is refused**
+**A call that ends with an error**
 
 ```sh
 aoex prvd create part \
@@ -698,7 +698,7 @@ aoex prvd create part \
   --dir /srv/demo/fam
 ```
 
-Shows: a call the command does not accept. Result: The text `overwrites nothing`. Tested in [`create-part`](../../specs/test/cli/wf/create-part.yaml).
+Shows: a call that fails. Result: The text `overwrites nothing`. Tested in [`create-part`](../../specs/test/cli/wf/create-part.yaml).
 
 ## Add & remove
 
@@ -718,7 +718,7 @@ aoex prvd add provider \
 
 Result: Exit 2 an id that is no provider id, a class or subclass outside the class list, an endpoint that names no host, credentials that are no reference; 4 refused — the id is taken (a shipped provider, a drop-in, an instance). Tested in [`add-provider`](../../specs/test/cli/wf/add-provider.yaml).
 
-**The answer as JSON, for a script; Its subclass of --class**
+**The answer as JSON, for a script; with its subclass of --class**
 
 ```sh
 aoex prvd add provider \
@@ -789,7 +789,7 @@ aoex prvd connect --provider keycloak --endpoint https://api.example.com --scope
 
 Shows: `--scope family`. Checked against the command's parameters.
 
-**The connection type, when the provider is reached by several**
+**With the connection type, when the provider is reached by several**
 
 ```sh
 aoex prvd connect --provider keycloak --endpoint https://api.example.com --type sap
@@ -848,13 +848,13 @@ aoex prvd share connection --connection ssh/batch --family wfen --dry-run true
 
 Shows: `--family`, `--dry-run true`. Result: The text `DRY RUN: nothing moved`. Tested in [`share-connection`](../../specs/test/cli/wf/share-connection.yaml).
 
-**A call that is refused**
+**A call that ends with an error**
 
 ```sh
 aoex prvd share connection --connection ssh/batch --family wfen
 ```
 
-Shows: a call the command does not accept. Result: The text `shared already`. Tested in [`share-connection`](../../specs/test/cli/wf/share-connection.yaml).
+Shows: a call that fails. Result: The text `shared already`. Tested in [`share-connection`](../../specs/test/cli/wf/share-connection.yaml).
 
 ### prvd activate
 
@@ -886,7 +886,7 @@ Shows: `--provider`, `--family`, `--reason`. Result: The text `slurm in wfen: ac
 aoex prvd admit --provider acme --family wfen
 ```
 
-Shows: `--provider`, `--family`. Result: May the family use the provider this word selects now? Exit 0 yes, 4 refused. Tested in [`external-probe-list`](../../specs/test/cli/wf/external-probe-list.yaml).
+Shows: `--provider`, `--family`. Tested in [`external-probe-list`](../../specs/test/cli/wf/external-probe-list.yaml).
 
 ## Install
 
@@ -900,7 +900,7 @@ aoex prvd provision --provider acme --form container --platform podman:///user
 
 Result: Exit 1 when it started but is not healthy, 4 refused (not offered in that form, already provided). Checked against the command's parameters.
 
-**For form `vm`; by its name**
+**For form `vm`; the one with this name**
 
 ```sh
 aoex prvd provision --provider acme --form vm --platform libvirt:///session --name ao-acme-vm
@@ -934,7 +934,7 @@ aoex prvd provision \
 
 Shows: `--persist false`. Result: The text `provided as a container — podman:///user/ao-acme` and `health ok`. Tested in [`delivery-provision`](../../specs/test/cli/wf/delivery-provision.yaml).
 
-**For scope `family`: --family's own; only one family**
+**For scope `family`: --family's own; only this family**
 
 ```sh
 aoex prvd \
@@ -1010,7 +1010,7 @@ aoex prvd update --provider acme --set tag=2.7.0 --dry-run true
 
 Shows: `--set`, `--dry-run true`. Result: The text `would be updated: ghcr.io/letsencrypt/pebble:2.6.0 → ghcr.io/letsencrypt/pebble:2.7.0`. Tested in [`delivery-provision`](../../specs/test/cli/wf/delivery-provision.yaml).
 
-**The new image, pinned**
+**With the new image, pinned**
 
 ```sh
 aoex prvd update --provider acme --image ghcr.io/letsencrypt/pebble:2.8.0

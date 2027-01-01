@@ -18,7 +18,7 @@ commands:
     result: 'Exit 2 an id that is no provider id, a class or subclass outside the class list, an endpoint that names no host, credentials that are no reference; 4 refused — the id is taken (a shipped provider, a drop-in, an instance)'
     proof: run
     scenario: add-provider
-  - title: 'The answer as JSON, for a script; Its subclass of --class'
+  - title: 'The answer as JSON, for a script; with its subclass of --class'
     call: 'aoex prvd add provider --id acme-s3 --title ''Acme S3'' --vendor ''Acme Corp'' --class storage --subclass object --what ''an object store'' --endpoint https://s3.example.com --credentials env:ACME_S3_SECRET --output json'
     shows: '`--subclass`, `--credentials`, `--output json`'
     result: 'JSON with `written` = `true`, `active` = `false`'
@@ -34,7 +34,6 @@ commands:
   - title: 'May the family use the provider this word selects now? Exit 0 yes, 4 refused'
     call: 'aoex prvd admit --provider acme --family wfen'
     shows: '`--provider`, `--family`'
-    result: 'May the family use the provider this word selects now? Exit 0 yes, 4 refused'
     proof: run
     scenario: external-probe-list
   audit:
@@ -49,7 +48,7 @@ commands:
     call: 'aoex prvd catalogue'
     shows: 'the shortest call'
     proof: parsed
-  - title: 'Compare with --out instead of writing; Read a checkout of the fleet'
+  - title: 'Compare with --out instead of writing; write the result to a file or directory'
     call: 'aoex prvd catalogue --fleet-root /srv/demo/fleet --out /srv/demo/providers.yaml --check true'
     shows: '`--fleet-root`, `--out`, `--check true`'
     result: 'The text `is current`'
@@ -62,7 +61,7 @@ commands:
     result: 'Exit 1 on an error'
     proof: run
     scenario: add-provider
-  - title: 'The answer as JSON, for a script; Only this provider''s findings'
+  - title: 'The answer as JSON, for a script; only this provider''s findings'
     call: 'aoex prvd check --provider acme-s3 --output json'
     shows: '`--provider`, `--output json`'
     result: 'JSON with `parts` = `1`, `errors` = `0`'
@@ -79,13 +78,11 @@ commands:
   - title: 'Check that a secret can be read now, without showing it'
     call: 'aoex prvd check secret --secret safe://demo/secret'
     shows: 'the shortest call'
-    result: 'The text `ok, it can be read`'
     proof: run
-    scenario: connect-vault-live
-    live: true
-  - title: 'A call that is refused'
+    scenario: connections-secret-refs
+  - title: 'A call that ends with an error'
     call: 'aoex prvd check secret --secret env:PRVD_SCENARIO_UNSET_X'
-    shows: 'a call the command does not accept'
+    shows: 'a call that fails'
     result: 'The text `PRVD_SCENARIO_UNSET_X is not set`'
     proof: run
     scenario: connections-secret-refs
@@ -100,9 +97,9 @@ commands:
     call: 'aoex prvd check versions --provider acme'
     shows: '`--provider`'
     proof: parsed
-  - title: 'A call that is refused'
+  - title: 'A call that ends with an error'
     call: 'aoex prvd check versions --release latest'
-    shows: 'a call the command does not accept'
+    shows: 'a call that fails'
     result: 'The text `no release`'
     proof: run
     scenario: check-versions
@@ -124,7 +121,7 @@ commands:
     call: 'aoex prvd connect --provider keycloak --endpoint https://api.example.com --scope family'
     shows: '`--scope family`'
     proof: parsed
-  - title: 'The connection type, when the provider is reached by several'
+  - title: 'With the connection type, when the provider is reached by several'
     call: 'aoex prvd connect --provider keycloak --endpoint https://api.example.com --type sap'
     shows: '`--type`'
     proof: parsed
@@ -160,9 +157,9 @@ commands:
     call: 'aoex prvd create part --provider acme-batch --point wfen.runner --title ''Example for the documentation'' --vendor Acme --what ''a batch scheduler'' --class workload --dir /srv/demo/work --language line'
     shows: '`--language line`'
     proof: parsed
-  - title: 'A call that is refused'
+  - title: 'A call that ends with an error'
     call: 'aoex prvd create part --provider acme-batch --point wfen.runner --title ''Acme Batch'' --vendor Acme --what ''a batch scheduler'' --class workload --subclass hpc-batch --language line --dir /srv/demo/fam'
-    shows: 'a call the command does not accept'
+    shows: 'a call that fails'
     result: 'The text `overwrites nothing`'
     proof: run
     scenario: create-part
@@ -206,7 +203,7 @@ commands:
     result: 'The text `would discover with disc''s stor-ontap (netapp-ontap)`'
     proof: run
     scenario: discover-provider
-  - title: 'The product to discover it as'
+  - title: 'With the product to discover it as'
     call: 'aoex prvd discover provider --id acme-box --product netapp-ontap'
     shows: '`--product`'
     result: 'The text `acme-box: discovered with disc''s stor-ontap (netapp-ontap)`'
@@ -253,7 +250,7 @@ commands:
     result: 'The text `no certification record matches`'
     proof: run
     scenario: certifications
-  - title: 'The answer as JSON, for a script; Only this provider''s records'
+  - title: 'The answer as JSON, for a script; only this provider''s records'
     call: 'aoex prvd list certifications --provider alpha --output json'
     shows: '`--provider`, `--output json`'
     proof: run
@@ -306,9 +303,9 @@ commands:
     shows: '`--family`'
     proof: run
     scenario: external-probe-list
-  - title: 'A call that is refused'
+  - title: 'A call that ends with an error'
     call: 'aoex prvd list items --provider acme --kind jobs'
-    shows: 'a call the command does not accept'
+    shows: 'a call that fails'
     result: 'The text `certified-only`'
     proof: run
     scenario: external-probe-list
@@ -327,7 +324,7 @@ commands:
     result: 'Exit 1 when one failed'
     proof: run
     scenario: lifecycle-probe-catalogue
-  - title: 'The provider; empty = every part of the family (no --family: of the installation)'
+  - title: 'With the provider; empty = every part of the family (no --family: of the installation)'
     call: 'aoex prvd probe --provider acme --family wfen'
     shows: '`--provider`'
     result: 'The text `wfen.runner acme: probe operation: ok — the stand-in scheduler answers (connection ssh/batch)`'
@@ -344,7 +341,7 @@ commands:
     shows: 'the shortest call'
     result: 'Exit 1 when it started but is not healthy, 4 refused (not offered in that form, already provided)'
     proof: parsed
-  - title: 'For form `vm`; by its name'
+  - title: 'For form `vm`; the one with this name'
     call: 'aoex prvd provision --provider acme --form vm --platform libvirt:///session --name ao-acme-vm'
     shows: '`--form vm`, `--name`'
     result: 'The text `provided as a vm — libvirt:///session/ao-acme-vm` and `health ok — it runs`'
@@ -362,7 +359,7 @@ commands:
     result: 'The text `provided as a container — podman:///user/ao-acme` and `health ok`'
     proof: run
     scenario: delivery-provision
-  - title: 'For scope `family`: --family''s own; only one family'
+  - title: 'For scope `family`: --family''s own; only this family'
     call: 'aoex prvd --family cert provision --provider acme --form container --platform podman:///user --scope family --dry-run true'
     shows: '`--family`, `--scope family`'
     result: 'The text `would run: systemctl --user start ao-acme.service`'
@@ -373,7 +370,7 @@ commands:
     call: 'aoex prvd resume --provider slurm'
     shows: 'the shortest call'
     proof: parsed
-  - title: 'Only one family'
+  - title: 'Only this family'
     call: 'aoex prvd resume --provider slurm --family wfen'
     shows: '`--family`'
     result: 'The text `suspended → active`'
@@ -408,9 +405,9 @@ commands:
     result: 'The text `DRY RUN: nothing moved`'
     proof: run
     scenario: share-connection
-  - title: 'A call that is refused'
+  - title: 'A call that ends with an error'
     call: 'aoex prvd share connection --connection ssh/batch --family wfen'
-    shows: 'a call the command does not accept'
+    shows: 'a call that fails'
     result: 'The text `shared already`'
     proof: run
     scenario: share-connection
@@ -478,7 +475,7 @@ commands:
     result: 'JSON; its fields include `providers[].state`, `providers[].load`, `providers[].decision`'
     proof: run
     scenario: lifecycle-probe-catalogue
-  - title: 'The answer as JSON, for a script; Only this provider'
+  - title: 'The answer as JSON, for a script; only this provider'
     call: 'aoex prvd status --provider acme-s3 --output json'
     shows: '`--provider`, `--output json`'
     result: 'JSON with `providers.0.family` = `prvd`, `providers.0.state` = `configured`, `providers.0.load` = `external`'
@@ -502,7 +499,7 @@ commands:
     call: 'aoex prvd suspend --provider slurm --reason ''planned maintenance'''
     shows: 'the shortest call'
     proof: parsed
-  - title: 'Only one family'
+  - title: 'Only this family'
     call: 'aoex prvd suspend --provider slurm --family wfen --reason ''cluster maintenance'''
     shows: '`--family`'
     result: 'The text `active → suspended`'
@@ -514,11 +511,11 @@ commands:
     shows: 'the shortest call'
     result: 'The result is kept as `$AO_DATA/state/prvd/conformance/<provider>.json`; when every case passes it prints the part''s certification entry (status in-test)'
     proof: parsed
-  - title: 'The program instead of the part''s `exec.program`'
+  - title: 'With the program instead of the part''s `exec.program`'
     call: 'aoex prvd test provider --provider acme --program /srv/demo/program'
     shows: '`--program`'
     proof: parsed
-  - title: 'The connection `check` and `invoke` name'
+  - title: 'With the connection `check` and `invoke` name'
     call: 'aoex prvd test provider --provider acme --connection demo'
     shows: '`--connection`'
     proof: parsed
@@ -552,7 +549,7 @@ commands:
     result: 'The text `would be updated: ghcr.io/letsencrypt/pebble:2.6.0 → ghcr.io/letsencrypt/pebble:2.7.0`'
     proof: run
     scenario: delivery-provision
-  - title: 'The new image, pinned'
+  - title: 'With the new image, pinned'
     call: 'aoex prvd update --provider acme --image ghcr.io/letsencrypt/pebble:2.8.0'
     shows: '`--image`'
     result: 'The text `→ ghcr.io/letsencrypt/pebble:2.8.0 — health ok`'
