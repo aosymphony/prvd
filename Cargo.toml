@@ -28,11 +28,11 @@ prvd-protocol = { path = "lib/protocol" }
 prvd-lifecycle = { path = "lib/lifecycle" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-serde_yaml = { package = "fndn-yaml", git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.95" }
+serde_yaml = { package = "fndn-yaml", git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.96" }
 zeroize = "1"
 ureq = { version = "2", features = ["json"] }
 clap = { version = "4", features = ["derive", "env", "string"] }
 # THE TWO SYNTAX ORDERS (command_spec::syntax_order): the CLI only; no
 # features — `exits` would link prvd-manifest back
-command-spec = { git = "https://github.com/aosymphony/clap.git", tag = "v1.1.95" }
+command-spec = { git = "https://github.com/aosymphony/clap.git", tag = "v1.1.96" }
 tempfile = "3"
