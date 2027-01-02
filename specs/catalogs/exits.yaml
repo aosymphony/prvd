@@ -3134,6 +3134,7 @@ families:
     - apply
     - apply agent
     - apply forwarding
+    - apply poller
     - change
     - change problem
     - check
@@ -3161,6 +3162,7 @@ families:
     - list daemons
     - list forwardings
     - list maintenance-windows
+    - list pollers
     - list problem-groups
     - list problems
     - list proposals
@@ -3174,10 +3176,12 @@ families:
     - remove
     - remove agent
     - remove forwarding
+    - remove poller
     - remove sla-agreement
     - restart
     - restart daemon
     - run
+    - run poller
     - run probe
     - show
     - show agent
@@ -6518,10 +6522,14 @@ families:
     - check
     - check host
     - check placement
+    - check pools
     - config
+    - confirm
+    - confirm share
     - create
     - create container
     - create placement-rule
+    - create pool
     - create vm
     - define
     - define estate
@@ -6529,6 +6537,7 @@ families:
     - delete estate
     - delete placement-rule
     - delete policy
+    - delete pool
     - docs
     - drain
     - drain host
@@ -6540,13 +6549,18 @@ families:
     - list hosts
     - list placement-rules
     - list platforms
+    - list pools
     - members
     - onboard
     - onboard host
+    - release
+    - release share
     - remove
     - remove host
     - report
     - report estates
+    - reserve
+    - reserve share
     - retire
     - retire host
     - search
@@ -6554,10 +6568,12 @@ families:
     - show
     - show host
     - show platform
+    - show pool
     - undrain
     - undrain host
     - update
     - update host
+    - update pool
     - watch
     - watch events
     files:
